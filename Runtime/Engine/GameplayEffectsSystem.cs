@@ -688,8 +688,11 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Moves the first queued instance of a RunInSequence definition to active, starting at `at`.
-        private bool PromoteNext(GameplayEffectDefinition def, double at)
+        private bool PromoteNext(GameplayEffectDefinition def, double at) => PromoteNext(def, at, out _);
+
+        private bool PromoteNext(GameplayEffectDefinition def, double at, out int handle)
         {
+            handle = 0;
             int p = _pending.FindIndex(e => e.Definition == def);
             if (p < 0) return false;
             var next = _pending[p];
@@ -697,6 +700,7 @@ namespace Jbltx.Ugas.Runtime
             // It starts running when its predecessor ends: its schedule is anchored there.
             StartSchedule(next, at);
             _active.Add(next);
+            handle = next.Handle;
             Emit(EffectEventKind.Applied, def, next.Handle, at);
             var granted = def.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
@@ -719,7 +723,6 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                bool promoted = false;
                 for (int p = 0; p < _pending.Count; p++)
                 {
                     var def = _pending[p].Definition;
@@ -727,9 +730,13 @@ namespace Jbltx.Ugas.Runtime
                     for (int i = 0; i < _active.Count; i++)
                         if (_active[i].Definition == def) { running = true; break; }
                     if (running) continue;
-                    if (PromoteNext(def, Now)) { promoted = true; p = -1; } // callbacks may reshape the lists
+                    if (!PromoteNext(def, Now, out int handle)) continue;
+                    // Its looping cues start with the other restored effects in StartRestoredCues.
+                    _restoredHandles.Add(handle);
+                    // As after a normal promotion, refresh current values before anything else reads them.
+                    _runtime.RecalculateAttributes();
+                    p = -1; // callbacks may reshape the lists
                 }
-                if (promoted) _runtime.RecalculateAttributes();
             }
             finally { EndOp(); }
         }
