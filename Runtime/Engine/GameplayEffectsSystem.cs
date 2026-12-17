@@ -323,7 +323,7 @@ namespace Jbltx.Ugas.Runtime
                     cleared.Add(_active[i]);
                     _active.RemoveAt(i);
                 }
-                _restoreFirstHandle = _nextHandle;
+                _restoredHandles.Clear();
 
                 for (int p = pending.Count - 1; p >= 0; p--)
                 {
@@ -344,23 +344,28 @@ namespace Jbltx.Ugas.Runtime
             finally { EndOp(); }
         }
 
-        private int _restoreFirstHandle = int.MaxValue;
+        // Handles of the instances RestoreActive created since ClearForRestore, in restore order.
+        private readonly List<int> _restoredHandles = new List<int>();
 
         /// <summary>
         /// Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
         /// <see cref="ClearForRestore"/>, under its new handle. Nothing executes; no burst cue is replayed.
+        /// An instance a cue subscriber removed before its turn is skipped.
         /// </summary>
         public void StartRestoredCues()
         {
-            int first = _restoreFirstHandle;
-            _restoreFirstHandle = int.MaxValue;
-            var restored = new List<ActiveGameplayEffect>();
-            for (int i = 0; i < _active.Count; i++)
-                if (_active[i].Handle >= first && !_active[i].Definition.IsGenerated) restored.Add(_active[i]);
-            for (int i = 0; i < restored.Count; i++)
+            var handles = new List<int>(_restoredHandles);
+            _restoredHandles.Clear();
+            for (int i = 0; i < handles.Count; i++)
             {
-                var cues = restored[i].Definition.GameplayCues;
-                for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Add, restored[i].Handle);
+                ActiveGameplayEffect live = null;
+                for (int j = 0; j < _active.Count; j++)
+                    if (_active[j].Handle == handles[i]) { live = _active[j]; break; }
+                if (live == null) continue;
+                var definition = live.Definition;
+                int handle = live.Handle;
+                var cues = definition.GameplayCues;
+                for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Add, handle);
             }
         }
 
@@ -476,6 +481,7 @@ namespace Jbltx.Ugas.Runtime
         private void FinishRestore(ActiveGameplayEffect a)
         {
             _active.Add(a);
+            _restoredHandles.Add(a.Handle);
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             _runtime.RecalculateAttributes();

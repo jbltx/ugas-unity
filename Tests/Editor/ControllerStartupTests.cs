@@ -219,5 +219,56 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(newHandle, Is.Not.EqualTo(oldHandle));
             Assert.That(events, Is.EqualTo(new[] { "Remove:" + oldHandle, "Add:" + newHandle }));
         }
+
+        [Test]
+        public void Restore_AddCueSubscriberRemovingAnotherRestoredEffect_SkipsIt()
+        {
+            var a = Cued("A", "GameplayCue.A");
+            var b = Cued("B", "GameplayCue.B");
+            var gc = NewController();
+            gc.Bootstrap(Config(null, null));
+            gc.ApplyEffect(a);
+            gc.ApplyEffect(b);
+            var snapshot = gc.CaptureSnapshot();
+
+            var adds = new List<string>();
+            gc.OnGameplayCue += e =>
+            {
+                if (e.Type != Jbltx.Ugas.Cues.CueNotifyType.Add) return;
+                adds.Add(e.CueTag + ":" + e.EffectHandle);
+                if (e.CueTag != "GameplayCue.A") return;
+                foreach (var x in gc.Effects.ActiveEffects)
+                    if (x.Definition == b) { gc.RemoveEffect(x.Handle); break; }
+            };
+            Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            int handleA = gc.Effects.ActiveEffects[0].Handle;
+            Assert.That(adds, Is.EqualTo(new[] { "GameplayCue.A:" + handleA }));
+        }
+
+        [Test]
+        public void Restore_EffectAppliedByRemoveCueSubscriber_GetsOneAddCue()
+        {
+            var a = Cued("A", "GameplayCue.A");
+            var c = Cued("C", "GameplayCue.C");
+            var gc = NewController();
+            gc.Bootstrap(Config(null, null));
+            gc.ApplyEffect(a);
+            var snapshot = gc.CaptureSnapshot();
+
+            int handleC = -1;
+            var events = new List<string>();
+            gc.OnGameplayCue += e =>
+            {
+                events.Add(e.Type + ":" + e.CueTag);
+                if (e.Type == Jbltx.Ugas.Cues.CueNotifyType.Remove && e.CueTag == "GameplayCue.A" && handleC < 0)
+                    handleC = gc.ApplyEffect(c).Handle;
+            };
+            gc.RestoreSnapshot(snapshot);
+
+            Assert.That(handleC, Is.GreaterThan(0));
+            Assert.That(events.FindAll(x => x == "Add:GameplayCue.C").Count, Is.EqualTo(1));
+            Assert.That(events.FindAll(x => x == "Add:GameplayCue.A").Count, Is.EqualTo(1));
+        }
     }
 }
