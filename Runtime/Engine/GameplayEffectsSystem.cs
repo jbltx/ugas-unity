@@ -47,13 +47,15 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Two due times are the same instant when they differ by at most the instance's resolution:
-        // 1e-9 of its shortest interval (the Period if periodic, else the Duration), plus 1e-12 of the
-        // clock (at least 1e-12) for double rounding of absolute times. It is fixed for the instance's
-        // whole run: it does not depend on elapsed time or execution count.
+        // 1e-9 of its shortest interval (the Period if periodic, else the Duration), plus 1e-15 of the
+        // clock (at least 1e-15) for double rounding of absolute times. The clock term is a few ulps
+        // (about 9 at any magnitude), so events that are distinct on one clock stay distinct when a
+        // snapshot is restored onto an older one. It is fixed for the instance's whole run: it does not
+        // depend on elapsed time or execution count.
         internal static double InstantTolerance(ActiveGameplayEffect a, double t)
         {
             double scale = a.Period > 0 ? a.Period : (a.HasDuration ? a.Duration : 0.0);
-            return 1e-9 * scale + 1e-12 * Math.Max(1.0, Math.Abs(t));
+            return 1e-9 * scale + 1e-15 * Math.Max(1.0, Math.Abs(t));
         }
 
         // An event is in the instant at `at` when due <= at + tol; it belongs to `target` instead (and
@@ -354,27 +356,16 @@ namespace Jbltx.Ugas.Runtime
             if (!(remaining > 0)) throw new UgasException($"Effect '{a.Definition.name}' has its expiry due at capture; close the instant first.");
             if (a.Period > 0)
             {
-                // The execution nearest the expiry: if it is the same instant on this clock, write both at
-                // the earlier of the two times (when this clock processes that instant), so a restore keeps
-                // them in one instant and keeps that instant's place among other effects' events.
+                // The execution nearest the expiry: if it is the same instant on this clock, write the
+                // expiry as exactly that execution's offset, so a restore keeps them in one instant. Only
+                // RemainingDuration moves; PeriodElapsed, and so every execution's deadline, stays as
+                // captured. The instant may move by up to its tolerance relative to other effects' events.
                 double n = Math.Round((a.ExpiresAt - a.NextExecutionAt) / a.Period);
                 if (n >= 0)
                 {
                     double execAt = a.NextExecutionAt + n * a.Period;
                     if (Math.Abs(execAt - a.ExpiresAt) <= InstantTolerance(a, a.ExpiresAt))
-                    {
-                        if (execAt > a.ExpiresAt)
-                        {
-                            // Move the schedule earlier by the gap: the execution lands on the expiry.
-                            double earlier = remaining - n * a.Period;
-                            if (earlier > 0 && earlier <= toNext)
-                            {
-                                periodElapsed = a.Period - earlier;
-                                toNext = a.Period - periodElapsed;
-                            }
-                        }
                         remaining = toNext + n * a.Period;
-                    }
                 }
             }
             remainingDuration = remaining;
@@ -441,9 +432,30 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void CloseInstant()
         {
-            BeginOp();
-            try { ProcessInstant(Now, double.PositiveInfinity); }
-            finally { EndOp(); }
+            // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
+            // effect), so repeat, flushing each pass, until nothing is due at Now.
+            for (int pass = 0; ; pass++)
+            {
+                if (pass >= MaxCloseInstantPasses)
+                    throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
+                BeginOp();
+                try { ProcessInstant(Now, double.PositiveInfinity); }
+                finally { EndOp(); }
+                // Inside an outer operation or flush, the outer one drains the rest.
+                if (_opDepth > 0 || _flushing || !AnyDueAt(Now)) return;
+            }
+        }
+
+        private const int MaxCloseInstantPasses = 1000;
+
+        private bool AnyDueAt(double t)
+        {
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
+                if (ExecutionDue(a, t, double.PositiveInfinity) || ExpiryDue(a, t, double.PositiveInfinity)) return true;
+            }
+            return false;
         }
 
         // The earliest due time among executions and expiries that are not in the target instant

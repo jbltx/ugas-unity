@@ -46,7 +46,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
         private GameplayEffectDefinition Effect(string name, DurationPolicy policy, string attribute, float magnitude,
             float duration = 0f, double period = 0.0, bool executeOnApplication = false,
-            ExecutionPolicy executionPolicy = ExecutionPolicy.RunInParallel)
+            ExecutionPolicy executionPolicy = ExecutionPolicy.RunInParallel, ModifierOp op = ModifierOp.Add)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
@@ -55,7 +55,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 executionPolicy, 0,
                 new List<ModifierDefinition>
                 {
-                    new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(magnitude) },
+                    new ModifierDefinition { Attribute = attribute, Operation = op, Magnitude = MagnitudeDefinition.Scalable(magnitude) },
                 },
                 null, null, null);
             return e;
@@ -378,9 +378,13 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(b.GetBaseValue("Health"), Is.EqualTo(99f), "restored: still 1 execution");
         }
 
-        // Restore keeps the order of events across effects: A's expiry stays before B's execution.
+        // Only RemainingDuration is normalized when an expiry coincides with one of its own executions: A's
+        // expiry moves 5e-10 later, onto its execution, past B's execution 2.5e-10 after the original
+        // expiry. A's execution and expiry stay in one instant, but B's execution now lands inside it,
+        // between them. Documented in the README: only an expiry coinciding with its own execution is
+        // guaranteed to survive a restore; other coincidences across effects may separate or reorder.
         [Test]
-        public void Snapshot_Restore_KeepsExpiryBeforeAnotherEffectsExecution()
+        public void Snapshot_Restore_KeepsACoincidentExpiryWithItsOwnExecution()
         {
             var effectA = Effect("A", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f, period: 1.0000000005);
             var effectB = Effect("B", DurationPolicy.Infinite, "Health", -1f, period: 0.00100000025);
@@ -408,10 +412,114 @@ namespace Jbltx.Ugas.Tests.Editor
                 return log;
             }
 
-            var uninterrupted = Run(false);
-            Assert.That(uninterrupted, Does.Contain("Expired:A").And.Contain("Executed:B"));
-            Assert.That(uninterrupted.IndexOf("Expired:A"), Is.LessThan(uninterrupted.IndexOf("Executed:B")), "uninterrupted: A expires first");
-            Assert.That(Run(true), Is.EqualTo(uninterrupted), "restored: same events in the same order");
+            Assert.That(Run(false), Is.EqualTo(new[] { "Executed:A", "Expired:A", "Executed:B" }), "uninterrupted");
+            Assert.That(Run(true), Is.EqualTo(new[] { "Executed:A", "Executed:B", "Expired:A" }), "restored: A's execution and expiry stay in one instant");
+        }
+
+        // A restore onto an aged clock must not merge events that were distinct on the capturing clock: the
+        // clock term of the tolerance is a few ulps, not 1e-12 of the clock (1e-6 at 1e6 s).
+        [Test]
+        public void Snapshot_RestoreOntoAnAgedClock_KeepsADistinctFinalExecutionDistinct()
+        {
+            var burn = Effect("Burn", DurationPolicy.HasDuration, "Health", -1f, duration: 1f, period: 0.1,
+                executionPolicy: ExecutionPolicy.RunInMerge);
+
+            var straight = NewController();
+            straight.ApplyEffect(burn);
+            straight.Tick(0.0999995f);
+            straight.ApplyEffect(burn);
+            straight.Tick(1.2f);
+            straight.Effects.CloseInstant();
+            Assert.That(straight.GetBaseValue("Health"), Is.EqualTo(90f), "uninterrupted: 10 executions");
+
+            var a = NewController();
+            a.ApplyEffect(burn);
+            a.Tick(0.0999995f);
+            a.ApplyEffect(burn);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = NewController();
+            b.Tick(1000000f);
+            b.RestoreSnapshot(snapshot);
+            b.Tick(1.2f);
+            b.Effects.CloseInstant();
+            Assert.That(b.GetBaseValue("Health"), Is.EqualTo(90f), "restored: still 10 executions");
+        }
+
+        // Normalizing a coincident expiry must not shift the effect's other executions: B (Override 50)
+        // executes before A (Add 1) at 0.5 uninterrupted, and still does after a restore.
+        [Test]
+        public void Snapshot_CoincidentExpiryNormalization_KeepsOtherExecutionsInPlace()
+        {
+            var effectB = Effect("B", DurationPolicy.Infinite, "Health", 50f, period: 0.001, op: ModifierOp.Override);
+            var effectA = Effect("A", DurationPolicy.HasDuration, "Health", 1f, duration: 1f, period: 0.5000000002);
+
+            float Run(bool restore)
+            {
+                var a = NewController();
+                a.ApplyEffect(effectB);
+                a.ApplyEffect(effectA);
+                a.Tick(0.499f);
+                var gc = a;
+                if (restore)
+                {
+                    var snapshot = a.CaptureSnapshot();
+                    gc = NewController();
+                    gc.RestoreSnapshot(snapshot);
+                }
+                gc.Tick(0.0015f);
+                gc.Effects.CloseInstant();
+                return gc.GetBaseValue("Health");
+            }
+
+            Assert.That(Run(false), Is.EqualTo(51f), "uninterrupted: B then A");
+            Assert.That(Run(true), Is.EqualTo(51f), "restored: B then A");
+        }
+
+        // An expiry subscriber that applies a zero-duration effect adds work due at Now; CloseInstant
+        // processes it too, so a snapshot can be captured.
+        [Test]
+        public void CloseInstant_SettlesWorkAddedByEventSubscribers()
+        {
+            var gc = NewController();
+            var blip = Effect("Blip", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0f);
+            gc.ApplyEffect(Effect("Vigor", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f));
+            bool applied = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Expired && e.EffectName == "Vigor" && !applied) { applied = true; gc.ApplyEffect(blip); }
+            };
+            gc.Tick(1f);
+            GCSnapshot snapshot = null;
+            Assert.DoesNotThrow(() => snapshot = gc.CaptureSnapshot());
+            Assert.That(applied, Is.True);
+            Assert.That(snapshot.ActiveEffects, Is.Empty);
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f));
+        }
+
+        // A queued zero-duration RunInSequence instance promoted at Now is processed by the same close.
+        [Test]
+        public void CloseInstant_SettlesAPromotedZeroDurationInstance()
+        {
+            var gc = NewController();
+            var seq = Effect("Seq", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0f,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            gc.ApplyEffect(seq);
+            gc.ApplyEffect(seq);
+            GCSnapshot snapshot = null;
+            Assert.DoesNotThrow(() => snapshot = gc.CaptureSnapshot());
+            Assert.That(snapshot.ActiveEffects, Is.Empty);
+        }
+
+        // A subscriber that keeps adding work due at Now makes CloseInstant throw instead of looping forever.
+        [Test]
+        public void CloseInstant_ThrowsOnARunawaySubscriber()
+        {
+            var gc = NewController();
+            var blip = Effect("Blip", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0f);
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) gc.ApplyEffect(blip); };
+            gc.ApplyEffect(blip);
+            Assert.Throws<UgasException>(() => gc.Effects.CloseInstant());
         }
     }
 }
