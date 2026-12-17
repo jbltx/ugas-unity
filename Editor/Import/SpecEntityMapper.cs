@@ -95,7 +95,7 @@ namespace Jbltx.Ugas.Editor
             var period = default(PeriodDefinition);
             if (m.Get("Period") is YamlMapping pm)
             {
-                period.Period = F(pm.Get("Period"));
+                period.Period = YamlParser.AsDouble(pm.Get("Period"));
                 period.ExecuteOnApplication = B(pm.Get("ExecuteOnApplication"));
             }
 

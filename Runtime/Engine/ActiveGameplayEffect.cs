@@ -29,7 +29,10 @@ namespace Jbltx.Ugas.Runtime
         public double Duration;
 
         /// <summary>When the next scheduled periodic execution is due; +Infinity when not periodic.</summary>
-        public double NextExecutionAt => Period > 0 ? ActivatedAt + (ScheduledExecutions + 1) * Period : double.PositiveInfinity;
+        public double NextExecutionAt
+        {
+            get { return Period > 0 ? ActivatedAt + (ScheduledExecutions + 1) * Period : double.PositiveInfinity; }
+        }
 
         /// <summary>Time left at <paramref name="now"/> (HasDuration); negative means Infinite/none.</summary>
         public double RemainingAt(double now) => HasDuration ? ExpiresAt - now : -1.0;

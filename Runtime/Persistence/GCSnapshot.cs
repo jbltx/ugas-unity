@@ -75,6 +75,15 @@ namespace Jbltx.Ugas.Persistence
         /// <summary>v2: when the next periodic execution is due, on the snapshot's effects clock (§14.3.3).</summary>
         public double NextExecutionAt;
 
+        /// <summary>v2: when the instance's schedule started, on the snapshot's effects clock (§9.3 rule 1).</summary>
+        public double ActivatedAt;
+
+        /// <summary>v2: scheduled periodic executions performed so far (excludes ExecuteOnApplication).</summary>
+        public int ScheduledExecutions;
+
+        /// <summary>v2: the duration resolved at application (widened), in tick-time units.</summary>
+        public double Duration;
+
         /// <summary>v1 only: seconds of effect time remaining at capture. Migrated on restore.</summary>
         public float RemainingDuration;
 

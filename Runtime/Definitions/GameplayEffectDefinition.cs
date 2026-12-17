@@ -59,8 +59,13 @@ namespace Jbltx.Ugas.Definitions
     [Serializable]
     public struct PeriodDefinition
     {
+        /// <summary>
+        /// Seconds between periodic executions; 0 = not periodic. A double, so a period such as 1/60
+        /// keeps the precision the schedule needs (60 executions land on a 1 s expiry). Assets saved
+        /// with the earlier float field upgrade losslessly.
+        /// </summary>
         [Tooltip("Seconds between periodic executions. 0 = not periodic.")]
-        public float Period;
+        public double Period;
 
         public bool ExecuteOnApplication;
     }
@@ -139,7 +144,7 @@ namespace Jbltx.Ugas.Definitions
         public AreaDefinition Area => _area;
 
         /// <summary>True if this effect has periodic execution configured.</summary>
-        public bool IsPeriodic => _period.Period > 0f;
+        public bool IsPeriodic => _period.Period > 0.0;
 
         /// <summary>True if this effect is applied over an area rather than to a single target (§17.3).</summary>
         public bool HasArea => _area.Enabled;

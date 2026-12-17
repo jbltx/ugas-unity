@@ -17,6 +17,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first (§9.3 rules 4 and 6). A read right after a Tick can show one instant still pending. The
   frame update does not close the instant.
 - A RunInSequence instance that starts when its predecessor expires is scheduled from that expiry.
+- **Same-instant resolution is fixed per instance.** Two due times are the same instant when they
+  differ by at most `1e-9 × Period` (or `1e-9 × Duration` when not periodic) plus
+  `1e-12 × max(1, |t|)`. It no longer grows with the elapsed span or the clock's age.
+- **Instants are processed one at a time.** A Tick takes the earliest due time, processes only the
+  events of that instant, then moves on. An event within tolerance of the Tick's target stays
+  pending for the target instant even when an earlier instant is processed just before it.
+- **`PeriodDefinition.Period` is now a `double`** (code that reads it into a float now needs a
+  cast; existing assets upgrade losslessly). The YAML importer and the
+  conformance driver read it without passing through float, so a 1/60 period lands 60 executions
+  on a 1 s expiry.
+- Float-authored durations widen through their shortest round-trip decimal when an instance is
+  created, refreshed or restored (`0.1f` becomes exactly `0.1`).
+- v2 snapshots also store each effect's activation time, scheduled execution count and resolved
+  duration. Restore rebuilds the identical schedule, shifted onto the restoring clock, through a new
+  `GameplayEffectsSystem.RestoreActive` overload. The time-to-next-execution overload remains for v1
+  migration.
 - `GCSnapshot` format v2 stores each effect's schedule in absolute time on the effects clock. v1
   snapshots are migrated on restore; a newer version is rejected with `UgasException`.
   `GameplayEffectsSystem.RestoreActive` now takes the time to expiry and to the next execution.

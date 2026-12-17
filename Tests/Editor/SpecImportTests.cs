@@ -84,7 +84,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(so.DurationPolicy, Is.EqualTo(DurationPolicy.HasDuration));
             Assert.That(so.Duration.Value, Is.EqualTo(5f));
             Assert.That(so.IsPeriodic, Is.True);
-            Assert.That(so.Period.Period, Is.EqualTo(1f));
+            Assert.That(so.Period.Period, Is.EqualTo(1.0));
             Assert.That(so.GrantedTags, Does.Contain("State.Buff.Regenerating"));
         }
 

@@ -101,7 +101,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (e.TryGetValue("Period", out var p))
             {
                 var pm = (Dictionary<string, object>)p;
-                period.Period = (float)Scenario.Num(pm["Period"]);
+                period.Period = Scenario.Num(pm["Period"]);
                 period.ExecuteOnApplication = pm.TryGetValue("ExecuteOnApplication", out var eoa) && (bool)eoa;
             }
             var exec = e.TryGetValue("ExecutionPolicy", out var x) ? (string)x switch

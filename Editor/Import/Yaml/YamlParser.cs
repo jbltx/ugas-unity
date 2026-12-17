@@ -364,6 +364,17 @@ namespace Jbltx.Ugas.Editor.Yaml
             return fallback;
         }
 
+        /// <summary>Interprets a scalar node as a double using invariant culture, without passing through float.</summary>
+        public static double AsDouble(YamlNode node, double fallback = 0.0)
+        {
+            if (node is YamlScalar s &&
+                double.TryParse(s.Raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
+            {
+                return d;
+            }
+            return fallback;
+        }
+
         /// <summary>Interprets a scalar node as an int using invariant culture.</summary>
         public static int AsInt(YamlNode node, int fallback = 0)
         {

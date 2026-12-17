@@ -44,7 +44,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         private GameplayEffectDefinition Effect(string name, DurationPolicy policy, string attribute, float magnitude,
-            float duration = 0f, float period = 0f, bool executeOnApplication = false)
+            float duration = 0f, double period = 0.0, bool executeOnApplication = false)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
@@ -101,7 +101,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = NewController();
             var log = new List<string>();
             gc.Effects.OnEffectEvent += e => log.Add($"{e.Kind}@{e.DueTime:0.######}");
-            gc.ApplyEffect(Effect("Regen", DurationPolicy.HasDuration, "Health", -5f, duration: 1f, period: 0.1f));
+            gc.ApplyEffect(Effect("Regen", DurationPolicy.HasDuration, "Health", -5f, duration: 1f, period: 0.1));
             for (int i = 0; i < count; i++) gc.Tick(step);
             gc.Effects.CloseInstant();
 
@@ -158,8 +158,8 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.Throws<UgasException>(() => b.RestoreSnapshot(new GCSnapshot { Version = GCSnapshot.CurrentVersion + 1 }));
         }
 
-        // The same-instant tolerance scales with the schedule span, not the clock's age: after a long
-        // uptime a short effect applied now must not count as already expired.
+        // The same-instant tolerance does not grow with the clock's age: after a long uptime a short
+        // effect applied now must not count as already expired.
         [Test]
         public void ShortEffect_AfterLongUptime_DoesNotExpireOnCloseInstant()
         {
@@ -203,6 +203,50 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.DoesNotThrow(() => gc.Tick(1.5f));
             Assert.That(executions, Is.EqualTo(2));
             Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(98f));
+        }
+
+        // Capture and restore keep the identical schedule (activation time and execution count), so a
+        // 1/60 period over 1 s still executes 60 times, as uninterrupted playback does.
+        [Test]
+        public void Snapshot_RestoreMidRun_KeepsSixtyExecutionsOfASixtiethPeriod()
+        {
+            var burn = Effect("Burn", DurationPolicy.HasDuration, "Health", -1f, duration: 1f, period: 1.0 / 60.0);
+
+            var straight = NewController();
+            straight.ApplyEffect(burn);
+            straight.Tick(0.99f);
+            straight.Tick(0.02f);
+            straight.Effects.CloseInstant();
+            Assert.That(straight.GetBaseValue("Health"), Is.EqualTo(40f), "uninterrupted: 60 executions");
+
+            var a = NewController();
+            a.ApplyEffect(burn);
+            a.Tick(0.99f);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = NewController();
+            b.RestoreSnapshot(snapshot);
+            b.Tick(0.02f);
+            b.Effects.CloseInstant();
+            Assert.That(b.GetBaseValue("Health"), Is.EqualTo(40f), "restored: still 60 executions");
+        }
+
+        // An event due within tolerance of the Tick target belongs to the target instant and stays
+        // pending, even when an earlier instant with a smaller tolerance is processed just before it.
+        [Test]
+        public void TargetInstantExpiry_StaysPending_WhenAPeriodicFiresJustBeforeIt()
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("Buff", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1000f));
+            gc.Tick(999f);
+            gc.ApplyEffect(Effect("Tick", DurationPolicy.Infinite, "Health", -1f, period: 0.9995f));
+
+            gc.Tick(1f);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(99f), "the periodic fired once");
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(150f), "the buff's expiry at 1000 is still pending");
+
+            gc.Effects.CloseInstant();
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "expired once the instant closes");
         }
     }
 }

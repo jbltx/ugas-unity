@@ -18,6 +18,13 @@ attributes as `float`, and the largest float error seen on the corpus is about `
 conformance claim quotes the spec runner's summary line, run with `--rel-tol 1e-06 --abs-tol 1e-06`
 (the default in `ci/conformance~/run.sh`).
 
+Effect timing has its own resolution. Two due times of an effect instance are the same instant
+when they differ by at most `1e-9 × Period` (or `1e-9 × Duration` for a non-periodic effect) plus
+`1e-12 × max(1, |t|)` on the effects clock. It is fixed per instance, well under the spec's
+ceiling of `1e-6` of the shortest Period or Duration, and does not depend on elapsed time or
+execution count. `PeriodDefinition.Period` is a `double`; float-authored durations widen through
+their shortest round-trip decimal (`0.1f` becomes exactly `0.1`).
+
 > **Status: scaffold (0.2.0).** The shared aggregation kernel, the Attributes and Gameplay Tags
 > pillars, the SO definitions, the editor importer, and the MonoBehaviour controller are implemented
 > and tested. The Effects and Abilities pillars implement their core paths; advanced behaviour is
