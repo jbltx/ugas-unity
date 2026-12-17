@@ -120,6 +120,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 case bool b: sb.Append(b ? "true" : "false"); break;
                 case string str: WriteString(sb, str); break;
                 case int n: sb.Append(n.ToString(CultureInfo.InvariantCulture)); break;
+                case long l: sb.Append(l.ToString(CultureInfo.InvariantCulture)); break;
                 case double d:
                     if (double.IsNaN(d) || double.IsInfinity(d)) sb.Append("null");
                     else sb.Append(d.ToString("R", CultureInfo.InvariantCulture));

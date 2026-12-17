@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the core conformance corpus on this runtime, then checks the observations with the spec's runner.
+# Runs the core and behaviour conformance corpora on this runtime, then checks the observations with
+# the spec's runners.
 #
 # Usage: ci/conformance~/run.sh [runner args...]      tolerance defaults to --rel-tol 1e-06 --abs-tol 1e-06
 #
@@ -8,14 +9,16 @@
 #   UGAS_SPEC_REPO     spec checkout that provides scripts/run_core_conformance.py (default: ~/dev/ugas)
 #   UGAS_SPEC_DIR      corpus to replay instead of the vendored copy (a spec checkout)
 #   UGAS_OBSERVED_OUT  where observed.json goes (default: ci/conformance~/out/observed.json)
+#   UGAS_BEHAVIOR_OUT  where behavior-observed.json goes (default: next to observed.json)
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 unity="${UNITY:-/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity}"
 spec_repo="${UGAS_SPEC_REPO:-$HOME/dev/ugas}"
 export UGAS_OBSERVED_OUT="${UGAS_OBSERVED_OUT:-$repo/ci/conformance~/out/observed.json}"
 out_dir="$(dirname "$UGAS_OBSERVED_OUT")"
-mkdir -p "$out_dir"
-rm -f "$UGAS_OBSERVED_OUT"
+export UGAS_BEHAVIOR_OUT="${UGAS_BEHAVIOR_OUT:-$out_dir/behavior-observed.json}"
+mkdir -p "$out_dir" "$(dirname "$UGAS_BEHAVIOR_OUT")"
+rm -f "$UGAS_OBSERVED_OUT" "$UGAS_BEHAVIOR_OUT"
 
 cd "$repo"
 # The run's cleanup reverts and removes everything under ci/UnityProject, so refuse to start over local changes.
@@ -47,9 +50,20 @@ python="$spec_repo/.venv/bin/python"
   --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "${tol[@]}" "$@"
 runner_status=$?
 
+# Behaviour corpus: exact comparison, so no tolerance flags. The runner stops at the first failing scenario.
+if [ -f "$UGAS_BEHAVIOR_OUT" ]; then
+  "$python" "$spec_repo/scripts/run_behavior_conformance.py" --corpus "$spec_root/conformance/behavior" \
+    --results "$UGAS_BEHAVIOR_OUT"
+  behavior_status=$?
+else
+  echo "No behavior-observed.json; see $out_dir/unity.log" >&2
+  behavior_status=2
+fi
+
 # The runner only checks observations; Unity's own assertions (Fixed/Jump, known failures) live in its exit code.
 if [ "$unity_status" -ne 0 ]; then
   echo "Unity tests failed (exit $unity_status); see $out_dir/editmode.xml" >&2
   exit 1
 fi
-exit "$runner_status"
+[ "$runner_status" -ne 0 ] && exit "$runner_status"
+exit "$behavior_status"
