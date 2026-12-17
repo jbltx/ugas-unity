@@ -28,7 +28,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             [SplitDocuments] = new[]
             {
                 "G06-action-super-mushroom", "G08-puzzle-combo-and-cascade",
-                "G07-action-invincibility-star", // also a known failure (R3)
+                "G07-action-invincibility-star",
             },
         };
 

@@ -228,7 +228,7 @@ namespace Jbltx.Ugas.Runtime
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
         {
             EnsureInitialized();
-            if (!MeetsApplicationRequirements(effect)) // §9 ApplicationRequiredTags gate
+            if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
                 return null;
@@ -242,13 +242,28 @@ namespace Jbltx.Ugas.Runtime
         private bool MeetsApplicationRequirements(GameplayEffectDefinition effect)
         {
             var required = effect.ApplicationRequiredTags;
-            if (required == null || required.Count == 0) return true;
+            if (required == null || required.Count == 0) return !OwnsAnyBlockedTag(effect);
             for (int i = 0; i < required.Count; i++)
             {
                 var tag = _tagRegistry.Find(required[i]);
                 if (!tag.IsValid || !_ownedTags.HasTag(tag)) return false;
             }
-            return true;
+            return !OwnsAnyBlockedTag(effect);
+        }
+
+        // §9.1: an effect is refused while the owner owns any ApplicationBlockedTag. The match is
+        // hierarchical and on whole segments (§7): blocking `State.Stun` is hit by `State.Stun.Hard`,
+        // never by `State.Stunned`. An unknown tag is not owned, so it blocks nothing.
+        private bool OwnsAnyBlockedTag(GameplayEffectDefinition effect)
+        {
+            var blocked = effect.ApplicationBlockedTags;
+            if (blocked == null) return false;
+            for (int i = 0; i < blocked.Count; i++)
+            {
+                var tag = _tagRegistry.Find(blocked[i]);
+                if (tag.IsValid && _ownedTags.HasTag(tag)) return true;
+            }
+            return false;
         }
 
         public bool RemoveEffect(int handle)

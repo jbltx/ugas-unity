@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ApplicationBlockedTags` (§9.1) is modelled: an application is rejected, changes nothing and raises
+  `Rejected` while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.
+
+### Fixed
+
 - §9.6 `MaxInstances`: `GameplayEffectDefinition.MaxInstances` (imported from spec packs) caps active + queued
   instances of an effect on one target. A further application is rejected, changes nothing and raises
   `Rejected`; `RunInMerge` ignores the cap.

@@ -30,12 +30,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Periodic execution
 
             // Execution policies
-            ["X14-application-blocked-tags"] = "R3: ApplicationBlockedTags is not modelled",
 
             // Genre packs
             ["G01-strategy-unit-energy"] = "R9: affordable not exercised through the runtime (no public §8.3 cost check)",
             ["G02-strategy-commander-minerals"] = "R9: affordable not exercised through the runtime (no public §8.3 cost check)",
-            ["G07-action-invincibility-star"] = "R3: ApplicationBlockedTags is not modelled",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();
