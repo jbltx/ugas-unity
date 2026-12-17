@@ -402,9 +402,12 @@ namespace Jbltx.Ugas.Runtime
         public IExecutionCalculation ResolveExecution(string name)
             => _executions != null && name != null && _executions.TryGetValue(name, out var c) ? c : null;
 
-        /// <summary>A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.</summary>
+        /// <summary>
+        /// A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.
+        /// Sub cycles through 0..<see cref="UgasRandom.MaxSub"/> (§9.5.1).
+        /// </summary>
         public UgasRandom NextExecutionRandom()
-            => new UgasRandom(RandomSeed != 0 ? RandomSeed : (ulong)_instanceId, _executionSub++);
+            => new UgasRandom(RandomSeed != 0 ? RandomSeed : (ulong)_instanceId, _executionSub++ % (UgasRandom.MaxSub + 1));
 
         // ---- Tick ----
 

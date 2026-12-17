@@ -18,7 +18,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
     {
         private static readonly SortedDictionary<string, object> Observed = new SortedDictionary<string, object>(StringComparer.Ordinal);
 
-        private const string Rng = "rng model not implemented (UgasRandom is not ugas-pcg32-v1, §9.5.1)";
         private const string Async = "async model not implemented (no PendingConfirmation activation, §8.8)";
         private const string Prediction = "prediction model not implemented (no PredictionClient, §13.8)";
 
@@ -94,20 +93,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             { "N9-terminal-outcome-changed", Prediction },
             { "N9-watermark-pending", Prediction },
             { "N9-wrong-owner-or-epoch", Prediction },
-            { "R1-float-and-integer", Rng },
-            { "R1-raw-known-answer", Rng },
-            { "R2-shared-cursor-replay", Rng },
-            { "R3-child-stream", Rng },
-            { "R3-numeric-representation", Rng },
             { "R4-authority-fallback", Prediction },
             { "R4-late-nonpredictable", Prediction },
-            { "R5-default-integer-range", Rng },
-            { "R5-integer-bounds", Rng },
-            { "R5-integer-rejection", Rng },
-            { "R5-threshold-equality", Rng },
-            { "R6-default-stream-state", Rng },
-            { "R6-state-encoding", Rng },
-            { "R6-zero-seed-state", Rng },
         };
 
         public static IEnumerable<string> ScenarioIds() => BehaviorScenario.ManifestIds();
