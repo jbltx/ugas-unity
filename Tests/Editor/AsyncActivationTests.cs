@@ -467,6 +467,55 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(effectEvents, Is.Empty);
         }
 
+        private sealed class ThrowCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext context) => throw new System.InvalidOperationException("calc");
+        }
+
+        private sealed class DestroyCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext context) =>
+                typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(context.Target, null);
+        }
+
+        // Review PR 69 (round 6), finding 1: a throwing execution rolls the commit back and rejects the attempt.
+        [Test]
+        public void Commit_ThrowingExecution_RollsBackAndRejects()
+        {
+            _gc.RegisterExecution("Throw", new ThrowCalc());
+            _gc.GetAbility("Spell").Definition.Cost.SetExecutionClass("Throw");
+            _gc.BeginActivation("A", "Spell");
+            Assert.Throws<System.InvalidOperationException>(() => _gc.ResolveActivation("A", true));
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:A", "Rejected:A" }));
+        }
+
+        // Review PR 69 (round 6), finding 2: destruction during the commit fails the final gate.
+        [Test]
+        public void Commit_DestroyedByExecution_IsRejected()
+        {
+            _gc.RegisterExecution("Destroy", new DestroyCalc());
+            _gc.GetAbility("Spell").Definition.Cost.SetExecutionClass("Destroy");
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+        }
+
+        // Review PR 69 (round 6), finding 3: a deadline that passes during the commit hook fails the attempt.
+        [Test]
+        public void CommitHook_PastDeadline_IsRejected()
+        {
+            _gc.ActivationCommitHook = _ => { _now = 10; return true; };
+            _gc.BeginActivation("A", "Spell", 10);
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+        }
+
         // Review PR 69 (round 4), finding 2: a tag-change subscriber runs after the commit, so the committing
         // ability is Active and its BlockAbilitiesWithTags holds.
         [Test]

@@ -358,8 +358,8 @@ namespace Jbltx.Ugas.Runtime
         private void ResolveCore(ActivationAttempt attempt, bool ok)
         {
             var ability = attempt.Ability;
-            bool valid = ok && !_destroyed && MonotonicMillis < attempt.Deadline && CanCommit(attempt)
-                && (ActivationCommitHook == null || (ActivationCommitHook(attempt) && !_destroyed && CanCommit(attempt)));
+            bool valid = ok && CanStillCommit(attempt)
+                && (ActivationCommitHook == null || (ActivationCommitHook(attempt) && CanStillCommit(attempt)));
             if (attempt.Phase != ActivationPhase.Pending) return; // the commit hook ended it
             if (!valid)
             {
@@ -371,20 +371,26 @@ namespace Jbltx.Ugas.Runtime
             // refuse the cooldown after the cost is spent, so mark the state first and roll back on refusal.
             var mark = MarkCommit();
             // §9.5: an execution calculation only produces modifier results. Lifecycle calls it makes anyway
-            // (remove an effect, cancel or resolve an attempt, ungrant) are queued until the commit settles, so
-            // the rollback below never has to restore foreign state and never drops those requests.
+            // (remove an effect, cancel or resolve an attempt, ungrant, destroy) are queued until the commit
+            // settles, so the rollback below never has to restore foreign state and never drops those requests.
             _committing = true;
             try { ability.CommitPending(this, attempt.SetByCaller); }
+            catch
+            {
+                _committing = false;
+                AbortCommit(attempt, ability, mark);
+                throw;
+            }
             finally { _committing = false; }
+            // The final gate (§8.8.3): accepted only if, after all foreign code ran, the attempt is still pending,
+            // the controller is alive, the deadline has not passed, and both cost and cooldown applied.
             var def = ability.Definition;
             if (attempt.Phase != ActivationPhase.Pending || ability.State != AbilityState.PendingConfirmation
+                || _destroyed || MonotonicMillis >= attempt.Deadline
                 || (def.Cost != null && _effects.RejectedSince(mark.Rejections, def.Cost))
                 || (def.Cooldown != null && _effects.RejectedSince(mark.Rejections, def.Cooldown)))
             {
-                RollBack(mark);
-                FlushAfterCommit();
-                ability.AbandonCommit();
-                if (attempt.Phase == ActivationPhase.Pending) Terminalize(attempt, ActivationOutcome.Rejected);
+                AbortCommit(attempt, ability, mark);
                 return;
             }
             // Accepted only once the commit is durable, and before the ability's tasks start.
@@ -396,6 +402,18 @@ namespace Jbltx.Ugas.Runtime
             FlushAfterCommit();
             // A cancel that arrived while committing (from an ability task) runs now; callbacks are still held.
             if (attempt.CancelRequested && attempt.Phase == ActivationPhase.Active) CancelActivation(attempt.Id);
+        }
+
+        private bool CanStillCommit(ActivationAttempt attempt) =>
+            !_destroyed && MonotonicMillis < attempt.Deadline && CanCommit(attempt);
+
+        // Undoes a commit that did not pass the final gate (or threw) and rejects the attempt if still pending.
+        private void AbortCommit(ActivationAttempt attempt, GameplayAbility ability, CommitMark mark)
+        {
+            RollBack(mark);
+            FlushAfterCommit();
+            ability.AbandonCommit();
+            if (attempt.Phase == ActivationPhase.Pending) Terminalize(attempt, ActivationOutcome.Rejected);
         }
 
         private sealed class CommitMark
