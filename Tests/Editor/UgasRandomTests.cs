@@ -120,6 +120,26 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ControllerExecutionStreams_TakeANewSeedWhenSubsAreExhausted()
+        {
+            // §9.5.1 / §13.8.1: an exhausted Sub group must not reuse (Seed, Sub) streams.
+            var go = new UnityEngine.GameObject("rng");
+            try
+            {
+                var gc = go.AddComponent<Jbltx.Ugas.Runtime.UgasController>();
+                gc.RandomSeed = 42;
+                var first = gc.NextExecutionRandom();
+                Assert.That(first.State, Is.EqualTo(new UgasRandom(42, 0).State));
+                for (uint i = 1; i <= UgasRandom.MaxSub; i++) gc.NextExecutionRandom();
+                var wrapped = gc.NextExecutionRandom();
+                Assert.That(wrapped.Increment, Is.EqualTo(first.Increment));
+                Assert.That(wrapped.State, Is.Not.EqualTo(first.State));
+                Assert.That(wrapped.NextUInt32(), Is.Not.EqualTo(first.NextUInt32()));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void SubAboveMax_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new UgasRandom(42, 65535));
