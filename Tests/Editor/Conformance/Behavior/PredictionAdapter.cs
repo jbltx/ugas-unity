@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Jbltx.Ugas.Prediction;
+
+namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
+{
+    /// <summary>
+    /// Model <c>prediction</c> (§13.4, §13.5, §13.8) on <see cref="PredictionClient{TState,TPayload}"/>. The
+    /// model's abstract GC state (mana, <c>Base:Sub</c> cooldowns and tags, an optional periodic effect) is
+    /// the small <see cref="ModelState"/> below; identities, journal, replay and the trace come from the client.
+    /// </summary>
+    internal sealed class PredictionAdapter : IBehaviorAdapter
+    {
+        private readonly List<string> _trace = new List<string>();
+        private PredictionClient<ModelState, double> _client;
+        private long _periodMs;
+        private double _tickMana;
+
+        internal sealed class ModelState : IPredictedState<ModelState, double>
+        {
+            public double Mana;
+            public List<object> Cooldowns = new List<object>(), Tags = new List<object>(), Effects = new List<object>();
+            public bool HasPeriod;
+            public long Elapsed, Count, PeriodMs;
+            public double TickMana;
+
+            public ModelState Clone() => new ModelState
+            {
+                Mana = Mana, Cooldowns = new List<object>(Cooldowns), Tags = new List<object>(Tags), Effects = new List<object>(Effects),
+                HasPeriod = HasPeriod, Elapsed = Elapsed, Count = Count, PeriodMs = PeriodMs, TickMana = TickMana,
+            };
+
+            public bool TryApply(PredictionKey key, double cost)
+            {
+                if (Mana < cost) return false;
+                Mana -= cost;
+                Cooldowns.Add(key.ToString());
+                Tags.Add(key.ToString());
+                return true;
+            }
+
+            public void Tick(long milliseconds)
+            {
+                if (PeriodMs <= 0) return;
+                long total = Elapsed + milliseconds;
+                long count = total / PeriodMs;
+                Elapsed = total % PeriodMs;
+                Count += count;
+                Mana += count * TickMana;
+            }
+
+            public Dictionary<string, object> ToJson()
+            {
+                var d = new Dictionary<string, object>
+                {
+                    ["mana"] = Mana, ["cooldowns"] = new List<object>(Cooldowns), ["tags"] = new List<object>(Tags), ["effects"] = new List<object>(Effects),
+                };
+                if (HasPeriod) d["period"] = new Dictionary<string, object> { ["elapsed"] = Elapsed, ["count"] = Count };
+                return d;
+            }
+        }
+
+        public void Init(Dictionary<string, object> initial)
+        {
+            initial = initial ?? new Dictionary<string, object>();
+            _periodMs = Long(initial, "period_ms", 0);
+            _tickMana = Num(initial, "tick_mana", 0);
+            var state = new ModelState { Mana = Num(initial, "mana", 100), HasPeriod = _periodMs != 0, PeriodMs = _periodMs, TickMana = _tickMana };
+            var limits = new PredictionLimits
+            {
+                MaxMillis = Long(initial, "max_millis", 250), MaxFrames = Long(initial, "max_frames", 16),
+                MaxActions = (int)Long(initial, "max_actions", 8), MaxRequests = (int)Long(initial, "max_requests", 64),
+            };
+            _client = new PredictionClient<ModelState, double>(state, limits, Long(initial, "epoch", 1), Str(initial, "owner", "player"));
+            _client.Event += e => _trace.Add(Format(e));
+        }
+
+        public void Do(string op, Dictionary<string, object> args)
+        {
+            args = args ?? new Dictionary<string, object>();
+            try
+            {
+                switch (op)
+                {
+                    case "submit": _client.Submit(Request(args)); break;
+                    case "advance":
+                        _client.Advance(Long(args, "milliseconds", 0), Long(args, "frames", 1),
+                            args.TryGetValue("simulation_ms", out var s) && s != null ? Convert.ToInt64(s) : (long?)null);
+                        break;
+                    case "update": _client.ApplyUpdate(Update(args)); break;
+                    case "receipt": _client.Receipt(Long(args, "base", 0)); break;
+                    case "cancel": _client.Cancel(Long(args, "base", 0)); break;
+                    case "observe": break;
+                    default: throw new BehaviorError("unsupported: " + op);
+                }
+            }
+            catch (PredictionException e) { throw new BehaviorError(Message(e.Error)); }
+        }
+
+        public Dictionary<string, object> Observe() => new Dictionary<string, object>
+        {
+            ["state"] = _client.State.ToJson(),
+            ["overlays"] = _client.Overlays.Select(k => (object)k.ToString()).ToList(),
+            ["pending"] = _client.Pending.Select(b => (object)b).ToList(),
+            ["journal"] = _client.JournalBases.Select(b => (object)b).ToList(),
+            ["history_frames"] = (long)_client.HistoryFrames,
+            ["ready"] = _client.Ready,
+            ["revision"] = _client.Revision,
+            ["watermark"] = _client.Watermark,
+            ["epoch"] = _client.Epoch,
+            ["trace"] = _trace.Select(t => (object)t).ToList(),
+        };
+
+        private static string Message(PredictionError e)
+        {
+            switch (e)
+            {
+                case PredictionError.RequestIdentityReused: return "request identity reused with different payload";
+                case PredictionError.InvalidBase: return "invalid or exhausted Base";
+                case PredictionError.RequestBudgetExhausted: return "request budget exhausted";
+                case PredictionError.InvalidSubAllocation: return "invalid Sub allocation";
+                case PredictionError.InvalidParent: return "invalid parent";
+                case PredictionError.TimeBackwards: return "time cannot move backwards";
+                case PredictionError.SimulationRequiresFrames: return "simulation time requires frame progress";
+                case PredictionError.UnknownRequest: return "unknown request";
+                default: return e.ToString();
+            }
+        }
+
+        private static string Format(PredictionEvent e)
+        {
+            switch (e.Kind)
+            {
+                case PredictionEventKind.Predict: return "predict:" + e.Value;
+                case PredictionEventKind.Replay: return "replay:" + e.Value;
+                case PredictionEventKind.Ineligible: return "ineligible:" + e.Key;
+                case PredictionEventKind.Unwind: return "unwind:" + e.Value;
+                case PredictionEventKind.Authority: return "authority:" + e.Value;
+                case PredictionEventKind.Send: return "send:" + e.Value;
+                case PredictionEventKind.ReplayStep: return "replay-step:" + e.Value;
+                case PredictionEventKind.Update: return "update:" + e.Value;
+                case PredictionEventKind.Expired: return "expired";
+                case PredictionEventKind.Resync: return "resync";
+                case PredictionEventKind.Cancel: return "cancel:" + e.Value;
+                default: return e.Kind.ToString();
+            }
+        }
+
+        private static PredictionRequest<double> Request(Dictionary<string, object> args)
+        {
+            var nodes = new List<PredictionNode<double>>();
+            if (args.TryGetValue("nodes", out var raw) && raw is List<object> list)
+                foreach (var o in list)
+                {
+                    var n = (Dictionary<string, object>)o;
+                    nodes.Add(new PredictionNode<double>
+                    {
+                        Sub = (int)Long(n, "sub", -1),
+                        Parent = n.TryGetValue("parent", out var p) && p != null ? (int?)Convert.ToInt64(p) : null,
+                        Payload = Num(n, "cost", 0),
+                        Target = Str(n, "target", null),
+                        AuthorityOnly = Bool(n, "authority_only", false),
+                    });
+                }
+            return new PredictionRequest<double>
+            {
+                Base = Long(args, "base", 0), Nodes = nodes, Predictable = Bool(args, "predictable", true),
+                LocalFailure = Bool(args, "local_failure", false), LateNonPredictable = Bool(args, "late_nonpredictable", false),
+            };
+        }
+
+        private PredictionUpdate<ModelState> Update(Dictionary<string, object> args)
+        {
+            var s = (Dictionary<string, object>)args["state"];
+            var state = new ModelState
+            {
+                Mana = Num(s, "mana", 0), Cooldowns = List(s, "cooldowns"), Tags = List(s, "tags"), Effects = List(s, "effects"),
+                PeriodMs = _periodMs, TickMana = _tickMana,
+            };
+            if (s.TryGetValue("period", out var per) && per is Dictionary<string, object> pd)
+            {
+                state.HasPeriod = true;
+                state.Elapsed = Long(pd, "elapsed", 0);
+                state.Count = Long(pd, "count", 0);
+            }
+            var outcomes = new List<PredictionOutcome>();
+            if (args.TryGetValue("outcomes", out var o) && o is List<object> ol)
+                foreach (Dictionary<string, object> g in ol)
+                    outcomes.Add(new PredictionOutcome(Long(g, "base", 0), ((List<object>)g["accepted"]).Select(x => (bool)x).ToList()));
+            return new PredictionUpdate<ModelState>
+            {
+                Revision = Long(args, "revision", 0), State = state, Outcomes = outcomes,
+                ResolvedThrough = Long(args, "resolved_through", 0),
+                Included = args.TryGetValue("included", out var inc) && inc is List<object> il ? il.Select(Convert.ToInt64).ToList() : new List<long>(),
+                CheckpointFrame = Long(args, "checkpoint_frame", 0),
+                CompleteHistory = Bool(args, "complete_history", true),
+                Epoch = args.TryGetValue("epoch", out var ep) && ep != null ? Convert.ToInt64(ep) : (long?)null,
+                Owner = Str(args, "owner", null),
+            };
+        }
+
+        private static List<object> List(Dictionary<string, object> d, string key)
+            => d.TryGetValue(key, out var v) && v is List<object> l ? new List<object>(l) : new List<object>();
+
+        private static long Long(Dictionary<string, object> d, string key, long fallback)
+            => d != null && d.TryGetValue(key, out var v) && v != null ? Convert.ToInt64(v) : fallback;
+
+        private static double Num(Dictionary<string, object> d, string key, double fallback)
+            => d != null && d.TryGetValue(key, out var v) && v != null ? Convert.ToDouble(v) : fallback;
+
+        private static bool Bool(Dictionary<string, object> d, string key, bool fallback)
+            => d != null && d.TryGetValue(key, out var v) && v is bool b ? b : fallback;
+
+        private static string Str(Dictionary<string, object> d, string key, string fallback)
+            => d != null && d.TryGetValue(key, out var v) && v is string s ? s : fallback;
+    }
+}

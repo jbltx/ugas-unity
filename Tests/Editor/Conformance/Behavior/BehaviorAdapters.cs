@@ -35,7 +35,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             {
                 case "rng": return new RngAdapter();
                 case "async": return new AsyncAdapter();
-                case "prediction": return new UnsupportedAdapter("prediction: no PredictionClient (§13.8)");
+                case "prediction": return new PredictionAdapter();
                 default: throw new ArgumentException($"unknown behaviour model {model}");
             }
         }
