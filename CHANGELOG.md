@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `PredictionClient<TState, TPayload>` (§13.4, §13.5, §13.8) in `Jbltx.Ugas.Prediction`: the owning
+  client's side of prediction over any `IPredictedState`. It allocates `Base:Sub` identities and checks
+  group shape, retransmission identity, the request budget and the per-frame action bound, predicts or
+  falls back to authority (unwinding late failures), sends each input once, journals speculation per
+  simulated frame inside the prediction window, and replays it on accepted authoritative updates.
+  Update validation errors and reconnect epochs come later. 43 prediction behaviour scenarios now pass.
 - Asynchronous activation (§8.8): `UgasController.BeginActivation` starts an attempt under its own ID and
   puts the ability in the new `AbilityState.PendingConfirmation` with a deadline on `MonotonicClock`.
   `ResolveActivation` rechecks and commits cost, cooldown and ActivationOwnedTags in one step,

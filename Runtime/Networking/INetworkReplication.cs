@@ -15,6 +15,11 @@ namespace Jbltx.Ugas.Networking
     // Until those resolve, the package ships single-authority (no replication). The interface
     // below sketches the eventual surface so callers can see the intended shape, but it has no
     // implementation and must not be relied upon.
+    //
+    // The transport-agnostic client side of the protocol is growing in Runtime/Prediction:
+    // PredictionClient (§13.4, §13.8) allocates and checks prediction identities, predicts or
+    // falls back to authority, journals speculation and replays it on authoritative updates.
+    // Wiring it to a UgasController and a transport is still open.
     // =====================================================================================
 
     /// <summary>
