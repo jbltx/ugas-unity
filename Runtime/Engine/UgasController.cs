@@ -57,7 +57,8 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>Fires for each GameplayCue notification this controller raises (SPEC §12); presentation subscribes.</summary>
         public event Action<GameplayCueEvent> OnGameplayCue;
-        public GameplayEffectsSystem Effects => _effects;
+        /// <summary>The effects system; created on first access, so EditMode callers can subscribe before Awake.</summary>
+        public GameplayEffectsSystem Effects { get { EnsureInitialized(); return _effects; } }
         public IReadOnlyDictionary<string, RuntimeAttributeSet> AttributeSets => _sets;
         public GameplayTagRegistryRuntime TagRegistry => _tagRegistry;
 
@@ -227,7 +228,11 @@ namespace Jbltx.Ugas.Runtime
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
         {
             EnsureInitialized();
-            if (!MeetsApplicationRequirements(effect)) return null; // §9 ApplicationRequiredTags gate
+            if (!MeetsApplicationRequirements(effect)) // §9 ApplicationRequiredTags gate
+            {
+                _effects.NotifyRejected(effect);
+                return null;
+            }
             return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller);
         }
 

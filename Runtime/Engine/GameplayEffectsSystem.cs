@@ -43,6 +43,21 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public event Action<string, CueNotifyType, int> OnCue;
 
+        /// <summary>
+        /// Raised for every effect event: applied, executed, expired, removed, merged, queued, rejected.
+        /// Each carries its due time on <see cref="Now"/>'s clock.
+        /// </summary>
+        public event Action<EffectEvent> OnEffectEvent;
+
+        /// <summary>The effects clock: the sum of every <see cref="Tick"/> delta, in tick-time units (§9.2).</summary>
+        public double Now { get; private set; }
+
+        private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime) =>
+            OnEffectEvent?.Invoke(new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime));
+
+        /// <summary>Records an application that failed before reaching the system (e.g. a tag gate).</summary>
+        public void NotifyRejected(GameplayEffectDefinition effect) => Emit(EffectEventKind.Rejected, effect, 0, Now);
+
         public GameplayEffectsSystem(IUgasRuntime runtime)
         {
             _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
@@ -62,6 +77,7 @@ namespace Jbltx.Ugas.Runtime
             if (effect.DurationPolicy == DurationPolicy.Instant)
             {
                 Execute(effect, level, source, setByCaller);
+                Emit(EffectEventKind.Applied, effect, 0, Now);
                 return null;
             }
 
@@ -74,6 +90,7 @@ namespace Jbltx.Ugas.Runtime
                     case ExecutionPolicy.RunInMerge:
                         // Fold into the existing instance: add a stack and refresh its duration + source + caller data.
                         existing.Stacks++;
+                        Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
                         if (existing.HasDuration)
@@ -82,6 +99,7 @@ namespace Jbltx.Ugas.Runtime
                         {
                             Execute(effect, level, source, setByCaller);
                             existing.ExecutionCount++;
+                            Emit(EffectEventKind.Executed, effect, existing.Handle, Now);
                         }
                         _runtime.RecalculateAttributes();
                         return existing;
@@ -90,6 +108,7 @@ namespace Jbltx.Ugas.Runtime
                         // Queue behind the active instance; promoted when it ends (see RemoveAt).
                         var queued = NewRecord(effect, level, instigatorId, source, setByCaller);
                         _pending.Add(queued);
+                        Emit(EffectEventKind.Queued, effect, queued.Handle, Now);
                         return queued;
 
                     // RunInParallel: fall through and add an independent instance.
@@ -136,6 +155,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller);
             _active.Add(active);
+            Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
             var granted = effect.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
@@ -144,6 +164,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 Execute(effect, level, source, setByCaller);
                 active.ExecutionCount++;
+                Emit(EffectEventKind.Executed, effect, active.Handle, Now);
             }
 
             // §12: a durational effect starts its looping cues on activation.
@@ -158,11 +179,22 @@ namespace Jbltx.Ugas.Runtime
         public bool RemoveEffect(int handle)
         {
             int idx = _active.FindIndex(a => a.Handle == handle);
-            if (idx >= 0) { RemoveAt(idx); return true; }
+            if (idx >= 0)
+            {
+                Emit(EffectEventKind.Removed, _active[idx].Definition, handle, Now);
+                RemoveAt(idx, Now);
+                return true;
+            }
 
             // May be a queued (RunInSequence) instance that has not activated yet.
             int p = _pending.FindIndex(a => a.Handle == handle);
-            if (p >= 0) { Return(_pending[p]); _pending.RemoveAt(p); return true; }
+            if (p >= 0)
+            {
+                Emit(EffectEventKind.Removed, _pending[p].Definition, handle, Now);
+                Return(_pending[p]);
+                _pending.RemoveAt(p);
+                return true;
+            }
             return false;
         }
 
@@ -204,6 +236,8 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void Tick(float deltaSeconds)
         {
+            double tickStart = Now;
+            Now = tickStart + deltaSeconds;
             // Iterate backwards so expiry-driven removals are index-safe and allocation-free.
             for (int i = _active.Count - 1; i >= 0; i--)
             {
@@ -211,28 +245,34 @@ namespace Jbltx.Ugas.Runtime
 
                 if (active.IsPeriodic)
                 {
-                    active.PeriodElapsed += deltaSeconds;
+                    // Due time of the next execution, on the clock: the schedule runs from activation.
                     float period = active.Definition.Period.Period;
+                    double nextDue = tickStart + (period - active.PeriodElapsed);
+                    active.PeriodElapsed += deltaSeconds;
                     while (period > 0f && active.PeriodElapsed >= period - Epsilon)
                     {
                         active.PeriodElapsed -= period;
                         Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
                         active.ExecutionCount++;
+                        Emit(EffectEventKind.Executed, active.Definition, active.Handle, nextDue);
+                        nextDue += period;
                     }
                 }
 
                 if (active.HasDuration)
                 {
+                    double expiresAt = tickStart + active.RemainingDuration;
                     active.RemainingDuration -= deltaSeconds;
                     if (active.RemainingDuration <= Epsilon)
                     {
-                        RemoveAt(i);
+                        Emit(EffectEventKind.Expired, active.Definition, active.Handle, expiresAt);
+                        RemoveAt(i, expiresAt);
                     }
                 }
             }
         }
 
-        private void RemoveAt(int idx)
+        private void RemoveAt(int idx, double at)
         {
             var active = _active[idx];
             _active.RemoveAt(idx);
@@ -257,11 +297,13 @@ namespace Jbltx.Ugas.Runtime
                     var next = _pending[p];
                     _pending.RemoveAt(p);
                     _active.Add(next);
+                    Emit(EffectEventKind.Applied, endedDef, next.Handle, at);
                     for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
                     if (next.IsPeriodic && endedDef.Period.ExecuteOnApplication)
                     {
                         Execute(endedDef, next.Level, next.Source);
                         next.ExecutionCount++;
+                        Emit(EffectEventKind.Executed, endedDef, next.Handle, at);
                     }
                 }
             }

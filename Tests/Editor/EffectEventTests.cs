@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// The effect event hook: every applied / executed / expired / removed / merged / queued / rejected
+    /// event is raised once, with its due time on the effects clock (§9.3 rule 1), not the tick time.
+    /// Also covers the §7.2 AllTagCounts accessor.
+    /// </summary>
+    [TestFixture]
+    public class EffectEventTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+        private readonly List<EffectEvent> _events = new List<EffectEvent>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+            _events.Clear();
+        }
+
+        private UgasController NewController()
+        {
+            var go = new GameObject("UGAS Event Test");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            gc.Effects.OnEffectEvent += e => _events.Add(e);
+            return gc;
+        }
+
+        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration = 0f,
+            float period = 0f, bool executeOnApplication = false, ExecutionPolicy exec = ExecutionPolicy.RunInParallel,
+            List<string> granted = null, List<string> required = null)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, MagnitudeDefinition.Scalable(duration),
+                new PeriodDefinition { Period = period, ExecuteOnApplication = executeOnApplication },
+                exec, 0, new List<ModifierDefinition>(), granted, required, null);
+            return e;
+        }
+
+        private string Log()
+        {
+            var parts = new List<string>();
+            foreach (var e in _events) parts.Add($"{e.Kind}@{e.DueTime:0.###}");
+            return string.Join(" ", parts);
+        }
+
+        [Test]
+        public void Periodic_ExecutionsAndExpiry_CarryTheirDueTime_NotTheTickTime()
+        {
+            var gc = NewController();
+            gc.Tick(1f);
+            gc.ApplyEffect(Effect("Regen", DurationPolicy.HasDuration, duration: 3f, period: 1f, executeOnApplication: true));
+            // 0.75 steps end at 1.75, 2.5, 3.25, 4: no tick lands on 2 or 3, yet the events report 2 and 3.
+            for (int i = 0; i < 4; i++) gc.Tick(0.75f);
+
+            Assert.That(Log(), Is.EqualTo("Applied@1 Executed@1 Executed@2 Executed@3 Executed@4 Expired@4"));
+        }
+
+        [Test]
+        public void Instant_RaisesAppliedOnly()
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("Hit", DurationPolicy.Instant));
+            Assert.That(Log(), Is.EqualTo("Applied@0"));
+        }
+
+        [Test]
+        public void Merge_Queue_Remove_Reject_AreReported()
+        {
+            var gc = NewController();
+            var merge = Effect("Merge", DurationPolicy.HasDuration, duration: 5f, exec: ExecutionPolicy.RunInMerge);
+            var seq = Effect("Seq", DurationPolicy.HasDuration, duration: 2f, exec: ExecutionPolicy.RunInSequence);
+            var gated = Effect("Gated", DurationPolicy.Instant, required: new List<string> { "State.Ready" });
+
+            var first = gc.ApplyEffect(merge);
+            gc.ApplyEffect(merge);
+            gc.ApplyEffect(seq);
+            var queued = gc.ApplyEffect(seq);
+            gc.ApplyEffect(gated);
+            gc.RemoveEffect(first.Handle);
+            gc.Tick(2f); // Seq #1 expires at 2, the queued one starts at 2
+
+            var kinds = new List<string>();
+            foreach (var e in _events) kinds.Add($"{e.Kind}:{e.EffectName}");
+            Assert.That(kinds, Is.EqualTo(new[]
+            {
+                "Applied:Merge", "Merged:Merge", "Applied:Seq", "Queued:Seq", "Rejected:Gated",
+                "Removed:Merge", "Expired:Seq", "Applied:Seq",
+            }));
+            Assert.That(_events[7].Handle, Is.EqualTo(queued.Handle));
+            Assert.That(_events[7].DueTime, Is.EqualTo(2.0).Within(1e-6));
+        }
+
+        [Test]
+        public void AllTagCount_CountsDescendantGrants()
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, granted: new List<string> { "Status.Buff.Haste" }));
+            gc.ApplyEffect(Effect("B", DurationPolicy.Infinite, granted: new List<string> { "Status.Buff.Shield" }));
+
+            Assert.That(gc.OwnedTags.GetTagCount("Status.Buff"), Is.EqualTo(0));
+            Assert.That(gc.OwnedTags.GetAllTagCount("Status.Buff"), Is.EqualTo(2));
+            Assert.That(gc.OwnedTags.GetAllTagCount("Status"), Is.EqualTo(2));
+            Assert.That(gc.OwnedTags.GetAllTagCount("Status.Buff.Haste"), Is.EqualTo(1));
+        }
+    }
+}

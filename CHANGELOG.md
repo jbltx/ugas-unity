@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `GameplayEffectsSystem.OnEffectEvent` raises every effect event (applied, executed, expired,
+  removed, merged, queued, rejected) with its due time on the new `Now` clock, not the tick time.
+- `GameplayTagContainer.GetAllTagCount` exposes §7.2 AllTagCounts, plus by-name count overloads.
+- `UgasController.Effects` now initializes on first access, so EditMode callers can subscribe before `Awake`.
+
 ## [0.2.0] - 2026-06-30
 
 Reworked the package to be **Unity-native** (the 0.1.0 engine-agnostic / runtime-YAML approach was
