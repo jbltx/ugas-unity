@@ -130,10 +130,11 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Execution and cue notifications run inline (subscribers see each periodic step as it happens), except
-        // inside a caller-level batch: there they join the event buffer, so no subscriber runs mid-commit.
+        // inside a caller-level batch or while held events are flushing: there they join the event buffer, so no
+        // subscriber runs mid-commit and a cue raised by a subscriber cannot overtake one still held (Add before Remove).
         private void Raise(Action notification)
         {
-            if (_batchDepth > 0) _eventBuffer.Add(notification);
+            if (_batchDepth > 0 || _flushing) _eventBuffer.Add(notification);
             else notification();
         }
 

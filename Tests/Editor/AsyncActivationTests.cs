@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
@@ -522,6 +523,106 @@ namespace Jbltx.Ugas.Tests.Editor
             spell.EndAbility();
             Assert.That(spell.State, Is.EqualTo(AbilityState.NotGranted));
             Assert.That(_gc.GetAbility("Spell"), Is.Null);
+        }
+
+        // Review PR 69 (round 5), finding 1: a cooldown removed from its own Applied event cues Add then Remove.
+        [Test]
+        public void CooldownRemovedOnApplied_CuesAddBeforeRemove()
+        {
+            var def = _gc.GetAbility("Spell").Definition;
+            var cooldown = Make<GameplayEffectDefinition>();
+            cooldown.Populate("Spell.Cooldown", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "Cooldown.Spell" }, null, new List<string> { "GameplayCue.Cooldown" });
+            def.BindEffects(def.Cost, cooldown);
+            var cues = new List<CueNotifyType>();
+            _gc.OnGameplayCue += e => cues.Add(e.Type);
+            _gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Applied && e.EffectName == "Spell.Cooldown") _gc.RemoveEffect(e.Handle);
+            };
+            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            Assert.That(cues, Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove }));
+            Assert.That(OnCooldown, Is.False);
+        }
+
+        private sealed class RemoveEffectCalc : IExecutionCalculation
+        {
+            public int Handle;
+            public bool Returned;
+            public void Execute(ExecutionContext context)
+            {
+                var gc = (UgasController)context.Target;
+                Returned = gc.RemoveEffect(Handle);
+                gc.GrantTag("State.NoCooldown");
+            }
+        }
+
+        // Review PR 69 (round 5), finding 2: §9.5 executions only produce modifiers; an effect removal made from
+        // one mid-commit is queued, so a rolled-back commit leaves the pre-existing effect and its tags intact.
+        [Test]
+        public void Commit_ExecutionRemovingForeignEffect_IsDeferred_AndSurvivesRollback()
+        {
+            var buff = Make<GameplayEffectDefinition>();
+            buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "State.Buffed" }, null, null);
+            int handle = _gc.ApplyEffect(buff, 1).Handle;
+            var def = _gc.GetAbility("Spell").Definition;
+            def.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            var calc = new RemoveEffectCalc { Handle = handle };
+            _gc.RegisterExecution("RemoveBuff", calc);
+            def.Cost.SetExecutionClass("RemoveBuff");
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(calc.Returned, Is.True);
+            AssertNothingCommitted();
+            // The deferred removal ran after the rollback: the effect and its tag left together.
+            Assert.That(_gc.OwnedTags.HasTag("State.Buffed"), Is.False);
+            foreach (var a in _gc.Effects.ActiveEffects) Assert.That(a.Handle, Is.Not.EqualTo(handle));
+        }
+
+        private sealed class CancelCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext context)
+            {
+                var gc = (UgasController)context.Target;
+                gc.CancelActivation("B");
+                gc.UngrantAbility("Other");
+                gc.GrantTag("State.NoCooldown");
+            }
+        }
+
+        // Review PR 69 (round 5), finding 3: lifecycle requests made from an execution mid-commit survive rollback.
+        [Test]
+        public void Commit_ExecutionLifecycleRequests_SurviveRollback()
+        {
+            var other = _gc.GrantAbility(Ability("Other", 0));
+            var def = _gc.GetAbility("Spell").Definition;
+            def.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            _gc.RegisterExecution("Cancel", new CancelCalc());
+            def.Cost.SetExecutionClass("Cancel");
+            _gc.BeginActivation("B", "Other");
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(_gc.GetActivationAttempt("B").Outcome, Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:B", "Pending:A", "Rejected:A", "Cancelled:B" }));
+            Assert.That(_gc.GetAbility("Other"), Is.Null);
+            Assert.That(other.State, Is.EqualTo(AbilityState.NotGranted));
+        }
+
+        // Review PR 69 (round 5), finding 4: a commit hook that destroys the controller rejects the attempt.
+        [Test]
+        public void CommitHook_DestroyingController_Rejects_WithNothingSpent()
+        {
+            _gc.ActivationCommitHook = a =>
+            {
+                typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(_gc, null);
+                return true;
+            };
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
         }
     }
 }

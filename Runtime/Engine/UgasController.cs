@@ -100,7 +100,7 @@ namespace Jbltx.Ugas.Runtime
             if (_destroyed) return;
             _destroyed = true;
             if (_effects == null) return;
-            if (InTx) _deferred.Add(() => RetireAttempts(_ => true));
+            if (InTx) DeferRequest(() => RetireAttempts(_ => true));
             else RetireAttempts(_ => true);
         }
 
@@ -346,7 +346,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 // §8.8.3: resolutions are serialized. One requested from inside another (e.g. from the commit
                 // hook) runs after it settles, against the state it left; until then the attempt is pending.
-                _deferred.Add(() => ResolveActivation(attemptId, ok));
+                DeferRequest(() => ResolveActivation(attemptId, ok));
                 return null;
             }
             BeginTx();
@@ -359,7 +359,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var ability = attempt.Ability;
             bool valid = ok && !_destroyed && MonotonicMillis < attempt.Deadline && CanCommit(attempt)
-                && (ActivationCommitHook == null || (ActivationCommitHook(attempt) && CanCommit(attempt)));
+                && (ActivationCommitHook == null || (ActivationCommitHook(attempt) && !_destroyed && CanCommit(attempt)));
             if (attempt.Phase != ActivationPhase.Pending) return; // the commit hook ended it
             if (!valid)
             {
@@ -370,13 +370,19 @@ namespace Jbltx.Ugas.Runtime
             // §8.4: the commit is all-or-nothing. Foreign code inside it (an execution calculation) can still
             // refuse the cooldown after the cost is spent, so mark the state first and roll back on refusal.
             var mark = MarkCommit();
-            ability.CommitPending(this, attempt.SetByCaller);
+            // §9.5: an execution calculation only produces modifier results. Lifecycle calls it makes anyway
+            // (remove an effect, cancel or resolve an attempt, ungrant) are queued until the commit settles, so
+            // the rollback below never has to restore foreign state and never drops those requests.
+            _committing = true;
+            try { ability.CommitPending(this, attempt.SetByCaller); }
+            finally { _committing = false; }
             var def = ability.Definition;
             if (attempt.Phase != ActivationPhase.Pending || ability.State != AbilityState.PendingConfirmation
                 || (def.Cost != null && _effects.RejectedSince(mark.Rejections, def.Cost))
                 || (def.Cooldown != null && _effects.RejectedSince(mark.Rejections, def.Cooldown)))
             {
                 RollBack(mark);
+                FlushAfterCommit();
                 ability.AbandonCommit();
                 if (attempt.Phase == ActivationPhase.Pending) Terminalize(attempt, ActivationOutcome.Rejected);
                 return;
@@ -387,6 +393,7 @@ namespace Jbltx.Ugas.Runtime
             ability.EnterActive(this);
             CancelActiveAbilitiesMatching(ability);
             Notify(attempt, ActivationEvent.Accepted);
+            FlushAfterCommit();
             // A cancel that arrived while committing (from an ability task) runs now; callbacks are still held.
             if (attempt.CancelRequested && attempt.Phase == ActivationPhase.Active) CancelActivation(attempt.Id);
         }
@@ -462,6 +469,11 @@ namespace Jbltx.Ugas.Runtime
         public void CancelActivation(string attemptId)
         {
             EnsureInitialized();
+            if (_committing)
+            {
+                DeferRequest(() => CancelActivation(attemptId));
+                return;
+            }
             var attempt = GetActivationAttempt(attemptId);
             if (attempt == null || attempt.Phase == ActivationPhase.Ended) return;
             BeginTx();
@@ -530,7 +542,7 @@ namespace Jbltx.Ugas.Runtime
             if (InTx)
             {
                 // Ungranting mid-commit would tear the ability out from under the commit: it runs once that settles.
-                _deferred.Add(() => UngrantAbility(abilityName));
+                DeferRequest(() => UngrantAbility(abilityName));
                 return true;
             }
             BeginTx();
@@ -551,7 +563,7 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             if (InTx)
             {
-                _deferred.Add(UngrantAllAbilities);
+                DeferRequest(UngrantAllAbilities);
                 return;
             }
             BeginTx();
@@ -628,6 +640,23 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private bool InTx => _txDepth > 0;
+
+        // Set while an ability's cost and cooldown apply inside ResolveCore. Requests made then go to
+        // _afterCommit, which the rollback leaves alone, and join the queue once the commit settles.
+        private bool _committing;
+        private readonly List<Action> _afterCommit = new List<Action>();
+
+        private void DeferRequest(Action request)
+        {
+            if (_committing) _afterCommit.Add(request);
+            else _deferred.Add(request);
+        }
+
+        private void FlushAfterCommit()
+        {
+            _deferred.AddRange(_afterCommit);
+            _afterCommit.Clear();
+        }
 
         // While the outermost transaction drains, new notifications still queue behind the held ones, so a
         // callback cannot make a later lifecycle event overtake an earlier one.
@@ -768,6 +797,14 @@ namespace Jbltx.Ugas.Runtime
         public bool RemoveEffect(int handle)
         {
             EnsureInitialized();
+            if (_committing)
+            {
+                // §9.5: queued until the commit settles (see ResolveCore); true when the handle is live now.
+                DeferRequest(() => _effects.RemoveEffect(handle));
+                foreach (var a in _effects.ActiveEffects) if (a.Handle == handle) return true;
+                foreach (var a in _effects.QueuedEffects) if (a.Handle == handle) return true;
+                return false;
+            }
             return _effects.RemoveEffect(handle);
         }
 
@@ -780,6 +817,13 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             if (string.IsNullOrEmpty(effectName)) return false;
             var active = _effects.ActiveEffects;
+            if (_committing)
+            {
+                DeferRequest(() => RemoveEffectByName(effectName));
+                for (int i = 0; i < active.Count; i++)
+                    if (active[i].Definition != null && active[i].Definition.EffectName == effectName) return true;
+                return false;
+            }
             for (int i = 0; i < active.Count; i++)
                 if (active[i].Definition != null && active[i].Definition.EffectName == effectName)
                     return _effects.RemoveEffect(active[i].Handle);
