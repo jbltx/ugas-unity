@@ -125,12 +125,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
             }
 
-            foreach (var unsupported in new[] { "ApplicationBlockedTags", "MaxInstances" })
-                if (e.ContainsKey(unsupported)) world.Unsupported.Add($"{name}.{unsupported}");
-
             var so = world.New<GameplayEffectDefinition>();
             so.Populate(name, policy, duration, period, exec, priority, mods,
                 Strings(e, "GrantedTags"), Strings(e, "ApplicationRequiredTags"), null);
+            if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
+            so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
             world.Effects[name] = so;
         }
 

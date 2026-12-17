@@ -122,9 +122,12 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private PeriodDefinition _period;
         [SerializeField] private ExecutionPolicy _executionPolicy = ExecutionPolicy.RunInParallel;
         [SerializeField] private int _priority;
+        [Tooltip("§9.6 cap on live instances (active + queued) of this effect on one target; 0 = unbounded. No effect under RunInMerge.")]
+        [SerializeField] private int _maxInstances;
         [SerializeField] private List<ModifierDefinition> _modifiers = new List<ModifierDefinition>();
         [SerializeField] private List<string> _grantedTags = new List<string>();
         [SerializeField] private List<string> _applicationRequiredTags = new List<string>();
+        [SerializeField] private List<string> _applicationBlockedTags = new List<string>();
         [SerializeField] private List<string> _gameplayCues = new List<string>();
         [SerializeField] private AreaDefinition _area;
 
@@ -137,9 +140,21 @@ namespace Jbltx.Ugas.Definitions
         public PeriodDefinition Period => _period;
         public ExecutionPolicy ExecutionPolicy => _executionPolicy;
         public int Priority => _priority;
+
+        /// <summary>§9.6 cap on active + queued instances on one target; 0 means unbounded.</summary>
+        public int MaxInstances => _maxInstances;
+
+        /// <summary>Sets <see cref="MaxInstances"/> (importer / authoring / tests). Values below 1 mean unbounded.</summary>
+        public void SetMaxInstances(int maxInstances) => _maxInstances = maxInstances < 1 ? 0 : maxInstances;
         public IReadOnlyList<ModifierDefinition> Modifiers => _modifiers;
         public IReadOnlyList<string> GrantedTags => _grantedTags;
         public IReadOnlyList<string> ApplicationRequiredTags => _applicationRequiredTags;
+
+        /// <summary>§9.1: the application fails while the target owns any of these tags (hierarchical, §7).</summary>
+        public IReadOnlyList<string> ApplicationBlockedTags => _applicationBlockedTags;
+
+        /// <summary>Sets <see cref="ApplicationBlockedTags"/> (importer / authoring / tests).</summary>
+        public void SetApplicationBlockedTags(List<string> tags) => _applicationBlockedTags = tags ?? new List<string>();
         public IReadOnlyList<string> GameplayCues => _gameplayCues;
         public AreaDefinition Area => _area;
 
