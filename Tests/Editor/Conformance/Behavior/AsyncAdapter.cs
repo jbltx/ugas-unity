@@ -167,9 +167,24 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
 
         private static List<object> Sorted(List<string> items)
         {
-            items.Sort(StringComparer.Ordinal);
+            items.Sort(CompareCodePoints);
             return items.ConvertAll(s => (object)s);
         }
+
+        // Unicode code point order (behavior README): UTF-16 ordinal order differs only where a surrogate meets
+        // a unit at or above U+E000, so lift surrogates above the rest of the BMP at the first difference.
+        internal static int CompareCodePoints(string a, string b)
+        {
+            int n = Math.Min(a.Length, b.Length);
+            for (int i = 0; i < n; i++)
+            {
+                if (a[i] == b[i]) continue;
+                return Fix(a[i]).CompareTo(Fix(b[i]));
+            }
+            return a.Length.CompareTo(b.Length);
+        }
+
+        private static int Fix(char c) => c >= 0xD800 && c <= 0xDFFF ? c + 0x2000 : c >= 0xE000 ? c - 0x800 : c;
 
         private static double Num(Dictionary<string, object> args, string key, double fallback)
             => args != null && args.TryGetValue(key, out var v) && v != null ? Convert.ToDouble(v) : fallback;

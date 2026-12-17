@@ -158,6 +158,8 @@ namespace Jbltx.Ugas.Runtime
         public void RegisterAttributeSet(RuntimeAttributeSet set)
         {
             EnsureInitialized();
+            // The commit rollback restores values on the registered sets; it cannot restore a replaced set.
+            ThrowIfCommitting(nameof(RegisterAttributeSet));
             foreach (var dep in set.Dependencies)
             {
                 if (!_sets.ContainsKey(dep))
@@ -320,8 +322,19 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 _abilities.TryGetValue(abilityName ?? "", out var ability);
-                if (_destroyed || ability == null || ability.State != AbilityState.Granted || IsBlockedByActiveAbility(ability)
-                    || !ability.MeetsActivationRequirements(this, attempt.SetByCaller))
+                bool admissible;
+                try
+                {
+                    admissible = !_destroyed && ability != null && ability.State == AbilityState.Granted && !IsBlockedByActiveAbility(ability)
+                        && ability.MeetsActivationRequirements(this, attempt.SetByCaller);
+                }
+                catch
+                {
+                    // A throwing cost calculation or curve is a failed validation: the attempt ends Rejected.
+                    if (attempt.Phase == ActivationPhase.Pending) Terminalize(attempt, ActivationOutcome.Rejected);
+                    throw;
+                }
+                if (!admissible)
                 {
                     Terminalize(attempt, ActivationOutcome.Rejected);
                     return attempt;

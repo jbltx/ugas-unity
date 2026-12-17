@@ -955,5 +955,77 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             public void Execute(ExecutionContext context) => ((UgasController)context.Target).GrantTag("State.Ready");
         }
+    
+        private sealed class RegisterSetCalc : IExecutionCalculation
+        {
+            public RuntimeAttributeSet Set;
+            public void Execute(ExecutionContext context) => ((UgasController)context.Target).RegisterAttributeSet(Set);
+        }
+
+        // Review PR 69 (round 10), finding 1: registering an attribute set mid-commit is refused and rolled back.
+        [Test]
+        public void Commit_RegisterAttributeSet_IsRefused_AndRollsBack()
+        {
+            var set = Make<AttributeSetDefinition>();
+            set.Populate("Async", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Mana", DefaultBaseValue = 20 } });
+            _gc.RegisterExecution("Register", new RegisterSetCalc { Set = new RuntimeAttributeSet(set) });
+            _gc.GetAbility("Spell").Definition.Cost.SetExecutionClass("Register");
+            _gc.BeginActivation("A", "Spell");
+            Assert.Catch(() => _gc.ResolveActivation("A", true));
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+        }
+
+        // Review PR 69 (round 10), finding 2: a throwing effect subscriber does not drop the cooldown's Add cue.
+        [Test]
+        public void ThrowingEffectSubscriber_KeepsHeldCues()
+        {
+            var def = _gc.GetAbility("Spell").Definition;
+            var cooldown = Make<GameplayEffectDefinition>();
+            cooldown.Populate("Spell.Cooldown", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "Cooldown.Spell" }, null, new List<string> { "GameplayCue.Cooldown" });
+            def.BindEffects(def.Cost, cooldown);
+            var cues = new List<CueNotifyType>();
+            _gc.OnGameplayCue += e => cues.Add(e.Type);
+            _gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "Spell.Cost") throw new System.InvalidOperationException("subscriber");
+            };
+            _gc.BeginActivation("A", "Spell");
+            Assert.Throws<System.InvalidOperationException>(() => _gc.ResolveActivation("A", true));
+            Assert.That(OnCooldown, Is.True);
+            Assert.That(cues, Is.EqualTo(new[] { CueNotifyType.Add }));
+        }
+
+        private sealed class ThrowMagnitude : IMagnitudeCalculation
+        {
+            public float Calculate(MagnitudeCalculationContext c) => throw new System.InvalidOperationException("mmc");
+        }
+
+        // Review PR 69 (round 10), finding 3: a throwing requirement check rejects the attempt at once.
+        [Test]
+        public void BeginActivation_ThrowingValidation_RejectsAttempt()
+        {
+            _gc.RegisterMagnitudeCalculation("Throw", new ThrowMagnitude());
+            var cost = _gc.GetAbility("Spell").Definition.Cost;
+            cost.Populate("Spell.Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Mana", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "Throw" } } },
+                null, null, null);
+            Assert.Throws<System.InvalidOperationException>(() => _gc.BeginActivation("A", "Spell"));
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_trace, Is.EqualTo(new[] { "Rejected:A" }));
+            AssertNothingCommitted();
+        }
+
+        // Review PR 69 (round 10), finding 4: observation strings sort by code point, not UTF-16 unit.
+        [Test]
+        public void Adapter_SortsByCodePoint()
+        {
+            Assert.That(Conformance.Behavior.AsyncAdapter.CompareCodePoints("\uE000", "\U00010000"), Is.LessThan(0));
+            Assert.That(Conformance.Behavior.AsyncAdapter.CompareCodePoints("a", "b"), Is.LessThan(0));
+            Assert.That(Conformance.Behavior.AsyncAdapter.CompareCodePoints("ab", "a"), Is.GreaterThan(0));
+        }
     }
 }

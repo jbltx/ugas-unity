@@ -148,7 +148,15 @@ namespace Jbltx.Ugas.Runtime
             _flushing = true;
             try
             {
-                for (int i = 0; i < _eventBuffer.Count; i++) _eventBuffer[i]();
+                // A throwing subscriber must not drop the notifications still held behind it: every one runs,
+                // and the first failure is rethrown once the buffer is drained.
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                for (int i = 0; i < _eventBuffer.Count; i++)
+                {
+                    try { _eventBuffer[i](); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+                first?.Throw();
             }
             finally
             {
