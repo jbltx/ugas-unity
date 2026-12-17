@@ -36,15 +36,33 @@ namespace Jbltx.Ugas.Editor
                 return;
             }
 
-            // Stable identifier per entity so references survive reimport; disambiguate duplicates.
-            var usedIds = new HashSet<string>();
-            foreach (var entity in entities)
-            {
-                string id = entity.name;
-                for (int n = 2; !usedIds.Add(id); n++) id = $"{entity.name}#{n}";
-                ctx.AddObjectToAsset(id, entity);
-            }
+            var ids = ImportIdentifiers(entities);
+            for (int i = 0; i < entities.Count; i++) ctx.AddObjectToAsset(ids[i], entities[i]);
             ctx.SetMainObject(entities[0]);
+        }
+
+        /// <summary>The identifier the first (main) entity is imported under.</summary>
+        /// <remarks>Unchanged from single-document imports: Unity derives local file IDs from it, so
+        /// changing it would break existing references to the asset.</remarks>
+        public const string MainIdentifier = "main";
+
+        /// <summary>
+        /// Stable import identifiers for <paramref name="entities"/>, in order. The first keeps
+        /// <see cref="MainIdentifier"/>; the others use their name, suffixed when it repeats or
+        /// collides with the main identifier.
+        /// </summary>
+        public static List<string> ImportIdentifiers(IReadOnlyList<Object> entities)
+        {
+            var ids = new List<string>(entities.Count);
+            var used = new HashSet<string>();
+            for (int i = 0; i < entities.Count; i++)
+            {
+                string baseId = i == 0 ? MainIdentifier : entities[i].name;
+                string id = baseId;
+                for (int n = 2; !used.Add(id); n++) id = $"{baseId}#{n}";
+                ids.Add(id);
+            }
+            return ids;
         }
 
         /// <summary>

@@ -87,5 +87,22 @@ namespace Jbltx.Ugas.Tests.Editor
                 foreach (var e in built) Object.DestroyImmediate(e);
             }
         }
+
+        [Test]
+        public void ImportIdentifiers_KeepMainForTheFirstEntity_AndAreUniqueForTheRest()
+        {
+            var built = UgasSpecImporter.BuildAll(TwoEffects + "---\n" + TwoEffects, "t.ugasentity", out var errors);
+            try
+            {
+                Assert.That(errors, Is.Empty);
+                var ids = UgasSpecImporter.ImportIdentifiers(built);
+                Assert.That(ids[0], Is.EqualTo("main"));
+                Assert.That(ids, Is.EqualTo(new[] { "main", "GE_Heal", "GE_Form", "GE_Heal#2" }));
+            }
+            finally
+            {
+                foreach (var e in built) Object.DestroyImmediate(e);
+            }
+        }
     }
 }
