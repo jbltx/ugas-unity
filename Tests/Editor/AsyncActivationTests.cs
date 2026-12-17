@@ -1,0 +1,252 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>§8.8 asynchronous activation on <see cref="UgasController"/>: one test per transition.</summary>
+    [TestFixture]
+    public class AsyncActivationTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+        private UgasController _gc;
+        private double _now;
+        private readonly List<string> _trace = new List<string>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            _now = 0;
+            _trace.Clear();
+            var set = Make<AttributeSetDefinition>();
+            set.Populate("Async", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Mana", DefaultBaseValue = 100 } });
+            var go = new GameObject("Async");
+            _spawned.Add(go);
+            _gc = go.AddComponent<UgasController>();
+            _gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            _gc.RecalculateAttributes();
+            _gc.MonotonicClock = () => _now;
+            _gc.OnActivationAttempt += (a, e) => _trace.Add(e + ":" + a.Id);
+            _gc.GrantAbility(Ability("Spell", 10));
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private T Make<T>() where T : ScriptableObject
+        {
+            var o = ScriptableObject.CreateInstance<T>();
+            _spawned.Add(o);
+            return o;
+        }
+
+        private GameplayAbilityDefinition Ability(string name, float cost)
+        {
+            var costFx = Make<GameplayEffectDefinition>();
+            costFx.Populate(name + ".Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Mana", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-cost) } },
+                null, null, null);
+            var cooldown = Make<GameplayEffectDefinition>();
+            cooldown.Populate(name + ".Cooldown", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "Cooldown." + name }, null, null);
+            var def = Make<GameplayAbilityDefinition>();
+            def.Populate(name, new AbilityTagSet
+            {
+                ActivationBlockedTags = new List<string> { "State.Blocked" },
+                ActivationOwnedTags = new List<string> { "Active." + name },
+            }, null, null, null);
+            def.BindEffects(costFx, cooldown);
+            return def;
+        }
+
+        private float Mana => _gc.GetBaseValue("Mana");
+        private bool OnCooldown => _gc.OwnedTags.HasTag("Cooldown.Spell");
+        private bool HoldsOwnedTag => _gc.OwnedTags.HasTag("Active.Spell");
+        private AbilityState State => _gc.GetAbility("Spell").State;
+
+        private void AssertNothingCommitted()
+        {
+            Assert.That(Mana, Is.EqualTo(100f));
+            Assert.That(OnCooldown, Is.False);
+            Assert.That(HoldsOwnedTag, Is.False);
+        }
+
+        [Test]
+        public void Start_PassingChecks_EntersPendingConfirmation_WithoutCommitting()
+        {
+            var a = _gc.BeginActivation("A", "Spell", 100);
+            Assert.That(a.Phase, Is.EqualTo(ActivationPhase.Pending));
+            Assert.That(a.Deadline, Is.EqualTo(100));
+            Assert.That(State, Is.EqualTo(AbilityState.PendingConfirmation));
+            AssertNothingCommitted();
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:A" }));
+        }
+
+        [Test]
+        public void Start_FailingChecks_IsRejectedAtOnce()
+        {
+            _gc.GrantTag("State.Blocked");
+            var a = _gc.BeginActivation("A", "Spell");
+            Assert.That(a.Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.BeginActivation("B", "Unknown").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+        }
+
+        [Test]
+        public void Resolve_Ok_CommitsCostCooldownAndOwnedTags()
+        {
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(Mana, Is.EqualTo(90f));
+            Assert.That(OnCooldown && HoldsOwnedTag, Is.True);
+            Assert.That(State, Is.EqualTo(AbilityState.Active));
+            Assert.That(_gc.GetActivationAttempt("A").Phase, Is.EqualTo(ActivationPhase.Active));
+        }
+
+        [Test]
+        public void Resolve_Failure_RejectsWithNothingSpent()
+        {
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", false), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [Test]
+        public void Resolve_AtDeadline_BeforeTimerRuns_IsRejected()
+        {
+            _gc.BeginActivation("A", "Spell", 10);
+            _now = 10; // clock moved, no ProcessActivationTimeouts yet
+            Assert.That(_gc.GetActivationAttempt("A").Phase, Is.EqualTo(ActivationPhase.Pending));
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+        }
+
+        [Test]
+        public void Deadline_RejectsInDeadlineThenStartOrder()
+        {
+            _gc.GrantAbility(Ability("Other", 1));
+            _gc.GrantAbility(Ability("Third", 1));
+            _gc.BeginActivation("A", "Spell", 30);
+            _gc.BeginActivation("B", "Other", 10);
+            _gc.BeginActivation("C", "Third", 10);
+            _now = 50;
+            _gc.ProcessActivationTimeouts();
+            Assert.That(_trace.GetRange(3, 3), Is.EqualTo(new[] { "Rejected:B", "Rejected:C", "Rejected:A" }));
+        }
+
+        [Test]
+        public void Resolve_FailedRecheck_IsRejected()
+        {
+            _gc.BeginActivation("A", "Spell");
+            _gc.SetBaseValue("Mana", 5);
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(Mana, Is.EqualTo(5f));
+            Assert.That(OnCooldown, Is.False);
+        }
+
+        [Test]
+        public void Resolve_FailedCommit_LeavesNoPartialMutation()
+        {
+            _gc.ActivationCommitHook = _ => false;
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+        }
+
+        [Test]
+        public void Cancel_Pending_IsCancelled()
+        {
+            _gc.BeginActivation("A", "Spell");
+            _gc.CancelActivation("A");
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            AssertNothingCommitted();
+        }
+
+        [Test]
+        public void Cancel_Active_EndsIt_KeepsCostCooldownAndAccepted()
+        {
+            _gc.BeginActivation("A", "Spell");
+            _gc.ResolveActivation("A", true);
+            _gc.CancelActivation("A");
+            var a = _gc.GetActivationAttempt("A");
+            Assert.That(a.Phase, Is.EqualTo(ActivationPhase.Ended));
+            Assert.That(a.Outcome, Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(Mana, Is.EqualTo(90f));
+            Assert.That(OnCooldown, Is.True);
+            Assert.That(HoldsOwnedTag, Is.False);
+            Assert.That(_trace[_trace.Count - 1], Is.EqualTo("Ended:A"));
+        }
+
+        [Test]
+        public void Ungrant_RetiresPendingAttempt()
+        {
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.UngrantAbility("Spell"), Is.True);
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(_gc.GetAbility("Spell"), Is.Null);
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Cancelled));
+            AssertNothingCommitted();
+        }
+
+        [Test]
+        public void StaleResult_DoesNotAffectALaterAttempt()
+        {
+            _gc.BeginActivation("A", "Spell");
+            _gc.CancelActivation("A");
+            _gc.BeginActivation("B", "Spell");
+            _gc.ResolveActivation("A", true);
+            Assert.That(_gc.GetActivationAttempt("B").Phase, Is.EqualTo(ActivationPhase.Pending));
+            AssertNothingCommitted();
+        }
+
+        [Test]
+        public void Retransmission_ChangesNothing_DifferentPayload_Throws()
+        {
+            var a = _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.BeginActivation("A", "Spell", 5000), Is.SameAs(a));
+            var e = Assert.Throws<UgasActivationException>(() => _gc.BeginActivation("A", "Spell", 7));
+            Assert.That(e.Error, Is.EqualTo(ActivationError.IdentityReused));
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:A" }));
+        }
+
+        [Test]
+        public void Budget_CountsEveryNewId()
+        {
+            _gc.MaxActivationRequests = 2;
+            _gc.BeginActivation("A", "Spell");
+            _gc.BeginActivation("B", "Spell"); // rejected at start (A pending), still counts
+            var e = Assert.Throws<UgasActivationException>(() => _gc.BeginActivation("C", "Spell"));
+            Assert.That(e.Error, Is.EqualTo(ActivationError.BudgetExhausted));
+            Assert.That(_gc.BeginActivation("B", "Spell").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+        }
+
+        [Test]
+        public void InvalidTimeout_Throws()
+        {
+            var e = Assert.Throws<UgasActivationException>(() => _gc.BeginActivation("A", "Spell", 0));
+            Assert.That(e.Error, Is.EqualTo(ActivationError.InvalidTimeout));
+            Assert.That(_gc.ActivationAttempts, Is.Empty);
+        }
+
+        [Test]
+        public void SyncActivation_IsRefusedWhilePending_AndStillWorksOtherwise()
+        {
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.TryActivateAbility("Spell"), Is.False);
+            _gc.CancelActivation("A");
+            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            Assert.That(Mana, Is.EqualTo(90f));
+            Assert.That(_gc.ActivationAttempts.Count, Is.EqualTo(1));
+        }
+    }
+}

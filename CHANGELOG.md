@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Asynchronous activation (§8.8): `UgasController.BeginActivation` starts an attempt under its own ID and
+  puts the ability in the new `AbilityState.PendingConfirmation` with a deadline on `MonotonicClock`.
+  `ResolveActivation` rechecks and commits cost, cooldown and ActivationOwnedTags in one step,
+  `CancelActivation` cancels or ends it, and `ProcessActivationTimeouts` rejects due attempts in deadline
+  then start order. Retransmissions, payload identity, a request budget (`MaxActivationRequests`), a
+  commit hook and `OnActivationAttempt` events are included. `UngrantAbility` and `UngrantAllAbilities`
+  retire attempts in start order. `TryActivateAbility` is unchanged. The 25 async behaviour scenarios
+  now pass.
+
 ### Fixed
 
 - `UgasRandom` now implements the `ugas-pcg32-v1` profile (§9.5.1): PCG XSH-RR 64/32 with the spec's

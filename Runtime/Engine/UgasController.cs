@@ -88,6 +88,7 @@ namespace Jbltx.Ugas.Runtime
         private void Update()
         {
             if (_tickFromUpdate) Tick(Time.deltaTime);
+            else ProcessActivationTimeouts();
         }
 
         /// <summary>Bootstraps attribute sets, starting values, granted abilities, and starting tags.</summary>
@@ -165,6 +166,7 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             var instance = new GameplayAbility(ability, level);
             instance.Grant(this);
+            instance.Ended = OnAbilityEnded;
             _abilities[ability.AbilityName] = instance;
             return instance;
         }
@@ -186,6 +188,266 @@ namespace Jbltx.Ugas.Runtime
             // (the combo cancel / commitment lockout). Done after activation so a failed activation cancels nothing.
             CancelActiveAbilitiesMatching(ability);
             return true;
+        }
+
+        // ---- §8.8 asynchronous activation ----
+
+        private readonly Dictionary<string, ActivationAttempt> _attempts = new Dictionary<string, ActivationAttempt>(StringComparer.Ordinal);
+        private readonly List<ActivationAttempt> _attemptsInStartOrder = new List<ActivationAttempt>();
+        private readonly List<ActivationAttempt> _dueScratch = new List<ActivationAttempt>();
+        private System.Diagnostics.Stopwatch _monotonic;
+        private Func<double> _clock;
+
+        /// <summary>
+        /// The monotonic clock (milliseconds) that activation deadlines are measured on (§8.8.1). Elapsed
+        /// real time, unaffected by pause or time scale. Defaults to a stopwatch started on first use;
+        /// assign one to drive deadlines from a server clock or a test.
+        /// </summary>
+        public Func<double> MonotonicClock
+        {
+            get => _clock ??= DefaultClock;
+            set => _clock = value;
+        }
+
+        /// <summary>Milliseconds on <see cref="MonotonicClock"/>.</summary>
+        public double MonotonicMillis => MonotonicClock();
+
+        private double DefaultClock()
+        {
+            _monotonic ??= System.Diagnostics.Stopwatch.StartNew();
+            return _monotonic.Elapsed.TotalMilliseconds;
+        }
+
+        /// <summary>The documented default for an omitted timeout (§8.8.1): 5000 ms. Must be finite and positive.</summary>
+        public double DefaultActivationTimeoutMs
+        {
+            get => _defaultTimeoutMs;
+            set
+            {
+                if (!IsValidTimeout(value)) throw new ArgumentOutOfRangeException(nameof(value), "invalid default timeout");
+                _defaultTimeoutMs = value;
+            }
+        }
+        private double _defaultTimeoutMs = 5000;
+
+        /// <summary>
+        /// How many attempt IDs this controller can know (default 64). Every new ID counts, whatever its outcome,
+        /// until <see cref="ForgetEndedActivationAttempts"/>; a retransmission adds nothing.
+        /// </summary>
+        public int MaxActivationRequests { get; set; } = 64;
+
+        /// <summary>
+        /// The adapter's commit step (§8.8.3), for instance an idempotent remote reserve/commit keyed by the
+        /// attempt ID. Called inside the commit transaction after the recheck and before any mutation; returning
+        /// false fails the commit, which rejects the attempt with nothing spent.
+        /// </summary>
+        public Func<ActivationAttempt, bool> ActivationCommitHook { get; set; }
+
+        /// <summary>Raised after an attempt changes phase: once at start, once at its terminal outcome, once when it ends.</summary>
+        public event Action<ActivationAttempt, ActivationEvent> OnActivationAttempt;
+
+        /// <summary>Every attempt ID this controller knows, in start order.</summary>
+        public IReadOnlyList<ActivationAttempt> ActivationAttempts => _attemptsInStartOrder;
+
+        /// <summary>The attempt with this ID, or null.</summary>
+        public ActivationAttempt GetActivationAttempt(string attemptId) =>
+            attemptId != null && _attempts.TryGetValue(attemptId, out var a) ? a : null;
+
+        private static bool IsValidTimeout(double ms) => ms > 0 && !double.IsInfinity(ms) && !double.IsNaN(ms);
+
+        /// <summary>
+        /// Starts an asynchronous activation (§8.8.1, §8.8.3) under the immutable <paramref name="attemptId"/>.
+        /// The synchronous checks (granted, tags, cost, cooldown, another pending or active attempt) run first:
+        /// failing any rejects the attempt at once. Otherwise the ability enters PendingConfirmation with a
+        /// deadline of now + timeout on <see cref="MonotonicClock"/>, and nothing is committed until
+        /// <see cref="ResolveActivation"/>. Repeating a known ID with the same payload is a retransmission and
+        /// returns the existing attempt unchanged; a different payload throws.
+        /// <paramref name="setByCaller"/> is part of the payload and feeds the cost magnitudes (§9.4.2).
+        /// </summary>
+        /// <exception cref="UgasActivationException">Invalid timeout, identity reused, or request budget exhausted.</exception>
+        public ActivationAttempt BeginActivation(string attemptId, string abilityName, double? timeoutMs = null,
+            IReadOnlyDictionary<string, float> setByCaller = null)
+        {
+            EnsureInitialized();
+            if (string.IsNullOrEmpty(attemptId)) throw new ArgumentException("attempt ID required", nameof(attemptId));
+            double timeout = timeoutMs ?? _defaultTimeoutMs;
+            if (!IsValidTimeout(timeout)) throw new UgasActivationException(ActivationError.InvalidTimeout);
+
+            if (_attempts.TryGetValue(attemptId, out var known))
+            {
+                if (!known.SamePayload(abilityName, timeout, setByCaller))
+                    throw new UgasActivationException(ActivationError.IdentityReused);
+                return known; // retransmission: whatever became of the attempt
+            }
+            if (_attempts.Count >= MaxActivationRequests) throw new UgasActivationException(ActivationError.BudgetExhausted);
+
+            double now = MonotonicMillis;
+            var attempt = new ActivationAttempt(attemptId, abilityName, timeout, now + timeout, _attemptsInStartOrder.Count, setByCaller);
+            _attempts.Add(attemptId, attempt);
+            _attemptsInStartOrder.Add(attempt);
+
+            _abilities.TryGetValue(abilityName ?? "", out var ability);
+            if (ability == null || ability.State != AbilityState.Granted || IsBlockedByActiveAbility(ability)
+                || !ability.MeetsActivationRequirements(this, attempt.SetByCaller))
+            {
+                Terminalize(attempt, ActivationOutcome.Rejected);
+                return attempt;
+            }
+            attempt.Ability = ability;
+            ability.EnterPendingConfirmation();
+            OnActivationAttempt?.Invoke(attempt, ActivationEvent.Pending);
+            return attempt;
+        }
+
+        /// <summary>
+        /// Delivers the validation result for a pending attempt (§8.8.3). Ignored unless that attempt is pending.
+        /// Commits only when <paramref name="ok"/>, before the deadline (compared against the clock itself, so a
+        /// timeout callback that has not run yet does not matter), the requirements still hold, and the commit
+        /// step succeeds; recheck and commit run in one step. Otherwise the attempt is rejected with nothing spent.
+        /// </summary>
+        public ActivationOutcome? ResolveActivation(string attemptId, bool ok)
+        {
+            EnsureInitialized();
+            var attempt = GetActivationAttempt(attemptId);
+            if (attempt == null || attempt.Phase != ActivationPhase.Pending) return attempt?.Outcome;
+            var ability = attempt.Ability;
+            bool valid = ok && MonotonicMillis < attempt.Deadline
+                && ability != null && _abilities.TryGetValue(attempt.AbilityName, out var current) && current == ability
+                && ability.State == AbilityState.PendingConfirmation
+                && !IsBlockedByActiveAbility(ability)
+                && ability.MeetsActivationRequirements(this, attempt.SetByCaller)
+                && (ActivationCommitHook == null || ActivationCommitHook(attempt));
+            if (!valid)
+            {
+                ability?.LeavePendingConfirmation();
+                Terminalize(attempt, ActivationOutcome.Rejected);
+                return attempt.Outcome;
+            }
+            // Terminalize before callbacks: the attempt is Accepted before the ability's tasks start.
+            attempt.Outcome = ActivationOutcome.Accepted;
+            attempt.Phase = ActivationPhase.Active;
+            ability.CommitPending(this, attempt.SetByCaller);
+            CancelActiveAbilitiesMatching(ability);
+            OnActivationAttempt?.Invoke(attempt, ActivationEvent.Accepted);
+            return attempt.Outcome;
+        }
+
+        /// <summary>
+        /// Cancels a pending attempt (Cancelled, nothing to reverse), or ends an active one (§8.6: its cost and
+        /// cooldown stay, and its outcome stays Accepted). Ignored for unknown or ended attempts.
+        /// </summary>
+        public void CancelActivation(string attemptId)
+        {
+            EnsureInitialized();
+            var attempt = GetActivationAttempt(attemptId);
+            if (attempt == null) return;
+            if (attempt.Phase == ActivationPhase.Pending)
+            {
+                attempt.Ability?.LeavePendingConfirmation();
+                Terminalize(attempt, ActivationOutcome.Cancelled);
+            }
+            else if (attempt.Phase == ActivationPhase.Active)
+            {
+                if (attempt.Ability != null && attempt.Ability.State == AbilityState.Active) attempt.Ability.CancelAbility();
+                else EndAttempt(attempt);
+            }
+        }
+
+        /// <summary>
+        /// Rejects every pending attempt whose deadline is reached on <see cref="MonotonicClock"/>, in deadline
+        /// order then start order. Runs from <see cref="Tick"/> and Update; call it after moving a custom clock.
+        /// </summary>
+        public void ProcessActivationTimeouts()
+        {
+            if (_attemptsInStartOrder.Count == 0) return;
+            double now = MonotonicMillis;
+            _dueScratch.Clear();
+            for (int i = 0; i < _attemptsInStartOrder.Count; i++)
+            {
+                var a = _attemptsInStartOrder[i];
+                if (a.Phase == ActivationPhase.Pending && now >= a.Deadline) _dueScratch.Add(a);
+            }
+            _dueScratch.Sort((x, y) => x.Deadline != y.Deadline ? x.Deadline.CompareTo(y.Deadline) : x.StartOrder.CompareTo(y.StartOrder));
+            for (int i = 0; i < _dueScratch.Count; i++)
+            {
+                var a = _dueScratch[i];
+                if (a.Phase != ActivationPhase.Pending) continue;
+                a.Ability?.LeavePendingConfirmation();
+                Terminalize(a, ActivationOutcome.Rejected);
+            }
+            _dueScratch.Clear();
+        }
+
+        /// <summary>
+        /// Ungrants an ability: retires its attempts in start order (pending ones are Cancelled, an active one
+        /// ends, keeping its cost and cooldown), then leaves it NotGranted. Returns false when it was not granted.
+        /// </summary>
+        public bool UngrantAbility(string abilityName)
+        {
+            EnsureInitialized();
+            if (abilityName == null || !_abilities.TryGetValue(abilityName, out var ability)) return false;
+            RetireAttempts(a => a.Ability == ability);
+            ability.Ungrant();
+            _abilities.Remove(abilityName);
+            return true;
+        }
+
+        /// <summary>Ungrants every ability, retiring all live attempts in the order they were started.</summary>
+        public void UngrantAllAbilities()
+        {
+            EnsureInitialized();
+            RetireAttempts(_ => true);
+            foreach (var ability in _abilities.Values) ability.Ungrant();
+            _abilities.Clear();
+        }
+
+        /// <summary>
+        /// Drops the identities of ended attempts (a new epoch, §8.8.1), freeing request budget. Their IDs are
+        /// then unknown: a late message for one is ignored, and a start with one is a new attempt.
+        /// </summary>
+        public void ForgetEndedActivationAttempts()
+        {
+            _attemptsInStartOrder.RemoveAll(a => a.Phase == ActivationPhase.Ended);
+            _attempts.Clear();
+            for (int i = 0; i < _attemptsInStartOrder.Count; i++)
+            {
+                _attemptsInStartOrder[i].StartOrder = i;
+                _attempts.Add(_attemptsInStartOrder[i].Id, _attemptsInStartOrder[i]);
+            }
+        }
+
+        private void RetireAttempts(Predicate<ActivationAttempt> match)
+        {
+            for (int i = 0; i < _attemptsInStartOrder.Count; i++)
+            {
+                var a = _attemptsInStartOrder[i];
+                if (a.Phase != ActivationPhase.Ended && match(a)) CancelActivation(a.Id);
+            }
+        }
+
+        private void Terminalize(ActivationAttempt attempt, ActivationOutcome outcome)
+        {
+            attempt.Outcome = outcome;
+            attempt.Phase = ActivationPhase.Ended;
+            attempt.Ability = null;
+            OnActivationAttempt?.Invoke(attempt, outcome == ActivationOutcome.Rejected ? ActivationEvent.Rejected : ActivationEvent.Cancelled);
+        }
+
+        private void EndAttempt(ActivationAttempt attempt)
+        {
+            attempt.Phase = ActivationPhase.Ended;
+            attempt.Ability = null;
+            OnActivationAttempt?.Invoke(attempt, ActivationEvent.Ended);
+        }
+
+        // An Active ability finished ending (cancel, ungrant, tasks done): its committed attempt ends with it.
+        private void OnAbilityEnded(GameplayAbility ability)
+        {
+            for (int i = 0; i < _attemptsInStartOrder.Count; i++)
+            {
+                var a = _attemptsInStartOrder[i];
+                if (a.Phase == ActivationPhase.Active && a.Ability == ability) EndAttempt(a);
+            }
         }
 
         // §8.7 BlockAbilitiesWithTags: true when some other active ability names one of this ability's AbilityTags.
@@ -425,6 +687,7 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             _effects.Tick(deltaSeconds);
             foreach (var ability in _abilities.Values) ability.TickTasks(deltaSeconds);
+            ProcessActivationTimeouts();
         }
 
         // ---- Persistence (§14) ----
@@ -798,7 +1061,10 @@ namespace Jbltx.Ugas.Runtime
         private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();
 
         /// <inheritdoc />
-        public bool CanAfford(GameplayEffectDefinition cost, int level = 1)
+        public bool CanAfford(GameplayEffectDefinition cost, int level = 1) => CanAfford(cost, level, null);
+
+        /// <summary>§8.3 cost check with SetByCaller values for the cost's magnitudes (§9.4.2).</summary>
+        public bool CanAfford(GameplayEffectDefinition cost, int level, IReadOnlyDictionary<string, float> setByCaller)
         {
             if (cost == null) return true;
             EnsureInitialized();
@@ -813,7 +1079,7 @@ namespace Jbltx.Ugas.Runtime
                     if (attr == null) return false; // §8.3: a resource the controller lacks cannot be paid from
                     value = attr.BaseValue;
                 }
-                float magnitude = ResolveMagnitude(m.Magnitude, level);
+                float magnitude = ResolveMagnitude(m.Magnitude, level, null, setByCaller);
                 switch (m.Operation) // §5.2 operations, unclamped
                 {
                     case ModifierOp.Add:
