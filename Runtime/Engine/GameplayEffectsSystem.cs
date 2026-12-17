@@ -96,15 +96,25 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>
         /// Applies an effect. Instant effects mutate base values and return null; HasDuration /
-        /// Infinite effects are tracked and the live (pooled) record is returned.
+        /// Infinite effects are tracked and the live (pooled) record is returned. Returns null when an
+        /// <see cref="OnEffectEvent"/> subscriber removed the new instance before this call returned.
         /// </summary>
         public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level = 1, int instigatorId = -1, IUgasRuntime source = null,
             IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
+            ActiveGameplayEffect result;
+            int handle;
             BeginOp();
-            try { return ApplyEffectCore(effect, level, instigatorId, source, setByCaller); }
+            try
+            {
+                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller);
+                handle = result != null ? result.Handle : 0;
+            }
             finally { EndOp(); }
+            // A subscriber may have removed the instance during the flush; its pooled record may now be another effect's.
+            if (result != null && (result.Handle != handle || (!_active.Contains(result) && !_pending.Contains(result)))) return null;
+            return result;
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
@@ -133,9 +143,9 @@ namespace Jbltx.Ugas.Runtime
                             existing.RemainingDuration = _runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller);
                         if (existing.IsPeriodic && effect.Period.ExecuteOnApplication)
                         {
+                            Emit(EffectEventKind.Executed, effect, existing.Handle, Now);
                             Execute(effect, level, source, setByCaller);
                             existing.ExecutionCount++;
-                            Emit(EffectEventKind.Executed, effect, existing.Handle, Now);
                         }
                         _runtime.RecalculateAttributes();
                         return existing;
@@ -198,9 +208,9 @@ namespace Jbltx.Ugas.Runtime
 
             if (active.IsPeriodic && effect.Period.ExecuteOnApplication)
             {
+                Emit(EffectEventKind.Executed, effect, active.Handle, Now);
                 Execute(effect, level, source, setByCaller);
                 active.ExecutionCount++;
-                Emit(EffectEventKind.Executed, effect, active.Handle, Now);
             }
 
             // §12: a durational effect starts its looping cues on activation.
@@ -294,7 +304,11 @@ namespace Jbltx.Ugas.Runtime
                 Now = tickStart + deltaSeconds;
                 // Iterate backwards so expiry-driven removals are index-safe and allocation-free.
                 for (int i = _active.Count - 1; i >= 0; i--)
+                {
+                    // An OnEffectExecuted subscriber may have removed effects; stay in range.
+                    if (i >= _active.Count) continue;
                     Advance(i, tickStart);
+                }
             }
             finally { EndOp(); }
         }
@@ -311,12 +325,16 @@ namespace Jbltx.Ugas.Runtime
                 float period = active.Definition.Period.Period;
                 double nextDue = from + (period - active.PeriodElapsed);
                 active.PeriodElapsed += delta;
+                var def = active.Definition;
+                int handle = active.Handle;
                 while (period > 0f && active.PeriodElapsed >= period - Epsilon)
                 {
                     active.PeriodElapsed -= period;
-                    Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
+                    // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
+                    Emit(EffectEventKind.Executed, def, handle, nextDue);
+                    Execute(def, active.Level, active.Source, active.SetByCaller);
+                    if (active.Handle != handle) return; // removed during its own execution: stop advancing it
                     active.ExecutionCount++;
-                    Emit(EffectEventKind.Executed, active.Definition, active.Handle, nextDue);
                     nextDue += period;
                 }
             }
@@ -365,9 +383,9 @@ namespace Jbltx.Ugas.Runtime
                     for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
                     if (next.IsPeriodic && endedDef.Period.ExecuteOnApplication)
                     {
+                        Emit(EffectEventKind.Executed, endedDef, next.Handle, Now);
                         Execute(endedDef, next.Level, next.Source);
                         next.ExecutionCount++;
-                        Emit(EffectEventKind.Executed, endedDef, next.Handle, Now);
                     }
                 }
             }

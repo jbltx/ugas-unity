@@ -152,5 +152,46 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.GetAllTagCount("Status"), Is.EqualTo(2));
             Assert.That(gc.OwnedTags.GetAllTagCount("Status.Buff.Haste"), Is.EqualTo(1));
         }
-    }
+    
+        [Test]
+        public void ApplyEffect_WhoseInstanceASubscriberRemoved_ReturnsNull_NotTheRecycledRecord()
+        {
+            var gc = NewController();
+            var a = Effect("A", DurationPolicy.Infinite);
+            var b = Effect("B", DurationPolicy.Infinite);
+            bool done = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (done || e.Kind != EffectEventKind.Applied || e.EffectName != "A") return;
+                done = true;
+                gc.Effects.RemoveEffect(e.Handle);
+                gc.Effects.ApplyEffect(b);
+            };
+
+            var returned = gc.Effects.ApplyEffect(a);
+
+            Assert.That(returned, Is.Null);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects[0].Definition, Is.EqualTo(b));
+        }
+
+        [Test]
+        public void PeriodicEffect_RemovedByItsOwnExecution_ReportsItsIdentity_AndStopsAdvancing()
+        {
+            var gc = NewController();
+            var p = Effect("Periodic", DurationPolicy.Infinite, period: 1f);
+            int handle = gc.Effects.ApplyEffect(p).Handle;
+            gc.Effects.OnEffectExecuted += (def, lvl) => gc.Effects.RemoveEffect(handle);
+
+            Assert.DoesNotThrow(() => gc.Tick(3f));
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(_events.Count, Is.EqualTo(3));
+            Assert.That(_events[1].Kind, Is.EqualTo(EffectEventKind.Executed));
+            Assert.That(_events[1].EffectName, Is.EqualTo("Periodic"));
+            Assert.That(_events[1].Handle, Is.EqualTo(handle));
+            Assert.That(_events[2].Kind, Is.EqualTo(EffectEventKind.Removed));
+            Assert.That(_events[2].Handle, Is.EqualTo(handle));
+        }
+}
 }
