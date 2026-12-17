@@ -47,13 +47,30 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Two due times are the same instant when they differ by at most the instance's resolution:
-        // 1e-9 of its shortest interval (the Period if periodic, else the Duration), plus 1e-12 of the
-        // clock (at least 1e-12) for double rounding of absolute times. It is fixed for the instance's
-        // whole run: it does not depend on elapsed time or execution count.
+        // 1e-9 of its shortest interval (the Period if periodic, else the Duration), plus 1e-15 of the
+        // clock (at least 1e-15) for double rounding of absolute times. The clock term is a few ulps
+        // (about 9 at any magnitude), so events that are distinct on one clock stay distinct when a
+        // snapshot is restored onto an older one. It is fixed for the instance's whole run: it does not
+        // depend on elapsed time or execution count.
+        // The clock is a Neumaier compensated sum of the widened Tick deltas, so many small ticks land on
+        // the same time as one large tick (50,000 x 0.02 is 1000, not 999.99999999938). Plain summation
+        // drifts by more than the same-instant tolerance over long runs. Now is _clockSum + _clockComp.
+        private double _clockSum;
+        private double _clockComp;
+
+        private double AdvanceClock(double delta)
+        {
+            double t = _clockSum + delta;
+            if (Math.Abs(_clockSum) >= Math.Abs(delta)) _clockComp += (_clockSum - t) + delta;
+            else _clockComp += (delta - t) + _clockSum;
+            _clockSum = t;
+            return t + _clockComp;
+        }
+
         internal static double InstantTolerance(ActiveGameplayEffect a, double t)
         {
             double scale = a.Period > 0 ? a.Period : (a.HasDuration ? a.Duration : 0.0);
-            return 1e-9 * scale + 1e-12 * Math.Max(1.0, Math.Abs(t));
+            return 1e-9 * scale + 1e-15 * Math.Max(1.0, Math.Abs(t));
         }
 
         // An event is in the instant at `at` when due <= at + tol; it belongs to `target` instead (and
@@ -242,6 +259,7 @@ namespace Jbltx.Ugas.Runtime
         {
             a.ActivatedAt = at;
             a.ScheduledExecutions = 0;
+            a.FirstExecutionAt = double.NaN;
             a.ExpiresAt = a.HasDuration ? at + a.Duration : double.PositiveInfinity;
         }
 
@@ -303,14 +321,15 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Re-applies a persisted active effect (SPEC §14.4 step 2) from times relative to <see cref="Now"/>:
-        /// the next execution falls <paramref name="timeToNextExecution"/> from now and the expiry
-        /// <paramref name="timeToExpiry"/> from now. Used to migrate v1 snapshots, which hold no schedule
-        /// anchor. Tags are re-granted, then attributes recompute. It does NOT fire ExecuteOnApplication
-        /// or re-execute the current period (§14.3.3 rule 2). Prefer the overload that takes the schedule.
+        /// Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
+        /// §14.3 record fields: it expires <paramref name="remainingDuration"/> after <see cref="Now"/>, and
+        /// its scheduled execution j (j = 1, 2, …) is due at Now + <paramref name="timeToNextExecution"/>
+        /// + (j − 1) × Period, computed from that anchor and never accumulated. Pass Period − PeriodElapsed
+        /// as <paramref name="timeToNextExecution"/>. Tags are re-granted, then attributes recompute. It
+        /// does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
-            double timeToExpiry, double timeToNextExecution, int executionCount, int instanceCount,
+            double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) return;
@@ -318,80 +337,55 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller);
-                // Anchor the schedule so the next execution falls timeToNextExecution from now.
-                a.ActivatedAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) - a.Period : Now;
+                a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
-                a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, timeToExpiry) : double.PositiveInfinity;
-                a.Duration = hasDuration ? Math.Max(0.0, timeToExpiry) : 0.0;
+                a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
+                a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, remainingDuration) : double.PositiveInfinity;
+                // The resolved duration sets the instance's same-instant resolution when it is not periodic;
+                // re-resolve it like an application does, so the restored instance keeps the same resolution.
+                a.Duration = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
                 FinishRestore(a);
             }
             finally { EndOp(); }
         }
 
         /// <summary>
-        /// Re-applies a persisted active effect (SPEC §14.4 step 2) with its original schedule, shifted
-        /// onto <see cref="Now"/>'s clock: activation <paramref name="activatedAgo"/> before now, the
-        /// same <paramref name="scheduledExecutions"/> count, the resolved <paramref name="duration"/>,
-        /// and the expiry <paramref name="timeToExpiry"/> from now. The restored instance runs the
-        /// identical schedule, so capture and restore does not change when anything is due. The period
-        /// is read again from the definition. It does NOT fire ExecuteOnApplication
-        /// or re-execute the current period (§14.3.3 rule 2). <paramref name="expiryAnchor"/> is the
-        /// expiry's relation to the schedule decided at capture (<see cref="ExpiryAnchorAt"/>).
+        /// The §14.3 timing of an active instance at <see cref="Now"/>: time left (HasDuration, else -1),
+        /// time since the last scheduled execution (periodic, else 0). Call it after
+        /// <see cref="CloseInstant"/>, so nothing is due at Now: then 0 &lt; remaining and
+        /// 0 &lt;= periodElapsed &lt; Period. An expiry in the same instant as one of the instance's
+        /// executions is written as exactly that execution's offset, so a restore keeps them together.
         /// </summary>
-        public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
-            double activatedAgo, int scheduledExecutions, double duration, double timeToExpiry,
-            int executionCount, int instanceCount,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            int expiryAnchor = ExpiryAnchorOffset)
+        public void CaptureTiming(ActiveGameplayEffect a, out double remainingDuration, out double periodElapsed)
         {
-            if (effect == null) return;
-            BeginOp();
-            try
-            {
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller);
-                a.ActivatedAt = Now - activatedAgo;
-                a.ScheduledExecutions = Math.Max(0, scheduledExecutions);
-                a.Duration = hasDuration ? Math.Max(0.0, duration) : 0.0;
-                a.ExpiresAt = hasDuration ? RebasedExpiry(a, timeToExpiry, expiryAnchor) : double.PositiveInfinity;
-                FinishRestore(a);
-            }
-            finally { EndOp(); }
-        }
-
-        /// <summary>Expiry anchor: no relation found; restore keeps the offset from the capture instant.</summary>
-        public const int ExpiryAnchorOffset = 0;
-        /// <summary>Expiry anchor: the expiry was in the capture instant; restore puts it in the restoring instant.</summary>
-        public const int ExpiryAnchorDueNow = -1;
-        /// <summary>Expiry anchor: the expiry was exactly activation + Duration; restore rebuilds it the same way.</summary>
-        public const int ExpiryAnchorDuration = -2;
-
-        /// <summary>
-        /// How <paramref name="a"/>'s expiry relates to its schedule at <paramref name="now"/>, decided on
-        /// the capturing clock with its own tolerance: <see cref="ExpiryAnchorDueNow"/>, n &gt;= 1 when it
-        /// shares an instant with execution boundary n, <see cref="ExpiryAnchorDuration"/>, or
-        /// <see cref="ExpiryAnchorOffset"/>. Stored in the snapshot and replayed exactly on restore.
-        /// </summary>
-        public static int ExpiryAnchorAt(ActiveGameplayEffect a, double now)
-        {
-            if (a == null || !a.HasDuration || double.IsInfinity(a.ExpiresAt)) return ExpiryAnchorOffset;
-            if (a.ExpiresAt <= now + InstantTolerance(a, now)) return ExpiryAnchorDueNow;
+            remainingDuration = -1.0;
+            periodElapsed = 0.0;
+            double toNext = double.PositiveInfinity;
             if (a.Period > 0)
             {
-                double k = Math.Round((a.ExpiresAt - a.ActivatedAt) / a.Period);
-                if (k >= 1 && k <= int.MaxValue && Math.Abs(a.ExpiresAt - (a.ActivatedAt + k * a.Period)) <= InstantTolerance(a, a.ExpiresAt))
-                    return (int)k;
+                toNext = a.NextExecutionAt - Now;
+                if (!(toNext > 0)) throw new UgasException($"Effect '{a.Definition.name}' has an execution due at capture; close the instant first.");
+                periodElapsed = Math.Max(0.0, a.Period - toNext);
+                toNext = a.Period - periodElapsed; // what restore will add to its clock
             }
-            if (a.ExpiresAt == a.ActivatedAt + a.Duration) return ExpiryAnchorDuration;
-            return ExpiryAnchorOffset;
-        }
-
-        // Replays the relationship recorded at capture (ExpiryAnchorAt) on this clock.
-        private double RebasedExpiry(ActiveGameplayEffect a, double timeToExpiry, int expiryAnchor)
-        {
-            if (expiryAnchor == ExpiryAnchorDueNow) return Now;
-            if (expiryAnchor >= 1 && a.Period > 0) return a.ActivatedAt + expiryAnchor * a.Period;
-            if (expiryAnchor == ExpiryAnchorDuration) return a.ActivatedAt + a.Duration;
-            return Now + Math.Max(0.0, timeToExpiry);
+            if (!a.HasDuration) return;
+            double remaining = a.ExpiresAt - Now;
+            if (!(remaining > 0)) throw new UgasException($"Effect '{a.Definition.name}' has its expiry due at capture; close the instant first.");
+            if (a.Period > 0)
+            {
+                // The execution nearest the expiry: if it is the same instant on this clock, write the
+                // expiry as exactly that execution's offset, so a restore keeps them in one instant. Only
+                // RemainingDuration moves; PeriodElapsed, and so every execution's deadline, stays as
+                // captured. The instant may move by up to its tolerance relative to other effects' events.
+                double n = Math.Round((a.ExpiresAt - a.NextExecutionAt) / a.Period);
+                if (n >= 0)
+                {
+                    double execAt = a.NextExecutionAt + n * a.Period;
+                    if (Math.Abs(execAt - a.ExpiresAt) <= InstantTolerance(a, a.ExpiresAt))
+                        remaining = toNext + n * a.Period;
+                }
+            }
+            remainingDuration = remaining;
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
@@ -434,7 +428,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
-                double target = Now + ToTime(deltaSeconds);
+                double target = AdvanceClock(ToTime(deltaSeconds));
                 // One instant at a time, earliest first. Events within tolerance of target belong to
                 // the target instant and stay pending, however close an earlier instant is.
                 while (EarliestDue(target, out double due))
@@ -455,9 +449,30 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void CloseInstant()
         {
-            BeginOp();
-            try { ProcessInstant(Now, double.PositiveInfinity); }
-            finally { EndOp(); }
+            // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
+            // effect), so repeat, flushing each pass, until nothing is due at Now.
+            for (int pass = 0; ; pass++)
+            {
+                if (pass >= MaxCloseInstantPasses)
+                    throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
+                BeginOp();
+                try { ProcessInstant(Now, double.PositiveInfinity); }
+                finally { EndOp(); }
+                // Inside an outer operation or flush, the outer one drains the rest.
+                if (_opDepth > 0 || _flushing || !AnyDueAt(Now)) return;
+            }
+        }
+
+        private const int MaxCloseInstantPasses = 1000;
+
+        private bool AnyDueAt(double t)
+        {
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
+                if (ExecutionDue(a, t, double.PositiveInfinity) || ExpiryDue(a, t, double.PositiveInfinity)) return true;
+            }
+            return false;
         }
 
         // The earliest due time among executions and expiries that are not in the target instant

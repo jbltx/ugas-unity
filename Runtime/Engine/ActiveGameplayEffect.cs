@@ -27,18 +27,29 @@ namespace Jbltx.Ugas.Runtime
         public int ScheduledExecutions;
         /// <summary>The duration resolved at application, used when a queued instance starts.</summary>
         public double Duration;
+        /// <summary>
+        /// When a restored instance's first scheduled execution is due (§14.3.3); NaN when the schedule
+        /// runs from <see cref="ActivatedAt"/>. Execution j is then due at FirstExecutionAt + (j − 1) × Period.
+        /// </summary>
+        public double FirstExecutionAt = double.NaN;
 
         /// <summary>When the next scheduled periodic execution is due; +Infinity when not periodic.</summary>
         public double NextExecutionAt
         {
-            get { return Period > 0 ? ActivatedAt + (ScheduledExecutions + 1) * Period : double.PositiveInfinity; }
+            get
+            {
+                if (!(Period > 0)) return double.PositiveInfinity;
+                return double.IsNaN(FirstExecutionAt)
+                    ? ActivatedAt + (ScheduledExecutions + 1) * Period
+                    : FirstExecutionAt + ScheduledExecutions * Period;
+            }
         }
 
         /// <summary>Time left at <paramref name="now"/> (HasDuration); negative means Infinite/none.</summary>
         public double RemainingAt(double now) => HasDuration ? ExpiresAt - now : -1.0;
 
         /// <summary>Time since the last periodic execution (or activation) at <paramref name="now"/>.</summary>
-        public double PeriodElapsedAt(double now) => Period > 0 ? now - (NextExecutionAt - Period) : 0.0;
+        public double PeriodElapsedAt(double now) => Period > 0 ? Period - (NextExecutionAt - now) : 0.0;
 
         /// <summary>
         /// How many applications this instance stands for (§9.6): 1, plus one per RunInMerge re-application
@@ -69,6 +80,7 @@ namespace Jbltx.Ugas.Runtime
             Period = 0;
             ScheduledExecutions = 0;
             Duration = 0;
+            FirstExecutionAt = double.NaN;
             InstanceCount = 1;
             ExecutionCount = 0;
             InstigatorId = -1;
