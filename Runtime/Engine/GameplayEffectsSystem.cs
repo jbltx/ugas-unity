@@ -688,9 +688,10 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Moves the first queued instance of a RunInSequence definition to active, starting at `at`.
-        private bool PromoteNext(GameplayEffectDefinition def, double at) => PromoteNext(def, at, out _);
+        private bool PromoteNext(GameplayEffectDefinition def, double at) => PromoteNext(def, at, true, out _);
 
-        private bool PromoteNext(GameplayEffectDefinition def, double at, out int handle)
+        // `startCues` is false during a restore, where StartRestoredCues starts them with the other restored effects.
+        private bool PromoteNext(GameplayEffectDefinition def, double at, bool startCues, out int handle)
         {
             handle = 0;
             int p = _pending.FindIndex(e => e.Definition == def);
@@ -709,6 +710,19 @@ namespace Jbltx.Ugas.Runtime
                 Emit(EffectEventKind.Executed, def, next.Handle, at);
                 Execute(def, next.Level, next.Source);
                 next.ExecutionCount++;
+            }
+            // §12: the promoted successor starts its looping cues, as a fresh activation does.
+            if (startCues)
+            {
+                // `handle` was read before the callbacks above: they may pool `next` and reuse it.
+                int h = handle;
+                var cues = def.GameplayCues;
+                for (int c = 0; c < cues.Count; c++)
+                {
+                    // A callback may remove the successor; its Remove cues already fired.
+                    if (IndexOfHandle(h) < 0) break;
+                    OnCue?.Invoke(cues[c], CueNotifyType.Add, h);
+                }
             }
             return true;
         }
@@ -730,7 +744,7 @@ namespace Jbltx.Ugas.Runtime
                     for (int i = 0; i < _active.Count; i++)
                         if (_active[i].Definition == def) { running = true; break; }
                     if (running) continue;
-                    if (!PromoteNext(def, Now, out int handle)) continue;
+                    if (!PromoteNext(def, Now, false, out int handle)) continue;
                     // Its looping cues start with the other restored effects in StartRestoredCues.
                     _restoredHandles.Add(handle);
                     // As after a normal promotion, refresh current values before anything else reads them.
