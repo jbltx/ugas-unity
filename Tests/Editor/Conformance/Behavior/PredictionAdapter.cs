@@ -91,6 +91,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                     case "update": _client.ApplyUpdate(Update(args)); break;
                     case "receipt": _client.Receipt(Long(args, "base", 0)); break;
                     case "cancel": _client.Cancel(Long(args, "base", 0)); break;
+                    case "reconnect": _client.Reconnect(Long(args, "epoch", 0), Str(args, "owner", null)); break;
                     case "observe": break;
                     default: throw new BehaviorError("unsupported: " + op);
                 }
@@ -124,6 +125,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 case PredictionError.TimeBackwards: return "time cannot move backwards";
                 case PredictionError.SimulationRequiresFrames: return "simulation time requires frame progress";
                 case PredictionError.UnknownRequest: return "unknown request";
+                case PredictionError.DecreasingWatermark: return "decreasing resolution watermark";
+                case PredictionError.WatermarkExceedsAllocated: return "resolution watermark exceeds allocated inputs";
+                case PredictionError.UnknownOrDuplicateOutcome: return "unknown or duplicate outcome group";
+                case PredictionError.PartialOutcome: return "partial group outcome";
+                case PredictionError.AcceptedDescendantOfRejectedParent: return "accepted descendant of rejected parent";
+                case PredictionError.TerminalOutcomeChanged: return "terminal outcome changed";
+                case PredictionError.WatermarkCrossedPending: return "watermark crossed pending input";
+                case PredictionError.EpochUnchanged: return "epoch must change";
+                case PredictionError.EpochRetired: return "epoch already retired";
                 default: return e.ToString();
             }
         }
@@ -143,6 +153,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 case PredictionEventKind.Expired: return "expired";
                 case PredictionEventKind.Resync: return "resync";
                 case PredictionEventKind.Cancel: return "cancel:" + e.Value;
+                case PredictionEventKind.Reconnect: return "reconnect";
                 default: return e.Kind.ToString();
             }
         }

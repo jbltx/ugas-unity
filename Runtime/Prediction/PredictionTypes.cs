@@ -141,6 +141,8 @@ namespace Jbltx.Ugas.Prediction
         Resync,
         /// <summary>Local cancellation retired a group's presentation.</summary>
         Cancel,
+        /// <summary>A new connection epoch freed every identity; speculation was discarded.</summary>
+        Reconnect,
     }
 
     public readonly struct PredictionEvent
@@ -169,9 +171,18 @@ namespace Jbltx.Ugas.Prediction
         SimulationRequiresFrames,
         UnknownRequest,
         InvalidLimits,
+        DecreasingWatermark,
+        WatermarkExceedsAllocated,
+        UnknownOrDuplicateOutcome,
+        PartialOutcome,
+        AcceptedDescendantOfRejectedParent,
+        TerminalOutcomeChanged,
+        WatermarkCrossedPending,
+        EpochUnchanged,
+        EpochRetired,
     }
 
-    /// <summary>A rejected prediction operation. The client is left unchanged.</summary>
+    /// <summary>A rejected prediction operation. The client is left unchanged, except that a rejected update forces resync.</summary>
     public sealed class PredictionException : Exception
     {
         public PredictionError Error { get; }
