@@ -52,11 +52,45 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>The effects clock: the sum of every <see cref="Tick"/> delta, in tick-time units (§9.2).</summary>
         public double Now { get; private set; }
 
+        // Events are buffered while a public operation mutates state and flushed once the outermost
+        // operation has committed, so a subscriber that applies/removes effects never sees (or breaks)
+        // a half-done mutation. Operations a subscriber starts during a flush append to the same buffer.
+        private readonly List<EffectEvent> _eventBuffer = new List<EffectEvent>();
+        private int _opDepth;
+        private bool _flushing;
+
+        // RunInSequence instances promoted mid-tick at an earlier due time; Tick advances them by the
+        // rest of the tick so their timers run from the promotion time, not the next tick.
+        private readonly List<ActiveGameplayEffect> _promoted = new List<ActiveGameplayEffect>();
+        private readonly List<double> _promotedAt = new List<double>();
+
         private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime) =>
-            OnEffectEvent?.Invoke(new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime));
+            _eventBuffer.Add(new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime));
+
+        private void BeginOp() => _opDepth++;
+
+        private void EndOp()
+        {
+            if (--_opDepth > 0 || _flushing) return;
+            _flushing = true;
+            try
+            {
+                for (int i = 0; i < _eventBuffer.Count; i++) OnEffectEvent?.Invoke(_eventBuffer[i]);
+            }
+            finally
+            {
+                _eventBuffer.Clear();
+                _flushing = false;
+            }
+        }
 
         /// <summary>Records an application that failed before reaching the system (e.g. a tag gate).</summary>
-        public void NotifyRejected(GameplayEffectDefinition effect) => Emit(EffectEventKind.Rejected, effect, 0, Now);
+        public void NotifyRejected(GameplayEffectDefinition effect)
+        {
+            BeginOp();
+            try { Emit(EffectEventKind.Rejected, effect, 0, Now); }
+            finally { EndOp(); }
+        }
 
         public GameplayEffectsSystem(IUgasRuntime runtime)
         {
@@ -73,7 +107,14 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
+            BeginOp();
+            try { return ApplyEffectCore(effect, level, instigatorId, source, setByCaller); }
+            finally { EndOp(); }
+        }
 
+        private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller)
+        {
             if (effect.DurationPolicy == DurationPolicy.Instant)
             {
                 Execute(effect, level, source, setByCaller);
@@ -178,6 +219,13 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Removes an active effect by handle. Returns true if one was removed.</summary>
         public bool RemoveEffect(int handle)
         {
+            BeginOp();
+            try { return RemoveEffectCore(handle); }
+            finally { EndOp(); }
+        }
+
+        private bool RemoveEffectCore(int handle)
+        {
             int idx = _active.FindIndex(a => a.Handle == handle);
             if (idx >= 0)
             {
@@ -209,7 +257,15 @@ namespace Jbltx.Ugas.Runtime
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) return;
+            BeginOp();
+            try { RestoreActiveCore(effect, level, hasDuration, remainingDuration, periodElapsed, executionCount, stacks, source, instigatorId, setByCaller); }
+            finally { EndOp(); }
+        }
 
+        private void RestoreActiveCore(GameplayEffectDefinition effect, int level, bool hasDuration,
+            float remainingDuration, float periodElapsed, int executionCount, int stacks,
+            IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller)
+        {
             var a = Rent();
             a.Handle = _nextHandle++;
             a.Definition = effect;
@@ -236,38 +292,61 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void Tick(float deltaSeconds)
         {
-            double tickStart = Now;
-            Now = tickStart + deltaSeconds;
-            // Iterate backwards so expiry-driven removals are index-safe and allocation-free.
-            for (int i = _active.Count - 1; i >= 0; i--)
+            BeginOp();
+            try
             {
-                var active = _active[i];
+                double tickStart = Now;
+                Now = tickStart + deltaSeconds;
+                // Iterate backwards so expiry-driven removals are index-safe and allocation-free.
+                for (int i = _active.Count - 1; i >= 0; i--)
+                    Advance(i, tickStart);
 
-                if (active.IsPeriodic)
+                // Instances promoted mid-tick run the remainder of the tick from their promotion time
+                // (which may itself expire them and promote the next one).
+                while (_promoted.Count > 0)
                 {
-                    // Due time of the next execution, on the clock: the schedule runs from activation.
-                    float period = active.Definition.Period.Period;
-                    double nextDue = tickStart + (period - active.PeriodElapsed);
-                    active.PeriodElapsed += deltaSeconds;
-                    while (period > 0f && active.PeriodElapsed >= period - Epsilon)
-                    {
-                        active.PeriodElapsed -= period;
-                        Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
-                        active.ExecutionCount++;
-                        Emit(EffectEventKind.Executed, active.Definition, active.Handle, nextDue);
-                        nextDue += period;
-                    }
+                    int last = _promoted.Count - 1;
+                    var next = _promoted[last];
+                    double from = _promotedAt[last];
+                    _promoted.RemoveAt(last);
+                    _promotedAt.RemoveAt(last);
+                    int idx = _active.IndexOf(next);
+                    if (idx >= 0) Advance(idx, from);
                 }
+            }
+            finally { EndOp(); }
+        }
 
-                if (active.HasDuration)
+        // Advances the active effect at index i from time `from` to Now.
+        private void Advance(int i, double from)
+        {
+            var active = _active[i];
+            float delta = (float)(Now - from);
+
+            if (active.IsPeriodic)
+            {
+                // Due time of the next execution, on the clock: the schedule runs from activation.
+                float period = active.Definition.Period.Period;
+                double nextDue = from + (period - active.PeriodElapsed);
+                active.PeriodElapsed += delta;
+                while (period > 0f && active.PeriodElapsed >= period - Epsilon)
                 {
-                    double expiresAt = tickStart + active.RemainingDuration;
-                    active.RemainingDuration -= deltaSeconds;
-                    if (active.RemainingDuration <= Epsilon)
-                    {
-                        Emit(EffectEventKind.Expired, active.Definition, active.Handle, expiresAt);
-                        RemoveAt(i, expiresAt);
-                    }
+                    active.PeriodElapsed -= period;
+                    Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
+                    active.ExecutionCount++;
+                    Emit(EffectEventKind.Executed, active.Definition, active.Handle, nextDue);
+                    nextDue += period;
+                }
+            }
+
+            if (active.HasDuration)
+            {
+                double expiresAt = from + active.RemainingDuration;
+                active.RemainingDuration -= delta;
+                if (active.RemainingDuration <= Epsilon)
+                {
+                    Emit(EffectEventKind.Expired, active.Definition, active.Handle, expiresAt);
+                    RemoveAt(i, expiresAt);
                 }
             }
         }
@@ -304,6 +383,11 @@ namespace Jbltx.Ugas.Runtime
                         Execute(endedDef, next.Level, next.Source);
                         next.ExecutionCount++;
                         Emit(EffectEventKind.Executed, endedDef, next.Handle, at);
+                    }
+                    if (at < Now - Epsilon)
+                    {
+                        _promoted.Add(next);
+                        _promotedAt.Add(at);
                     }
                 }
             }

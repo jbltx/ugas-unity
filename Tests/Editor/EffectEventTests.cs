@@ -66,6 +66,46 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Subscriber_RemovingAnotherEffectOnExpiry_IsSafe_AndSeesCommittedState()
+        {
+            var gc = NewController();
+            var other = gc.ApplyEffect(Effect("Other", DurationPolicy.Infinite, granted: new List<string> { "State.Other" }));
+            int otherHandle = other.Handle;
+            gc.ApplyEffect(Effect("Short", DurationPolicy.HasDuration, duration: 1f));
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) gc.Effects.RemoveEffect(otherHandle); };
+
+            Assert.DoesNotThrow(() => gc.Tick(1f));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(Log(), Is.EqualTo("Applied@0 Applied@0 Expired@1 Removed@1"));
+        }
+
+        [Test]
+        public void Subscriber_RemovingTheNewEffectOnApplied_DoesNotLeakTags()
+        {
+            var gc = NewController();
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Applied) gc.Effects.RemoveEffect(e.Handle); };
+            gc.ApplyEffect(Effect("Buff", DurationPolicy.Infinite, granted: new List<string> { "State.Buff" }));
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(gc.OwnedTags.GetTagCount("State.Buff"), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void RunInSequence_PromotedMidTick_RunsFromItsPromotionTime()
+        {
+            var gc = NewController();
+            var seq = Effect("Seq", DurationPolicy.HasDuration, duration: 1f, period: 0.5f, exec: ExecutionPolicy.RunInSequence);
+            gc.ApplyEffect(seq);
+            gc.ApplyEffect(seq);
+            gc.Tick(1.25f);
+            gc.Tick(0.5f);
+            gc.Tick(0.5f);
+
+            Assert.That(Log(), Is.EqualTo(
+                "Applied@0 Queued@0 Executed@0.5 Executed@1 Expired@1 Applied@1 Executed@1.5 Executed@2 Expired@2"));
+        }
+
+        [Test]
         public void Instant_RaisesAppliedOnly()
         {
             var gc = NewController();
