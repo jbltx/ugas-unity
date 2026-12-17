@@ -675,6 +675,9 @@ namespace Jbltx.Ugas.Runtime
             for (int e = 0; e < active.Count; e++)
             {
                 var rec = active[e];
+                // §9.2/§9.3: a periodic effect's modifiers act only through its executions, which write
+                // the Base Value. They are never live Current-Value modifiers, or they would count twice.
+                if (rec.IsPeriodic) continue;
                 var mods = rec.Definition.Modifiers;
                 for (int m = 0; m < mods.Count; m++)
                 {

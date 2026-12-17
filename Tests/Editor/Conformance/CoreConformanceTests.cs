@@ -26,24 +26,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Clamping
             ["B05-min-wins-over-max"] = "R11: clamping applies Min then Max, so Max wins; §5.4 says Min wins",
             ["B06-over-cap-hit-is-visible"] = "R12: an Instant write does not re-clamp the stored Base Value before it operates (§5.4)",
-            ["B10-periodic-execution-re-clamps"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
 
             // Periodic execution
-            ["P01-duration-over-period-executions"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["P02-execute-on-application-adds-one"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["P05-infinite-periodic"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["P06-opposing-periodics-regen-first"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["P07-opposing-periodics-poison-first"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["P09-periodic-modifier-does-not-revert"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["P11-periodic-override-and-addpost"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers (the live Override hides the AddPost write)",
-            ["P12-application-at-a-tick-instant-is-first"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
 
             // Execution policies
-            ["X02-parallel-is-the-default"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["X04-sequence-queued-instance-is-inert"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
             ["X05-merge-end-is-the-latest"] = "R4: a merge adds a stack, so the modifier counts twice (§9.6: present once)",
             ["X06-merge-at-the-instant-of-expiry-extends"] = "R4: a merge adds a stack, so the merged modifier counts twice",
-            ["X07-merge-keeps-the-period-schedule"] = "R4 + R10: a merge executes and restarts the schedule; periodic modifiers double-count",
+            ["X07-merge-keeps-the-period-schedule"] = "R4: a merge executes on application again (an extra execution at the merge instant)",
             ["X08-max-instances-rejects-in-parallel"] = "R2: MaxInstances is not modelled",
             ["X09-max-instances-counts-queued"] = "R2: MaxInstances is not modelled",
             ["X10-max-instances-has-no-effect-on-merge"] = "R4: a merge adds a stack, so the modifier counts twice",
@@ -51,14 +40,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["X17-merge-returns-the-existing-handle"] = "R4: a merge adds a stack, so the modifier counts twice",
 
             // Genre packs
-            ["G01-strategy-unit-energy"] = "R10 + R9: periodic modifiers double-count; affordable not exercised through the runtime (no public §8.3 cost check)",
-            ["G02-strategy-commander-minerals"] = "R10 + R9: periodic modifiers double-count; affordable not exercised through the runtime (no public §8.3 cost check)",
-            ["G03-survival-sprint-drains-stamina"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["G04-racing-drift-charges-boost"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
+            ["G01-strategy-unit-energy"] = "R9: affordable not exercised through the runtime (no public §8.3 cost check)",
+            ["G02-strategy-commander-minerals"] = "R9: affordable not exercised through the runtime (no public §8.3 cost check)",
             ["G07-action-invincibility-star"] = "R3: ApplicationBlockedTags is not modelled",
-            ["G12-rpg-regeneration"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["G13-shooter-shield-regeneration"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
-            ["G15-sports-sprint-drain"] = "R10: a periodic effect's modifiers also count as live Current-Value modifiers",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();

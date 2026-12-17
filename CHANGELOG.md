@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A periodic effect's modifiers no longer also count as live Current-Value modifiers (§9.2/§9.3).
+  They act only through their executions on the Base Value, so periodic damage or regeneration counts
+  once and nothing returns at expiry.
+
 ### Changed
 
 - **Effects run on an absolute clock (§9.3).** Each instance is scheduled from its activation time
