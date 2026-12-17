@@ -453,6 +453,35 @@ namespace Jbltx.Ugas.Runtime
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
                     SetByCaller = ae.SetByCaller,
+                    ExecutionPolicyState = ae.Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence
+                        ? new ExecutionPolicyState { QueueIndex = 0 } : (ExecutionPolicyState?)null,
+                });
+            }
+
+            // §14.3.4: waiting RunInSequence instances are serialized too, one record each, numbered after
+            // their running instance (QueueIndex 0) in queue order. They have not started: full duration,
+            // no period progress.
+            var queued = _effects.QueuedEffects;
+            var nextIndex = new Dictionary<GameplayEffectDefinition, int>();
+            for (int i = 0; i < queued.Count; i++)
+            {
+                var q = queued[i];
+                nextIndex.TryGetValue(q.Definition, out int index);
+                index++;
+                nextIndex[q.Definition] = index;
+                snapshot.ActiveEffects.Add(new ActiveEffectRecord
+                {
+                    Effect = q.Definition,
+                    Level = q.Level,
+                    HasDuration = q.HasDuration,
+                    RemainingDuration = q.HasDuration ? q.Duration : 0.0,
+                    PeriodElapsed = 0.0,
+                    ExecutionCount = 0,
+                    InstanceCount = 1,
+                    InstigatorId = q.InstigatorId,
+                    Source = q.Source,
+                    SetByCaller = q.SetByCaller,
+                    ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = index },
                 });
             }
 
@@ -478,6 +507,53 @@ namespace Jbltx.Ugas.Runtime
             return snapshot;
         }
 
+        // §14.3.4: a record carries an ExecutionPolicyState if and only if its effect is RunInSequence, and
+        // within one effect the QueueIndex values are exactly 0 .. n−1. Returns each queue sorted by
+        // QueueIndex. Throws before anything is changed, so an invalid snapshot leaves the controller as it was.
+        private static List<List<ActiveEffectRecord>> ValidateQueues(GCSnapshot snapshot)
+        {
+            var byEffect = new Dictionary<GameplayEffectDefinition, List<ActiveEffectRecord>>();
+            var order = new List<GameplayEffectDefinition>();
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                if (r.Effect == null) continue;
+                bool sequence = r.Effect.ExecutionPolicy == ExecutionPolicy.RunInSequence;
+                if (!r.ExecutionPolicyState.HasValue)
+                {
+                    // Version 1 snapshots predate §14.3.4 and only held the running instance.
+                    if (sequence && snapshot.Version >= 2)
+                        throw new UgasException($"Snapshot record for RunInSequence effect '{r.Effect.name}' has no ExecutionPolicyState (§14.3.4).");
+                    continue;
+                }
+                if (!sequence)
+                    throw new UgasException($"Snapshot record for effect '{r.Effect.name}' has an ExecutionPolicyState, but its policy is {r.Effect.ExecutionPolicy} (§14.3.4).");
+                if (!byEffect.TryGetValue(r.Effect, out var list))
+                {
+                    list = new List<ActiveEffectRecord>();
+                    byEffect[r.Effect] = list;
+                    order.Add(r.Effect);
+                }
+                list.Add(r);
+            }
+
+            var queues = new List<List<ActiveEffectRecord>>(order.Count);
+            foreach (var effect in order)
+            {
+                var list = byEffect[effect];
+                list.Sort((a, b) => a.ExecutionPolicyState.Value.QueueIndex.CompareTo(b.ExecutionPolicyState.Value.QueueIndex));
+                for (int k = 0; k < list.Count; k++)
+                {
+                    int index = list[k].ExecutionPolicyState.Value.QueueIndex;
+                    if (index != k)
+                        throw new UgasException($"Snapshot queue of effect '{effect.name}' has QueueIndex {index} where {k} was expected; "
+                            + "values must be 0 .. n−1 without gaps or duplicates (§14.3.4).");
+                }
+                queues.Add(list);
+            }
+            return queues;
+        }
+
         /// <summary>
         /// Restores state from a snapshot (SPEC §14.4): base values first, then active effects with
         /// resumed timers, then non-effect abilities, then a single recompute — so current values and
@@ -490,6 +566,7 @@ namespace Jbltx.Ugas.Runtime
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
+            var queues = ValidateQueues(snapshot);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -512,6 +589,8 @@ namespace Jbltx.Ugas.Runtime
             {
                 var r = snapshot.ActiveEffects[i];
                 if (r.Effect == null) continue;
+                // Waiting RunInSequence instances are re-queued after every running instance, below.
+                if (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0) continue;
                 double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
                 double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
                 double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
@@ -526,6 +605,20 @@ namespace Jbltx.Ugas.Runtime
                 _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
                     instanceCount, r.Source, r.InstigatorId, r.SetByCaller);
             }
+
+            // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
+            foreach (var queue in queues)
+                for (int k = 1; k < queue.Count; k++)
+                {
+                    var r = queue[k];
+                    double duration = r.HasDuration
+                        ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
+                        : 0.0;
+                    _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller);
+                }
+            // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
+            // its successors were queued, so nothing promoted them: give each such queue its head now.
+            _effects.PromoteHeadlessQueues();
 
             // 3. Re-grant abilities not already present (effect-granted ones come back via step 2).
             for (int i = 0; i < snapshot.GrantedAbilities.Count; i++)

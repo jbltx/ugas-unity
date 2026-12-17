@@ -157,6 +157,9 @@ namespace Jbltx.Ugas.Runtime
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
 
+        /// <summary>RunInSequence instances waiting behind a running one, in queue order (§9.6).</summary>
+        public IReadOnlyList<ActiveGameplayEffect> QueuedEffects => _pending;
+
         /// <summary>
         /// Applies an effect. Instant effects mutate base values and return null; HasDuration /
         /// Infinite effects are tracked and the live (pooled) record is returned. Returns null when an
@@ -443,6 +446,20 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
+        /// Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
+        /// has not started: it keeps <paramref name="duration"/> in full, holds no period progress, and
+        /// grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
+        /// </summary>
+        public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+        {
+            if (effect == null) return;
+            var a = NewRecord(effect, level, instigatorId, source, setByCaller);
+            if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
+            _pending.Add(a);
+        }
+
+        /// <summary>
         /// The §14.3 timing of an active instance at <see cref="Now"/>: time left (HasDuration, else -1),
         /// time since the last scheduled execution (periodic, else 0). Call it after
         /// <see cref="CloseInstant"/>, so nothing is due at Now: then 0 &lt; remaining and
@@ -665,28 +682,63 @@ namespace Jbltx.Ugas.Runtime
             Return(active);
 
             // RunInSequence: promote the next queued instance of this definition, if any.
-            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence)
-            {
-                int p = _pending.FindIndex(e => e.Definition == endedDef);
-                if (p >= 0)
-                {
-                    var next = _pending[p];
-                    _pending.RemoveAt(p);
-                    // It starts running when its predecessor ends: its schedule is anchored there.
-                    StartSchedule(next, at);
-                    _active.Add(next);
-                    Emit(EffectEventKind.Applied, endedDef, next.Handle, at);
-                    for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
-                    if (next.IsPeriodic && endedDef.Period.ExecuteOnApplication)
-                    {
-                        Emit(EffectEventKind.Executed, endedDef, next.Handle, at);
-                        Execute(endedDef, next.Level, next.Source);
-                        next.ExecutionCount++;
-                    }
-                }
-            }
+            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence) PromoteNext(endedDef, at);
 
             _runtime.RecalculateAttributes();
+        }
+
+        // Moves the first queued instance of a RunInSequence definition to active, starting at `at`.
+        private bool PromoteNext(GameplayEffectDefinition def, double at) => PromoteNext(def, at, out _);
+
+        private bool PromoteNext(GameplayEffectDefinition def, double at, out int handle)
+        {
+            handle = 0;
+            int p = _pending.FindIndex(e => e.Definition == def);
+            if (p < 0) return false;
+            var next = _pending[p];
+            _pending.RemoveAt(p);
+            // It starts running when its predecessor ends: its schedule is anchored there.
+            StartSchedule(next, at);
+            _active.Add(next);
+            handle = next.Handle;
+            Emit(EffectEventKind.Applied, def, next.Handle, at);
+            var granted = def.GrantedTags;
+            for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
+            if (next.IsPeriodic && def.Period.ExecuteOnApplication)
+            {
+                Emit(EffectEventKind.Executed, def, next.Handle, at);
+                Execute(def, next.Level, next.Source);
+                next.ExecutionCount++;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Ends the queue staging of a restore (SPEC §14.3.4): a queue whose running instance a callback
+        /// removed before its successors were re-queued has no head, so its first waiting instance is
+        /// promoted now, as if its predecessor had just ended.
+        /// </summary>
+        public void PromoteHeadlessQueues()
+        {
+            BeginOp();
+            try
+            {
+                for (int p = 0; p < _pending.Count; p++)
+                {
+                    var def = _pending[p].Definition;
+                    bool running = false;
+                    for (int i = 0; i < _active.Count; i++)
+                        if (_active[i].Definition == def) { running = true; break; }
+                    if (running) continue;
+                    if (!PromoteNext(def, Now, out int handle)) continue;
+                    // Its looping cues start with the other restored effects in StartRestoredCues.
+                    _restoredHandles.Add(handle);
+                    // As after a normal promotion, refresh current values before anything else reads them.
+                    _runtime.RecalculateAttributes();
+                    p = -1; // callbacks may reshape the lists
+                }
+            }
+            finally { EndOp(); }
         }
 
         // Applies an Instant effect's modifiers to base values, then fires side effects. Source-scaled
