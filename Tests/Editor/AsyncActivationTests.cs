@@ -739,5 +739,149 @@ namespace Jbltx.Ugas.Tests.Editor
             _gc.GetAbility("Spell").EndAbility();
             Assert.That(string.Join(",", later), Is.EqualTo("Pending:A,Accepted:A,Ended:A,Pending:B,Accepted:B"));
         }
+
+        // ---- Review PR 69 (round 8): the commit gate covers every public mutating entry point ----
+
+        private sealed class RunThenRefuseCooldownCalc : IExecutionCalculation
+        {
+            public System.Action<UgasController> Run;
+            public System.Exception Thrown;
+            public bool Rethrow;
+            public void Execute(ExecutionContext context)
+            {
+                var gc = (UgasController)context.Target;
+                try { Run(gc); }
+                catch (System.Exception e) { Thrown = e; if (Rethrow) throw; }
+                gc.GrantTag("State.NoCooldown"); // the cooldown is then refused: the commit rolls back
+            }
+        }
+
+        private RunThenRefuseCooldownCalc ArmRollback(System.Action<UgasController> run, bool rethrow = false)
+        {
+            var def = _gc.GetAbility("Spell").Definition;
+            def.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            var calc = new RunThenRefuseCooldownCalc { Run = run, Rethrow = rethrow };
+            _gc.RegisterExecution("Gate", calc);
+            def.Cost.SetExecutionClass("Gate");
+            return calc;
+        }
+
+        // Finding 1: a synchronous activation from inside a commit is refused, so a rolled-back outer commit
+        // cannot leave another ability Active without its committed resources.
+        [Test]
+        public void Commit_SynchronousActivationFromExecution_Throws_AndLeavesOtherGranted()
+        {
+            var other = _gc.GrantAbility(Ability("Other", 0));
+            ArmRollback(gc => gc.TryActivateAbility("Other"), rethrow: true);
+            _gc.BeginActivation("A", "Spell");
+            Assert.Throws<System.InvalidOperationException>(() => _gc.ResolveActivation("A", true));
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(other.State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.OwnedTags.HasTag("Active.Other"), Is.False);
+            AssertNothingCommitted();
+        }
+
+        // Finding 2: a removal through the public effects system is queued too, so rollback never strands the
+        // removed effect's tags; the removal runs once the commit settles.
+        [Test]
+        public void Commit_EffectsSystemRemovalFromExecution_IsDeferred_AndSurvivesRollback()
+        {
+            var buff = Make<GameplayEffectDefinition>();
+            buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "State.Buffed" }, null, null);
+            int handle = _gc.ApplyEffect(buff, 1).Handle;
+            bool returned = false;
+            ArmRollback(gc => returned = gc.Effects.RemoveEffect(handle));
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(returned, Is.True);
+            AssertNothingCommitted();
+            Assert.That(_gc.OwnedTags.HasTag("State.Buffed"), Is.False);
+            foreach (var a in _gc.Effects.ActiveEffects) Assert.That(a.Handle, Is.Not.EqualTo(handle));
+        }
+
+        // Finding 3: a timeout sweep from inside a commit is queued, so the attempts it rejects keep their
+        // terminal notifications through a rollback.
+        [Test]
+        public void Commit_TimeoutSweepFromExecution_IsDeferred_AndNotifies()
+        {
+            _gc.GrantAbility(Ability("Other", 0));
+            _gc.BeginActivation("B", "Other", 10);
+            _gc.BeginActivation("A", "Spell", 1000);
+            ArmRollback(gc => { _now = 20; gc.ProcessActivationTimeouts(); });
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(_gc.GetActivationAttempt("B").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:B", "Pending:A", "Rejected:A", "Rejected:B" }));
+        }
+
+        // The audited set: each public mutating entry point called from an execution mid-commit either throws
+        // (it must answer now) or is deferred; either way the rolled-back commit leaves nothing behind.
+        [TestCase("TryActivateAbility", true)]
+        [TestCase("BeginActivation", true)]
+        [TestCase("GrantAbility", true)]
+        [TestCase("AbilityTryActivate", true)]
+        [TestCase("RestoreSnapshot", true)]
+        [TestCase("EffectsClearForRestore", true)]
+        [TestCase("ResolveActivation", false)]
+        [TestCase("CancelActivation", false)]
+        [TestCase("ProcessActivationTimeouts", false)]
+        [TestCase("UngrantAbility", false)]
+        [TestCase("UngrantAllAbilities", false)]
+        [TestCase("ForgetEndedActivationAttempts", false)]
+        [TestCase("RemoveEffect", false)]
+        [TestCase("RemoveEffectByName", false)]
+        [TestCase("EffectsRemoveEffect", false)]
+        [TestCase("Tick", false)]
+        [TestCase("EffectsTick", false)]
+        [TestCase("EffectsCloseInstant", false)]
+        [TestCase("AbilityEnd", false)]
+        [TestCase("AbilityCancel", false)]
+        public void Commit_EveryMutatingEntryPoint_IsGated(string entry, bool throws)
+        {
+            var other = _gc.GrantAbility(Ability("Other", 0));
+            var buff = Make<GameplayEffectDefinition>();
+            buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "State.Buffed" }, null, null);
+            int handle = _gc.ApplyEffect(buff, 1).Handle;
+            var snapshot = _gc.CaptureSnapshot();
+            var otherDef = Ability("Third", 0);
+            System.Action<UgasController> run = entry switch
+            {
+                "TryActivateAbility" => gc => gc.TryActivateAbility("Other"),
+                "BeginActivation" => gc => gc.BeginActivation("C", "Other"),
+                "GrantAbility" => gc => gc.GrantAbility(otherDef),
+                "AbilityTryActivate" => gc => other.TryActivate(gc),
+                "RestoreSnapshot" => gc => gc.RestoreSnapshot(snapshot),
+                "EffectsClearForRestore" => gc => gc.Effects.ClearForRestore(),
+                "ResolveActivation" => gc => gc.ResolveActivation("A", true),
+                "CancelActivation" => gc => gc.CancelActivation("A"),
+                "ProcessActivationTimeouts" => gc => gc.ProcessActivationTimeouts(),
+                "UngrantAbility" => gc => gc.UngrantAbility("Other"),
+                "UngrantAllAbilities" => gc => gc.UngrantAllAbilities(),
+                "ForgetEndedActivationAttempts" => gc => gc.ForgetEndedActivationAttempts(),
+                "RemoveEffect" => gc => gc.RemoveEffect(handle),
+                "RemoveEffectByName" => gc => gc.RemoveEffectByName("Buff"),
+                "EffectsRemoveEffect" => gc => gc.Effects.RemoveEffect(handle),
+                "Tick" => gc => gc.Tick(1f),
+                "EffectsTick" => gc => gc.Effects.Tick(1f),
+                "EffectsCloseInstant" => gc => gc.Effects.CloseInstant(),
+                "AbilityEnd" => gc => other.EndAbility(),
+                "AbilityCancel" => gc => other.CancelAbility(),
+                _ => throw new System.ArgumentException(entry),
+            };
+            var calc = ArmRollback(run);
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(calc.Thrown is System.InvalidOperationException, Is.EqualTo(throws), calc.Thrown?.ToString());
+            AssertNothingCommitted();
+            Assert.That(_gc.GetActivationAttempt("C"), Is.Null);
+            Assert.That(other.State, Is.Not.EqualTo(AbilityState.Active));
+            Assert.That(_gc.OwnedTags.HasTag("Active.Other"), Is.False);
+            // Every effect still live owns its tag, and every owned buff tag has a live effect.
+            bool live = false;
+            foreach (var a in _gc.Effects.ActiveEffects) if (a.Handle == handle) live = true;
+            Assert.That(_gc.OwnedTags.HasTag("State.Buffed"), Is.EqualTo(live));
+        }
     }
 }

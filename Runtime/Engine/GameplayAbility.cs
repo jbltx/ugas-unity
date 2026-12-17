@@ -156,6 +156,7 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Granted → Activating → Active on success; back to Granted on failure.</summary>
         public bool TryActivate(IUgasRuntime runtime)
         {
+            (runtime as UgasController)?.ThrowIfCommitting(nameof(TryActivate));
             if (runtime == null || State != AbilityState.Granted) return false;
 
             State = AbilityState.Activating;
@@ -175,6 +176,8 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Active → Ending → Granted.</summary>
         public void EndAbility()
         {
+            // Mid-commit (§8.8.3) an end is queued until the commit settles, like every lifecycle request.
+            if (Runtime is UgasController gc && gc.DeferWhileCommitting(EndAbility)) return;
             if (State != AbilityState.Active) return;
             State = AbilityState.Ending;
             OnEnd(false);
@@ -184,6 +187,7 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Active → Ending → Granted (cancellation).</summary>
         public void CancelAbility()
         {
+            if (Runtime is UgasController gc && gc.DeferWhileCommitting(CancelAbility)) return;
             if (State != AbilityState.Active) return;
             State = AbilityState.Ending;
             OnEnd(true);

@@ -183,6 +183,7 @@ namespace Jbltx.Ugas.Runtime
         public GameplayAbility GrantAbility(GameplayAbilityDefinition ability, int level = 1)
         {
             EnsureInitialized();
+            ThrowIfCommitting(nameof(GrantAbility));
             var instance = new GameplayAbility(ability, level);
             instance.Grant(this);
             instance.Ended = OnAbilityEnded;
@@ -196,6 +197,7 @@ namespace Jbltx.Ugas.Runtime
         public bool TryActivateAbility(string abilityName)
         {
             EnsureInitialized();
+            ThrowIfCommitting(nameof(TryActivateAbility));
             if (!_abilities.TryGetValue(abilityName, out var ability)) return false;
 
             // §8.7: refuse activation while a currently-active ability blocks this ability's identity tags.
@@ -294,6 +296,7 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller = null)
         {
             EnsureInitialized();
+            ThrowIfCommitting(nameof(BeginActivation));
             if (string.IsNullOrEmpty(attemptId)) throw new ArgumentException("attempt ID required", nameof(attemptId));
             double timeout = timeoutMs ?? _defaultTimeoutMs;
             if (!IsValidTimeout(timeout)) throw new UgasActivationException(ActivationError.InvalidTimeout);
@@ -565,6 +568,8 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void ProcessActivationTimeouts()
         {
+            // A sweep mid-commit would terminalize attempts whose notifications a rollback then drops.
+            if (DeferWhileCommitting(ProcessActivationTimeouts)) return;
             if (_attemptsInStartOrder.Count == 0) return;
             double now = MonotonicMillis;
             _dueScratch.Clear();
@@ -645,6 +650,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void ForgetEndedActivationAttempts()
         {
+            if (DeferWhileCommitting(ForgetEndedActivationAttempts)) return;
             _attemptsInStartOrder.RemoveAll(a => a.Phase == ActivationPhase.Ended);
             _attempts.Clear();
             for (int i = 0; i < _attemptsInStartOrder.Count; i++)
@@ -707,6 +713,27 @@ namespace Jbltx.Ugas.Runtime
         // _afterCommit, which the rollback leaves alone, and join the queue once the commit settles.
         private bool _committing;
         private readonly List<Action> _afterCommit = new List<Action>();
+
+        // The commit gate (§8.8.3: commit is serialized and cannot yield). While _committing, foreign code
+        // (an execution calculation) may only do what RollBack can undo: apply effects, write base values,
+        // grant or remove loose tags. Every other public mutating entry point either:
+        //  - defers (void, fire-and-forget): resolve, cancel, timeout sweep, ungrant, forget attempts, effect
+        //    removal (controller and effects system), Tick / CloseInstant, ability End/Cancel, destroy; or
+        //  - throws InvalidOperationException (the caller needs a result now, which a deferral cannot give):
+        //    TryActivateAbility, BeginActivation, GrantAbility, GameplayAbility.TryActivate, RestoreSnapshot
+        //    and the effects system's restore primitives.
+        internal bool DeferWhileCommitting(Action request)
+        {
+            if (!_committing) return false;
+            _afterCommit.Add(request);
+            return true;
+        }
+
+        internal void ThrowIfCommitting(string operation)
+        {
+            if (_committing)
+                throw new InvalidOperationException(operation + " cannot run while an ability commit is in progress (§8.8.3); call it after the commit settles.");
+        }
 
         private void DeferRequest(Action request)
         {
@@ -866,14 +893,7 @@ namespace Jbltx.Ugas.Runtime
         public bool RemoveEffect(int handle)
         {
             EnsureInitialized();
-            if (_committing)
-            {
-                // §9.5: queued until the commit settles (see ResolveCore); true when the handle is live now.
-                DeferRequest(() => _effects.RemoveEffect(handle));
-                foreach (var a in _effects.ActiveEffects) if (a.Handle == handle) return true;
-                foreach (var a in _effects.QueuedEffects) if (a.Handle == handle) return true;
-                return false;
-            }
+            // §9.5: mid-commit the effects system queues it until the commit settles (see DeferWhileCommitting).
             return _effects.RemoveEffect(handle);
         }
 
@@ -1019,6 +1039,7 @@ namespace Jbltx.Ugas.Runtime
         public void Tick(float deltaSeconds)
         {
             EnsureInitialized();
+            if (DeferWhileCommitting(() => Tick(deltaSeconds))) return;
             _effects.Tick(deltaSeconds);
             // Snapshot: an end callback may grant or ungrant abilities mid-tick.
             var ticking = new GameplayAbility[_abilities.Count];
@@ -1174,6 +1195,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
+            ThrowIfCommitting(nameof(RestoreSnapshot));
             if (snapshot == null) return;
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");

@@ -203,6 +203,16 @@ namespace Jbltx.Ugas.Runtime
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
 
+        // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
+        private UgasController Gate => _runtime as UgasController;
+
+        private bool IsLive(int handle)
+        {
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return true;
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Handle == handle) return true;
+            return false;
+        }
+
         /// <summary>RunInSequence instances waiting behind a running one, in queue order (§9.6).</summary>
         public IReadOnlyList<ActiveGameplayEffect> QueuedEffects => _pending;
 
@@ -363,6 +373,9 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Removes an active effect by handle. Returns true if one was removed.</summary>
         public bool RemoveEffect(int handle)
         {
+            // §8.8.3/§9.5: mid-commit a removal is queued until the commit settles (a rollback cannot restore a
+            // returned record); true when the handle is live now.
+            if (Gate != null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
             BeginOp();
             try { return RemoveEffectCore(handle); }
             finally { EndOp(); }
@@ -397,6 +410,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void ClearForRestore()
         {
+            Gate?.ThrowIfCommitting(nameof(ClearForRestore));
             BeginOp();
             try
             {
@@ -442,6 +456,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void StartRestoredCues()
         {
+            Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
             var handles = new List<int>(_restoredHandles);
             _restoredHandles.Clear();
             for (int i = 0; i < handles.Count; i++)
@@ -474,6 +489,7 @@ namespace Jbltx.Ugas.Runtime
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
+            Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
             BeginOp();
             try
@@ -499,6 +515,7 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
+            Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
             var a = NewRecord(effect, level, instigatorId, source, setByCaller);
             if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
@@ -580,6 +597,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void Tick(float deltaSeconds)
         {
+            if (Gate != null && Gate.DeferWhileCommitting(() => Tick(deltaSeconds))) return;
             BeginOp();
             try
             {
@@ -621,6 +639,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void CloseInstant()
         {
+            if (Gate != null && Gate.DeferWhileCommitting(CloseInstant)) return;
             // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
             // effect), so repeat, flushing each pass, until nothing is due at Now.
             for (int pass = 0; ; pass++)
@@ -780,6 +799,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void PromoteHeadlessQueues()
         {
+            Gate?.ThrowIfCommitting(nameof(PromoteHeadlessQueues));
             BeginOp();
             try
             {
