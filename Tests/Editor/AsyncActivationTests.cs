@@ -248,5 +248,70 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Mana, Is.EqualTo(90f));
             Assert.That(_gc.ActivationAttempts.Count, Is.EqualTo(1));
         }
+
+        [Test]
+        public void Resolve_RefusedCooldownApplication_RejectsWithNothingSpent()
+        {
+            _gc.GetAbility("Spell").Definition.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            _gc.GrantTag("State.NoCooldown");
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [Test]
+        public void Cancel_FromCommitHook_StaysCancelled()
+        {
+            _gc.ActivationCommitHook = a => { _gc.CancelActivation(a.Id); return true; };
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(_gc.GetActivationAttempt("A").Phase, Is.EqualTo(ActivationPhase.Ended));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            AssertNothingCommitted();
+        }
+
+        [Test]
+        public void Cancel_DuringCommit_EndsTheAbilityOnceActive()
+        {
+            bool once = false;
+            _gc.Effects.OnEffectEvent += _ => { if (!once) { once = true; _gc.CancelActivation("A"); } };
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(once, Is.True);
+            Assert.That(_gc.GetActivationAttempt("A").Phase, Is.EqualTo(ActivationPhase.Ended));
+            Assert.That(State, Is.Not.EqualTo(AbilityState.Active));
+            Assert.That(Mana, Is.EqualTo(90f));
+            Assert.That(HoldsOwnedTag, Is.False);
+        }
+
+        [Test]
+        public void UngrantAll_RetiresEveryPendingAttempt_WhenACallbackForgetsEndedOnes()
+        {
+            _gc.GrantAbility(Ability("Other", 1));
+            var a = _gc.BeginActivation("A", "Spell");
+            var b = _gc.BeginActivation("B", "Other");
+            _gc.OnActivationAttempt += (_, e) => { if (e == ActivationEvent.Cancelled) _gc.ForgetEndedActivationAttempts(); };
+            _gc.UngrantAllAbilities();
+            Assert.That(a.Outcome, Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(b.Outcome, Is.EqualTo(ActivationOutcome.Cancelled));
+        }
+
+        [Test]
+        public void Tick_SurvivesAnEndCallbackThatUngrants()
+        {
+            var def = Ability("Timed", 1);
+            def.Populate("Timed", new AbilityTagSet(), new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "0.5" } } },
+            }, null, null);
+            _gc.GrantAbility(def);
+            _gc.BeginActivation("T", "Timed");
+            Assert.That(_gc.ResolveActivation("T", true), Is.EqualTo(ActivationOutcome.Accepted));
+            _gc.OnActivationAttempt += (_, e) => { if (e == ActivationEvent.Ended) _gc.UngrantAbility("Spell"); };
+            Assert.DoesNotThrow(() => _gc.Tick(1f));
+            Assert.That(_gc.GetActivationAttempt("T").Phase, Is.EqualTo(ActivationPhase.Ended));
+            Assert.That(_gc.GetAbility("Spell"), Is.Null);
+        }
     }
 }

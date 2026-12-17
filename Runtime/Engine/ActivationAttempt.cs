@@ -103,6 +103,9 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>The granted ability this attempt drives while pending or active.</summary>
         internal GameplayAbility Ability { get; set; }
 
+        /// <summary>Set when a cancel arrives while the attempt is still committing; honoured once it is Active.</summary>
+        internal bool CancelRequested { get; set; }
+
         /// <summary>Payload identity after defaults are applied: ability, resolved timeout, SetByCaller values.</summary>
         internal bool SamePayload(string abilityName, double timeoutMs, IReadOnlyDictionary<string, float> setByCaller)
         {

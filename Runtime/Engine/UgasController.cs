@@ -316,7 +316,9 @@ namespace Jbltx.Ugas.Runtime
                 && ability.State == AbilityState.PendingConfirmation
                 && !IsBlockedByActiveAbility(ability)
                 && ability.MeetsActivationRequirements(this, attempt.SetByCaller)
+                && CommitEffectsApply(ability)
                 && (ActivationCommitHook == null || ActivationCommitHook(attempt));
+            if (attempt.Phase != ActivationPhase.Pending) return attempt.Outcome; // the commit hook ended it
             if (!valid)
             {
                 ability?.LeavePendingConfirmation();
@@ -329,7 +331,17 @@ namespace Jbltx.Ugas.Runtime
             ability.CommitPending(this, attempt.SetByCaller);
             CancelActiveAbilitiesMatching(ability);
             OnActivationAttempt?.Invoke(attempt, ActivationEvent.Accepted);
+            // A cancel that arrived while committing (from an effect or Accepted callback) runs now.
+            if (attempt.CancelRequested && attempt.Phase == ActivationPhase.Active) CancelActivation(attempt.Id);
             return attempt.Outcome;
+        }
+
+        // §8.4: a commit whose cost or cooldown would be refused by its application tags is a failed commit.
+        private bool CommitEffectsApply(GameplayAbility ability)
+        {
+            var def = ability.Definition;
+            return (def.Cost == null || MeetsApplicationRequirements(def.Cost))
+                && (def.Cooldown == null || MeetsApplicationRequirements(def.Cooldown));
         }
 
         /// <summary>
@@ -348,7 +360,9 @@ namespace Jbltx.Ugas.Runtime
             }
             else if (attempt.Phase == ActivationPhase.Active)
             {
-                if (attempt.Ability != null && attempt.Ability.State == AbilityState.Active) attempt.Ability.CancelAbility();
+                if (attempt.Ability != null && attempt.Ability.State == AbilityState.PendingConfirmation)
+                    attempt.CancelRequested = true; // still committing: ResolveActivation cancels once Active
+                else if (attempt.Ability != null && attempt.Ability.State == AbilityState.Active) attempt.Ability.CancelAbility();
                 else EndAttempt(attempt);
             }
         }
@@ -418,9 +432,11 @@ namespace Jbltx.Ugas.Runtime
 
         private void RetireAttempts(Predicate<ActivationAttempt> match)
         {
-            for (int i = 0; i < _attemptsInStartOrder.Count; i++)
+            // Snapshot: a callback may forget ended attempts and compact the list.
+            var snapshot = _attemptsInStartOrder.ToArray();
+            for (int i = 0; i < snapshot.Length; i++)
             {
-                var a = _attemptsInStartOrder[i];
+                var a = snapshot[i];
                 if (a.Phase != ActivationPhase.Ended && match(a)) CancelActivation(a.Id);
             }
         }
@@ -443,9 +459,10 @@ namespace Jbltx.Ugas.Runtime
         // An Active ability finished ending (cancel, ungrant, tasks done): its committed attempt ends with it.
         private void OnAbilityEnded(GameplayAbility ability)
         {
-            for (int i = 0; i < _attemptsInStartOrder.Count; i++)
+            var snapshot = _attemptsInStartOrder.ToArray();
+            for (int i = 0; i < snapshot.Length; i++)
             {
-                var a = _attemptsInStartOrder[i];
+                var a = snapshot[i];
                 if (a.Phase == ActivationPhase.Active && a.Ability == ability) EndAttempt(a);
             }
         }
@@ -686,7 +703,10 @@ namespace Jbltx.Ugas.Runtime
         {
             EnsureInitialized();
             _effects.Tick(deltaSeconds);
-            foreach (var ability in _abilities.Values) ability.TickTasks(deltaSeconds);
+            // Snapshot: an end callback may grant or ungrant abilities mid-tick.
+            var ticking = new GameplayAbility[_abilities.Count];
+            _abilities.Values.CopyTo(ticking, 0);
+            for (int i = 0; i < ticking.Length; i++) ticking[i].TickTasks(deltaSeconds);
             ProcessActivationTimeouts();
         }
 
