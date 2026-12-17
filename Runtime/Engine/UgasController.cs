@@ -616,6 +616,9 @@ namespace Jbltx.Ugas.Runtime
                         : 0.0;
                     _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller);
                 }
+            // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
+            // its successors were queued, so nothing promoted them: give each such queue its head now.
+            _effects.PromoteHeadlessQueues();
 
             // 3. Re-grant abilities not already present (effect-granted ones come back via step 2).
             for (int i = 0; i < snapshot.GrantedAbilities.Count; i++)

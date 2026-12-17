@@ -130,6 +130,35 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Restore_PromotesASuccessor_WhenATagSubscriberRemovesTheRestoredHead()
+        {
+            var seq = Sequence();
+            var snapshot = CaptureQueueOfThree(seq);
+            var gc = NewController();
+            gc.RestoreSnapshot(new GCSnapshot()); // initialize before subscribing
+            bool removed = false;
+            gc.OwnedTags.OnTagChanged += (tag, added) =>
+            {
+                if (!added || removed) return;
+                removed = true;
+                gc.RemoveEffect(gc.Effects.ActiveEffects[0].Handle);
+            };
+
+            gc.RestoreSnapshot(snapshot);
+
+            Assert.That(removed, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects[0].Level, Is.EqualTo(2));
+            Assert.That(QueuedLevels(gc), Is.EqualTo(new[] { 3 }));
+            Assert.That(gc.OwnedTags.GetTagCount("Status.Seq"), Is.EqualTo(1));
+
+            gc.Tick(2f);
+            gc.Effects.CloseInstant();
+            Assert.That(gc.Effects.ActiveEffects[0].Level, Is.EqualTo(3));
+            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(0));
+        }
+
+        [Test]
         public void Restore_RejectsAGapInQueueIndex_AndChangesNothing()
         {
             var snapshot = CaptureQueueOfThree(Sequence());
