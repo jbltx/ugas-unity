@@ -48,7 +48,7 @@ namespace Jbltx.Ugas.Tests.Editor
             return o;
         }
 
-        private GameplayAbilityDefinition Ability(string name, float cost)
+        private GameplayAbilityDefinition Ability(string name, float cost, List<string> abilityTags = null, List<string> blockWith = null)
         {
             var costFx = Make<GameplayEffectDefinition>();
             costFx.Populate(name + ".Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
@@ -62,6 +62,8 @@ namespace Jbltx.Ugas.Tests.Editor
             {
                 ActivationBlockedTags = new List<string> { "State.Blocked" },
                 ActivationOwnedTags = new List<string> { "Active." + name },
+                AbilityTags = abilityTags ?? new List<string>(),
+                BlockAbilitiesWithTags = blockWith ?? new List<string>(),
             }, null, null, null);
             def.BindEffects(costFx, cooldown);
             return def;
@@ -434,6 +436,92 @@ namespace Jbltx.Ugas.Tests.Editor
             _gc.BeginActivation("A", "Spell");
             Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
             Assert.That(_trace, Is.EqualTo(new[] { "Pending:A", "Accepted:A", "Ended:A" }));
+        }
+
+        private sealed class GrantTagCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext context) => ((UgasController)context.Target).GrantTag("State.NoCooldown");
+        }
+
+        // Review PR 69 (round 4), finding 1: the cost's execution calculation refuses the cooldown after the
+        // preflight; the commit rolls back entirely and is never Accepted.
+        [Test]
+        public void Commit_CooldownRefusedByCostExecution_RollsBackEverything()
+        {
+            var def = _gc.GetAbility("Spell").Definition;
+            def.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            _gc.RegisterExecution("GrantNoCooldown", new GrantTagCalc());
+            def.Cost.SetExecutionClass("GrantNoCooldown");
+            var tagEvents = new List<string>();
+            var effectEvents = new List<string>();
+            _gc.OwnedTags.OnTagChanged += (t, present) => tagEvents.Add(t.Id + ":" + present);
+            _gc.Effects.OnEffectEvent += e => effectEvents.Add(e.Kind + ":" + e.EffectName);
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(_gc.OwnedTags.HasTag("State.NoCooldown"), Is.False);
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:A", "Rejected:A" }));
+            Assert.That(tagEvents, Is.Empty);
+            Assert.That(effectEvents, Is.Empty);
+        }
+
+        // Review PR 69 (round 4), finding 2: a tag-change subscriber runs after the commit, so the committing
+        // ability is Active and its BlockAbilitiesWithTags holds.
+        [Test]
+        public void Commit_TagChangeSubscriber_RunsAfterCommit_AndIsBlocked()
+        {
+            _gc.UngrantAbility("Spell");
+            _gc.GrantAbility(Ability("Spell", 10, null, new List<string> { "Ability.Other" }));
+            var other = _gc.GrantAbility(Ability("Other", 0, new List<string> { "Ability.Other" }));
+            bool? activated = null;
+            _gc.OwnedTags.OnTagChanged += (t, present) =>
+            {
+                if (present && t == _gc.TagRegistry.Find("Cooldown.Spell")) activated = _gc.TryActivateAbility("Other");
+            };
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(activated, Is.False);
+            Assert.That(other.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        // Review PR 69 (round 4), finding 3: destroying the controller retires its attempts and refuses later resolutions.
+        [Test]
+        public void Destroy_RetiresPendingAttempts_AndRejectsLaterResolution()
+        {
+            _gc.BeginActivation("A", "Spell");
+            typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(_gc, null);
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(_gc.BeginActivation("B", "Spell").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+        }
+
+        // Review PR 69 (round 4), finding 4: a subscriber resolving on Pending cannot let Accepted overtake Pending.
+        [Test]
+        public void PendingNotification_IsSerialized_WithAnImmediateResolve()
+        {
+            var later = new List<string>();
+            _gc.OnActivationAttempt += (a, e) => { if (e == ActivationEvent.Pending) _gc.ResolveActivation(a.Id, true); };
+            _gc.OnActivationAttempt += (a, e) => later.Add(e + ":" + a.Id);
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(later, Is.EqualTo(new[] { "Pending:A", "Accepted:A" }));
+        }
+
+        // Review PR 69 (round 4), finding 5: an ungrant during the ability's own end leaves it NotGranted.
+        [Test]
+        public void UngrantDuringEnding_StaysNotGranted()
+        {
+            var spell = _gc.GetAbility("Spell");
+            _gc.OwnedTags.OnTagChanged += (t, present) =>
+            {
+                if (!present && t == _gc.TagRegistry.Find("Active.Spell")) _gc.UngrantAbility("Spell");
+            };
+            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            spell.EndAbility();
+            Assert.That(spell.State, Is.EqualTo(AbilityState.NotGranted));
+            Assert.That(_gc.GetAbility("Spell"), Is.Null);
         }
     }
 }

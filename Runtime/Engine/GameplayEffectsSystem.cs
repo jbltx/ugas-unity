@@ -125,6 +125,7 @@ namespace Jbltx.Ugas.Runtime
         private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime)
         {
             var e = new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime);
+            if (kind == EffectEventKind.Rejected && _batchDepth > 0) _batchRejections.Add(effect);
             _eventBuffer.Add(() => OnEffectEvent?.Invoke(e));
         }
 
@@ -158,7 +159,28 @@ namespace Jbltx.Ugas.Runtime
         // A caller-level transaction (the §8.4 commit): events raised inside it are held until it ends.
         private int _batchDepth;
         internal void BeginBatch() { _batchDepth++; BeginOp(); }
-        internal void EndBatch() { _batchDepth--; EndOp(); }
+        internal void EndBatch()
+        {
+            if (--_batchDepth == 0) _batchRejections.Clear();
+            EndOp();
+        }
+
+        // Definitions refused inside the current batch, in order: a commit reads them to tell whether its
+        // cost or cooldown application was refused (§8.4 failed commit).
+        private readonly List<GameplayEffectDefinition> _batchRejections = new List<GameplayEffectDefinition>();
+        internal int BatchMark => _eventBuffer.Count;
+        internal int RejectionMark => _batchRejections.Count;
+        internal bool RejectedSince(int mark, GameplayEffectDefinition effect)
+        {
+            for (int i = mark; i < _batchRejections.Count; i++) if (_batchRejections[i] == effect) return true;
+            return false;
+        }
+
+        /// <summary>Drops the events held since <paramref name="mark"/>: the batch's work there was rolled back.</summary>
+        internal void DiscardHeldSince(int mark)
+        {
+            if (_batchDepth > 0 && mark < _eventBuffer.Count) _eventBuffer.RemoveRange(mark, _eventBuffer.Count - mark);
+        }
 
         /// <summary>True when applying <paramref name="effect"/> now would hit its §9.6 MaxInstances cap.</summary>
         internal bool AtMaxInstances(GameplayEffectDefinition effect) =>

@@ -115,22 +115,41 @@ namespace Jbltx.Ugas.Runtime
             if (State == AbilityState.PendingConfirmation) State = AbilityState.Granted;
         }
 
-        /// <summary>PendingConfirmation → Active: commit (cost, cooldown, owned tags) then activate.</summary>
+        /// <summary>
+        /// The commit step of PendingConfirmation → Active (cost, cooldown, owned tags). The ability stays
+        /// PendingConfirmation, so the controller can roll the commit back before <see cref="EnterActive"/>.
+        /// </summary>
         internal void CommitPending(IUgasRuntime runtime, IReadOnlyDictionary<string, float> setByCaller)
         {
             if (State != AbilityState.PendingConfirmation) return;
             Runtime = runtime;
             if (setByCaller == null) Commit(runtime);
             else Commit(runtime, setByCaller);
+        }
+
+        /// <summary>PendingConfirmation → Active after a successful commit: the tasks start.</summary>
+        internal void EnterActive(IUgasRuntime runtime)
+        {
             if (State != AbilityState.PendingConfirmation) return; // ungranted mid-commit: never resurrect it
             State = AbilityState.Active;
             OnActivate(runtime);
         }
 
+        /// <summary>A rolled-back commit: back to Granted with nothing held.</summary>
+        internal void AbandonCommit()
+        {
+            Runtime = null;
+            LeavePendingConfirmation();
+        }
+
+        // Set when ungranted while Ending: the end in progress then finishes at NotGranted, not Granted.
+        private bool _ungrantedWhileEnding;
+
         /// <summary>Any → NotGranted. An Active ability is cancelled first (its cost and cooldown stay).</summary>
         internal void Ungrant()
         {
             if (State == AbilityState.Active) CancelAbility();
+            if (State == AbilityState.Ending) _ungrantedWhileEnding = true;
             State = AbilityState.NotGranted;
         }
 
@@ -178,7 +197,9 @@ namespace Jbltx.Ugas.Runtime
                 for (int i = 0; i < _activationOwned.Count; i++) Runtime.OwnedTags.RemoveTag(_activationOwned[i]);
             }
             Runtime = null;
-            State = AbilityState.Granted;
+            // Ungranted by a callback during this end (e.g. a tag-change subscriber): stay NotGranted.
+            State = _ungrantedWhileEnding || State == AbilityState.NotGranted ? AbilityState.NotGranted : AbilityState.Granted;
+            _ungrantedWhileEnding = false;
             Ended?.Invoke(this);
         }
 

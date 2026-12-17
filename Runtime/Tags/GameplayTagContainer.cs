@@ -26,6 +26,36 @@ namespace Jbltx.Ugas.Tags
         /// <summary>Raised when an explicit tag transitions present↔absent. (tag, isPresent).</summary>
         public event Action<GameplayTag, bool> OnTagChanged;
 
+        // The owner's notification gate: a controller transaction holds tag-change notifications with its
+        // other callbacks (§8.4/§8.8), so no subscriber runs mid-commit. Null delivers them at once.
+        internal Action<Action> Dispatch;
+
+        private void RaiseChanged(GameplayTag tag, bool present)
+        {
+            if (OnTagChanged == null) return;
+            if (Dispatch == null) OnTagChanged(tag, present);
+            else Dispatch(() => OnTagChanged?.Invoke(tag, present));
+        }
+
+        /// <summary>A copy of the explicit grant counts, for <see cref="RestoreCounts"/>.</summary>
+        internal Dictionary<int, int> CaptureCounts() => new Dictionary<int, int>(_explicit);
+
+        /// <summary>Puts back counts from <see cref="CaptureCounts"/> without notifying (a rolled-back commit).</summary>
+        internal void RestoreCounts(Dictionary<int, int> counts)
+        {
+            _explicit.Clear();
+            _all.Clear();
+            foreach (var kv in counts)
+            {
+                _explicit[kv.Key] = kv.Value;
+                for (int n = 0; n < kv.Value; n++)
+                {
+                    Increment(kv.Key);
+                    foreach (int ancestor in _registry.GetAncestors(new GameplayTag(kv.Key))) Increment(ancestor);
+                }
+            }
+        }
+
         public GameplayTagContainer(GameplayTagRegistryRuntime registry)
         {
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
@@ -59,7 +89,7 @@ namespace Jbltx.Ugas.Tags
             Increment(tag.Id);
             foreach (int ancestor in _registry.GetAncestors(tag)) Increment(ancestor);
 
-            if (prev == 0) OnTagChanged?.Invoke(tag, true);
+            if (prev == 0) RaiseChanged(tag, true);
         }
 
         /// <summary>Removes one grant of <paramref name="tag"/>; counts never go below zero.</summary>
@@ -74,7 +104,7 @@ namespace Jbltx.Ugas.Tags
             Decrement(tag.Id);
             foreach (int ancestor in _registry.GetAncestors(tag)) Decrement(ancestor);
 
-            if (prev == 1) OnTagChanged?.Invoke(tag, false);
+            if (prev == 1) RaiseChanged(tag, false);
         }
 
         /// <summary>Convenience: resolve <paramref name="name"/> against the registry and add it.</summary>
