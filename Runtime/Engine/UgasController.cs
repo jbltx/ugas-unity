@@ -414,6 +414,7 @@ namespace Jbltx.Ugas.Runtime
                     ActivatedAt = ae.ActivatedAt,
                     ScheduledExecutions = ae.ScheduledExecutions,
                     Duration = ae.Duration,
+                    ExpiryAnchor = GameplayEffectsSystem.ExpiryAnchorAt(ae, _effects.Now),
                     ExecutionCount = ae.ExecutionCount,
                     Stacks = ae.Stacks,
                     InstigatorId = ae.InstigatorId,
@@ -476,7 +477,7 @@ namespace Jbltx.Ugas.Runtime
                     double toExpiry = r.HasDuration ? r.ExpiresAt - snapshot.EffectsClock : -1.0;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, snapshot.EffectsClock - r.ActivatedAt,
                         r.ScheduledExecutions, r.Duration, toExpiry, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller,
-                        snapshot.EffectsClock);
+                        r.ExpiryAnchor);
                 }
                 else
                 {

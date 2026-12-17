@@ -333,14 +333,14 @@ namespace Jbltx.Ugas.Runtime
         /// and the expiry <paramref name="timeToExpiry"/> from now. The restored instance runs the
         /// identical schedule, so capture and restore does not change when anything is due. The period
         /// is read again from the definition. It does NOT fire ExecuteOnApplication
-        /// or re-execute the current period (§14.3.3 rule 2). <paramref name="capturedClock"/> is the
-        /// capturing clock's time, used to match the expiry to the schedule within its tolerance.
+        /// or re-execute the current period (§14.3.3 rule 2). <paramref name="expiryAnchor"/> is the
+        /// expiry's relation to the schedule decided at capture (<see cref="ExpiryAnchorAt"/>).
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double activatedAgo, int scheduledExecutions, double duration, double timeToExpiry,
             int executionCount, int stacks,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            double capturedClock = 0.0)
+            int expiryAnchor = ExpiryAnchorOffset)
         {
             if (effect == null) return;
             BeginOp();
@@ -350,28 +350,46 @@ namespace Jbltx.Ugas.Runtime
                 a.ActivatedAt = Now - activatedAgo;
                 a.ScheduledExecutions = Math.Max(0, scheduledExecutions);
                 a.Duration = hasDuration ? Math.Max(0.0, duration) : 0.0;
-                a.ExpiresAt = hasDuration ? RebasedExpiry(a, activatedAgo, timeToExpiry, capturedClock) : double.PositiveInfinity;
+                a.ExpiresAt = hasDuration ? RebasedExpiry(a, timeToExpiry, expiryAnchor) : double.PositiveInfinity;
                 FinishRestore(a);
             }
             finally { EndOp(); }
         }
 
-        // Rebuilds the expiry from the rebased activation with the same expression the source used, so
-        // an execution that coincided with expiry on the capturing clock still coincides here. The span
-        // activation -> expiry is matched, within both clocks' tolerance, against the resolved Duration
-        // (never refreshed) and then the period grid; a refreshed expiry off both keeps its offset.
-        private double RebasedExpiry(ActiveGameplayEffect a, double activatedAgo, double timeToExpiry, double capturedClock)
+        /// <summary>Expiry anchor: no relation found; restore keeps the offset from the capture instant.</summary>
+        public const int ExpiryAnchorOffset = 0;
+        /// <summary>Expiry anchor: the expiry was in the capture instant; restore puts it in the restoring instant.</summary>
+        public const int ExpiryAnchorDueNow = -1;
+        /// <summary>Expiry anchor: the expiry was exactly activation + Duration; restore rebuilds it the same way.</summary>
+        public const int ExpiryAnchorDuration = -2;
+
+        /// <summary>
+        /// How <paramref name="a"/>'s expiry relates to its schedule at <paramref name="now"/>, decided on
+        /// the capturing clock with its own tolerance: <see cref="ExpiryAnchorDueNow"/>, n &gt;= 1 when it
+        /// shares an instant with execution boundary n, <see cref="ExpiryAnchorDuration"/>, or
+        /// <see cref="ExpiryAnchorOffset"/>. Stored in the snapshot and replayed exactly on restore.
+        /// </summary>
+        public static int ExpiryAnchorAt(ActiveGameplayEffect a, double now)
         {
-            double toExpiry = Math.Max(0.0, timeToExpiry);
-            double span = activatedAgo + toExpiry;
-            double tol = InstantTolerance(a, capturedClock) + InstantTolerance(a, Now);
-            if (Math.Abs(span - a.Duration) <= tol) return a.ActivatedAt + a.Duration;
+            if (a == null || !a.HasDuration || double.IsInfinity(a.ExpiresAt)) return ExpiryAnchorOffset;
+            if (a.ExpiresAt <= now + InstantTolerance(a, now)) return ExpiryAnchorDueNow;
             if (a.Period > 0)
             {
-                double k = Math.Round(span / a.Period);
-                if (k >= 1 && Math.Abs(span - k * a.Period) <= tol) return a.ActivatedAt + k * a.Period;
+                double k = Math.Round((a.ExpiresAt - a.ActivatedAt) / a.Period);
+                if (k >= 1 && k <= int.MaxValue && Math.Abs(a.ExpiresAt - (a.ActivatedAt + k * a.Period)) <= InstantTolerance(a, a.ExpiresAt))
+                    return (int)k;
             }
-            return Now + toExpiry;
+            if (a.ExpiresAt == a.ActivatedAt + a.Duration) return ExpiryAnchorDuration;
+            return ExpiryAnchorOffset;
+        }
+
+        // Replays the relationship recorded at capture (ExpiryAnchorAt) on this clock.
+        private double RebasedExpiry(ActiveGameplayEffect a, double timeToExpiry, int expiryAnchor)
+        {
+            if (expiryAnchor == ExpiryAnchorDueNow) return Now;
+            if (expiryAnchor >= 1 && a.Period > 0) return a.ActivatedAt + expiryAnchor * a.Period;
+            if (expiryAnchor == ExpiryAnchorDuration) return a.ActivatedAt + a.Duration;
+            return Now + Math.Max(0.0, timeToExpiry);
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
