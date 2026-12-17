@@ -142,6 +142,15 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        // A caller-level transaction (the §8.4 commit): events raised inside it are held until it ends.
+        internal void BeginBatch() => BeginOp();
+        internal void EndBatch() => EndOp();
+
+        /// <summary>True when applying <paramref name="effect"/> now would hit its §9.6 MaxInstances cap.</summary>
+        internal bool AtMaxInstances(GameplayEffectDefinition effect) =>
+            effect.DurationPolicy != DurationPolicy.Instant && effect.MaxInstances > 0
+            && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && CountInstances(effect) >= effect.MaxInstances;
+
         /// <summary>Records an application that failed before reaching the system (e.g. a tag gate).</summary>
         public void NotifyRejected(GameplayEffectDefinition effect)
         {

@@ -122,6 +122,7 @@ namespace Jbltx.Ugas.Runtime
             Runtime = runtime;
             if (setByCaller == null) Commit(runtime);
             else Commit(runtime, setByCaller);
+            if (State != AbilityState.PendingConfirmation) return; // ungranted mid-commit: never resurrect it
             State = AbilityState.Active;
             OnActivate(runtime);
         }

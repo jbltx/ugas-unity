@@ -313,5 +313,90 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(_gc.GetActivationAttempt("T").Phase, Is.EqualTo(ActivationPhase.Ended));
             Assert.That(_gc.GetAbility("Spell"), Is.Null);
         }
+
+        // Review PR 69, finding 1: a cost-event subscriber cannot slip a cooldown-blocking tag between the cost
+        // and the cooldown; effect events are held until the commit settles, so both apply.
+        [Test]
+        public void Commit_CostEventSubscriber_CannotSplitCostFromCooldown()
+        {
+            _gc.GetAbility("Spell").Definition.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            bool cooldownSeen = false;
+            _gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "Spell.Cost") _gc.GrantTag("State.NoCooldown");
+                if (e.EffectName == "Spell.Cooldown") cooldownSeen = true;
+            };
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(Mana, Is.EqualTo(90f));
+            Assert.That(OnCooldown, Is.True);
+            Assert.That(cooldownSeen, Is.True);
+        }
+
+        // Review PR 69, finding 1: a cooldown at its MaxInstances cap fails the commit up front, nothing spent.
+        [Test]
+        public void Resolve_CooldownAtMaxInstances_RejectsWithNothingSpent()
+        {
+            // A cooldown that grants no tag, so only its MaxInstances cap can refuse it.
+            var def = Ability("Capped", 10);
+            var cooldown = Make<GameplayEffectDefinition>();
+            cooldown.Populate("Capped.Cooldown", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            cooldown.SetMaxInstances(1);
+            def.BindEffects(def.Cost, cooldown);
+            _gc.GrantAbility(def);
+            _gc.ApplyEffect(cooldown);
+            _gc.BeginActivation("A", "Capped");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(Mana, Is.EqualTo(100f));
+            Assert.That(_gc.OwnedTags.HasTag("Active.Capped"), Is.False);
+            Assert.That(_gc.GetAbility("Capped").State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        // Review PR 69, finding 2: a resolve requested from the commit hook is serialized after the outer one and
+        // rechecked against it, so two attempts cannot spend the same last resource.
+        [Test]
+        public void Resolve_FromCommitHook_IsSerialized_AndCannotOverspend()
+        {
+            _gc.GrantAbility(Ability("Big1", 80));
+            _gc.GrantAbility(Ability("Big2", 80));
+            _gc.BeginActivation("A", "Big1");
+            _gc.BeginActivation("B", "Big2");
+            ActivationOutcome? nested = ActivationOutcome.Accepted;
+            _gc.ActivationCommitHook = a => { if (a.Id == "A") nested = _gc.ResolveActivation("B", true); return true; };
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(nested, Is.Null);
+            Assert.That(_gc.GetActivationAttempt("B").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(Mana, Is.EqualTo(20f));
+        }
+
+        // Review PR 69, finding 3: ungrants requested by commit callbacks wait for the commit, then retire the
+        // ability cleanly: nothing left Active, owned tags released, the attempt ended.
+        [Test]
+        public void UngrantAll_FromCommitCallbacks_RunsAfterCommit_AndCleansUp()
+        {
+            _gc.Effects.OnEffectEvent += _ => _gc.UngrantAllAbilities();
+            var spell = _gc.GetAbility("Spell");
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(_gc.GetActivationAttempt("A").Phase, Is.EqualTo(ActivationPhase.Ended));
+            Assert.That(spell.State, Is.EqualTo(AbilityState.NotGranted));
+            Assert.That(_gc.GetAbility("Spell"), Is.Null);
+            Assert.That(HoldsOwnedTag, Is.False);
+            Assert.That(Mana, Is.EqualTo(90f));
+        }
+
+        // Review PR 69, finding 4: a retirement callback cannot start a new attempt on the ability being ungranted.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Ungrant_RetirementCallback_CannotRestartTheAbility(bool all)
+        {
+            _gc.BeginActivation("A", "Spell");
+            ActivationAttempt again = null;
+            _gc.OnActivationAttempt += (a, e) => { if (e == ActivationEvent.Cancelled && a.Id == "A") again = _gc.BeginActivation("A2", "Spell"); };
+            if (all) _gc.UngrantAllAbilities(); else _gc.UngrantAbility("Spell");
+            Assert.That(again, Is.Not.Null);
+            Assert.That(again.Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(_gc.GetAbility("Spell"), Is.Null);
+        }
     }
 }

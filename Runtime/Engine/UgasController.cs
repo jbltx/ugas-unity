@@ -82,7 +82,11 @@ namespace Jbltx.Ugas.Runtime
                 : new GameplayTagRegistryRuntime();
             _ownedTags = new GameplayTagContainer(_tagRegistry);
             _effects = new GameplayEffectsSystem(this);
-            _effects.OnCue += (tag, type, handle) => OnGameplayCue?.Invoke(new GameplayCueEvent(tag, type, this, handle));
+            _effects.OnCue += (tag, type, handle) =>
+            {
+                var cue = new GameplayCueEvent(tag, type, this, handle);
+                Notify(() => OnGameplayCue?.Invoke(cue));
+            };
         }
 
         private void Update()
@@ -295,7 +299,7 @@ namespace Jbltx.Ugas.Runtime
             }
             attempt.Ability = ability;
             ability.EnterPendingConfirmation();
-            OnActivationAttempt?.Invoke(attempt, ActivationEvent.Pending);
+            Notify(attempt, ActivationEvent.Pending);
             return attempt;
         }
 
@@ -310,38 +314,62 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             var attempt = GetActivationAttempt(attemptId);
             if (attempt == null || attempt.Phase != ActivationPhase.Pending) return attempt?.Outcome;
+            if (InTx)
+            {
+                // §8.8.3: resolutions are serialized. One requested from inside another (e.g. from the commit
+                // hook) runs after it settles, against the state it left; until then the attempt is pending.
+                _deferred.Add(() => ResolveActivation(attemptId, ok));
+                return null;
+            }
+            BeginTx();
+            try { ResolveCore(attempt, ok); }
+            finally { EndTx(); }
+            return attempt.Outcome;
+        }
+
+        private void ResolveCore(ActivationAttempt attempt, bool ok)
+        {
             var ability = attempt.Ability;
-            bool valid = ok && MonotonicMillis < attempt.Deadline
-                && ability != null && _abilities.TryGetValue(attempt.AbilityName, out var current) && current == ability
-                && ability.State == AbilityState.PendingConfirmation
-                && !IsBlockedByActiveAbility(ability)
-                && ability.MeetsActivationRequirements(this, attempt.SetByCaller)
-                && CommitEffectsApply(ability)
-                && (ActivationCommitHook == null || ActivationCommitHook(attempt));
-            if (attempt.Phase != ActivationPhase.Pending) return attempt.Outcome; // the commit hook ended it
+            bool valid = ok && MonotonicMillis < attempt.Deadline && CanCommit(attempt)
+                && (ActivationCommitHook == null || (ActivationCommitHook(attempt) && CanCommit(attempt)));
+            if (attempt.Phase != ActivationPhase.Pending) return; // the commit hook ended it
             if (!valid)
             {
                 ability?.LeavePendingConfirmation();
                 Terminalize(attempt, ActivationOutcome.Rejected);
-                return attempt.Outcome;
+                return;
             }
             // Terminalize before callbacks: the attempt is Accepted before the ability's tasks start.
             attempt.Outcome = ActivationOutcome.Accepted;
             attempt.Phase = ActivationPhase.Active;
             ability.CommitPending(this, attempt.SetByCaller);
             CancelActiveAbilitiesMatching(ability);
-            OnActivationAttempt?.Invoke(attempt, ActivationEvent.Accepted);
-            // A cancel that arrived while committing (from an effect or Accepted callback) runs now.
+            Notify(attempt, ActivationEvent.Accepted);
+            // A cancel that arrived while committing (from an ability task) runs now; callbacks are still held.
             if (attempt.CancelRequested && attempt.Phase == ActivationPhase.Active) CancelActivation(attempt.Id);
-            return attempt.Outcome;
         }
 
-        // §8.4: a commit whose cost or cooldown would be refused by its application tags is a failed commit.
+        // The §8.8.3 recheck: still granted and pending, not blocked, requirements met, and the cost and
+        // cooldown applications would both succeed. Run before the commit hook and again after it, since the
+        // hook is foreign code that may change state.
+        private bool CanCommit(ActivationAttempt attempt)
+        {
+            var ability = attempt.Ability;
+            return ability != null && _abilities.TryGetValue(attempt.AbilityName, out var current) && current == ability
+                && ability.State == AbilityState.PendingConfirmation
+                && !IsBlockedByActiveAbility(ability)
+                && ability.MeetsActivationRequirements(this, attempt.SetByCaller)
+                && CommitEffectsApply(ability);
+        }
+
+        // §8.4: a commit whose cost or cooldown would be refused (application tags, §9.6 MaxInstances) is a
+        // failed commit. Inside the transaction no callback runs between this check and the two applications,
+        // so the check holds for both and the commit is all-or-nothing.
         private bool CommitEffectsApply(GameplayAbility ability)
         {
             var def = ability.Definition;
-            return (def.Cost == null || MeetsApplicationRequirements(def.Cost))
-                && (def.Cooldown == null || MeetsApplicationRequirements(def.Cooldown));
+            return (def.Cost == null || (MeetsApplicationRequirements(def.Cost) && !_effects.AtMaxInstances(def.Cost)))
+                && (def.Cooldown == null || (MeetsApplicationRequirements(def.Cooldown) && !_effects.AtMaxInstances(def.Cooldown)));
         }
 
         /// <summary>
@@ -352,7 +380,14 @@ namespace Jbltx.Ugas.Runtime
         {
             EnsureInitialized();
             var attempt = GetActivationAttempt(attemptId);
-            if (attempt == null) return;
+            if (attempt == null || attempt.Phase == ActivationPhase.Ended) return;
+            BeginTx();
+            try { CancelCore(attempt); }
+            finally { EndTx(); }
+        }
+
+        private void CancelCore(ActivationAttempt attempt)
+        {
             if (attempt.Phase == ActivationPhase.Pending)
             {
                 attempt.Ability?.LeavePendingConfirmation();
@@ -382,6 +417,10 @@ namespace Jbltx.Ugas.Runtime
                 if (a.Phase == ActivationPhase.Pending && now >= a.Deadline) _dueScratch.Add(a);
             }
             _dueScratch.Sort((x, y) => x.Deadline != y.Deadline ? x.Deadline.CompareTo(y.Deadline) : x.StartOrder.CompareTo(y.StartOrder));
+            if (_dueScratch.Count == 0) return;
+            BeginTx();
+            try
+            {
             for (int i = 0; i < _dueScratch.Count; i++)
             {
                 var a = _dueScratch[i];
@@ -389,7 +428,12 @@ namespace Jbltx.Ugas.Runtime
                 a.Ability?.LeavePendingConfirmation();
                 Terminalize(a, ActivationOutcome.Rejected);
             }
-            _dueScratch.Clear();
+            }
+            finally
+            {
+                _dueScratch.Clear();
+                EndTx();
+            }
         }
 
         /// <summary>
@@ -400,9 +444,21 @@ namespace Jbltx.Ugas.Runtime
         {
             EnsureInitialized();
             if (abilityName == null || !_abilities.TryGetValue(abilityName, out var ability)) return false;
-            RetireAttempts(a => a.Ability == ability);
-            ability.Ungrant();
-            _abilities.Remove(abilityName);
+            if (InTx)
+            {
+                // Ungranting mid-commit would tear the ability out from under the commit: it runs once that settles.
+                _deferred.Add(() => UngrantAbility(abilityName));
+                return true;
+            }
+            BeginTx();
+            try
+            {
+                // Unavailable first: a retirement callback (held until the end anyway) cannot start a new attempt on it.
+                _abilities.Remove(abilityName);
+                RetireAttempts(a => a.Ability == ability);
+                ability.Ungrant();
+            }
+            finally { EndTx(); }
             return true;
         }
 
@@ -410,9 +466,20 @@ namespace Jbltx.Ugas.Runtime
         public void UngrantAllAbilities()
         {
             EnsureInitialized();
-            RetireAttempts(_ => true);
-            foreach (var ability in _abilities.Values) ability.Ungrant();
-            _abilities.Clear();
+            if (InTx)
+            {
+                _deferred.Add(UngrantAllAbilities);
+                return;
+            }
+            BeginTx();
+            try
+            {
+                var abilities = new List<GameplayAbility>(_abilities.Values);
+                _abilities.Clear(); // unavailable before any retirement
+                RetireAttempts(_ => true);
+                for (int i = 0; i < abilities.Count; i++) abilities[i].Ungrant();
+            }
+            finally { EndTx(); }
         }
 
         /// <summary>
@@ -441,19 +508,69 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        // ---- §8.4/§8.8 transactions: a resolve, cancel, timeout sweep or ungrant runs to completion with no
+        // callback in between. Activation, cue and effect notifications raised inside are held, and a resolve or
+        // ungrant requested from inside one is queued; all of it runs, in order, once the outermost settles.
+        private int _txDepth;
+        private readonly List<Action> _deferred = new List<Action>();
+        private bool _draining;
+
+        private void BeginTx()
+        {
+            _txDepth++;
+            _effects.BeginBatch();
+        }
+
+        private void EndTx()
+        {
+            _txDepth--;
+            if (_txDepth > 0 || _draining)
+            {
+                _effects.EndBatch();
+                return;
+            }
+            _draining = true;
+            try
+            {
+                // Effect events first (the cost was applied before the attempt was accepted), then the held
+                // notifications and requests. Anything these callbacks start appends to the same queue.
+                _effects.EndBatch();
+                for (int i = 0; i < _deferred.Count; i++) _deferred[i]();
+            }
+            finally
+            {
+                _deferred.Clear();
+                _draining = false;
+            }
+        }
+
+        private bool InTx => _txDepth > 0;
+
+        private void Notify(Action callback)
+        {
+            if (InTx) _deferred.Add(callback);
+            else callback();
+        }
+
+        private void Notify(ActivationAttempt attempt, ActivationEvent e)
+        {
+            if (InTx) _deferred.Add(() => OnActivationAttempt?.Invoke(attempt, e));
+            else OnActivationAttempt?.Invoke(attempt, e);
+        }
+
         private void Terminalize(ActivationAttempt attempt, ActivationOutcome outcome)
         {
             attempt.Outcome = outcome;
             attempt.Phase = ActivationPhase.Ended;
             attempt.Ability = null;
-            OnActivationAttempt?.Invoke(attempt, outcome == ActivationOutcome.Rejected ? ActivationEvent.Rejected : ActivationEvent.Cancelled);
+            Notify(attempt, outcome == ActivationOutcome.Rejected ? ActivationEvent.Rejected : ActivationEvent.Cancelled);
         }
 
         private void EndAttempt(ActivationAttempt attempt)
         {
             attempt.Phase = ActivationPhase.Ended;
             attempt.Ability = null;
-            OnActivationAttempt?.Invoke(attempt, ActivationEvent.Ended);
+            Notify(attempt, ActivationEvent.Ended);
         }
 
         // An Active ability finished ending (cancel, ungrant, tasks done): its committed attempt ends with it.
