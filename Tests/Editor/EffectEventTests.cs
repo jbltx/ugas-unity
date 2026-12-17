@@ -61,6 +61,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(Effect("Regen", DurationPolicy.HasDuration, duration: 3f, period: 1f, executeOnApplication: true));
             // 0.75 steps end at 1.75, 2.5, 3.25, 4: no tick lands on 2 or 3, yet the events report 2 and 3.
             for (int i = 0; i < 4; i++) gc.Tick(0.75f);
+            gc.Effects.CloseInstant(); // the execution and expiry due at 4 are pending until the instant closes
 
             Assert.That(Log(), Is.EqualTo("Applied@1 Executed@1 Executed@2 Executed@3 Executed@4 Expired@4"));
         }
@@ -74,7 +75,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(Effect("Short", DurationPolicy.HasDuration, duration: 1f));
             gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) gc.Effects.RemoveEffect(otherHandle); };
 
-            Assert.DoesNotThrow(() => gc.Tick(1f));
+            Assert.DoesNotThrow(() => { gc.Tick(1f); gc.Effects.CloseInstant(); });
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
             Assert.That(Log(), Is.EqualTo("Applied@0 Applied@0 Expired@1 Removed@1"));
         }
@@ -91,7 +92,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void RunInSequence_PromotedMidTick_ReportsAppliedWhenItsTimersStart()
+        public void RunInSequence_PromotedMidTick_StartsAtItsPredecessorsExpiry()
         {
             var gc = NewController();
             var seq = Effect("Seq", DurationPolicy.HasDuration, duration: 1f, period: 0.5f, exec: ExecutionPolicy.RunInSequence);
@@ -102,7 +103,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.Tick(0.5f);
 
             Assert.That(Log(), Is.EqualTo(
-                "Applied@0 Queued@0 Executed@0.5 Executed@1 Expired@1 Applied@1.25 Executed@1.75 Executed@2.25 Expired@2.25"));
+                "Applied@0 Queued@0 Executed@0.5 Executed@1 Expired@1 Applied@1 Executed@1.5 Executed@2 Expired@2"));
         }
 
         [Test]
@@ -128,6 +129,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(gated);
             gc.RemoveEffect(first.Handle);
             gc.Tick(2f); // Seq #1 expires at 2, the queued one starts at 2
+            gc.Effects.CloseInstant();
 
             var kinds = new List<string>();
             foreach (var e in _events) kinds.Add($"{e.Kind}:{e.EffectName}");

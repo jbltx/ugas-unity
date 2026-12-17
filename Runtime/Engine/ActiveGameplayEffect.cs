@@ -14,12 +14,30 @@ namespace Jbltx.Ugas.Runtime
         public GameplayEffectDefinition Definition;
         public int Level = 1;
 
-        /// <summary>Seconds remaining (HasDuration); negative means Infinite/none.</summary>
-        public float RemainingDuration;
         public bool HasDuration;
 
+        // Absolute schedule on the effects clock (§9.3 rule 1: the schedule runs from activation).
+        /// <summary>When this instance became active (or, after a v1 snapshot migration, its schedule anchor).</summary>
+        public double ActivatedAt;
+        /// <summary>When a HasDuration instance ends; +Infinity for Infinite or not-yet-active (queued) instances.</summary>
+        public double ExpiresAt = double.PositiveInfinity;
+        /// <summary>The period in tick-time units, 0 when not periodic.</summary>
+        public double Period;
+        /// <summary>Scheduled periodic executions performed so far (excludes ExecuteOnApplication).</summary>
+        public int ScheduledExecutions;
+        /// <summary>The duration resolved at application, used when a queued instance starts.</summary>
+        public double Duration;
+
+        /// <summary>When the next scheduled periodic execution is due; +Infinity when not periodic.</summary>
+        public double NextExecutionAt => Period > 0 ? ActivatedAt + (ScheduledExecutions + 1) * Period : double.PositiveInfinity;
+
+        /// <summary>Time left at <paramref name="now"/> (HasDuration); negative means Infinite/none.</summary>
+        public double RemainingAt(double now) => HasDuration ? ExpiresAt - now : -1.0;
+
+        /// <summary>Time since the last periodic execution (or activation) at <paramref name="now"/>.</summary>
+        public double PeriodElapsedAt(double now) => Period > 0 ? now - (NextExecutionAt - Period) : 0.0;
+
         public int Stacks = 1;
-        public float PeriodElapsed;
         public int ExecutionCount;
         public int InstigatorId = -1;
 
@@ -38,10 +56,13 @@ namespace Jbltx.Ugas.Runtime
             Handle = 0;
             Definition = null;
             Level = 1;
-            RemainingDuration = -1f;
             HasDuration = false;
+            ActivatedAt = 0;
+            ExpiresAt = double.PositiveInfinity;
+            Period = 0;
+            ScheduledExecutions = 0;
+            Duration = 0;
             Stacks = 1;
-            PeriodElapsed = 0f;
             ExecutionCount = 0;
             InstigatorId = -1;
             Source = null;

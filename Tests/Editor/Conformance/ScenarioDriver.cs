@@ -65,6 +65,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             gc.RemoveEffect(h.Value);
                     }
 
+                    // Every application and removal of this instant is made: let the runtime run what is due at it.
+                    gc.Effects.CloseInstant();
                     Observe(s, gc, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t));
                 }
 

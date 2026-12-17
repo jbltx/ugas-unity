@@ -394,7 +394,7 @@ namespace Jbltx.Ugas.Runtime
         public GCSnapshot CaptureSnapshot()
         {
             EnsureInitialized();
-            var snapshot = new GCSnapshot { OwnerActorId = name };
+            var snapshot = new GCSnapshot { OwnerActorId = name, EffectsClock = _effects.Now };
 
             foreach (var set in _sets.Values)
                 foreach (var attr in set.Attributes)
@@ -409,8 +409,8 @@ namespace Jbltx.Ugas.Runtime
                     Effect = ae.Definition,
                     Level = ae.Level,
                     HasDuration = ae.HasDuration,
-                    RemainingDuration = ae.RemainingDuration,
-                    PeriodElapsed = ae.PeriodElapsed,
+                    ExpiresAt = ae.ExpiresAt,
+                    NextExecutionAt = ae.NextExecutionAt,
                     ExecutionCount = ae.ExecutionCount,
                     Stacks = ae.Stacks,
                     InstigatorId = ae.InstigatorId,
@@ -449,6 +449,8 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
             if (snapshot == null) return;
+            if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
+                throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
 
             // 1. Base values (raw — recomputed at step 4; §14.4 step 1).
@@ -465,7 +467,21 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
             {
                 var r = snapshot.ActiveEffects[i];
-                _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, r.RemainingDuration, r.PeriodElapsed, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
+                double toExpiry, toNextExecution;
+                if (snapshot.Version >= 2)
+                {
+                    // Absolute times on the capturing clock become offsets from this controller's clock.
+                    toExpiry = r.HasDuration ? r.ExpiresAt - snapshot.EffectsClock : -1.0;
+                    toNextExecution = r.NextExecutionAt - snapshot.EffectsClock;
+                }
+                else
+                {
+                    // v1 migration: accumulators were relative to the capture instant.
+                    toExpiry = r.HasDuration ? GameplayEffectsSystem.ToTime(r.RemainingDuration) : -1.0;
+                    double period = r.Effect != null && r.Effect.IsPeriodic ? GameplayEffectsSystem.ToTime(r.Effect.Period.Period) : 0.0;
+                    toNextExecution = period > 0 ? period - GameplayEffectsSystem.ToTime(r.PeriodElapsed) : double.PositiveInfinity;
+                }
+                _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, toExpiry, toNextExecution, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
             }
 
             // 3. Re-grant abilities not already present (effect-granted ones come back via step 2).

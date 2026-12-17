@@ -19,8 +19,18 @@ namespace Jbltx.Ugas.Persistence
     /// </remarks>
     public sealed class GCSnapshot
     {
-        /// <summary>Monotonic snapshot version for forward-compatibility checks (§14.2).</summary>
-        public int Version = 1;
+        /// <summary>The snapshot format this runtime writes.</summary>
+        public const int CurrentVersion = 2;
+
+        /// <summary>
+        /// Monotonic snapshot version for forward-compatibility checks (§14.2). Version 2 stores each
+        /// effect's schedule in absolute time on <see cref="EffectsClock"/>; version 1 stored timer
+        /// accumulators and is migrated on restore. A version above <see cref="CurrentVersion"/> is rejected.
+        /// </summary>
+        public int Version = CurrentVersion;
+
+        /// <summary>The effects clock (<c>GameplayEffectsSystem.Now</c>) at capture (v2).</summary>
+        public double EffectsClock;
 
         /// <summary>The snapshotted controller's identity.</summary>
         public string OwnerActorId;
@@ -59,10 +69,16 @@ namespace Jbltx.Ugas.Persistence
         public int Level;
         public bool HasDuration;
 
-        /// <summary>Seconds of effect time remaining at capture (§14.3.1); the timer resumes from here.</summary>
+        /// <summary>v2: when the instance expires, on the snapshot's effects clock (§14.3.1).</summary>
+        public double ExpiresAt;
+
+        /// <summary>v2: when the next periodic execution is due, on the snapshot's effects clock (§14.3.3).</summary>
+        public double NextExecutionAt;
+
+        /// <summary>v1 only: seconds of effect time remaining at capture. Migrated on restore.</summary>
         public float RemainingDuration;
 
-        /// <summary>Seconds since the last periodic execution (§14.3.3); the period resumes from here.</summary>
+        /// <summary>v1 only: seconds since the last periodic execution. Migrated on restore.</summary>
         public float PeriodElapsed;
 
         /// <summary>Total periodic executions fired so far (§14.3.3).</summary>

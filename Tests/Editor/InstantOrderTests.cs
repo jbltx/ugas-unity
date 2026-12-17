@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Persistence;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// §9.3 instant ordering on the absolute effects clock: applications and removals made at an instant
+    /// come before that instant's executions and expiries, the schedule is anchored on activation, the
+    /// result does not depend on the tick size, and snapshots carry the absolute schedule (format v2).
+    /// </summary>
+    [TestFixture]
+    public class InstantOrderTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private UgasController NewController()
+        {
+            var go = new GameObject("UGAS Instant Order");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Vitals", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "MaxHealth", DefaultBaseValue = 100f },
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100f,
+                    Min = AttributeBound.FromLiteral(0f), Max = AttributeBound.FromReference("MaxHealth") },
+            });
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            gc.RecalculateAttributes();
+            return gc;
+        }
+
+        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, string attribute, float magnitude,
+            float duration = 0f, float period = 0f, bool executeOnApplication = false)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, MagnitudeDefinition.Scalable(duration),
+                new PeriodDefinition { Period = period, ExecuteOnApplication = executeOnApplication },
+                ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(magnitude) },
+                },
+                null, null, null);
+            return e;
+        }
+
+        // B09 through the frame path (UgasController.Tick, which Update calls): the frame's Tick lands on
+        // the buff's expiry, then later in the same frame an Instant heal is applied. The expiry is still
+        // pending, so the heal is made under the buff.
+        [Test]
+        public void InstantWrite_AfterTheFrameTick_AtABuffsExpiry_IsMadeUnderTheBuff()
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("Vigor", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 5f));
+            for (int i = 0; i < 5; i++) gc.Tick(1f); // frames end exactly at t = 5
+
+            gc.ApplyEffect(Effect("Heal", DurationPolicy.Instant, "Health", 30f));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(130f), "clamped under MaxHealth 150");
+
+            gc.Tick(1f); // the next frame closes t = 5 first: Vigor expires
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f));
+            Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(100f));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(130f));
+        }
+
+        // §9.3 rule 6 (P14 shape): an effect removed at the instant of an execution does not execute at it.
+        [Test]
+        public void Removal_AtAPendingExecution_PreventsIt()
+        {
+            var gc = NewController();
+            var poison = gc.ApplyEffect(Effect("Poison", DurationPolicy.Infinite, "Health", -10f, period: 1f));
+            gc.Tick(2f); // executes at 1; the execution at 2 is pending
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(90f));
+
+            gc.RemoveEffect(poison.Handle);
+            gc.Effects.CloseInstant();
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(90f));
+        }
+
+        // §9.3 rules 3 and 4: one update of the whole span gives the same events as many small ones.
+        [TestCase(10f, 1)]
+        [TestCase(0.1f, 100)]
+        [TestCase(0.3f, 34)]
+        public void Events_DoNotDependOnTheTickSize(float step, int count)
+        {
+            var gc = NewController();
+            var log = new List<string>();
+            gc.Effects.OnEffectEvent += e => log.Add($"{e.Kind}@{e.DueTime:0.######}");
+            gc.ApplyEffect(Effect("Regen", DurationPolicy.HasDuration, "Health", -5f, duration: 1f, period: 0.1f));
+            for (int i = 0; i < count; i++) gc.Tick(step);
+            gc.Effects.CloseInstant();
+
+            var expected = new List<string> { "Applied@0" };
+            for (int k = 1; k <= 10; k++) expected.Add($"Executed@{k * 0.1:0.######}");
+            expected.Add("Expired@1");
+            Assert.That(log, Is.EqualTo(expected));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(50f));
+        }
+
+        [Test]
+        public void Snapshot_V2_RoundTrip_ResumesTheAbsoluteSchedule()
+        {
+            var a = NewController();
+            a.ApplyEffect(Effect("Regen", DurationPolicy.HasDuration, "Health", -1f, duration: 3f, period: 1f));
+            a.Tick(1.5f); // executed at 1; next at 2; expires at 3
+            var snapshot = a.CaptureSnapshot();
+            Assert.That(snapshot.Version, Is.EqualTo(2));
+
+            var b = NewController();
+            b.Tick(10f); // a different clock: the schedule is restored relative to it
+            var log = new List<string>();
+            b.Effects.OnEffectEvent += e => log.Add($"{e.Kind}@{e.DueTime:0.###}");
+            b.RestoreSnapshot(snapshot);
+            b.Tick(2f);
+            b.Effects.CloseInstant();
+            Assert.That(log, Is.EqualTo(new[] { "Executed@10.5", "Executed@11.5", "Expired@11.5" }));
+        }
+
+        [Test]
+        public void Snapshot_V1_IsMigrated()
+        {
+            var regen = Effect("Regen", DurationPolicy.HasDuration, "Health", -1f, duration: 3f, period: 1f);
+            var v1 = new GCSnapshot { Version = 1 };
+            v1.ActiveEffects.Add(new ActiveEffectRecord
+            {
+                Effect = regen, Level = 1, HasDuration = true,
+                RemainingDuration = 1.5f, PeriodElapsed = 0.5f, ExecutionCount = 1, Stacks = 1,
+            });
+
+            var b = NewController();
+            var log = new List<string>();
+            b.Effects.OnEffectEvent += e => log.Add($"{e.Kind}@{e.DueTime:0.###}");
+            b.RestoreSnapshot(v1);
+            b.Tick(2f);
+            b.Effects.CloseInstant();
+            Assert.That(log, Is.EqualTo(new[] { "Executed@0.5", "Executed@1.5", "Expired@1.5" }));
+        }
+
+        [Test]
+        public void Snapshot_FromAFutureVersion_IsRejected()
+        {
+            var b = NewController();
+            Assert.Throws<UgasException>(() => b.RestoreSnapshot(new GCSnapshot { Version = GCSnapshot.CurrentVersion + 1 }));
+        }
+    }
+}

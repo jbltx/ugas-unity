@@ -232,6 +232,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             player.Tick(0.5f); // period 1: -10 -> 90
             player.Tick(0.5f); // period 2: -10 -> 80
+            player.Effects.CloseInstant(); // the execution due at the end of the tick runs when the instant closes
             Assert.That(player.GetBaseValue("Health"), Is.EqualTo(80f).Within(1e-4f), "two ticks of spike damage");
         }
 

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Effects run on an absolute clock (§9.3).** Each instance is scheduled from its activation time
+  (next execution, expiry) instead of per-tick accumulators. At each instant, executions run in
+  activation order, then expiries; results no longer depend on the tick size.
+- **Events due exactly at the end of a Tick stay pending** until the next Tick or
+  `GameplayEffectsSystem.CloseInstant()`, so an application or removal made at that instant comes
+  first (§9.3 rules 4 and 6). A read right after a Tick can show one instant still pending. The
+  frame update does not close the instant.
+- A RunInSequence instance that starts when its predecessor expires is scheduled from that expiry.
+- `GCSnapshot` format v2 stores each effect's schedule in absolute time on the effects clock. v1
+  snapshots are migrated on restore; a newer version is rejected with `UgasException`.
+  `GameplayEffectsSystem.RestoreActive` now takes the time to expiry and to the next execution.
+
 ### Added
 
 - EditMode `CoreConformanceTests` replays the spec's core conformance corpus at three step sizes and
