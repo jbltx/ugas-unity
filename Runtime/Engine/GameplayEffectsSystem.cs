@@ -52,6 +52,21 @@ namespace Jbltx.Ugas.Runtime
         // (about 9 at any magnitude), so events that are distinct on one clock stay distinct when a
         // snapshot is restored onto an older one. It is fixed for the instance's whole run: it does not
         // depend on elapsed time or execution count.
+        // The clock is a Neumaier compensated sum of the widened Tick deltas, so many small ticks land on
+        // the same time as one large tick (50,000 x 0.02 is 1000, not 999.99999999938). Plain summation
+        // drifts by more than the same-instant tolerance over long runs. Now is _clockSum + _clockComp.
+        private double _clockSum;
+        private double _clockComp;
+
+        private double AdvanceClock(double delta)
+        {
+            double t = _clockSum + delta;
+            if (Math.Abs(_clockSum) >= Math.Abs(delta)) _clockComp += (_clockSum - t) + delta;
+            else _clockComp += (delta - t) + _clockSum;
+            _clockSum = t;
+            return t + _clockComp;
+        }
+
         internal static double InstantTolerance(ActiveGameplayEffect a, double t)
         {
             double scale = a.Period > 0 ? a.Period : (a.HasDuration ? a.Duration : 0.0);
@@ -411,7 +426,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
-                double target = Now + ToTime(deltaSeconds);
+                double target = AdvanceClock(ToTime(deltaSeconds));
                 // One instant at a time, earliest first. Events within tolerance of target belong to
                 // the target instant and stay pending, however close an earlier instant is.
                 while (EarliestDue(target, out double due))

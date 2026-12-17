@@ -280,6 +280,49 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(b.GetBaseValue("Health"), Is.EqualTo(90f), "restored: still 10 executions");
         }
 
+        // The clock is summed with compensation, so many small ticks reach the same time as one large
+        // tick and the same executions are due when the instant closes (tick-size independence, §9.3).
+        [Test]
+        public void RepeatedSmallTicks_ReachTheSameClockAsOneLargeTick()
+        {
+            var bleed = Effect("Bleed", DurationPolicy.Infinite, "Health", -1f, period: 0.1);
+
+            var straight = NewController();
+            int straightCount = 0;
+            straight.Effects.OnEffectExecuted += (e, level) => straightCount++;
+            straight.ApplyEffect(bleed);
+            straight.Tick(1000f);
+            straight.Effects.CloseInstant();
+            Assert.That(straightCount, Is.EqualTo(10000));
+
+            var stepped = NewController();
+            int steppedCount = 0;
+            stepped.Effects.OnEffectExecuted += (e, level) => steppedCount++;
+            stepped.ApplyEffect(bleed);
+            for (int i = 0; i < 50000; i++) stepped.Tick(0.02f);
+            Assert.That(stepped.Effects.Now, Is.EqualTo(1000.0).Within(1e-12));
+            stepped.Effects.CloseInstant();
+            Assert.That(steppedCount, Is.EqualTo(10000));
+        }
+
+        // 3,600,000 frame ticks (about 17 hours at 60 Hz) on a long-running periodic effect keep the clock
+        // on the decimal total.
+        [Test]
+        public void ManyFrameTicks_KeepsTheClockOnTheDecimalTotal()
+        {
+            var gc = NewController();
+            int count = 0;
+            gc.Effects.OnEffectExecuted += (e, level) => count++;
+            gc.ApplyEffect(Effect("Regen", DurationPolicy.Infinite, "Health", 0f, period: 1.0));
+            const int frames = 3600000;
+            float dt = 1f / 60f;
+            for (int i = 0; i < frames; i++) gc.Tick(dt);
+            double expected = (double)(3600000m * (decimal)dt);
+            Assert.That(gc.Effects.Now, Is.EqualTo(expected).Within(1e-9));
+            gc.Effects.CloseInstant();
+            Assert.That(count, Is.EqualTo((int)System.Math.Floor(expected)));
+        }
+
         // An event due within tolerance of the Tick target belongs to the target instant and stays
         // pending, even when an earlier instant with a smaller tolerance is processed just before it.
         [Test]
