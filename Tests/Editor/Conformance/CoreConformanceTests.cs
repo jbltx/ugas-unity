@@ -30,8 +30,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Periodic execution
 
             // Execution policies
-            ["X08-max-instances-rejects-in-parallel"] = "R2: MaxInstances is not modelled",
-            ["X09-max-instances-counts-queued"] = "R2: MaxInstances is not modelled",
             ["X14-application-blocked-tags"] = "R3: ApplicationBlockedTags is not modelled",
 
             // Genre packs

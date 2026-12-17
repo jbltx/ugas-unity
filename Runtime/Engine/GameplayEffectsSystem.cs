@@ -161,6 +161,15 @@ namespace Jbltx.Ugas.Runtime
             return result;
         }
 
+        // Live instances of a definition on this target: active plus queued (§9.6 InstanceCount).
+        private int CountInstances(GameplayEffectDefinition effect)
+        {
+            int n = 0;
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Definition == effect) n++;
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Definition == effect) n++;
+            return n;
+        }
+
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
             IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller)
         {
@@ -173,6 +182,16 @@ namespace Jbltx.Ugas.Runtime
 
             // Execution policy (§9.6) governs how re-applying an already-active effect combines.
             var existing = FindActive(effect);
+
+            // §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
+            // nothing (§9.1). RunInMerge never holds more than one instance, so the cap does not apply.
+            if (effect.MaxInstances > 0 && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge
+                && CountInstances(effect) >= effect.MaxInstances)
+            {
+                Emit(EffectEventKind.Rejected, effect, 0, Now);
+                return null;
+            }
+
             if (existing != null)
             {
                 switch (effect.ExecutionPolicy)

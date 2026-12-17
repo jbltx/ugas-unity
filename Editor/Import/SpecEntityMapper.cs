@@ -127,6 +127,7 @@ namespace Jbltx.Ugas.Editor
                 StrList(m.Get("GrantedTags")),
                 StrList(m.Get("ApplicationRequiredTags")),
                 StrList(m.Get("GameplayCues")));
+            so.SetMaxInstances(I(m.Get("MaxInstances")));
 
             // §9.6 custom execution: the schema's `Executions` is a list of { CalculatorClass }. The
             // reference effect runs a single ExecCalc, so map the first CalculatorClass. Previously dropped,
