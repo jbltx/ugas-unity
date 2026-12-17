@@ -18,10 +18,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
     {
         public GameplayControllerConfig Config;
         public readonly Dictionary<string, GameplayEffectDefinition> Effects = new Dictionary<string, GameplayEffectDefinition>();
-        /// <summary>Pack startup effects (the controller's ActiveEffects), applied at t = 0 in order.</summary>
-        public readonly List<string> StartupEffects = new List<string>();
         /// <summary>Pack <c>base_values</c>: Base Values that differ from the shipped configuration.</summary>
-        public readonly Dictionary<string, float> BaseValues = new Dictionary<string, float>();
         /// <summary>Scenario fields this runtime's definitions cannot express (they are dropped).</summary>
         public readonly List<string> Unsupported = new List<string>();
         public readonly List<Object> Spawned = new List<Object>();
@@ -167,8 +164,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 foreach (var a in (List<object>)attrs) scope.Add((string)a);
             }
             bool startup = !s.Pack.TryGetValue("startup_effects", out var su) || (bool)su;
-            if (s.Pack.TryGetValue("base_values", out var bv))
-                foreach (var kv in (Dictionary<string, object>)bv) world.BaseValues[kv.Key] = (float)Scenario.Num(kv.Value);
 
             var sets = new Dictionary<string, AttributeSetDefinition>();
             YamlMapping controller = null;
@@ -221,9 +216,27 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (scope != null)
                 foreach (var effect in world.Effects.Values) DropOutOfScopeModifiers(effect, scope);
 
-            if (startup && DriverWorkarounds.Enabled(DriverWorkarounds.StartupEffects) && controller.Get("ActiveEffects") is YamlSequence active)
-                foreach (var item in active.Items)
-                    world.StartupEffects.Add(YamlParser.AsString((item as YamlMapping)?.Get("EffectClass")));
+            // The scenario's base_values are Base Values the controller starts with: write them into the
+            // config's starting values, as a differently-authored configuration would.
+            if (s.Pack.TryGetValue("base_values", out var bv))
+            {
+                var values = new List<GameplayControllerConfig.StartingAttribute>(world.Config.StartingAttributeValues);
+                foreach (var kv in (Dictionary<string, object>)bv)
+                {
+                    string setName = null;
+                    foreach (var set in world.Config.AttributeSets)
+                        foreach (var a in set.Attributes)
+                            if (a.Name == kv.Key) setName = set.SetName;
+                    if (setName == null) throw new InvalidOperationException($"{s.Id}: base_values names '{kv.Key}', which no registered set holds");
+                    values.RemoveAll(v => v.AttributeName == kv.Key);
+                    values.Add(new GameplayControllerConfig.StartingAttribute
+                        { SetName = setName, AttributeName = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
+                }
+                world.Config.SetStartingAttributeValues(values);
+            }
+
+            // startup_effects: false is a configuration without ActiveEffects.
+            if (!startup) world.Config.SetActiveEffects(null);
             return world;
         }
 

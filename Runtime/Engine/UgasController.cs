@@ -85,6 +85,11 @@ namespace Jbltx.Ugas.Runtime
             _effects.OnCue += (tag, type, handle) => OnGameplayCue?.Invoke(new GameplayCueEvent(tag, type, this, handle));
         }
 
+        private void OnDestroy()
+        {
+            if (_ownedTagsEffect != null) Destroy(_ownedTagsEffect);
+        }
+
         private void Update()
         {
             if (_tickFromUpdate) Tick(Time.deltaTime);
@@ -112,10 +117,32 @@ namespace Jbltx.Ugas.Runtime
                 if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level));
             }
 
-            foreach (var tag in config.StartingTags) _ownedTags.AddTag(tag);
-
             RecalculateAttributes();
+
+            // §4.3 step 5 / §9.7: the configuration's OwnedTags are one grant from a runtime-generated
+            // Infinite effect held for the controller's lifetime, so every owned tag is held by an effect.
+            if (config.StartingTags.Count > 0)
+            {
+                _ownedTagsEffect = GameplayEffectDefinition.CreateGenerated("GE_Generated_OwnedTags",
+                    new List<string>(config.StartingTags));
+                ApplyEffect(_ownedTagsEffect);
+            }
+
+            // §4.3 step 6: initial effects, in declared order.
+            foreach (var startup in config.ActiveEffects)
+            {
+                var effect = startup.Effect != null ? startup.Effect : ResolveEffect(startup.EffectClass);
+                if (effect == null)
+                {
+                    Debug.LogWarning($"UGAS: startup effect '{startup.EffectClass}' of '{name}' is not assigned or registered; skipped.");
+                    continue;
+                }
+                ApplyEffect(effect, Mathf.Max(1, startup.Level));
+            }
         }
+
+        // The generated effect holding the configuration's OwnedTags (§9.7); never serialized (§14).
+        private GameplayEffectDefinition _ownedTagsEffect;
 
         // ---- Attribute sets ----
 
@@ -404,6 +431,8 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < active.Count; i++)
             {
                 var ae = active[i];
+                // Generated effects (§9.7) are re-created from the configuration, never serialized (§4.3, §14).
+                if (ae.Definition.IsGenerated) continue;
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
                     Effect = ae.Definition,

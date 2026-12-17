@@ -144,6 +144,24 @@ namespace Jbltx.Ugas.Definitions
         public AreaDefinition Area => _area;
 
         /// <summary>True if this effect has periodic execution configured.</summary>
+        /// <summary>
+        /// True for an effect the runtime generates from a declarative shortcut (§9.7), such as a
+        /// controller's <c>OwnedTags</c>. A generated effect has no authored asset and is never serialized (§14).
+        /// </summary>
+        public bool IsGenerated { get; private set; }
+
+        /// <summary>Creates a runtime-generated Infinite effect that grants <paramref name="grantedTags"/> (§9.7).</summary>
+        public static GameplayEffectDefinition CreateGenerated(string effectName, List<string> grantedTags)
+        {
+            var e = CreateInstance<GameplayEffectDefinition>();
+            e.hideFlags = HideFlags.DontSave;
+            e.name = effectName;
+            e.Populate(effectName, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, grantedTags, null, null);
+            e.IsGenerated = true;
+            return e;
+        }
+
         public bool IsPeriodic => _period.Period > 0.0;
 
         /// <summary>True if this effect is applied over an area rather than to a single target (§17.3).</summary>

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Controller initialisation follows §4.3 and §9.7: the configuration's `OwnedTags` are one grant from a
+  runtime-generated Infinite effect held for the controller's lifetime (no more raw tag adds), and the
+  configuration's startup `ActiveEffects` (new `GameplayControllerConfig.ActiveEffects`, imported from the
+  controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
+  else by name through `RegisterEffect`. Generated effects are never captured in a snapshot, nor are their tags.
+
+### Fixed
+
 - An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
   current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
   no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
