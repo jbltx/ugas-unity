@@ -118,12 +118,27 @@ namespace Jbltx.Ugas.Runtime
         // Events are buffered while a public operation mutates state and flushed once the outermost
         // operation has committed, so a subscriber that applies/removes effects never sees (or breaks)
         // a half-done mutation. Operations a subscriber starts during a flush append to the same buffer.
-        private readonly List<EffectEvent> _eventBuffer = new List<EffectEvent>();
+        private readonly List<Action> _eventBuffer = new List<Action>();
         private int _opDepth;
         private bool _flushing;
 
-        private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime) =>
-            _eventBuffer.Add(new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime));
+        private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime)
+        {
+            var e = new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime);
+            if (kind == EffectEventKind.Rejected && _batchDepth > 0) _batchRejections.Add(effect);
+            _eventBuffer.Add(() => OnEffectEvent?.Invoke(e));
+        }
+
+        // Execution and cue notifications run inline (subscribers see each periodic step as it happens), except
+        // inside a caller-level batch or while held events are flushing: there they join the event buffer, so no
+        // subscriber runs mid-commit and a cue raised by a subscriber cannot overtake one still held (Add before Remove).
+        private void Raise(Action notification)
+        {
+            if (_batchDepth > 0 || _flushing) _eventBuffer.Add(notification);
+            else notification();
+        }
+
+        private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
 
         private void BeginOp() => _opDepth++;
 
@@ -133,7 +148,15 @@ namespace Jbltx.Ugas.Runtime
             _flushing = true;
             try
             {
-                for (int i = 0; i < _eventBuffer.Count; i++) OnEffectEvent?.Invoke(_eventBuffer[i]);
+                // A throwing subscriber must not drop the notifications still held behind it: every one runs,
+                // and the first failure is rethrown once the buffer is drained.
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                for (int i = 0; i < _eventBuffer.Count; i++)
+                {
+                    try { _eventBuffer[i](); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+                first?.Throw();
             }
             finally
             {
@@ -141,6 +164,37 @@ namespace Jbltx.Ugas.Runtime
                 _flushing = false;
             }
         }
+
+        // A caller-level transaction (the §8.4 commit): events raised inside it are held until it ends.
+        private int _batchDepth;
+        internal void BeginBatch() { _batchDepth++; BeginOp(); }
+        internal void EndBatch()
+        {
+            if (--_batchDepth == 0) _batchRejections.Clear();
+            EndOp();
+        }
+
+        // Definitions refused inside the current batch, in order: a commit reads them to tell whether its
+        // cost or cooldown application was refused (§8.4 failed commit).
+        private readonly List<GameplayEffectDefinition> _batchRejections = new List<GameplayEffectDefinition>();
+        internal int BatchMark => _eventBuffer.Count;
+        internal int RejectionMark => _batchRejections.Count;
+        internal bool RejectedSince(int mark, GameplayEffectDefinition effect)
+        {
+            for (int i = mark; i < _batchRejections.Count; i++) if (_batchRejections[i] == effect) return true;
+            return false;
+        }
+
+        /// <summary>Drops the events held since <paramref name="mark"/>: the batch's work there was rolled back.</summary>
+        internal void DiscardHeldSince(int mark)
+        {
+            if (_batchDepth > 0 && mark < _eventBuffer.Count) _eventBuffer.RemoveRange(mark, _eventBuffer.Count - mark);
+        }
+
+        /// <summary>True when applying <paramref name="effect"/> now would hit its §9.6 MaxInstances cap.</summary>
+        internal bool AtMaxInstances(GameplayEffectDefinition effect) =>
+            effect.DurationPolicy != DurationPolicy.Instant && effect.MaxInstances > 0
+            && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && CountInstances(effect) >= effect.MaxInstances;
 
         /// <summary>Records an application that failed before reaching the system (e.g. a tag gate).</summary>
         public void NotifyRejected(GameplayEffectDefinition effect)
@@ -156,6 +210,16 @@ namespace Jbltx.Ugas.Runtime
         }
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
+
+        // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
+        private UgasController Gate => _runtime as UgasController;
+
+        private bool IsLive(int handle)
+        {
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return true;
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Handle == handle) return true;
+            return false;
+        }
 
         /// <summary>RunInSequence instances waiting behind a running one, in queue order (§9.6).</summary>
         public IReadOnlyList<ActiveGameplayEffect> QueuedEffects => _pending;
@@ -308,7 +372,7 @@ namespace Jbltx.Ugas.Runtime
 
             // §12: a durational effect starts its looping cues on activation.
             var addCues = effect.GameplayCues;
-            for (int i = 0; i < addCues.Count; i++) OnCue?.Invoke(addCues[i], CueNotifyType.Add, active.Handle);
+            for (int i = 0; i < addCues.Count; i++) RaiseCue(addCues[i], CueNotifyType.Add, active.Handle);
 
             _runtime.RecalculateAttributes();
             return active;
@@ -317,9 +381,34 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Removes an active effect by handle. Returns true if one was removed.</summary>
         public bool RemoveEffect(int handle)
         {
+            // §8.8.3/§9.5: mid-commit a removal is queued until the commit settles (a rollback cannot restore a
+            // returned record); true when the handle is live now.
+            if (Gate != null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
             BeginOp();
             try { return RemoveEffectCore(handle); }
             finally { EndOp(); }
+        }
+
+        /// <summary>
+        /// Drops a record a rolled-back commit added (§8.4): it is detached and pooled with no event, cue or
+        /// tag callback, and no RunInSequence successor is promoted or executed. The caller restores tag
+        /// counts and discards the held notifications. Returns true if the handle was found.
+        /// </summary>
+        internal bool DiscardForRollback(int handle)
+        {
+            int p = _pending.FindIndex(a => a.Handle == handle);
+            if (p >= 0)
+            {
+                Return(_pending[p]);
+                _pending.RemoveAt(p);
+                return true;
+            }
+            int idx = _active.FindIndex(a => a.Handle == handle);
+            if (idx < 0) return false;
+            var active = _active[idx];
+            _active.RemoveAt(idx);
+            Return(active);
+            return true;
         }
 
         private bool RemoveEffectCore(int handle)
@@ -351,6 +440,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void ClearForRestore()
         {
+            Gate?.ThrowIfCommitting(nameof(ClearForRestore));
             BeginOp();
             try
             {
@@ -379,7 +469,7 @@ namespace Jbltx.Ugas.Runtime
                     var granted = a.Definition.GrantedTags;
                     for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
                     var cues = a.Definition.GameplayCues;
-                    for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Remove, a.Handle);
+                    for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, a.Handle);
                     Return(a);
                 }
             }
@@ -396,6 +486,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void StartRestoredCues()
         {
+            Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
             var handles = new List<int>(_restoredHandles);
             _restoredHandles.Clear();
             for (int i = 0; i < handles.Count; i++)
@@ -411,7 +502,7 @@ namespace Jbltx.Ugas.Runtime
                 {
                     // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
                     if (c > 0 && IndexOfHandle(handle) < 0) break;
-                    OnCue?.Invoke(cues[c], CueNotifyType.Add, handle);
+                    RaiseCue(cues[c], CueNotifyType.Add, handle);
                 }
             }
         }
@@ -428,6 +519,7 @@ namespace Jbltx.Ugas.Runtime
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
+            Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
             BeginOp();
             try
@@ -453,6 +545,7 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
+            Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
             var a = NewRecord(effect, level, instigatorId, source, setByCaller);
             if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
@@ -534,6 +627,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void Tick(float deltaSeconds)
         {
+            if (Gate != null && Gate.DeferWhileCommitting(() => Tick(deltaSeconds))) return;
             BeginOp();
             try
             {
@@ -575,6 +669,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void CloseInstant()
         {
+            if (Gate != null && Gate.DeferWhileCommitting(CloseInstant)) return;
             // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
             // effect), so repeat, flushing each pass, until nothing is due at Now.
             for (int pass = 0; ; pass++)
@@ -677,7 +772,7 @@ namespace Jbltx.Ugas.Runtime
 
             // §12: stop the effect's looping cues as it ends (handle captured before the record is pooled).
             var removeCues = endedDef.GameplayCues;
-            for (int i = 0; i < removeCues.Count; i++) OnCue?.Invoke(removeCues[i], CueNotifyType.Remove, endedHandle);
+            for (int i = 0; i < removeCues.Count; i++) RaiseCue(removeCues[i], CueNotifyType.Remove, endedHandle);
 
             Return(active);
 
@@ -721,7 +816,7 @@ namespace Jbltx.Ugas.Runtime
                 {
                     // A callback may remove the successor; its Remove cues already fired.
                     if (IndexOfHandle(h) < 0) break;
-                    OnCue?.Invoke(cues[c], CueNotifyType.Add, h);
+                    RaiseCue(cues[c], CueNotifyType.Add, h);
                 }
             }
             return true;
@@ -734,6 +829,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void PromoteHeadlessQueues()
         {
+            Gate?.ThrowIfCommitting(nameof(PromoteHeadlessQueues));
             BeginOp();
             try
             {
@@ -797,11 +893,11 @@ namespace Jbltx.Ugas.Runtime
             }
 
             _runtime.RecalculateAttributes();
-            OnEffectExecuted?.Invoke(effect, level);
+            Raise(() => OnEffectExecuted?.Invoke(effect, level));
 
             // §12: an instant execution or a periodic tick fires burst cues.
             var cues = effect.GameplayCues;
-            for (int i = 0; i < cues.Count; i++) OnCue?.Invoke(cues[i], CueNotifyType.Execute, -1);
+            for (int i = 0; i < cues.Count; i++) RaiseCue(cues[i], CueNotifyType.Execute, -1);
         }
 
         private ActiveGameplayEffect Rent()

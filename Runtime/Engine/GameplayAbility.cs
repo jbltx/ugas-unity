@@ -82,20 +82,81 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>State-independent §8 requirement checks (tags, cost, cooldown).</summary>
-        protected bool MeetsActivationRequirements(IUgasRuntime runtime)
+        protected bool MeetsActivationRequirements(IUgasRuntime runtime) => MeetsActivationRequirements(runtime, null);
+
+        /// <summary>
+        /// §8 requirement checks with per-attempt SetByCaller values for the cost (§8.8 attempts carry their payload).
+        /// </summary>
+        protected internal bool MeetsActivationRequirements(IUgasRuntime runtime, IReadOnlyDictionary<string, float> setByCaller)
         {
             var tags = runtime.OwnedTags;
             if (_activationRequired.Count > 0 && !tags.HasAll(_activationRequired)) return false;
             if (_activationBlocked.Count > 0 && tags.HasAny(_activationBlocked)) return false;
             if (_blockedBy.Count > 0 && tags.HasAny(_blockedBy)) return false;
-            if (!CheckCost(runtime)) return false;
+            if (!(setByCaller == null ? CheckCost(runtime) : CheckCost(runtime, setByCaller))) return false;
             if (!CheckCooldown(runtime)) return false;
             return true;
+        }
+
+        // ---- §8.8 asynchronous activation (driven by UgasController.BeginActivation / ResolveActivation) ----
+
+        /// <summary>Invoked once whenever an Active ability finishes ending (normally or by cancellation).</summary>
+        internal System.Action<GameplayAbility> Ended;
+
+        /// <summary>Granted → PendingConfirmation. Commits nothing (§8.8.1).</summary>
+        internal void EnterPendingConfirmation()
+        {
+            if (State == AbilityState.Granted) State = AbilityState.PendingConfirmation;
+        }
+
+        /// <summary>PendingConfirmation → Granted (failure, timeout, cancel): nothing to undo.</summary>
+        internal void LeavePendingConfirmation()
+        {
+            if (State == AbilityState.PendingConfirmation) State = AbilityState.Granted;
+        }
+
+        /// <summary>
+        /// The commit step of PendingConfirmation → Active (cost, cooldown, owned tags). The ability stays
+        /// PendingConfirmation, so the controller can roll the commit back before <see cref="EnterActive"/>.
+        /// </summary>
+        internal void CommitPending(IUgasRuntime runtime, IReadOnlyDictionary<string, float> setByCaller)
+        {
+            if (State != AbilityState.PendingConfirmation) return;
+            Runtime = runtime;
+            if (setByCaller == null) Commit(runtime);
+            else Commit(runtime, setByCaller);
+        }
+
+        /// <summary>PendingConfirmation → Active after a successful commit: the tasks start.</summary>
+        internal void EnterActive(IUgasRuntime runtime)
+        {
+            if (State != AbilityState.PendingConfirmation) return; // ungranted mid-commit: never resurrect it
+            State = AbilityState.Active;
+            OnActivate(runtime);
+        }
+
+        /// <summary>A rolled-back commit: back to Granted with nothing held.</summary>
+        internal void AbandonCommit()
+        {
+            Runtime = null;
+            LeavePendingConfirmation();
+        }
+
+        // Set when ungranted while Ending: the end in progress then finishes at NotGranted, not Granted.
+        private bool _ungrantedWhileEnding;
+
+        /// <summary>Any → NotGranted. An Active ability is cancelled first (its cost and cooldown stay).</summary>
+        internal void Ungrant()
+        {
+            if (State == AbilityState.Active) CancelAbility();
+            if (State == AbilityState.Ending) _ungrantedWhileEnding = true;
+            State = AbilityState.NotGranted;
         }
 
         /// <summary>Granted → Activating → Active on success; back to Granted on failure.</summary>
         public bool TryActivate(IUgasRuntime runtime)
         {
+            (runtime as UgasController)?.ThrowIfCommitting(nameof(TryActivate));
             if (runtime == null || State != AbilityState.Granted) return false;
 
             State = AbilityState.Activating;
@@ -115,6 +176,8 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Active → Ending → Granted.</summary>
         public void EndAbility()
         {
+            // Mid-commit (§8.8.3) an end is queued until the commit settles, like every lifecycle request.
+            if (Runtime is UgasController gc && gc.DeferWhileCommitting(EndAbility)) return;
             if (State != AbilityState.Active) return;
             State = AbilityState.Ending;
             OnEnd(false);
@@ -124,6 +187,7 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Active → Ending → Granted (cancellation).</summary>
         public void CancelAbility()
         {
+            if (Runtime is UgasController gc && gc.DeferWhileCommitting(CancelAbility)) return;
             if (State != AbilityState.Active) return;
             State = AbilityState.Ending;
             OnEnd(true);
@@ -137,13 +201,24 @@ namespace Jbltx.Ugas.Runtime
                 for (int i = 0; i < _activationOwned.Count; i++) Runtime.OwnedTags.RemoveTag(_activationOwned[i]);
             }
             Runtime = null;
-            State = AbilityState.Granted;
+            // Ungranted by a callback during this end (e.g. a tag-change subscriber): stay NotGranted.
+            State = _ungrantedWhileEnding || State == AbilityState.NotGranted ? AbilityState.NotGranted : AbilityState.Granted;
+            _ungrantedWhileEnding = false;
+            Ended?.Invoke(this);
         }
 
         // ---- Hooks (overridable; default behaviour intentionally minimal) ----
 
         /// <summary>Validates the cost can be paid (§8.3): see <see cref="IUgasRuntime.CanAfford"/>.</summary>
         protected virtual bool CheckCost(IUgasRuntime runtime) => runtime.CanAfford(Definition.Cost, Level);
+
+        /// <summary>
+        /// Cost check with per-attempt SetByCaller values (§8.8). The default reads them through
+        /// <see cref="UgasController.CanAfford(GameplayEffectDefinition, int, IReadOnlyDictionary{string, float})"/>;
+        /// other runtimes fall back to <see cref="CheckCost(IUgasRuntime)"/>.
+        /// </summary>
+        protected virtual bool CheckCost(IUgasRuntime runtime, IReadOnlyDictionary<string, float> setByCaller)
+            => runtime is UgasController gc ? gc.CanAfford(Definition.Cost, Level, setByCaller) : CheckCost(runtime);
 
         /// <summary>Validates the ability is not on cooldown (no cooldown-granted tag present, §8.5).</summary>
         protected virtual bool CheckCooldown(IUgasRuntime runtime)
@@ -156,6 +231,19 @@ namespace Jbltx.Ugas.Runtime
             if (Definition.Cooldown != null) runtime.ApplyEffect(Definition.Cooldown, Level);
             for (int i = 0; i < _activationOwned.Count; i++) runtime.OwnedTags.AddTag(_activationOwned[i]);
         }
+
+        /// <summary>Commit with per-attempt SetByCaller values (§8.8): the cost resolves against them.</summary>
+        protected virtual void Commit(IUgasRuntime runtime, IReadOnlyDictionary<string, float> setByCaller)
+        {
+            if (!(runtime is UgasController gc)) { Commit(runtime); return; }
+            if (Definition.Cost != null) gc.ApplyEffect(Definition.Cost, Level, null, setByCaller);
+            if (Definition.Cooldown != null) gc.ApplyEffect(Definition.Cooldown, Level, null, setByCaller);
+            for (int i = 0; i < _activationOwned.Count; i++) runtime.OwnedTags.AddTag(_activationOwned[i]);
+        }
+
+        /// <summary>True while this ability holds every one of its ActivationOwnedTags (false when it has none).</summary>
+        public bool HoldsActivationOwnedTags(IUgasRuntime runtime)
+            => runtime != null && _activationOwned.Count > 0 && runtime.OwnedTags.HasAll(_activationOwned);
 
         /// <summary>
         /// Called on entering Active: instantiates the ability's tasks (§10) and activates the FIRST one.

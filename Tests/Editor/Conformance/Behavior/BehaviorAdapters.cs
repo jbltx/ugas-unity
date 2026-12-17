@@ -34,7 +34,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             switch (model)
             {
                 case "rng": return new RngAdapter();
-                case "async": return new UnsupportedAdapter("async: no PendingConfirmation activation (§8.8)");
+                case "async": return new AsyncAdapter();
                 case "prediction": return new UnsupportedAdapter("prediction: no PredictionClient (§13.8)");
                 default: throw new ArgumentException($"unknown behaviour model {model}");
             }

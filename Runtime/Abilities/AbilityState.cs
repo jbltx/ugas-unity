@@ -9,6 +9,10 @@ namespace Jbltx.Ugas.Abilities
     /// <item><see cref="Activating"/> → <see cref="Active"/> (Commit)</item>
     /// <item><see cref="Active"/> → <see cref="Ending"/> (End or Cancel)</item>
     /// <item><see cref="Ending"/> → <see cref="Granted"/> (ability ends; re-activatable)</item>
+    /// <item><see cref="Granted"/> → <see cref="PendingConfirmation"/> (BeginActivation passes the synchronous checks, §8.8.1)</item>
+    /// <item><see cref="PendingConfirmation"/> → <see cref="Active"/> (ResolveActivation succeeds, rechecks and commits)</item>
+    /// <item><see cref="PendingConfirmation"/> → <see cref="Granted"/> (rejection, deadline, failed recheck or commit, cancel, §8.8.2)</item>
+    /// <item>any → <see cref="NotGranted"/> (UngrantAbility; retires pending attempts and ends an active one)</item>
     /// </list>
     /// </summary>
     public enum AbilityState
@@ -26,6 +30,12 @@ namespace Jbltx.Ugas.Abilities
         Active,
 
         /// <summary>Ending or being cancelled; cleaning up before returning to Granted.</summary>
-        Ending
+        Ending,
+
+        /// <summary>
+        /// Waiting for an asynchronous validation result (§8.8.1). Nothing is committed: no cost, no
+        /// cooldown, no ActivationOwnedTags, no tasks. Not active, but it blocks another activation.
+        /// </summary>
+        PendingConfirmation
     }
 }

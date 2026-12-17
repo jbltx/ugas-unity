@@ -18,37 +18,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
     {
         private static readonly SortedDictionary<string, object> Observed = new SortedDictionary<string, object>(StringComparer.Ordinal);
 
-        private const string Async = "async model not implemented (no PendingConfirmation activation, §8.8)";
         private const string Prediction = "prediction model not implemented (no PredictionClient, §13.8)";
 
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            { "A1-deadline-boundaries", Async },
-            { "A1-failure-timeout", Async },
-            { "A1-identity-reuse", Async },
-            { "A1-success-duplicate", Async },
-            { "A2-cancel-restart-stale-success", Async },
-            { "A2-unknown-attempt", Async },
-            { "A3-cancel-wins", Async },
-            { "A3-deadline-before-timer", Async },
-            { "A3-success-wins", Async },
-            { "A3-timeouts-in-deadline-order", Async },
-            { "A4-blocked", Async },
-            { "A4-cooldown-reject-at-start", Async },
-            { "A4-independent-requirements", Async },
-            { "A4-pending-conflict", Async },
-            { "A4-resource", Async },
-            { "A4-sync-reject-at-start", Async },
-            { "A4-ungrant", Async },
-            { "A4-ungrant-retires-in-start-order", Async },
-            { "A4-ungrant-retires-pending", Async },
-            { "A5-commit-fails", Async },
-            { "A5-competing-costs", Async },
-            { "A6-ids-in-code-point-order", Async },
-            { "A6-request-budget", Async },
-            { "A6-request-budget-boundary", Async },
-            { "A6-request-budget-counts-every-attempt", Async },
             { "N1-exact-balance", Prediction },
             { "N1-identity-reuse", Prediction },
             { "N1-rejected-cost", Prediction },
@@ -161,6 +135,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                     if (!obs.TryGetValue(kv.Key, out var actual) || !BehaviorScenario.JsonEqual(actual, kv.Value))
                         failures.Add($"step {i + 1} ({step.Op}), {kv.Key}: expected {MiniJson.Write(kv.Value)}, got {(obs.ContainsKey(kv.Key) ? MiniJson.Write(actual) : "<missing>")}");
             }
+            (adapter as IDisposable)?.Dispose();
             Observed[id] = observations;
             Assert.That(observations.Count, Is.EqualTo(s.Steps.Count));
 
