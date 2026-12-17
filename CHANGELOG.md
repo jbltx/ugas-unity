@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `UgasSpec.Version` pins the targeted spec release (`1.0.0-draft.12`). The spec's core
+  conformance corpus is vendored from the same tag under `ci/conformance~/` by `sync.sh`, and a test
+  keeps the two in step.
+
 ## [0.2.0] - 2026-06-30
 
 Reworked the package to be **Unity-native** (the 0.1.0 engine-agnostic / runtime-YAML approach was

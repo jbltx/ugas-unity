@@ -11,6 +11,9 @@ an editor `ScriptedImporter`. An optional **DOTS/Burst** backend accelerates bat
 `com.unity.entities` is installed. It tracks the umbrella issue
 [jbltx/ugas#27](https://github.com/jbltx/ugas/issues/27).
 
+**Specification:** targets UGAS `1.0.0-draft.12` (`UgasSpec.Version`). The spec's core
+conformance corpus is vendored from that tag under [`ci/conformance~/`](ci/conformance~/README.md).
+
 > **Status: scaffold (0.2.0).** The shared aggregation kernel, the Attributes and Gameplay Tags
 > pillars, the SO definitions, the editor importer, and the MonoBehaviour controller are implemented
 > and tested. The Effects and Abilities pillars implement their core paths; advanced behaviour is
