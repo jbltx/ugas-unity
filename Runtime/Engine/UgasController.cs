@@ -416,7 +416,7 @@ namespace Jbltx.Ugas.Runtime
                     Duration = ae.Duration,
                     ExpiryAnchor = GameplayEffectsSystem.ExpiryAnchorAt(ae, _effects.Now),
                     ExecutionCount = ae.ExecutionCount,
-                    Stacks = ae.Stacks,
+                    InstanceCount = ae.InstanceCount,
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
                     SetByCaller = ae.SetByCaller,
@@ -476,7 +476,7 @@ namespace Jbltx.Ugas.Runtime
                     // The identical schedule, shifted from the capturing clock onto this controller's clock.
                     double toExpiry = r.HasDuration ? r.ExpiresAt - snapshot.EffectsClock : -1.0;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, snapshot.EffectsClock - r.ActivatedAt,
-                        r.ScheduledExecutions, r.Duration, toExpiry, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller,
+                        r.ScheduledExecutions, r.Duration, toExpiry, r.ExecutionCount, r.InstanceCount, r.Source, r.InstigatorId, r.SetByCaller,
                         r.ExpiryAnchor);
                 }
                 else
@@ -485,7 +485,8 @@ namespace Jbltx.Ugas.Runtime
                     double toExpiry = r.HasDuration ? GameplayEffectsSystem.ToTime(r.RemainingDuration) : -1.0;
                     double period = r.Effect != null && r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
                     double toNextExecution = period > 0 ? period - GameplayEffectsSystem.ToTime(r.PeriodElapsed) : double.PositiveInfinity;
-                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, toExpiry, toNextExecution, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
+                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, toExpiry, toNextExecution, r.ExecutionCount, r.Stacks, // v1 stacks become the InstanceCount; modifiers now count once (§9.6)
+                         r.Source, r.InstigatorId, r.SetByCaller);
                 }
             }
 
@@ -688,12 +689,10 @@ namespace Jbltx.Ugas.Runtime
                     float magnitude = ResolveMagnitude(mod.Magnitude, rec.Level, rec.Source, rec.SetByCaller);
                     int channelId = _channels.GetOrAdd(mod.Channel);
 
-                    for (int s = 0; s < rec.Stacks; s++)
-                    {
-                        if (count >= _modBuffer.Length) Array.Resize(ref _modBuffer, _modBuffer.Length * 2);
-                        _modBuffer[count++] = new ModifierSample(
-                            mod.Operation, magnitude, channelId, rec.Definition.Priority, _modifierSequence++);
-                    }
+                    // §9.6: a merged instance's modifiers are present once, however many applications it holds.
+                    if (count >= _modBuffer.Length) Array.Resize(ref _modBuffer, _modBuffer.Length * 2);
+                    _modBuffer[count++] = new ModifierSample(
+                        mod.Operation, magnitude, channelId, rec.Definition.Priority, _modifierSequence++);
                 }
             }
             return count;

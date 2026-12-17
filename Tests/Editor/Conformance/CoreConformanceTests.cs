@@ -30,14 +30,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Periodic execution
 
             // Execution policies
-            ["X05-merge-end-is-the-latest"] = "R4: a merge adds a stack, so the modifier counts twice (§9.6: present once)",
-            ["X06-merge-at-the-instant-of-expiry-extends"] = "R4: a merge adds a stack, so the merged modifier counts twice",
-            ["X07-merge-keeps-the-period-schedule"] = "R4: a merge executes on application again (an extra execution at the merge instant)",
             ["X08-max-instances-rejects-in-parallel"] = "R2: MaxInstances is not modelled",
             ["X09-max-instances-counts-queued"] = "R2: MaxInstances is not modelled",
-            ["X10-max-instances-has-no-effect-on-merge"] = "R4: a merge adds a stack, so the modifier counts twice",
             ["X14-application-blocked-tags"] = "R3: ApplicationBlockedTags is not modelled",
-            ["X17-merge-returns-the-existing-handle"] = "R4: a merge adds a stack, so the modifier counts twice",
 
             // Genre packs
             ["G01-strategy-unit-energy"] = "R9: affordable not exercised through the runtime (no public §8.3 cost check)",

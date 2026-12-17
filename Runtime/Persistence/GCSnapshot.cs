@@ -100,7 +100,16 @@ namespace Jbltx.Ugas.Persistence
         /// <summary>Total periodic executions fired so far (§14.3.3).</summary>
         public int ExecutionCount;
 
-        /// <summary>Merged/stacked application count (§14.3.4).</summary>
+        /// <summary>
+        /// v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and
+        /// granted tags are present once regardless. A value below 1 restores as 1.
+        /// </summary>
+        public int InstanceCount;
+
+        /// <summary>
+        /// v1 only: the old stack count. Migrated on restore into <see cref="InstanceCount"/>; modifiers then
+        /// count once, so a v1 snapshot with merged stacks restores to different (now correct) values.
+        /// </summary>
         public int Stacks;
 
         /// <summary>

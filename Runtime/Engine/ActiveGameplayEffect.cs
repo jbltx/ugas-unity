@@ -40,7 +40,11 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Time since the last periodic execution (or activation) at <paramref name="now"/>.</summary>
         public double PeriodElapsedAt(double now) => Period > 0 ? now - (NextExecutionAt - Period) : 0.0;
 
-        public int Stacks = 1;
+        /// <summary>
+        /// How many applications this instance stands for (§9.6): 1, plus one per RunInMerge re-application
+        /// folded into it. Informational only: modifiers and granted tags stay present once, whatever the count.
+        /// </summary>
+        public int InstanceCount = 1;
         public int ExecutionCount;
         public int InstigatorId = -1;
 
@@ -65,7 +69,7 @@ namespace Jbltx.Ugas.Runtime
             Period = 0;
             ScheduledExecutions = 0;
             Duration = 0;
-            Stacks = 1;
+            InstanceCount = 1;
             ExecutionCount = 0;
             InstigatorId = -1;
             Source = null;

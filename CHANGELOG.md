@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- RunInMerge follows §9.6: a re-application folds into the existing instance and returns its handle;
+  its modifiers and granted tags stay present once; it ends at the later of its current end and the
+  new application's end; its period schedule is kept, with no extra ExecuteOnApplication at the merge.
+  `ActiveGameplayEffect.Stacks` is replaced by `InstanceCount` (informational only), and the snapshot
+  record stores `InstanceCount`. A v1 snapshot's `Stacks` migrates to `InstanceCount`, so a restored
+  merged effect now counts its modifiers once: values that relied on stacking change.
 - A periodic effect's modifiers no longer also count as live Current-Value modifiers (§9.2/§9.3).
   They act only through their executions on the Base Value, so periodic damage or regeneration counts
   once and nothing returns at expiry.

@@ -15,7 +15,7 @@ namespace Jbltx.Ugas.Runtime
     /// <remarks>
     /// Active-effect records are pooled to avoid per-application allocations. All three execution
     /// policies are wired: <see cref="ExecutionPolicy.RunInParallel"/> (independent instances),
-    /// <see cref="ExecutionPolicy.RunInMerge"/> (stack + refresh duration on the existing instance),
+    /// <see cref="ExecutionPolicy.RunInMerge"/> (fold into the existing instance: modifiers once, end at the later end),
     /// and <see cref="ExecutionPolicy.RunInSequence"/> (queue behind the active instance, promoted on
     /// expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Execute).
     /// </remarks>
@@ -178,21 +178,23 @@ namespace Jbltx.Ugas.Runtime
                 switch (effect.ExecutionPolicy)
                 {
                     case ExecutionPolicy.RunInMerge:
-                        // Fold into the existing instance: add a stack and refresh its duration + source + caller data.
-                        existing.Stacks++;
+                        // §9.6: fold into the existing instance. Its modifiers and granted tags stay present
+                        // once (no stacks, only InstanceCount); it ends at the later of its current end and
+                        // this application's end; its period schedule is kept, so a merge neither restarts the
+                        // period nor fires ExecuteOnApplication again. The existing handle is the result.
+                        existing.InstanceCount++;
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
                         if (existing.HasDuration)
                         {
-                            existing.Duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
-                            existing.ExpiresAt = Now + existing.Duration;
-                        }
-                        if (existing.IsPeriodic && effect.Period.ExecuteOnApplication)
-                        {
-                            Emit(EffectEventKind.Executed, effect, existing.Handle, Now);
-                            Execute(effect, level, source, setByCaller);
-                            existing.ExecutionCount++;
+                            double duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
+                            double end = Now + duration;
+                            if (end > existing.ExpiresAt)
+                            {
+                                existing.Duration = duration;
+                                existing.ExpiresAt = end;
+                            }
                         }
                         _runtime.RecalculateAttributes();
                         return existing;
@@ -308,14 +310,14 @@ namespace Jbltx.Ugas.Runtime
         /// or re-execute the current period (§14.3.3 rule 2). Prefer the overload that takes the schedule.
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
-            double timeToExpiry, double timeToNextExecution, int executionCount, int stacks,
+            double timeToExpiry, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) return;
             BeginOp();
             try
             {
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, stacks, source, instigatorId, setByCaller);
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller);
                 // Anchor the schedule so the next execution falls timeToNextExecution from now.
                 a.ActivatedAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) - a.Period : Now;
                 a.ScheduledExecutions = 0;
@@ -338,7 +340,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double activatedAgo, int scheduledExecutions, double duration, double timeToExpiry,
-            int executionCount, int stacks,
+            int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
             int expiryAnchor = ExpiryAnchorOffset)
         {
@@ -346,7 +348,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, stacks, source, instigatorId, setByCaller);
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller);
                 a.ActivatedAt = Now - activatedAgo;
                 a.ScheduledExecutions = Math.Max(0, scheduledExecutions);
                 a.Duration = hasDuration ? Math.Max(0.0, duration) : 0.0;
@@ -393,7 +395,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
-            int executionCount, int stacks, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller)
+            int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller)
         {
             var a = Rent();
             a.Handle = _nextHandle++;
@@ -402,7 +404,7 @@ namespace Jbltx.Ugas.Runtime
             a.HasDuration = hasDuration;
             a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
             a.ExecutionCount = executionCount;
-            a.Stacks = stacks < 1 ? 1 : stacks;
+            a.InstanceCount = instanceCount < 1 ? 1 : instanceCount;
             a.Source = source;          // rebind instigator/source so §9.4.2 source-scaled magnitudes re-derive correctly (§14.3.2)
             a.InstigatorId = instigatorId;
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
