@@ -13,6 +13,10 @@ an editor `ScriptedImporter`. An optional **DOTS/Burst** backend accelerates bat
 
 **Specification:** targets UGAS `1.0.0-draft.13` (`UgasSpec.Version`). The spec's core
 conformance corpus is vendored from that tag under [`ci/conformance~/`](ci/conformance~/README.md).
+Conformance is checked with a tolerance of `1e-6`, relative and absolute: the runtime stores
+attributes as `float`, and the largest float error seen on the corpus is about `2.4e-8`. A
+conformance claim quotes the spec runner's summary line, run with `--rel-tol 1e-06 --abs-tol 1e-06`
+(the default in `ci/conformance~/run.sh`).
 
 > **Status: scaffold (0.2.0).** The shared aggregation kernel, the Attributes and Gameplay Tags
 > pillars, the SO definitions, the editor importer, and the MonoBehaviour controller are implemented

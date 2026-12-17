@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- EditMode `CoreConformanceTests` replays the spec's core conformance corpus at three step sizes and
+  writes `observed.json` for the spec runner; `ci/conformance~/run.sh` runs both. Today's failures are
+  listed in `KnownFailures` with their causes.
 - `GameplayEffectsSystem.OnEffectEvent` raises every effect event (applied, executed, expired,
   removed, merged, queued, rejected) with its due time on the new `Now` clock, not the tick time.
 - `GameplayTagContainer.GetAllTagCount` exposes §7.2 AllTagCounts, plus by-name count overloads.
