@@ -1,6 +1,6 @@
 # Spec conformance corpus (vendored)
 
-`spec/` is a copy of `conformance/core/` and the genre pack `entities/` from the
+`spec/` is a copy of `conformance/core/`, `conformance/behavior/` and the genre pack `entities/` from the
 [UGAS spec](https://github.com/jbltx/ugas) at the tag in `SPEC_VERSION` (tag, then commit).
 It must match `UgasSpec.Version`; `SpecVersionTests` checks this.
 
@@ -30,3 +30,12 @@ runner's summary line in any conformance claim.
 - The tolerance is 1e-6: the runtime stores floats, and the largest float residue on the corpus is
   about 2.4e-8.
 - `UGAS_SPEC_DIR=/path/to/ugas` replays a spec checkout instead of the vendored copy.
+
+## Behaviour corpus
+
+`run.sh` also runs `BehaviorConformanceTests`, which replays `conformance/behavior` (the `rng`, `async`
+and `prediction` models) through an `IBehaviorAdapter` per model and writes
+`ci/conformance~/out/behavior-observed.json`. It is checked with
+`scripts/run_behavior_conformance.py --results`, which compares exactly (no tolerance) and stops at the
+first failing scenario. All three adapters are stubs that report unsupported today, so every scenario is
+in `KnownFailures` (baseline 0/83). `run.sh` fails if either runner or Unity fails.

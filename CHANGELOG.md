@@ -105,6 +105,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Vendored the spec's behaviour corpus (`conformance/behavior`, 83 scenarios) and replay it in the
+  EditMode `Conformance` category; `ci/conformance~/run.sh` checks the output with
+  `run_behavior_conformance.py`. The `rng`, `async` and `prediction` adapters are stubs, so all 83
+  are known failures for now.
 - EditMode `CoreConformanceTests` replays the spec's core conformance corpus at three step sizes and
   writes `observed.json` for the spec runner; `ci/conformance~/run.sh` runs both. Today's failures are
   listed in `KnownFailures` with their causes.
