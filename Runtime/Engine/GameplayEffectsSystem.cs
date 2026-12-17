@@ -240,6 +240,7 @@ namespace Jbltx.Ugas.Runtime
         {
             a.ActivatedAt = at;
             a.ScheduledExecutions = 0;
+            a.FirstExecutionAt = double.NaN;
             a.ExpiresAt = a.HasDuration ? at + a.Duration : double.PositiveInfinity;
         }
 
@@ -301,14 +302,15 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Re-applies a persisted active effect (SPEC §14.4 step 2) from times relative to <see cref="Now"/>:
-        /// the next execution falls <paramref name="timeToNextExecution"/> from now and the expiry
-        /// <paramref name="timeToExpiry"/> from now. Used to migrate v1 snapshots, which hold no schedule
-        /// anchor. Tags are re-granted, then attributes recompute. It does NOT fire ExecuteOnApplication
-        /// or re-execute the current period (§14.3.3 rule 2). Prefer the overload that takes the schedule.
+        /// Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
+        /// §14.3 record fields: it expires <paramref name="remainingDuration"/> after <see cref="Now"/>, and
+        /// its scheduled execution j (j = 1, 2, …) is due at Now + <paramref name="timeToNextExecution"/>
+        /// + (j − 1) × Period, computed from that anchor and never accumulated. Pass Period − PeriodElapsed
+        /// as <paramref name="timeToNextExecution"/>. Tags are re-granted, then attributes recompute. It
+        /// does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
-            double timeToExpiry, double timeToNextExecution, int executionCount, int stacks,
+            double remainingDuration, double timeToNextExecution, int executionCount, int stacks,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) return;
@@ -316,60 +318,66 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, stacks, source, instigatorId, setByCaller);
-                // Anchor the schedule so the next execution falls timeToNextExecution from now.
-                a.ActivatedAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) - a.Period : Now;
+                a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
-                a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, timeToExpiry) : double.PositiveInfinity;
-                a.Duration = hasDuration ? Math.Max(0.0, timeToExpiry) : 0.0;
+                a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
+                a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, remainingDuration) : double.PositiveInfinity;
+                // The resolved duration sets the instance's same-instant resolution when it is not periodic;
+                // re-resolve it like an application does, so the restored instance keeps the same resolution.
+                a.Duration = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
                 FinishRestore(a);
             }
             finally { EndOp(); }
         }
 
         /// <summary>
-        /// Re-applies a persisted active effect (SPEC §14.4 step 2) with its original schedule, verbatim
-        /// on <see cref="Now"/>'s clock: activation at <paramref name="activatedAt"/>, the same
-        /// <paramref name="scheduledExecutions"/> count, the resolved <paramref name="duration"/> and the
-        /// expiry at <paramref name="expiresAt"/>. Call <see cref="AdoptClock"/> with the captured clock
-        /// first, so the restored instance runs the bit-identical schedule. The period is read again from
-        /// the definition. It does NOT fire ExecuteOnApplication or re-execute the current period
-        /// (§14.3.3 rule 2).
+        /// The §14.3 timing of an active instance at <see cref="Now"/>: time left (HasDuration, else -1),
+        /// time since the last scheduled execution (periodic, else 0). Call it after
+        /// <see cref="CloseInstant"/>, so nothing is due at Now: then 0 &lt; remaining and
+        /// 0 &lt;= periodElapsed &lt; Period. An expiry in the same instant as one of the instance's
+        /// executions is written as exactly that execution's offset, so a restore keeps them together.
         /// </summary>
-        public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
-            double activatedAt, int scheduledExecutions, double duration, double expiresAt,
-            int executionCount, int stacks,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+        public void CaptureTiming(ActiveGameplayEffect a, out double remainingDuration, out double periodElapsed)
         {
-            if (effect == null) return;
-            BeginOp();
-            try
+            remainingDuration = -1.0;
+            periodElapsed = 0.0;
+            double toNext = double.PositiveInfinity;
+            if (a.Period > 0)
             {
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, stacks, source, instigatorId, setByCaller);
-                a.ActivatedAt = activatedAt;
-                a.ScheduledExecutions = Math.Max(0, scheduledExecutions);
-                a.Duration = hasDuration ? Math.Max(0.0, duration) : 0.0;
-                a.ExpiresAt = hasDuration ? expiresAt : double.PositiveInfinity;
-                FinishRestore(a);
+                toNext = a.NextExecutionAt - Now;
+                if (!(toNext > 0)) throw new UgasException($"Effect '{a.Definition.name}' has an execution due at capture; close the instant first.");
+                periodElapsed = Math.Max(0.0, a.Period - toNext);
+                toNext = a.Period - periodElapsed; // what restore will add to its clock
             }
-            finally { EndOp(); }
-        }
-
-        /// <summary>
-        /// Sets <see cref="Now"/> to a captured effects clock before a snapshot restore (§14.4), so
-        /// restored schedules are used verbatim instead of being rebased. Instances already active keep
-        /// their time left: their schedules move by the same amount as the clock.
-        /// </summary>
-        public void AdoptClock(double now)
-        {
-            if (double.IsNaN(now) || double.IsInfinity(now) || now == Now) return;
-            double delta = now - Now;
-            for (int i = 0; i < _active.Count; i++)
+            if (!a.HasDuration) return;
+            double remaining = a.ExpiresAt - Now;
+            if (!(remaining > 0)) throw new UgasException($"Effect '{a.Definition.name}' has its expiry due at capture; close the instant first.");
+            if (a.Period > 0)
             {
-                var a = _active[i];
-                a.ActivatedAt += delta;
-                if (!double.IsInfinity(a.ExpiresAt)) a.ExpiresAt += delta;
+                // The execution nearest the expiry: if it is the same instant on this clock, write both at
+                // the earlier of the two times (when this clock processes that instant), so a restore keeps
+                // them in one instant and keeps that instant's place among other effects' events.
+                double n = Math.Round((a.ExpiresAt - a.NextExecutionAt) / a.Period);
+                if (n >= 0)
+                {
+                    double execAt = a.NextExecutionAt + n * a.Period;
+                    if (Math.Abs(execAt - a.ExpiresAt) <= InstantTolerance(a, a.ExpiresAt))
+                    {
+                        if (execAt > a.ExpiresAt)
+                        {
+                            // Move the schedule earlier by the gap: the execution lands on the expiry.
+                            double earlier = remaining - n * a.Period;
+                            if (earlier > 0 && earlier <= toNext)
+                            {
+                                periodElapsed = a.Period - earlier;
+                                toNext = a.Period - periodElapsed;
+                            }
+                        }
+                        remaining = toNext + n * a.Period;
+                    }
+                }
             }
-            Now = now;
+            remainingDuration = remaining;
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,

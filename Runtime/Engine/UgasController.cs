@@ -394,7 +394,10 @@ namespace Jbltx.Ugas.Runtime
         public GCSnapshot CaptureSnapshot()
         {
             EnsureInitialized();
-            var snapshot = new GCSnapshot { OwnerActorId = name, EffectsClock = _effects.Now };
+            // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
+            // or before now, so each record has time left and is part-way through its current period.
+            _effects.CloseInstant();
+            var snapshot = new GCSnapshot { OwnerActorId = name };
 
             foreach (var set in _sets.Values)
                 foreach (var attr in set.Attributes)
@@ -404,16 +407,14 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < active.Count; i++)
             {
                 var ae = active[i];
+                _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
                     Effect = ae.Definition,
                     Level = ae.Level,
                     HasDuration = ae.HasDuration,
-                    ExpiresAt = ae.ExpiresAt,
-                    NextExecutionAt = ae.NextExecutionAt,
-                    ActivatedAt = ae.ActivatedAt,
-                    ScheduledExecutions = ae.ScheduledExecutions,
-                    Duration = ae.Duration,
+                    RemainingDuration = ae.HasDuration ? remaining : 0.0,
+                    PeriodElapsed = periodElapsed,
                     ExecutionCount = ae.ExecutionCount,
                     Stacks = ae.Stacks,
                     InstigatorId = ae.InstigatorId,
@@ -464,29 +465,25 @@ namespace Jbltx.Ugas.Runtime
                 if (attr != null) attr.BaseValue = a.BaseValue;
             }
 
-            // A v2 snapshot carries its effects clock: adopt it so every schedule restores bit-identical.
-            if (snapshot.Version >= 2) _effects.AdoptClock(snapshot.EffectsClock);
-
-            // 2. Re-apply active effects with resumed timers (§14.4 step 2), rebinding each effect's
-            // instigator/source so source-scaled magnitudes (§9.4.2) re-derive against the original
-            // instigator rather than the restoring controller (§14.3.2).
+            // 2. Re-apply active effects with resumed timers (§14.4 step 2), in record (application) order,
+            // on this controller's own clock: each expires RemainingDuration from now and next executes
+            // Period − PeriodElapsed from now (§14.3.1, §14.3.3). Instigator/source are rebound so
+            // source-scaled magnitudes (§9.4.2) re-derive against the original instigator (§14.3.2).
             for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
             {
                 var r = snapshot.ActiveEffects[i];
-                if (snapshot.Version >= 2)
+                if (r.Effect == null) continue;
+                double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
+                double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
+                double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
+                if (snapshot.Version == 1)
                 {
-                    // The identical schedule, verbatim on the captured clock (adopted above).
-                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, r.ActivatedAt, r.ScheduledExecutions,
-                        r.Duration, r.ExpiresAt, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
+                    // v1 stored floats: widen them the way every float timing input is widened.
+                    remaining = r.HasDuration ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : -1.0;
+                    if (period > 0) toNextExecution = period - GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
                 }
-                else
-                {
-                    // v1 migration: accumulators were relative to the capture instant.
-                    double toExpiry = r.HasDuration ? GameplayEffectsSystem.ToTime(r.RemainingDuration) : -1.0;
-                    double period = r.Effect != null && r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
-                    double toNextExecution = period > 0 ? period - GameplayEffectsSystem.ToTime(r.PeriodElapsed) : double.PositiveInfinity;
-                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, toExpiry, toNextExecution, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
-                }
+                _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
+                    r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
             }
 
             // 3. Re-grant abilities not already present (effect-granted ones come back via step 2).

@@ -29,13 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on a 1 s expiry.
 - Float-authored durations widen through their shortest round-trip decimal when an instance is
   created, refreshed or restored (`0.1f` becomes exactly `0.1`).
-- v2 snapshots also store each effect's activation time, scheduled execution count and resolved
-  duration. Restore rebuilds the identical schedule, shifted onto the restoring clock, through a new
-  `GameplayEffectsSystem.RestoreActive` overload. The time-to-next-execution overload remains for v1
-  migration.
-- `GCSnapshot` format v2 stores each effect's schedule in absolute time on the effects clock. v1
-  snapshots are migrated on restore; a newer version is rejected with `UgasException`.
-  `GameplayEffectsSystem.RestoreActive` now takes the time to expiry and to the next execution.
+- **Snapshots carry relative effect timing (§14.3.1).** `CaptureSnapshot` closes the capture instant
+  first, then writes each effect's `RemainingDuration` (> 0), `PeriodElapsed` (< Period) and
+  `ExecutionCount`, in application order. They are `double` in format v2; no absolute time or
+  capture clock is stored. `RestoreSnapshot` keeps the restoring controller's clock: an effect
+  expires `RemainingDuration` from now, and its execution j is due at
+  `now + (Period − PeriodElapsed) + (j − 1) × Period`. An expiry in the same instant as an
+  execution is written so the restore keeps them together. v1 snapshots read the same way; a newer
+  version is rejected with `UgasException`.
+- `GameplayEffectsSystem.RestoreActive` takes the time to expiry and to the next execution, and the
+  new `CaptureTiming` returns an instance's §14.3 timing.
 
 ### Added
 

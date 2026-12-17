@@ -11,7 +11,8 @@ namespace Jbltx.Ugas.Tests.Editor
     /// <summary>
     /// §9.3 instant ordering on the absolute effects clock: applications and removals made at an instant
     /// come before that instant's executions and expiries, the schedule is anchored on activation, the
-    /// result does not depend on the tick size, and snapshots carry the absolute schedule (format v2).
+    /// result does not depend on the tick size, and snapshots carry relative timing (§14.3) restored onto the
+    /// restoring controller's own clock.
     /// </summary>
     [TestFixture]
     public class InstantOrderTests
@@ -114,23 +115,26 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void Snapshot_V2_RoundTrip_ResumesTheAbsoluteSchedule()
+        public void Snapshot_V2_RoundTrip_ResumesOnTheRestoringClock()
         {
             var a = NewController();
             a.ApplyEffect(Effect("Regen", DurationPolicy.HasDuration, "Health", -1f, duration: 3f, period: 1f));
             a.Tick(1.5f); // executed at 1; next at 2; expires at 3
             var snapshot = a.CaptureSnapshot();
             Assert.That(snapshot.Version, Is.EqualTo(2));
+            Assert.That(snapshot.ActiveEffects[0].RemainingDuration, Is.EqualTo(1.5));
+            Assert.That(snapshot.ActiveEffects[0].PeriodElapsed, Is.EqualTo(0.5));
+            Assert.That(snapshot.ActiveEffects[0].ExecutionCount, Is.EqualTo(1));
 
             var b = NewController();
-            b.Tick(10f); // a different clock: restore adopts the captured one
+            b.Tick(10f); // a different clock: restore keeps it and schedules from it
             var log = new List<string>();
             b.Effects.OnEffectEvent += e => log.Add($"{e.Kind}@{e.DueTime:0.###}");
             b.RestoreSnapshot(snapshot);
-            Assert.That(b.Effects.Now, Is.EqualTo(a.Effects.Now));
+            Assert.That(b.Effects.Now, Is.EqualTo(10.0));
             b.Tick(2f);
             b.Effects.CloseInstant();
-            Assert.That(log, Is.EqualTo(new[] { "Executed@2", "Executed@3", "Expired@3" }));
+            Assert.That(log, Is.EqualTo(new[] { "Executed@10.5", "Executed@11.5", "Expired@11.5" }));
         }
 
         [Test]
@@ -207,8 +211,8 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(98f));
         }
 
-        // Capture and restore keep the identical schedule (activation time and execution count), so a
-        // 1/60 period over 1 s still executes 60 times, as uninterrupted playback does.
+        // Restore schedules the remaining executions from one anchor on the restoring clock, so a 1/60
+        // period over 1 s still executes 60 times, as uninterrupted playback does.
         [Test]
         public void Snapshot_RestoreMidRun_KeepsSixtyExecutionsOfASixtiethPeriod()
         {
@@ -326,10 +330,10 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(b.GetBaseValue("Health"), Is.EqualTo(90f), "restored: still 10 executions");
         }
 
-        // An expiry in the capture instant on an aged clock is in the restoring instant on a young clock,
-        // so closing the instant expires both.
+        // Capture closes the instant first, so an expiry due at the capture time happens before the
+        // snapshot is taken: the effect is not in it, and the restored controller matches the original.
         [Test]
-        public void Snapshot_CapturedAtExpiry_ExpiresWhenTheRestoredInstantCloses()
+        public void Snapshot_CapturedAtExpiry_ExpiresBeforeCapture()
         {
             var vigor = Effect("Vigor", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0.016f);
 
@@ -338,19 +342,16 @@ namespace Jbltx.Ugas.Tests.Editor
             a.ApplyEffect(vigor);
             a.Tick(0.016f);
             var snapshot = a.CaptureSnapshot();
+            Assert.That(snapshot.ActiveEffects, Is.Empty, "expired when the capture instant closed");
+            Assert.That(a.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "original expired");
 
             var b = NewController();
             b.RestoreSnapshot(snapshot);
-            Assert.That(b.GetCurrentValue("MaxHealth"), Is.EqualTo(150f), "restored, expiry pending");
-
-            a.Effects.CloseInstant();
-            b.Effects.CloseInstant();
-            Assert.That(a.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "original expired");
-            Assert.That(b.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "restored expired");
+            Assert.That(b.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "restored without it");
         }
 
-        // A periodic effect captured at its expiry on an aged clock keeps its final execution: restore
-        // adopts the captured clock, so the execution and the expiry stay in the same instant.
+        // A periodic effect captured at its expiry on an aged clock keeps its final execution: capture
+        // closes the instant, so the execution and the expiry both happen before the snapshot.
         [Test]
         public void Snapshot_CapturedAtExpiryOnAnAgedClock_KeepsTheFinalExecution()
         {

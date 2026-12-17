@@ -23,14 +23,13 @@ namespace Jbltx.Ugas.Persistence
         public const int CurrentVersion = 2;
 
         /// <summary>
-        /// Monotonic snapshot version for forward-compatibility checks (§14.2). Version 2 stores each
-        /// effect's schedule in absolute time on <see cref="EffectsClock"/>; version 1 stored timer
-        /// accumulators and is migrated on restore. A version above <see cref="CurrentVersion"/> is rejected.
+        /// Monotonic snapshot version for forward-compatibility checks (§14.2). Both versions store effect
+        /// timing relative to the capture instant (§14.3.1): no absolute deadline and nothing tied to the
+        /// capturing clock. Version 2 holds it in double precision and is captured after the capture
+        /// instant closes; version 1 held floats and reads the same way. A version above
+        /// <see cref="CurrentVersion"/> is rejected.
         /// </summary>
         public int Version = CurrentVersion;
-
-        /// <summary>The effects clock (<c>GameplayEffectsSystem.Now</c>) at capture (v2). Restore adopts it.</summary>
-        public double EffectsClock;
 
         /// <summary>The snapshotted controller's identity.</summary>
         public string OwnerActorId;
@@ -69,26 +68,17 @@ namespace Jbltx.Ugas.Persistence
         public int Level;
         public bool HasDuration;
 
-        /// <summary>v2: when the instance expires, on the snapshot's effects clock (§14.3.1).</summary>
-        public double ExpiresAt;
+        /// <summary>
+        /// Tick time left at capture (§14.3.1), &gt; 0. Only meaningful when <see cref="HasDuration"/>.
+        /// Restore expires the instance this long after the restoring clock's current time.
+        /// </summary>
+        public double RemainingDuration;
 
-        /// <summary>v2: when the next periodic execution is due, on the snapshot's effects clock (§14.3.3).</summary>
-        public double NextExecutionAt;
-
-        /// <summary>v2: when the instance's schedule started, on the snapshot's effects clock (§9.3 rule 1).</summary>
-        public double ActivatedAt;
-
-        /// <summary>v2: scheduled periodic executions performed so far (excludes ExecuteOnApplication).</summary>
-        public int ScheduledExecutions;
-
-        /// <summary>v2: the duration resolved at application (widened), in tick-time units.</summary>
-        public double Duration;
-
-        /// <summary>v1 only: seconds of effect time remaining at capture. Migrated on restore.</summary>
-        public float RemainingDuration;
-
-        /// <summary>v1 only: seconds since the last periodic execution. Migrated on restore.</summary>
-        public float PeriodElapsed;
+        /// <summary>
+        /// Tick time since the last periodic execution, or since application before the first (§14.3.3);
+        /// 0 &lt;= PeriodElapsed &lt; Period. The next execution is due Period − PeriodElapsed after restore.
+        /// </summary>
+        public double PeriodElapsed;
 
         /// <summary>Total periodic executions fired so far (§14.3.3).</summary>
         public int ExecutionCount;
