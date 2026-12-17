@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
+  current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
+  no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
+
+### Fixed
+
 - Clamping applies `Max` then `Min` (§5.4), so a resolved `Min` above a resolved `Max` wins. Both
   the Current Value and the stored Base Value clamp through the shared `AttributeKernel.Clamp`.
 - RunInMerge follows §9.6: a re-application folds into the existing instance and returns its handle;

@@ -24,7 +24,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
             // Clamping
-            ["B06-over-cap-hit-is-visible"] = "R12: an Instant write does not re-clamp the stored Base Value before it operates (§5.4)",
 
             // Periodic execution
 

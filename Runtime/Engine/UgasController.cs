@@ -585,7 +585,7 @@ namespace Jbltx.Ugas.Runtime
         public void AddToBaseValue(string attributeName, float delta)
         {
             var attr = FindAttribute(attributeName);
-            if (attr != null) { attr.BaseValue += delta; ClampBase(attr); }
+            if (attr != null) { ClampBase(attr); attr.BaseValue += delta; ClampBase(attr); }
         }
 
         public void SetBaseValue(string attributeName, float value)
@@ -597,7 +597,7 @@ namespace Jbltx.Ugas.Runtime
         public void MultiplyBaseValue(string attributeName, float magnitude)
         {
             var attr = FindAttribute(attributeName);
-            if (attr != null) { attr.BaseValue *= 1f + magnitude; ClampBase(attr); }
+            if (attr != null) { ClampBase(attr); attr.BaseValue *= 1f + magnitude; ClampBase(attr); }
         }
 
         public void GrantTag(string tag) { EnsureInitialized(); _ownedTags.AddTag(tag); }
@@ -659,6 +659,9 @@ namespace Jbltx.Ugas.Runtime
         // Clamps an attribute's BASE value to its resolved [min,max] (incl. attribute-reference bounds
         // like Health -> MaxHealth). Instant/periodic modifiers mutate base directly (SPEC §9.2), so
         // without this an over-heal banks base above the max while only the derived current clamps.
+        // §5.2/§5.4: a write re-clamps the stored Base Value to the current bounds first, then operates,
+        // then clamps. A Base Value left above a bound that has since dropped is not written by the drop
+        // itself (B07); the next write sees the clamped value (B06: 150 -> 100 -> 70).
         private void ClampBase(RuntimeAttribute attr)
         {
             RuntimeAttributeSet.ResolveClamp(attr.Definition, ResolveAttributeRef,
