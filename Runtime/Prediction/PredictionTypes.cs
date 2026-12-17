@@ -46,6 +46,11 @@ namespace Jbltx.Ugas.Prediction
         public int Sub;
         /// <summary>The parent's Sub, or <c>null</c> for the root.</summary>
         public int? Parent;
+        /// <summary>
+        /// Treat as immutable once submitted: the client copies the request and its nodes but keeps the payload
+        /// by reference, and replays it after authoritative updates. Use a value type or an immutable class;
+        /// mutating a submitted reference payload makes replay diverge from what was predicted and sent.
+        /// </summary>
         public TPayload Payload;
         /// <summary>Another GC this node presents on. Creates a presentation overlay only, never a mutation of it.</summary>
         public string Target;

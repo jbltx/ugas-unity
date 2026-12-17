@@ -54,6 +54,20 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Submit_RetainedRequestIsIsolatedFromCallerAndSubscribers()
+        {
+            var (c, _, _) = Make();
+            var req = Req(1, (0, null, 10));
+            c.Sent += r => { r.Nodes[0].Payload = 30; r.Base = 7; };
+            c.Submit(req);
+            req.Nodes[0].Payload = 30;
+            Assert.That(ErrorOf(() => c.Submit(req)), Is.EqualTo(PredictionError.RequestIdentityReused));
+            c.Submit(Req(1, (0, null, 10)));
+            c.ApplyUpdate(new PredictionUpdate<Mana> { Revision = 1, State = new Mana { Value = 100 } });
+            Assert.That(c.State.Value, Is.EqualTo(90));
+        }
+
+        [Test]
         public void Submit_ReusedIdentityWithDifferentPayload_Throws()
         {
             var (c, _, _) = Make();

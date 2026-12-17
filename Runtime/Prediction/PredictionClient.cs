@@ -158,7 +158,7 @@ namespace Jbltx.Ugas.Prediction
             _requests[b] = new PendingRequest { Request = copy, Time = Now, Frame = Frame };
             Predict(copy);
             Emit(PredictionEventKind.Send, b);
-            Sent?.Invoke(copy);
+            Sent?.Invoke(Copy(copy)); // subscribers get their own copy, never the retained request
         }
 
         /// <summary>
