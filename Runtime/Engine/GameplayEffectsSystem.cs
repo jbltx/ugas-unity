@@ -303,6 +303,38 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
+        /// Clears the effect state a restore replaces (SPEC §14.4): every queued instance and every
+        /// active instance that is not runtime-generated (§9.7). Their tags are released and looping cues
+        /// stopped; nothing is promoted from a queue. The caller recomputes attributes afterwards.
+        /// </summary>
+        public void ClearForRestore()
+        {
+            BeginOp();
+            try
+            {
+                for (int p = _pending.Count - 1; p >= 0; p--)
+                {
+                    Emit(EffectEventKind.Removed, _pending[p].Definition, _pending[p].Handle, Now);
+                    Return(_pending[p]);
+                }
+                _pending.Clear();
+                for (int i = _active.Count - 1; i >= 0; i--)
+                {
+                    var a = _active[i];
+                    if (a.Definition.IsGenerated) continue;
+                    _active.RemoveAt(i);
+                    Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
+                    var granted = a.Definition.GrantedTags;
+                    for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
+                    var cues = a.Definition.GameplayCues;
+                    for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Remove, a.Handle);
+                    Return(a);
+                }
+            }
+            finally { EndOp(); }
+        }
+
+        /// <summary>
         /// Re-applies a persisted active effect (SPEC §14.4 step 2) from times relative to <see cref="Now"/>:
         /// the next execution falls <paramref name="timeToNextExecution"/> from now and the expiry
         /// <paramref name="timeToExpiry"/> from now. Used to migrate v1 snapshots, which hold no schedule

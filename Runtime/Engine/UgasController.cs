@@ -85,11 +85,6 @@ namespace Jbltx.Ugas.Runtime
             _effects.OnCue += (tag, type, handle) => OnGameplayCue?.Invoke(new GameplayCueEvent(tag, type, this, handle));
         }
 
-        private void OnDestroy()
-        {
-            if (_ownedTagsEffect != null) Destroy(_ownedTagsEffect);
-        }
-
         private void Update()
         {
             if (_tickFromUpdate) Tick(Time.deltaTime);
@@ -121,12 +116,9 @@ namespace Jbltx.Ugas.Runtime
 
             // §4.3 step 5 / §9.7: the configuration's OwnedTags are one grant from a runtime-generated
             // Infinite effect held for the controller's lifetime, so every owned tag is held by an effect.
-            if (config.StartingTags.Count > 0)
-            {
-                _ownedTagsEffect = GameplayEffectDefinition.CreateGenerated("GE_Generated_OwnedTags",
-                    new List<string>(config.StartingTags));
-                ApplyEffect(_ownedTagsEffect);
-            }
+            // The definition is shared per config, so no controller owns (or leaks) a copy.
+            var ownedTagsEffect = config.GetOwnedTagsEffect();
+            if (ownedTagsEffect != null) ApplyEffect(ownedTagsEffect);
 
             // §4.3 step 6: initial effects, in declared order.
             foreach (var startup in config.ActiveEffects)
@@ -140,9 +132,6 @@ namespace Jbltx.Ugas.Runtime
                 ApplyEffect(effect, Mathf.Max(1, startup.Level));
             }
         }
-
-        // The generated effect holding the configuration's OwnedTags (§9.7); never serialized (§14).
-        private GameplayEffectDefinition _ownedTagsEffect;
 
         // ---- Attribute sets ----
 
@@ -477,7 +466,8 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>
         /// Restores state from a snapshot (SPEC §14.4): base values first, then active effects with
         /// resumed timers, then non-effect abilities, then a single recompute — so current values and
-        /// owned tags are rederived. Restore onto a controller with the same attribute sets registered.
+        /// owned tags are rederived. Restore onto a controller with the same attribute sets registered; its
+        /// non-generated active and queued effects are replaced by the snapshot's.
         /// </summary>
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
@@ -485,6 +475,11 @@ namespace Jbltx.Ugas.Runtime
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
+
+            // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
+            // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
+            // re-applying them. Generated effects are kept: they are regenerated from config, not saved (step 4).
+            _effects.ClearForRestore();
 
             // 1. Base values (raw — recomputed at step 4; §14.4 step 1).
             for (int i = 0; i < snapshot.Attributes.Count; i++)

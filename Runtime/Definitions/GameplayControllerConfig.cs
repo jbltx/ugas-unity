@@ -83,5 +83,52 @@ namespace Jbltx.Ugas.Definitions
             _replication = replication;
             _displayName = displayName;
         }
+
+        // The generated effect holding StartingTags (§9.7), shared by every controller bootstrapped from
+        // this config and never serialized (§14). Superseded copies stay alive until this config is
+        // disabled, because controllers may still hold them.
+        [NonSerialized] private GameplayEffectDefinition _ownedTagsEffect;
+        [NonSerialized] private List<string> _ownedTagsEffectTags;
+        [NonSerialized] private List<GameplayEffectDefinition> _supersededOwnedTagsEffects;
+
+        /// <summary>
+        /// The runtime-generated Infinite effect that grants <see cref="StartingTags"/> (§4.3 step 5, §9.7),
+        /// or null when there are none. Created once per config and regenerated if the tags change.
+        /// </summary>
+        public GameplayEffectDefinition GetOwnedTagsEffect()
+        {
+            if (_startingTags == null || _startingTags.Count == 0) return null;
+            if (_ownedTagsEffect != null && SameTags(_ownedTagsEffectTags, _startingTags)) return _ownedTagsEffect;
+            if (_ownedTagsEffect != null) (_supersededOwnedTagsEffects ??= new List<GameplayEffectDefinition>()).Add(_ownedTagsEffect);
+            _ownedTagsEffectTags = new List<string>(_startingTags);
+            _ownedTagsEffect = GameplayEffectDefinition.CreateGenerated("GE_Generated_OwnedTags", new List<string>(_startingTags));
+            return _ownedTagsEffect;
+        }
+
+        private static bool SameTags(List<string> a, List<string> b)
+        {
+            if (a == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        private void OnDisable()
+        {
+            DestroyGenerated(_ownedTagsEffect);
+            _ownedTagsEffect = null;
+            _ownedTagsEffectTags = null;
+            if (_supersededOwnedTagsEffects != null)
+            {
+                foreach (var e in _supersededOwnedTagsEffects) DestroyGenerated(e);
+                _supersededOwnedTagsEffects = null;
+            }
+        }
+
+        private static void DestroyGenerated(UnityEngine.Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Destroy(o);
+            else DestroyImmediate(o);
+        }
     }
 }

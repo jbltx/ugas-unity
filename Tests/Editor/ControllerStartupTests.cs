@@ -120,5 +120,53 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(restored.OwnedTags.GetTagCount("State.Buffed"), Is.EqualTo(1));
             Assert.That(restored.OwnedTags.GetTagCount("Quest.Done"), Is.EqualTo(1));
         }
+    
+        [Test]
+        public void RoundTrip_WithTheUnchangedConfig_DoesNotDoubleStartupEffects()
+        {
+            var buff = Effect("GE_Buff", ModifierOp.Add, 5f, new List<string> { "State.Buffed" });
+            var regen = New<GameplayEffectDefinition>();
+            regen.Populate("GE_Regen", DurationPolicy.Infinite, default,
+                new PeriodDefinition { Period = 1f, ExecuteOnApplication = false }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Power", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(1f) } },
+                new List<string> { "State.Regen" }, null, null);
+            var config = Config(new List<string> { "Class.Warrior" }, new List<StartupEffectConfig>
+            {
+                new StartupEffectConfig { Effect = buff, Level = 1 },
+                new StartupEffectConfig { Effect = regen, Level = 1 },
+            });
+
+            var gc = NewController();
+            gc.Bootstrap(config);
+            gc.Tick(1.5f); // one regen tick: Base 11
+            var snapshot = gc.CaptureSnapshot();
+
+            var restored = NewController();
+            restored.Bootstrap(config);
+            restored.RestoreSnapshot(snapshot);
+
+            Assert.That(restored.Effects.ActiveEffects.Count, Is.EqualTo(3)); // generated + buff + regen
+            Assert.That(restored.OwnedTags.GetTagCount("Class.Warrior"), Is.EqualTo(1));
+            Assert.That(restored.OwnedTags.GetTagCount("State.Buffed"), Is.EqualTo(1));
+            Assert.That(restored.OwnedTags.GetTagCount("State.Regen"), Is.EqualTo(1));
+            Assert.That(restored.GetBaseValue("Power"), Is.EqualTo(gc.GetBaseValue("Power")).Within(1e-5));
+            Assert.That(restored.GetCurrentValue("Power"), Is.EqualTo(gc.GetCurrentValue("Power")).Within(1e-5)); // 11 + 5, not + 10
+
+            gc.Tick(1f);
+            restored.Tick(1f); // one more regen tick on each, not two on the restored one
+            Assert.That(restored.GetBaseValue("Power"), Is.EqualTo(gc.GetBaseValue("Power")).Within(1e-5));
+            Assert.That(restored.GetBaseValue("Power"), Is.EqualTo(12f).Within(1e-5));
+        }
+
+        [Test]
+        public void ControllersFromOneConfig_ShareOneGeneratedDefinition()
+        {
+            var config = Config(new List<string> { "Class.Warrior" }, null);
+            var a = NewController();
+            var b = NewController();
+            a.Bootstrap(config);
+            b.Bootstrap(config);
+            Assert.That(a.Effects.ActiveEffects[0].Definition, Is.SameAs(b.Effects.ActiveEffects[0].Definition));
+        }
     }
 }
