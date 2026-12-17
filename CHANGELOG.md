@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- §8.3 cost check: new `UgasController.CanAfford(cost, level)` applies the cost's modifiers to
+  each Base Value in authored order without clamping and requires every result to stay at or above the
+  attribute's resolved `Min` (0 when it has none). `GameplayAbility.CheckCost` now uses it; it used to
+  read the Current Value, compare against 0, ignore non-Add modifiers and check each one alone.
+
+### Fixed
+
 - An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
   current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
   no longer absorbs the next hit: 150 -> 100 -> 70, not 120.

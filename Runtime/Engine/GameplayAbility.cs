@@ -142,21 +142,8 @@ namespace Jbltx.Ugas.Runtime
 
         // ---- Hooks (overridable; default behaviour intentionally minimal) ----
 
-        /// <summary>Validates the cost can be paid: each flat resource spend stays >= 0 (§8.5).</summary>
-        protected virtual bool CheckCost(IUgasRuntime runtime)
-        {
-            var cost = Definition.Cost;
-            if (cost == null) return true;
-            var mods = cost.Modifiers;
-            for (int i = 0; i < mods.Count; i++)
-            {
-                var m = mods[i];
-                if (m.Operation != ModifierOp.Add) continue; // costs are flat resource deltas
-                float delta = runtime.ResolveMagnitude(m.Magnitude, Level);
-                if (delta < 0f && runtime.GetCurrentValue(m.Attribute) + delta < 0f) return false;
-            }
-            return true;
-        }
+        /// <summary>Validates the cost can be paid (§8.3): see <see cref="IUgasRuntime.CanAfford"/>.</summary>
+        protected virtual bool CheckCost(IUgasRuntime runtime) => runtime.CanAfford(Definition.Cost, Level);
 
         /// <summary>Validates the ability is not on cooldown (no cooldown-granted tag present, §8.5).</summary>
         protected virtual bool CheckCooldown(IUgasRuntime runtime)

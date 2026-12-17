@@ -650,6 +650,44 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();
+
+        /// <inheritdoc />
+        public bool CanAfford(GameplayEffectDefinition cost, int level = 1)
+        {
+            if (cost == null) return true;
+            EnsureInitialized();
+            _costScratch.Clear();
+            var mods = cost.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var m = mods[i];
+                if (!_costScratch.TryGetValue(m.Attribute, out float value))
+                {
+                    var attr = FindAttribute(m.Attribute);
+                    if (attr == null) continue; // an attribute the controller lacks cannot be paid from; ignored as elsewhere
+                    value = attr.BaseValue;
+                }
+                float magnitude = ResolveMagnitude(m.Magnitude, level);
+                switch (m.Operation) // §5.2 operations, unclamped
+                {
+                    case ModifierOp.Add:
+                    case ModifierOp.AddPost: value += magnitude; break;
+                    case ModifierOp.Multiply: value *= 1f + magnitude; break;
+                    case ModifierOp.Override: value = magnitude; break;
+                }
+                _costScratch[m.Attribute] = value;
+            }
+            foreach (var kv in _costScratch)
+            {
+                var attr = FindAttribute(kv.Key);
+                RuntimeAttributeSet.ResolveClamp(attr.Definition, ResolveAttributeRef,
+                    out bool hasMin, out float min, out _, out _);
+                if (kv.Value < (hasMin ? min : 0f)) return false;
+            }
+            return true;
+        }
+
         private float? ResolveAttributeRef(string name)
         {
             var attr = FindAttribute(name);

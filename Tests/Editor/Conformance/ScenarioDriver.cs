@@ -68,6 +68,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     // Every application and removal of this instant is made: let the runtime run what is due at it.
                     gc.Effects.CloseInstant();
                     Observe(s, gc, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t));
+                    for (int i = 0; i < s.Expect.Count; i++)
+                    {
+                        var x = s.Expect[i];
+                        if ((string)x["check"] == "affordable" && Same(Scenario.Num(x["at"]), t))
+                            observations[i] = new Dictionary<string, object> { ["affordable"] = gc.CanAfford(Effect(world, s, (string)x["cost"])) };
+                    }
                 }
 
                 for (int i = 0; i < s.Expect.Count; i++)
@@ -81,8 +87,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         case "events":
                             observations[i] = ObserveEvents(x, events);
                             break;
-                        // `affordable` has no runtime path yet (the §8.3 check lives inside ability
-                        // activation); it stays null rather than being computed here.
+                        // `affordable` is observed at its instant through UgasController.CanAfford (§8.3).
                     }
                 }
             }
