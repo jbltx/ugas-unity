@@ -714,7 +714,8 @@ namespace Jbltx.Ugas.Runtime
             // §12: the promoted successor starts its looping cues, as a fresh activation does.
             if (startCues)
             {
-                int h = next.Handle;
+                // `handle` was read before the callbacks above: they may pool `next` and reuse it.
+                int h = handle;
                 var cues = def.GameplayCues;
                 for (int c = 0; c < cues.Count; c++)
                 {

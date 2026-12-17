@@ -172,6 +172,42 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(last.EffectHandle, Is.EqualTo(second));
         }
 
+        // A tag-change callback that removes the promoted successor and applies another effect may reuse
+        // the successor's pooled record: the sequence's Add cue must not fire under the replacement's handle.
+        [Test]
+        public void SequenceSuccessor_RemovedAndRecycledByTagCallback_FiresNoAddForTheReplacement()
+        {
+            var gc = Actor();
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_SeqCue", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, new List<ModifierDefinition>(), new List<string> { "Status.Seq" },
+                null, new List<string> { "GameplayCue.Seq" });
+            var other = CueEffect("GameplayCue.Other", DurationPolicy.Infinite);
+            gc.ApplyEffect(e);
+            gc.ApplyEffect(e);
+
+            var events = new List<GameplayCueEvent>();
+            gc.OnGameplayCue += ev => events.Add(ev);
+            bool done = false;
+            gc.OwnedTags.OnTagChanged += (tag, added) =>
+            {
+                if (!added || done) return;
+                done = true;
+                var successor = gc.Effects.ActiveEffects.First(a => a.Definition == e);
+                gc.RemoveEffect(successor.Handle);
+                gc.ApplyEffect(other);
+            };
+
+            gc.Tick(1.1f); // first expires, successor promoted, then removed and replaced by the callback
+
+            Assert.That(done, Is.True);
+            int replacement = gc.Effects.ActiveEffects.Single().Handle;
+            Assert.That(events.Where(ev => ev.CueTag == "GameplayCue.Seq" && ev.Type == CueNotifyType.Add), Is.Empty);
+            Assert.That(events.Where(ev => ev.EffectHandle == replacement).Select(ev => ev.CueTag),
+                Is.EqualTo(new[] { "GameplayCue.Other" }));
+        }
+
         // Restoring a running sequence with a queued successor starts exactly one looping cue (the head's);
         // the successor's starts only on promotion.
         [Test]
