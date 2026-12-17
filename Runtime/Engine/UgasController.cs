@@ -490,10 +490,12 @@ namespace Jbltx.Ugas.Runtime
         // it raised (still held by the transaction) is dropped, so no subscriber ever sees the failed commit.
         private void RollBack(CommitMark m)
         {
+            // Queued additions go first, and the discard never promotes or executes a RunInSequence successor,
+            // so no effect the rollback cannot see is started by the rollback itself.
             var added = new List<int>();
-            foreach (var a in _effects.ActiveEffects) if (!m.Handles.Contains(a.Handle)) added.Add(a.Handle);
             foreach (var a in _effects.QueuedEffects) if (!m.Handles.Contains(a.Handle)) added.Add(a.Handle);
-            for (int i = 0; i < added.Count; i++) _effects.RemoveEffect(added[i]);
+            foreach (var a in _effects.ActiveEffects) if (!m.Handles.Contains(a.Handle)) added.Add(a.Handle);
+            for (int i = 0; i < added.Count; i++) _effects.DiscardForRollback(added[i]);
             // A merge folded into an existing record changes it in place; put it back as it was.
             foreach (var a in _effects.ActiveEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
             foreach (var a in _effects.QueuedEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
@@ -504,9 +506,10 @@ namespace Jbltx.Ugas.Runtime
             RecalculateAttributes();
         }
 
-        // The §8.8.3 recheck: still granted and pending, not blocked, requirements met, and the cost and
-        // cooldown applications would both succeed. Run before the commit hook and again after it, since the
-        // hook is foreign code that may change state.
+        // The §8.8.3 recheck: still granted and pending, not blocked, requirements met, and the cost
+        // application would succeed. Run before the commit hook and again after it, since the hook is foreign
+        // code that may change state. The cooldown is checked where it applies, after the cost: the cost may
+        // establish its requirements, and a refusal there rolls the whole commit back.
         private bool CanCommit(ActivationAttempt attempt)
         {
             var ability = attempt.Ability;
@@ -517,14 +520,11 @@ namespace Jbltx.Ugas.Runtime
                 && CommitEffectsApply(ability);
         }
 
-        // §8.4: a commit whose cost or cooldown would be refused (application tags, §9.6 MaxInstances) is a
-        // failed commit. Inside the transaction no callback runs between this check and the two applications,
-        // so the check holds for both and the commit is all-or-nothing.
+        // §8.4: a commit whose cost would be refused (application tags, §9.6 MaxInstances) is a failed commit.
         private bool CommitEffectsApply(GameplayAbility ability)
         {
-            var def = ability.Definition;
-            return (def.Cost == null || (MeetsApplicationRequirements(def.Cost) && !_effects.AtMaxInstances(def.Cost)))
-                && (def.Cooldown == null || (MeetsApplicationRequirements(def.Cooldown) && !_effects.AtMaxInstances(def.Cooldown)));
+            var cost = ability.Definition.Cost;
+            return cost == null || (MeetsApplicationRequirements(cost) && !_effects.AtMaxInstances(cost));
         }
 
         /// <summary>
@@ -697,8 +697,17 @@ namespace Jbltx.Ugas.Runtime
             {
                 // Effect events first (the cost was applied before the attempt was accepted), then the held
                 // notifications and requests. Anything these callbacks start appends to the same queue.
-                _effects.EndBatch();
-                for (int i = 0; i < _deferred.Count; i++) _deferred[i]();
+                // A throwing subscriber must not lose the queued lifecycle requests: every one still runs,
+                // and the first failure is rethrown once the queue is drained.
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                try { _effects.EndBatch(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                for (int i = 0; i < _deferred.Count; i++)
+                {
+                    try { _deferred[i](); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+                first?.Throw();
             }
             finally
             {

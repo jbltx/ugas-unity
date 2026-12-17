@@ -381,6 +381,28 @@ namespace Jbltx.Ugas.Runtime
             finally { EndOp(); }
         }
 
+        /// <summary>
+        /// Drops a record a rolled-back commit added (§8.4): it is detached and pooled with no event, cue or
+        /// tag callback, and no RunInSequence successor is promoted or executed. The caller restores tag
+        /// counts and discards the held notifications. Returns true if the handle was found.
+        /// </summary>
+        internal bool DiscardForRollback(int handle)
+        {
+            int p = _pending.FindIndex(a => a.Handle == handle);
+            if (p >= 0)
+            {
+                Return(_pending[p]);
+                _pending.RemoveAt(p);
+                return true;
+            }
+            int idx = _active.FindIndex(a => a.Handle == handle);
+            if (idx < 0) return false;
+            var active = _active[idx];
+            _active.RemoveAt(idx);
+            Return(active);
+            return true;
+        }
+
         private bool RemoveEffectCore(int handle)
         {
             int idx = _active.FindIndex(a => a.Handle == handle);

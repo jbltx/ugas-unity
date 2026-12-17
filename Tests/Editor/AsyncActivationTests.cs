@@ -883,5 +883,77 @@ namespace Jbltx.Ugas.Tests.Editor
             foreach (var a in _gc.Effects.ActiveEffects) if (a.Handle == handle) live = true;
             Assert.That(_gc.OwnedTags.HasTag("State.Buffed"), Is.EqualTo(live));
         }
+            // ---- Review PR 69 (round 9) ----
+
+        private sealed class ApplyCalc : IExecutionCalculation
+        {
+            public GameplayEffectDefinition Effect;
+            public int Count = 1;
+            public bool RefuseCooldown;
+            public void Execute(ExecutionContext context)
+            {
+                var gc = (UgasController)context.Target;
+                for (int i = 0; i < Count; i++) gc.ApplyEffect(Effect);
+                if (RefuseCooldown) gc.GrantTag("State.NoCooldown");
+            }
+        }
+
+        // Finding 1: rolling back two queued RunInSequence instances never promotes the successor, so its
+        // execution cannot leave an effect behind that the rollback does not know about.
+        [Test]
+        public void Rollback_QueuedSequence_IsNotPromoted()
+        {
+            var buff = Make<GameplayEffectDefinition>();
+            buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "State.Buffed" }, null, null);
+            var seq = Make<GameplayEffectDefinition>();
+            seq.Populate("Seq", DurationPolicy.Infinite, default,
+                new PeriodDefinition { Period = 1f, ExecuteOnApplication = true }, ExecutionPolicy.RunInSequence, 0,
+                null, new List<string> { "State.Seq" }, null, null);
+            _gc.RegisterExecution("ApplyBuff", new ApplyCalc { Effect = buff });
+            seq.SetExecutionClass("ApplyBuff");
+            var def = _gc.GetAbility("Spell").Definition;
+            def.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            _gc.RegisterExecution("ApplySeq", new ApplyCalc { Effect = seq, Count = 2, RefuseCooldown = true });
+            def.Cost.SetExecutionClass("ApplySeq");
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(_gc.Effects.ActiveEffects, Is.Empty);
+            Assert.That(_gc.Effects.QueuedEffects, Is.Empty);
+            Assert.That(_gc.OwnedTags.HasTag("State.Buffed") || _gc.OwnedTags.HasTag("State.Seq"), Is.False);
+        }
+
+        // Finding 2: a throwing effect subscriber does not drop the held Accepted notification.
+        [Test]
+        public void ThrowingEffectSubscriber_StillDeliversHeldNotifications()
+        {
+            _gc.Effects.OnEffectEvent += e => { if (e.EffectName == "Spell.Cost") throw new System.InvalidOperationException("sub"); };
+            _gc.BeginActivation("A", "Spell");
+            Assert.Throws<System.InvalidOperationException>(() => _gc.ResolveActivation("A", true));
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:A", "Accepted:A" }));
+        }
+
+        // Finding 3: a cooldown whose application requirement the cost establishes commits, as TryActivateAbility does.
+        [Test]
+        public void Commit_CooldownRequirementGrantedByCost_IsAccepted()
+        {
+            var def = _gc.GetAbility("Spell").Definition;
+            var cooldown = Make<GameplayEffectDefinition>();
+            cooldown.Populate("Spell.Cooldown", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "Cooldown.Spell" }, new List<string> { "State.Ready" }, null);
+            def.BindEffects(def.Cost, cooldown);
+            _gc.RegisterExecution("Ready", new GrantReadyCalc());
+            def.Cost.SetExecutionClass("Ready");
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(OnCooldown, Is.True);
+        }
+
+        private sealed class GrantReadyCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext context) => ((UgasController)context.Target).GrantTag("State.Ready");
+        }
     }
 }
