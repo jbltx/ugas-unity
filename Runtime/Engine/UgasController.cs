@@ -112,9 +112,25 @@ namespace Jbltx.Ugas.Runtime
                 if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level));
             }
 
-            foreach (var tag in config.StartingTags) _ownedTags.AddTag(tag);
-
             RecalculateAttributes();
+
+            // §4.3 step 5 / §9.7: the configuration's OwnedTags are one grant from a runtime-generated
+            // Infinite effect held for the controller's lifetime, so every owned tag is held by an effect.
+            // The definition is shared per config, so no controller owns (or leaks) a copy.
+            var ownedTagsEffect = config.GetOwnedTagsEffect();
+            if (ownedTagsEffect != null) ApplyEffect(ownedTagsEffect);
+
+            // §4.3 step 6: initial effects, in declared order.
+            foreach (var startup in config.ActiveEffects)
+            {
+                var effect = startup.Effect != null ? startup.Effect : ResolveEffect(startup.EffectClass);
+                if (effect == null)
+                {
+                    Debug.LogWarning($"UGAS: startup effect '{startup.EffectClass}' of '{name}' is not assigned or registered; skipped.");
+                    continue;
+                }
+                ApplyEffect(effect, Mathf.Max(1, startup.Level));
+            }
         }
 
         // ---- Attribute sets ----
@@ -228,7 +244,7 @@ namespace Jbltx.Ugas.Runtime
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
         {
             EnsureInitialized();
-            if (!MeetsApplicationRequirements(effect)) // §9 ApplicationRequiredTags gate
+            if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
                 return null;
@@ -242,13 +258,28 @@ namespace Jbltx.Ugas.Runtime
         private bool MeetsApplicationRequirements(GameplayEffectDefinition effect)
         {
             var required = effect.ApplicationRequiredTags;
-            if (required == null || required.Count == 0) return true;
+            if (required == null || required.Count == 0) return !OwnsAnyBlockedTag(effect);
             for (int i = 0; i < required.Count; i++)
             {
                 var tag = _tagRegistry.Find(required[i]);
                 if (!tag.IsValid || !_ownedTags.HasTag(tag)) return false;
             }
-            return true;
+            return !OwnsAnyBlockedTag(effect);
+        }
+
+        // §9.1: an effect is refused while the owner owns any ApplicationBlockedTag. The match is
+        // hierarchical and on whole segments (§7): blocking `State.Stun` is hit by `State.Stun.Hard`,
+        // never by `State.Stunned`. An unknown tag is not owned, so it blocks nothing.
+        private bool OwnsAnyBlockedTag(GameplayEffectDefinition effect)
+        {
+            var blocked = effect.ApplicationBlockedTags;
+            if (blocked == null) return false;
+            for (int i = 0; i < blocked.Count; i++)
+            {
+                var tag = _tagRegistry.Find(blocked[i]);
+                if (tag.IsValid && _ownedTags.HasTag(tag)) return true;
+            }
+            return false;
         }
 
         public bool RemoveEffect(int handle)
@@ -394,6 +425,9 @@ namespace Jbltx.Ugas.Runtime
         public GCSnapshot CaptureSnapshot()
         {
             EnsureInitialized();
+            // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
+            // or before now, so each record has time left and is part-way through its current period.
+            _effects.CloseInstant();
             var snapshot = new GCSnapshot { OwnerActorId = name };
 
             foreach (var set in _sets.Values)
@@ -404,15 +438,18 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < active.Count; i++)
             {
                 var ae = active[i];
+                // Generated effects (§9.7) are re-created from the configuration, never serialized (§4.3, §14).
+                if (ae.Definition.IsGenerated) continue;
+                _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
                     Effect = ae.Definition,
                     Level = ae.Level,
                     HasDuration = ae.HasDuration,
-                    RemainingDuration = ae.RemainingDuration,
-                    PeriodElapsed = ae.PeriodElapsed,
+                    RemainingDuration = ae.HasDuration ? remaining : 0.0,
+                    PeriodElapsed = periodElapsed,
                     ExecutionCount = ae.ExecutionCount,
-                    Stacks = ae.Stacks,
+                    InstanceCount = ae.InstanceCount,
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
                     SetByCaller = ae.SetByCaller,
@@ -444,12 +481,20 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>
         /// Restores state from a snapshot (SPEC §14.4): base values first, then active effects with
         /// resumed timers, then non-effect abilities, then a single recompute — so current values and
-        /// owned tags are rederived. Restore onto a controller with the same attribute sets registered.
+        /// owned tags are rederived. Restore onto a controller with the same attribute sets registered; its
+        /// non-generated active and queued effects are replaced by the snapshot's.
         /// </summary>
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
             if (snapshot == null) return;
+            if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
+                throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
+
+            // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
+            // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
+            // re-applying them. Generated effects are kept: they are regenerated from config, not saved (step 4).
+            _effects.ClearForRestore();
 
             // 1. Base values (raw — recomputed at step 4; §14.4 step 1).
             for (int i = 0; i < snapshot.Attributes.Count; i++)
@@ -459,13 +504,27 @@ namespace Jbltx.Ugas.Runtime
                 if (attr != null) attr.BaseValue = a.BaseValue;
             }
 
-            // 2. Re-apply active effects with resumed timers (§14.4 step 2), rebinding each effect's
-            // instigator/source so source-scaled magnitudes (§9.4.2) re-derive against the original
-            // instigator rather than the restoring controller (§14.3.2).
+            // 2. Re-apply active effects with resumed timers (§14.4 step 2), in record (application) order,
+            // on this controller's own clock: each expires RemainingDuration from now and next executes
+            // Period − PeriodElapsed from now (§14.3.1, §14.3.3). Instigator/source are rebound so
+            // source-scaled magnitudes (§9.4.2) re-derive against the original instigator (§14.3.2).
             for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
             {
                 var r = snapshot.ActiveEffects[i];
-                _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, r.RemainingDuration, r.PeriodElapsed, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
+                if (r.Effect == null) continue;
+                double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
+                double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
+                double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
+                if (snapshot.Version == 1)
+                {
+                    // v1 stored floats: widen them the way every float timing input is widened.
+                    remaining = r.HasDuration ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : -1.0;
+                    if (period > 0) toNextExecution = period - GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
+                }
+                // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
+                int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
+                _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
+                    instanceCount, r.Source, r.InstigatorId, r.SetByCaller);
             }
 
             // 3. Re-grant abilities not already present (effect-granted ones come back via step 2).
@@ -481,6 +540,9 @@ namespace Jbltx.Ugas.Runtime
 
             // 4. Recompute derived state (§14.4 step 4).
             RecalculateAttributes();
+
+            // Restore is done: start the looping cues of the restored effects (§14.4, §12.4).
+            _effects.StartRestoredCues();
         }
 
         // ---- IUgasRuntime ----
@@ -563,7 +625,7 @@ namespace Jbltx.Ugas.Runtime
         public void AddToBaseValue(string attributeName, float delta)
         {
             var attr = FindAttribute(attributeName);
-            if (attr != null) { attr.BaseValue += delta; ClampBase(attr); }
+            if (attr != null) { ClampBase(attr); attr.BaseValue += delta; ClampBase(attr); }
         }
 
         public void SetBaseValue(string attributeName, float value)
@@ -575,7 +637,7 @@ namespace Jbltx.Ugas.Runtime
         public void MultiplyBaseValue(string attributeName, float magnitude)
         {
             var attr = FindAttribute(attributeName);
-            if (attr != null) { attr.BaseValue *= 1f + magnitude; ClampBase(attr); }
+            if (attr != null) { ClampBase(attr); attr.BaseValue *= 1f + magnitude; ClampBase(attr); }
         }
 
         public void GrantTag(string tag) { EnsureInitialized(); _ownedTags.AddTag(tag); }
@@ -628,6 +690,44 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();
+
+        /// <inheritdoc />
+        public bool CanAfford(GameplayEffectDefinition cost, int level = 1)
+        {
+            if (cost == null) return true;
+            EnsureInitialized();
+            _costScratch.Clear();
+            var mods = cost.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var m = mods[i];
+                if (!_costScratch.TryGetValue(m.Attribute, out float value))
+                {
+                    var attr = FindAttribute(m.Attribute);
+                    if (attr == null) return false; // §8.3: a resource the controller lacks cannot be paid from
+                    value = attr.BaseValue;
+                }
+                float magnitude = ResolveMagnitude(m.Magnitude, level);
+                switch (m.Operation) // §5.2 operations, unclamped
+                {
+                    case ModifierOp.Add:
+                    case ModifierOp.AddPost: value += magnitude; break;
+                    case ModifierOp.Multiply: value *= 1f + magnitude; break;
+                    case ModifierOp.Override: value = magnitude; break;
+                }
+                _costScratch[m.Attribute] = value;
+            }
+            foreach (var kv in _costScratch)
+            {
+                var attr = FindAttribute(kv.Key);
+                RuntimeAttributeSet.ResolveClamp(attr.Definition, ResolveAttributeRef,
+                    out bool hasMin, out float min, out _, out _);
+                if (kv.Value < (hasMin ? min : 0f)) return false;
+            }
+            return true;
+        }
+
         private float? ResolveAttributeRef(string name)
         {
             var attr = FindAttribute(name);
@@ -637,14 +737,14 @@ namespace Jbltx.Ugas.Runtime
         // Clamps an attribute's BASE value to its resolved [min,max] (incl. attribute-reference bounds
         // like Health -> MaxHealth). Instant/periodic modifiers mutate base directly (SPEC §9.2), so
         // without this an over-heal banks base above the max while only the derived current clamps.
+        // §5.2/§5.4: a write re-clamps the stored Base Value to the current bounds first, then operates,
+        // then clamps. A Base Value left above a bound that has since dropped is not written by the drop
+        // itself (B07); the next write sees the clamped value (B06: 150 -> 100 -> 70).
         private void ClampBase(RuntimeAttribute attr)
         {
             RuntimeAttributeSet.ResolveClamp(attr.Definition, ResolveAttributeRef,
                 out bool hasMin, out float min, out bool hasMax, out float max);
-            float v = attr.BaseValue;
-            if (hasMin && v < min) v = min;
-            if (hasMax && v > max) v = max;
-            attr.BaseValue = v;
+            attr.BaseValue = Jbltx.Ugas.Kernel.AttributeKernel.Clamp(attr.BaseValue, hasMin, min, hasMax, max);
         }
 
         // Fills _modBuffer with resolved modifiers for one attribute; returns the count.
@@ -655,6 +755,9 @@ namespace Jbltx.Ugas.Runtime
             for (int e = 0; e < active.Count; e++)
             {
                 var rec = active[e];
+                // §9.2/§9.3: a periodic effect's modifiers act only through its executions, which write
+                // the Base Value. They are never live Current-Value modifiers, or they would count twice.
+                if (rec.IsPeriodic) continue;
                 var mods = rec.Definition.Modifiers;
                 for (int m = 0; m < mods.Count; m++)
                 {
@@ -664,12 +767,10 @@ namespace Jbltx.Ugas.Runtime
                     float magnitude = ResolveMagnitude(mod.Magnitude, rec.Level, rec.Source, rec.SetByCaller);
                     int channelId = _channels.GetOrAdd(mod.Channel);
 
-                    for (int s = 0; s < rec.Stacks; s++)
-                    {
-                        if (count >= _modBuffer.Length) Array.Resize(ref _modBuffer, _modBuffer.Length * 2);
-                        _modBuffer[count++] = new ModifierSample(
-                            mod.Operation, magnitude, channelId, rec.Definition.Priority, _modifierSequence++);
-                    }
+                    // §9.6: a merged instance's modifiers are present once, however many applications it holds.
+                    if (count >= _modBuffer.Length) Array.Resize(ref _modBuffer, _modBuffer.Length * 2);
+                    _modBuffer[count++] = new ModifierSample(
+                        mod.Operation, magnitude, channelId, rec.Definition.Priority, _modifierSequence++);
                 }
             }
             return count;

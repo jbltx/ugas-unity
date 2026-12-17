@@ -7,6 +7,93 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Re-pinned to spec `1.0.0-draft.14` (`UgasSpec.Version`) and re-vendored the core corpus (87
+  scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
+  resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.
+
+### Fixed
+
+- §8.3 cost check: new `UgasController.CanAfford(cost, level)` applies the cost's modifiers to
+  each Base Value in authored order without clamping and requires every result to stay at or above the
+  attribute's resolved `Min` (0 when it has none). `GameplayAbility.CheckCost` now uses it; it used to
+  read the Current Value, compare against 0, ignore non-Add modifiers and check each one alone.
+- Spec entity files holding several entities as `---`-separated YAML documents (23 of 256 pack files)
+  were merged into one. `YamlParser.ParseAll` returns each document; `YamlParser.Parse` now refuses a
+  multi-document stream instead of merging it. The `.ugasentity` importer (version 2) produces one
+  sub-asset per entity, the first being the main object, and `UgasSpecImporter.BuildAll` exposes that
+  conversion. The conformance driver now loads packs through the real parser (R13 workaround removed).
+- Controller initialisation follows §4.3 and §9.7: the configuration's `OwnedTags` are one grant from a
+  runtime-generated Infinite effect held for the controller's lifetime (no more raw tag adds), and the
+  configuration's startup `ActiveEffects` (new `GameplayControllerConfig.ActiveEffects`, imported from the
+  controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
+  else by name through `RegisterEffect`. Generated effects are never captured in a snapshot, nor are their tags.
+
+### Fixed
+
+- An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
+  current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
+  no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
+
+### Fixed
+
+- Clamping applies `Max` then `Min` (§5.4), so a resolved `Min` above a resolved `Max` wins. Both
+  the Current Value and the stored Base Value clamp through the shared `AttributeKernel.Clamp`.
+- `ApplicationBlockedTags` (§9.1) is modelled: an application is rejected, changes nothing and raises
+  `Rejected` while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.
+
+### Fixed
+
+- §9.6 `MaxInstances`: `GameplayEffectDefinition.MaxInstances` (imported from spec packs) caps active + queued
+  instances of an effect on one target. A further application is rejected, changes nothing and raises
+  `Rejected`; `RunInMerge` ignores the cap.
+
+### Fixed
+
+- RunInMerge follows §9.6: a re-application folds into the existing instance and returns its handle;
+  its modifiers and granted tags stay present once; it ends at the later of its current end and the
+  new application's end; its period schedule is kept, with no extra ExecuteOnApplication at the merge.
+  `ActiveGameplayEffect.Stacks` is replaced by `InstanceCount` (informational only), and the snapshot
+  record stores `InstanceCount`. A v1 snapshot's `Stacks` migrates to `InstanceCount`, so a restored
+  merged effect now counts its modifiers once: values that relied on stacking change.
+- A periodic effect's modifiers no longer also count as live Current-Value modifiers (§9.2/§9.3).
+  They act only through their executions on the Base Value, so periodic damage or regeneration counts
+  once and nothing returns at expiry.
+
+### Changed
+
+- **Effects run on an absolute clock (§9.3).** Each instance is scheduled from its activation time
+  (next execution, expiry) instead of per-tick accumulators. At each instant, executions run in
+  activation order, then expiries; results no longer depend on the tick size.
+- **Events due exactly at the end of a Tick stay pending** until the next Tick or
+  `GameplayEffectsSystem.CloseInstant()`, so an application or removal made at that instant comes
+  first (§9.3 rules 4 and 6). A read right after a Tick can show one instant still pending. The
+  frame update does not close the instant.
+- A RunInSequence instance that starts when its predecessor expires is scheduled from that expiry.
+- **Same-instant resolution is fixed per instance.** Two due times are the same instant when they
+  differ by at most `1e-9 × Period` (or `1e-9 × Duration` when not periodic) plus
+  `1e-12 × max(1, |t|)`. It no longer grows with the elapsed span or the clock's age.
+- **Instants are processed one at a time.** A Tick takes the earliest due time, processes only the
+  events of that instant, then moves on. An event within tolerance of the Tick's target stays
+  pending for the target instant even when an earlier instant is processed just before it.
+- **`PeriodDefinition.Period` is now a `double`** (code that reads it into a float now needs a
+  cast; existing assets upgrade losslessly). The YAML importer and the
+  conformance driver read it without passing through float, so a 1/60 period lands 60 executions
+  on a 1 s expiry.
+- Float-authored durations widen through their shortest round-trip decimal when an instance is
+  created, refreshed or restored (`0.1f` becomes exactly `0.1`).
+- **Snapshots carry relative effect timing (§14.3.1).** `CaptureSnapshot` closes the capture instant
+  first, then writes each effect's `RemainingDuration` (> 0), `PeriodElapsed` (< Period) and
+  `ExecutionCount`, in application order. They are `double` in format v2; no absolute time or
+  capture clock is stored. `RestoreSnapshot` keeps the restoring controller's clock: an effect
+  expires `RemainingDuration` from now, and its execution j is due at
+  `now + (Period − PeriodElapsed) + (j − 1) × Period`. An expiry in the same instant as an
+  execution is written so the restore keeps them together. v1 snapshots read the same way; a newer
+  version is rejected with `UgasException`.
+- `GameplayEffectsSystem.RestoreActive` takes the time to expiry and to the next execution, and the
+  new `CaptureTiming` returns an instance's §14.3 timing.
+
 ### Added
 
 - EditMode `CoreConformanceTests` replays the spec's core conformance corpus at three step sizes and

@@ -232,6 +232,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             player.Tick(0.5f); // period 1: -10 -> 90
             player.Tick(0.5f); // period 2: -10 -> 80
+            player.Effects.CloseInstant(); // the execution due at the end of the tick runs when the instant closes
             Assert.That(player.GetBaseValue("Health"), Is.EqualTo(80f).Within(1e-4f), "two ticks of spike damage");
         }
 
@@ -335,12 +336,12 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         /// <summary>
-        /// Puzzle signature (match combo): each match applies a combo effect that stacks under the §9.6
-        /// RunInMerge policy, and the per-stack score modifier multiplies the payout — three matches in a
-        /// chain bank 3× the points. Exercises stacking + per-stack modifier aggregation.
+        /// Puzzle: repeated matches re-apply one RunInMerge combo effect. Per §9.6 they fold into a single
+        /// instance: the InstanceCount counts the matches, but the modifier is present once. (Scaling a
+        /// payout by chain length is done through a ChainLength attribute, as the puzzle pack's G08 does.)
         /// </summary>
         [Test]
-        public void Puzzle_MatchCombo_StacksMultiplyScore()
+        public void Puzzle_MatchCombo_MergesIntoOneInstance()
         {
             var scoreSet = ScriptableObject.CreateInstance<AttributeSetDefinition>();
             _spawned.Add(scoreSet);
@@ -351,7 +352,6 @@ namespace Jbltx.Ugas.Tests.Editor
             var player = boardGo.AddComponent<UgasController>();
             player.RegisterAttributeSet(new RuntimeAttributeSet(scoreSet));
 
-            // Each match adds +10 Score; RunInMerge stacks so a chain multiplies the payout.
             var combo = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(combo);
             combo.Populate("GE_MatchCombo", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInMerge, 0,
@@ -359,12 +359,13 @@ namespace Jbltx.Ugas.Tests.Editor
                 null, null, null);
 
             var chain = player.ApplyEffect(combo); // match 1
-            player.ApplyEffect(combo);             // match 2
+            var second = player.ApplyEffect(combo); // match 2
             player.ApplyEffect(combo);             // match 3
             player.RecalculateAttributes();
 
-            Assert.That(chain.Stacks, Is.EqualTo(3), "three matches stack the combo");
-            Assert.That(player.GetCurrentValue("Score"), Is.EqualTo(30f).Within(1e-4f), "score scales per stack");
+            Assert.That(second.Handle, Is.EqualTo(chain.Handle), "a merge returns the existing instance");
+            Assert.That(chain.InstanceCount, Is.EqualTo(3), "three matches fold into one instance");
+            Assert.That(player.GetCurrentValue("Score"), Is.EqualTo(10f).Within(1e-4f), "the modifier is present once");
         }
     }
 }

@@ -16,6 +16,22 @@ namespace Jbltx.Ugas.Definitions
     }
 
     /// <summary>
+    /// An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's
+    /// <c>ActiveEffects</c>). <see cref="Effect"/> is the asset reference; when it is empty the effect is
+    /// resolved by <see cref="EffectClass"/> through <c>UgasController.RegisterEffect</c>.
+    /// </summary>
+    [Serializable]
+    public struct StartupEffectConfig
+    {
+        public GameplayEffectDefinition Effect;
+
+        [Tooltip("Effect name, used when Effect is not assigned (resolved via UgasController.RegisterEffect).")]
+        public string EffectClass;
+
+        [Min(1)] public int Level;
+    }
+
+    /// <summary>
     /// Authoring config for a <see cref="Jbltx.Ugas.Runtime.UgasController"/>, as a Unity asset
     /// (SPEC §4). Declares which attribute sets to register, abilities to grant, the tag registry to
     /// use, and the starting owned tags. Imported from a spec <c>gameplay_controller.yaml</c> by the
@@ -37,6 +53,7 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private List<GrantedAbilityConfig> _grantedAbilities = new List<GrantedAbilityConfig>();
         [SerializeField] private List<string> _startingTags = new List<string>();
         [SerializeField] private List<StartingAttribute> _startingAttributeValues = new List<StartingAttribute>();
+        [SerializeField] private List<StartupEffectConfig> _activeEffects = new List<StartupEffectConfig>();
         [SerializeField] private ControllerReplication _replication = ControllerReplication.Mixed;
 
         [Header("Metadata")]
@@ -47,10 +64,15 @@ namespace Jbltx.Ugas.Definitions
         public IReadOnlyList<GrantedAbilityConfig> GrantedAbilities => _grantedAbilities;
         public IReadOnlyList<string> StartingTags => _startingTags;
         public IReadOnlyList<StartingAttribute> StartingAttributeValues => _startingAttributeValues;
+
+        /// <summary>Effects applied at initialisation, in declared order, after the owned tags (§4.3).</summary>
+        public IReadOnlyList<StartupEffectConfig> ActiveEffects => _activeEffects;
         public ControllerReplication Replication => _replication;
 
         public void SetTagRegistry(GameplayTagRegistry registry) => _tagRegistry = registry;
         public void SetAttributeSets(List<AttributeSetDefinition> sets) => _attributeSets = sets ?? new List<AttributeSetDefinition>();
+        public void SetActiveEffects(List<StartupEffectConfig> effects) => _activeEffects = effects ?? new List<StartupEffectConfig>();
+        public void SetStartingAttributeValues(List<StartingAttribute> values) => _startingAttributeValues = values ?? new List<StartingAttribute>();
 
         /// <summary>Populates the asset (used by the editor importer).</summary>
         public void Populate(List<string> startingTags, List<StartingAttribute> startingValues,
@@ -60,6 +82,53 @@ namespace Jbltx.Ugas.Definitions
             _startingAttributeValues = startingValues ?? new List<StartingAttribute>();
             _replication = replication;
             _displayName = displayName;
+        }
+
+        // The generated effect holding StartingTags (§9.7), shared by every controller bootstrapped from
+        // this config and never serialized (§14). Superseded copies stay alive until this config is
+        // disabled, because controllers may still hold them.
+        [NonSerialized] private GameplayEffectDefinition _ownedTagsEffect;
+        [NonSerialized] private List<string> _ownedTagsEffectTags;
+        [NonSerialized] private List<GameplayEffectDefinition> _supersededOwnedTagsEffects;
+
+        /// <summary>
+        /// The runtime-generated Infinite effect that grants <see cref="StartingTags"/> (§4.3 step 5, §9.7),
+        /// or null when there are none. Created once per config and regenerated if the tags change.
+        /// </summary>
+        public GameplayEffectDefinition GetOwnedTagsEffect()
+        {
+            if (_startingTags == null || _startingTags.Count == 0) return null;
+            if (_ownedTagsEffect != null && SameTags(_ownedTagsEffectTags, _startingTags)) return _ownedTagsEffect;
+            if (_ownedTagsEffect != null) (_supersededOwnedTagsEffects ??= new List<GameplayEffectDefinition>()).Add(_ownedTagsEffect);
+            _ownedTagsEffectTags = new List<string>(_startingTags);
+            _ownedTagsEffect = GameplayEffectDefinition.CreateGenerated("GE_Generated_OwnedTags", new List<string>(_startingTags));
+            return _ownedTagsEffect;
+        }
+
+        private static bool SameTags(List<string> a, List<string> b)
+        {
+            if (a == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        private void OnDisable()
+        {
+            DestroyGenerated(_ownedTagsEffect);
+            _ownedTagsEffect = null;
+            _ownedTagsEffectTags = null;
+            if (_supersededOwnedTagsEffects != null)
+            {
+                foreach (var e in _supersededOwnedTagsEffects) DestroyGenerated(e);
+                _supersededOwnedTagsEffects = null;
+            }
+        }
+
+        private static void DestroyGenerated(UnityEngine.Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Destroy(o);
+            else DestroyImmediate(o);
         }
     }
 }

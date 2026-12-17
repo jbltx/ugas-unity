@@ -15,7 +15,7 @@ namespace Jbltx.Ugas.Runtime
     /// <remarks>
     /// Active-effect records are pooled to avoid per-application allocations. All three execution
     /// policies are wired: <see cref="ExecutionPolicy.RunInParallel"/> (independent instances),
-    /// <see cref="ExecutionPolicy.RunInMerge"/> (stack + refresh duration on the existing instance),
+    /// <see cref="ExecutionPolicy.RunInMerge"/> (fold into the existing instance: modifiers once, end at the later end),
     /// and <see cref="ExecutionPolicy.RunInSequence"/> (queue behind the active instance, promoted on
     /// expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Execute).
     /// </remarks>
@@ -28,10 +28,64 @@ namespace Jbltx.Ugas.Runtime
         private readonly List<ActiveGameplayEffect> _pending = new List<ActiveGameplayEffect>();
         private int _nextHandle = 1;
 
-        // Float tolerance for period/duration boundaries: a 0.5s duration decremented by 0.1f five times
-        // leaves a tiny positive residual, which would otherwise let a HasDuration effect live one period
-        // too long (and fire an extra tick). Above float error, below any realistic sub-ms period.
-        private const float Epsilon = 1e-4f;
+        // Handle lists collected per instant, pooled to stay allocation-free. Each ProcessInstant call
+        // rents its own list, so a subscriber that re-enters (CloseInstant / Tick) cannot clobber it.
+        private readonly Stack<List<int>> _scratchPool = new Stack<List<int>>();
+
+        // Every float timing input (durations, tick deltas, v1 snapshot accumulators) widens through
+        // this one conversion, so the same float always maps to the same double: a Tick of exactly a
+        // duration lands on its expiry. It goes through decimal, which keeps the float's shortest
+        // decimal of up to 7 significant digits (0.1f -> 0.1, not 0.100000001490116) and does not
+        // allocate, so it is safe per frame. Values decimal cannot hold with that precision (non-finite,
+        // beyond 1e15, below 1e-20) widen directly. Periods are authored as doubles and need no widening.
+        internal static double ToTime(float value)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value)) return value;
+            float abs = Math.Abs(value);
+            if (abs > 1e15f || abs < 1e-20f) return value;
+            return (double)(decimal)value;
+        }
+
+        // Two due times are the same instant when they differ by at most the instance's resolution:
+        // 1e-9 of its shortest interval (the Period if periodic, else the Duration), plus 1e-15 of the
+        // clock (at least 1e-15) for double rounding of absolute times. The clock term is a few ulps
+        // (about 9 at any magnitude), so events that are distinct on one clock stay distinct when a
+        // snapshot is restored onto an older one. It is fixed for the instance's whole run: it does not
+        // depend on elapsed time or execution count.
+        // The clock is a Neumaier compensated sum of the widened Tick deltas, so many small ticks land on
+        // the same time as one large tick (50,000 x 0.02 is 1000, not 999.99999999938). Plain summation
+        // drifts by more than the same-instant tolerance over long runs. Now is _clockSum + _clockComp.
+        private double _clockSum;
+        private double _clockComp;
+        // True while a positive-delta Tick is advancing the clock; a nested positive-delta Tick throws.
+        private bool _advancing;
+
+        private double AdvanceClock(double delta)
+        {
+            double t = _clockSum + delta;
+            if (Math.Abs(_clockSum) >= Math.Abs(delta)) _clockComp += (_clockSum - t) + delta;
+            else _clockComp += (delta - t) + _clockSum;
+            _clockSum = t;
+            return t + _clockComp;
+        }
+
+        internal static double InstantTolerance(ActiveGameplayEffect a, double t)
+        {
+            double scale = a.Period > 0 ? a.Period : (a.HasDuration ? a.Duration : 0.0);
+            return 1e-9 * scale + 1e-15 * Math.Max(1.0, Math.Abs(t));
+        }
+
+        // An event is in the instant at `at` when due <= at + tol; it belongs to `target` instead (and
+        // stays pending) when due + tol >= target. Pass +Infinity as target when nothing is deferred.
+        private static bool InInstant(ActiveGameplayEffect a, double due, double at, double target)
+        {
+            if (double.IsInfinity(due)) return false;
+            double tol = InstantTolerance(a, at);
+            return due <= at + tol && (double.IsPositiveInfinity(target) || due + InstantTolerance(a, target) < target);
+        }
+
+        private static bool ExecutionDue(ActiveGameplayEffect a, double at, double target) => InInstant(a, a.NextExecutionAt, at, target);
+        private static bool ExpiryDue(ActiveGameplayEffect a, double at, double target) => a.HasDuration && InInstant(a, a.ExpiresAt, at, target);
 
         /// <summary>Raised when an Instant effect executes or a periodic tick fires (effect, level).</summary>
         public event Action<GameplayEffectDefinition, int> OnEffectExecuted;
@@ -49,7 +103,16 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public event Action<EffectEvent> OnEffectEvent;
 
-        /// <summary>The effects clock: the sum of every <see cref="Tick"/> delta, in tick-time units (§9.2).</summary>
+        /// <summary>
+        /// The effects clock: the sum of every <see cref="Tick"/> delta, in tick-time units (§9.2).
+        /// Every instance is scheduled on it in absolute time (activation, next execution, expiry).
+        /// </summary>
+        /// <remarks>
+        /// Executions and expiries due exactly at <see cref="Now"/> are still pending after a Tick ends:
+        /// they run at the start of the next Tick, or on <see cref="CloseInstant"/>. This is what lets an
+        /// application or removal made at an instant come before that instant's executions and expiries
+        /// (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.
+        /// </remarks>
         public double Now { get; private set; }
 
         // Events are buffered while a public operation mutates state and flushed once the outermost
@@ -117,6 +180,15 @@ namespace Jbltx.Ugas.Runtime
             return result;
         }
 
+        // Live instances of a definition on this target: active plus queued (§9.6 InstanceCount).
+        private int CountInstances(GameplayEffectDefinition effect)
+        {
+            int n = 0;
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Definition == effect) n++;
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Definition == effect) n++;
+            return n;
+        }
+
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
             IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller)
         {
@@ -129,23 +201,38 @@ namespace Jbltx.Ugas.Runtime
 
             // Execution policy (§9.6) governs how re-applying an already-active effect combines.
             var existing = FindActive(effect);
+
+            // §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
+            // nothing (§9.1). RunInMerge never holds more than one instance, so the cap does not apply.
+            if (effect.MaxInstances > 0 && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge
+                && CountInstances(effect) >= effect.MaxInstances)
+            {
+                Emit(EffectEventKind.Rejected, effect, 0, Now);
+                return null;
+            }
+
             if (existing != null)
             {
                 switch (effect.ExecutionPolicy)
                 {
                     case ExecutionPolicy.RunInMerge:
-                        // Fold into the existing instance: add a stack and refresh its duration + source + caller data.
-                        existing.Stacks++;
+                        // §9.6: fold into the existing instance. Its modifiers and granted tags stay present
+                        // once (no stacks, only InstanceCount); it ends at the later of its current end and
+                        // this application's end; its period schedule is kept, so a merge neither restarts the
+                        // period nor fires ExecuteOnApplication again. The existing handle is the result.
+                        existing.InstanceCount++;
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
                         if (existing.HasDuration)
-                            existing.RemainingDuration = _runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller);
-                        if (existing.IsPeriodic && effect.Period.ExecuteOnApplication)
                         {
-                            Emit(EffectEventKind.Executed, effect, existing.Handle, Now);
-                            Execute(effect, level, source, setByCaller);
-                            existing.ExecutionCount++;
+                            double duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
+                            double end = Now + duration;
+                            if (end > existing.ExpiresAt)
+                            {
+                                existing.Duration = duration;
+                                existing.ExpiresAt = end;
+                            }
                         }
                         _runtime.RecalculateAttributes();
                         return existing;
@@ -182,17 +269,19 @@ namespace Jbltx.Ugas.Runtime
             a.InstigatorId = instigatorId;
             a.Source = source;
             a.SetByCaller = setByCaller;
-            if (effect.DurationPolicy == DurationPolicy.HasDuration)
-            {
-                a.HasDuration = true;
-                a.RemainingDuration = _runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller);
-            }
-            else
-            {
-                a.HasDuration = false;
-                a.RemainingDuration = -1f;
-            }
+            a.HasDuration = effect.DurationPolicy == DurationPolicy.HasDuration;
+            a.Duration = a.HasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
+            a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
             return a;
+        }
+
+        // Starts a record's absolute schedule at `at`: periodic executions at at + k * Period, expiry at at + Duration.
+        private static void StartSchedule(ActiveGameplayEffect a, double at)
+        {
+            a.ActivatedAt = at;
+            a.ScheduledExecutions = 0;
+            a.FirstExecutionAt = double.NaN;
+            a.ExpiresAt = a.HasDuration ? at + a.Duration : double.PositiveInfinity;
         }
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
@@ -200,6 +289,7 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller = null)
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller);
+            StartSchedule(active, Now);
             _active.Add(active);
             Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
@@ -252,102 +342,309 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Re-applies a persisted active effect (SPEC §14.4 step 2) with resumed timers: the record is
-        /// added with its saved RemainingDuration / PeriodElapsed / ExecutionCount / Stacks and its tags
-        /// re-granted, then attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the
-        /// current period (§14.3.3 rule 2) — the effect resumes exactly where it was captured.
+        /// Clears the effect state a restore replaces (SPEC §14.4): every queued instance and every
+        /// active instance that is not runtime-generated (§9.7). Their tags are released and looping cues
+        /// stopped; nothing is promoted from a queue. The caller recomputes attributes afterwards.
+        /// </summary>
+        public void ClearForRestore()
+        {
+            BeginOp();
+            try
+            {
+                // Detach every record first: tag and cue callbacks fire synchronously and may remove
+                // other effects, so nothing is released while the lists are still being walked.
+                var pending = new List<ActiveGameplayEffect>(_pending);
+                _pending.Clear();
+                var cleared = new List<ActiveGameplayEffect>(_active.Count);
+                for (int i = _active.Count - 1; i >= 0; i--)
+                {
+                    if (_active[i].Definition.IsGenerated) continue;
+                    cleared.Add(_active[i]);
+                    _active.RemoveAt(i);
+                }
+                _restoredHandles.Clear();
+
+                for (int p = pending.Count - 1; p >= 0; p--)
+                {
+                    Emit(EffectEventKind.Removed, pending[p].Definition, pending[p].Handle, Now);
+                    Return(pending[p]);
+                }
+                for (int i = 0; i < cleared.Count; i++)
+                {
+                    var a = cleared[i];
+                    Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
+                    var granted = a.Definition.GrantedTags;
+                    for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
+                    var cues = a.Definition.GameplayCues;
+                    for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Remove, a.Handle);
+                    Return(a);
+                }
+            }
+            finally { EndOp(); }
+        }
+
+        // Handles of the instances RestoreActive created since ClearForRestore, in restore order.
+        private readonly List<int> _restoredHandles = new List<int>();
+
+        /// <summary>
+        /// Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+        /// <see cref="ClearForRestore"/>, under its new handle. Nothing executes; no burst cue is replayed.
+        /// An instance a cue subscriber removed before its turn is skipped.
+        /// </summary>
+        public void StartRestoredCues()
+        {
+            var handles = new List<int>(_restoredHandles);
+            _restoredHandles.Clear();
+            for (int i = 0; i < handles.Count; i++)
+            {
+                ActiveGameplayEffect live = null;
+                for (int j = 0; j < _active.Count; j++)
+                    if (_active[j].Handle == handles[i]) { live = _active[j]; break; }
+                if (live == null) continue;
+                var definition = live.Definition;
+                int handle = live.Handle;
+                var cues = definition.GameplayCues;
+                for (int c = 0; c < cues.Count; c++)
+                {
+                    // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
+                    if (c > 0 && IndexOfHandle(handle) < 0) break;
+                    OnCue?.Invoke(cues[c], CueNotifyType.Add, handle);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
+        /// §14.3 record fields: it expires <paramref name="remainingDuration"/> after <see cref="Now"/>, and
+        /// its scheduled execution j (j = 1, 2, …) is due at Now + <paramref name="timeToNextExecution"/>
+        /// + (j − 1) × Period, computed from that anchor and never accumulated. Pass Period − PeriodElapsed
+        /// as <paramref name="timeToNextExecution"/>. Tags are re-granted, then attributes recompute. It
+        /// does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
-            float remainingDuration, float periodElapsed, int executionCount, int stacks,
+            double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) return;
             BeginOp();
-            try { RestoreActiveCore(effect, level, hasDuration, remainingDuration, periodElapsed, executionCount, stacks, source, instigatorId, setByCaller); }
+            try
+            {
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller);
+                a.ActivatedAt = Now;
+                a.ScheduledExecutions = 0;
+                a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
+                a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, remainingDuration) : double.PositiveInfinity;
+                // The resolved duration sets the instance's same-instant resolution when it is not periodic;
+                // re-resolve it like an application does, so the restored instance keeps the same resolution.
+                a.Duration = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
+                FinishRestore(a);
+            }
             finally { EndOp(); }
         }
 
-        private void RestoreActiveCore(GameplayEffectDefinition effect, int level, bool hasDuration,
-            float remainingDuration, float periodElapsed, int executionCount, int stacks,
-            IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller)
+        /// <summary>
+        /// The §14.3 timing of an active instance at <see cref="Now"/>: time left (HasDuration, else -1),
+        /// time since the last scheduled execution (periodic, else 0). Call it after
+        /// <see cref="CloseInstant"/>, so nothing is due at Now: then 0 &lt; remaining and
+        /// 0 &lt;= periodElapsed &lt; Period. An expiry in the same instant as one of the instance's
+        /// executions is written as exactly that execution's offset, so a restore keeps them together.
+        /// </summary>
+        public void CaptureTiming(ActiveGameplayEffect a, out double remainingDuration, out double periodElapsed)
+        {
+            remainingDuration = -1.0;
+            periodElapsed = 0.0;
+            double toNext = double.PositiveInfinity;
+            if (a.Period > 0)
+            {
+                toNext = a.NextExecutionAt - Now;
+                if (!(toNext > 0)) throw new UgasException($"Effect '{a.Definition.name}' has an execution due at capture; close the instant first.");
+                periodElapsed = Math.Max(0.0, a.Period - toNext);
+                toNext = a.Period - periodElapsed; // what restore will add to its clock
+            }
+            if (!a.HasDuration) return;
+            double remaining = a.ExpiresAt - Now;
+            if (!(remaining > 0)) throw new UgasException($"Effect '{a.Definition.name}' has its expiry due at capture; close the instant first.");
+            if (a.Period > 0)
+            {
+                // The execution nearest the expiry: if it is the same instant on this clock, write the
+                // expiry as exactly that execution's offset, so a restore keeps them in one instant. Only
+                // RemainingDuration moves; PeriodElapsed, and so every execution's deadline, stays as
+                // captured. The instant may move by up to its tolerance relative to other effects' events.
+                double n = Math.Round((a.ExpiresAt - a.NextExecutionAt) / a.Period);
+                if (n >= 0)
+                {
+                    double execAt = a.NextExecutionAt + n * a.Period;
+                    if (Math.Abs(execAt - a.ExpiresAt) <= InstantTolerance(a, a.ExpiresAt))
+                        remaining = toNext + n * a.Period;
+                }
+            }
+            remainingDuration = remaining;
+        }
+
+        private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
+            int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller)
         {
             var a = Rent();
             a.Handle = _nextHandle++;
             a.Definition = effect;
             a.Level = level;
             a.HasDuration = hasDuration;
-            a.RemainingDuration = hasDuration ? remainingDuration : -1f;
-            a.PeriodElapsed = periodElapsed;
+            a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
             a.ExecutionCount = executionCount;
-            a.Stacks = stacks < 1 ? 1 : stacks;
+            a.InstanceCount = instanceCount < 1 ? 1 : instanceCount;
             a.Source = source;          // rebind instigator/source so §9.4.2 source-scaled magnitudes re-derive correctly (§14.3.2)
             a.InstigatorId = instigatorId;
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
+            return a;
+        }
+
+        private void FinishRestore(ActiveGameplayEffect a)
+        {
             _active.Add(a);
-
-            var granted = effect.GrantedTags;
+            _restoredHandles.Add(a.Handle);
+            var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
-
             _runtime.RecalculateAttributes();
         }
 
         /// <summary>
-        /// Advances all active effects by <paramref name="deltaSeconds"/>: ticks periodic executions
-        /// and expires HasDuration effects whose remaining duration reaches zero.
+        /// Advances the effects clock by <paramref name="deltaSeconds"/> (§9.3). First closes the current
+        /// instant (anything still due at <see cref="Now"/>), then processes every instant due strictly
+        /// before the new time, in time order: at each instant, periodic executions in activation order,
+        /// then expiries in activation order. Events due exactly at the new time stay pending until the
+        /// next Tick or <see cref="CloseInstant"/>, so applications and removals made at that instant come
+        /// first. The result does not depend on how time is split into ticks (§9.3 rules 3 and 4).
         /// </summary>
         public void Tick(float deltaSeconds)
         {
             BeginOp();
             try
             {
-                double tickStart = Now;
-                Now = tickStart + deltaSeconds;
-                // Iterate backwards so expiry-driven removals are index-safe and allocation-free.
-                for (int i = _active.Count - 1; i >= 0; i--)
+                ProcessInstant(Now, double.PositiveInfinity);
+                if (deltaSeconds <= 0f) return;
+                if (_advancing)
+                    throw new InvalidOperationException("Tick with a positive delta was called while another Tick is advancing the clock (from a subscriber callback). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer Tick returns.");
+                _advancing = true;
+                bool completed = false;
+                try
                 {
-                    // An OnEffectExecuted subscriber may have removed effects; stay in range.
-                    if (i >= _active.Count) continue;
-                    Advance(i, tickStart);
+                    double target = AdvanceClock(ToTime(deltaSeconds));
+                    // One instant at a time, earliest first. Events within tolerance of target belong to
+                    // the target instant and stay pending, however close an earlier instant is.
+                    while (EarliestDue(target, out double due))
+                    {
+                        if (due > Now) Now = due;
+                        ProcessInstant(due, target);
+                    }
+                    Now = target;
+                    completed = true;
+                }
+                finally
+                {
+                    _advancing = false;
+                    // A callback threw before the target was reached: pull the accumulator back to the
+                    // last processed instant so it never runs ahead of Now.
+                    if (!completed) { _clockSum = Now; _clockComp = 0.0; }
                 }
             }
             finally { EndOp(); }
         }
 
-        // Advances the active effect at index i from time `from` to Now.
-        private void Advance(int i, double from)
+        /// <summary>
+        /// Processes every execution and expiry due at <see cref="Now"/> without advancing time. Call it
+        /// once every application and removal of the current instant has been made, before reading state
+        /// that must include that instant's executions and expiries. The controller's frame update does
+        /// not call it; the next Tick does.
+        /// </summary>
+        public void CloseInstant()
         {
-            var active = _active[i];
-            float delta = (float)(Now - from);
-
-            if (active.IsPeriodic)
+            // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
+            // effect), so repeat, flushing each pass, until nothing is due at Now.
+            for (int pass = 0; ; pass++)
             {
-                // Due time of the next execution, on the clock: the schedule runs from activation.
-                float period = active.Definition.Period.Period;
-                double nextDue = from + (period - active.PeriodElapsed);
-                active.PeriodElapsed += delta;
-                var def = active.Definition;
-                int handle = active.Handle;
-                while (period > 0f && active.PeriodElapsed >= period - Epsilon)
-                {
-                    active.PeriodElapsed -= period;
-                    // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
-                    Emit(EffectEventKind.Executed, def, handle, nextDue);
-                    Execute(def, active.Level, active.Source, active.SetByCaller);
-                    if (active.Handle != handle) return; // removed during its own execution: stop advancing it
-                    active.ExecutionCount++;
-                    nextDue += period;
-                }
+                if (pass >= MaxCloseInstantPasses)
+                    throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
+                BeginOp();
+                try { ProcessInstant(Now, double.PositiveInfinity); }
+                finally { EndOp(); }
+                // Inside an outer operation or flush, the outer one drains the rest.
+                if (_opDepth > 0 || _flushing || !AnyDueAt(Now)) return;
+            }
+        }
+
+        private const int MaxCloseInstantPasses = 1000;
+
+        private bool AnyDueAt(double t)
+        {
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
+                if (ExecutionDue(a, t, double.PositiveInfinity) || ExpiryDue(a, t, double.PositiveInfinity)) return true;
+            }
+            return false;
+        }
+
+        // The earliest due time among executions and expiries that are not in the target instant
+        // (due + tol < target). False when every remaining event is at or after target.
+        private bool EarliestDue(double target, out double due)
+        {
+            due = double.PositiveInfinity;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
+                double next = a.NextExecutionAt;
+                if (next < due && next + InstantTolerance(a, target) < target) due = next;
+                if (a.HasDuration && a.ExpiresAt < due && a.ExpiresAt + InstantTolerance(a, target) < target) due = a.ExpiresAt;
+            }
+            return !double.IsInfinity(due);
+        }
+
+        private int IndexOfHandle(int handle)
+        {
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return i;
+            return -1;
+        }
+
+        // One instant (§9.3 rule 4): every execution in the instant at t, in activation order, then every
+        // expiry in it. Events that belong to `target` (within tolerance of it) are left pending.
+        private void ProcessInstant(double t, double target)
+        {
+            var due = _scratchPool.Count > 0 ? _scratchPool.Pop() : new List<int>();
+            try { ProcessInstant(t, target, due); }
+            finally { due.Clear(); _scratchPool.Push(due); }
+        }
+
+        private void ProcessInstant(double t, double target, List<int> due)
+        {
+            due.Clear();
+            for (int i = 0; i < _active.Count; i++)
+                if (ExecutionDue(_active[i], t, target)) due.Add(_active[i].Handle);
+            for (int k = 0; k < due.Count; k++)
+            {
+                // A subscriber or execution may have removed it since it was collected.
+                int idx = IndexOfHandle(due[k]);
+                if (idx < 0) continue;
+                var active = _active[idx];
+                double dueAt = active.NextExecutionAt;
+                if (!ExecutionDue(active, t, target)) continue;
+                active.ScheduledExecutions++;
+                active.ExecutionCount++;
+                // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
+                Emit(EffectEventKind.Executed, active.Definition, active.Handle, dueAt);
+                Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
             }
 
-            if (active.HasDuration)
+            due.Clear();
+            for (int i = 0; i < _active.Count; i++)
+                if (ExpiryDue(_active[i], t, target)) due.Add(_active[i].Handle);
+            for (int k = 0; k < due.Count; k++)
             {
-                double expiresAt = from + active.RemainingDuration;
-                active.RemainingDuration -= delta;
-                if (active.RemainingDuration <= Epsilon)
-                {
-                    Emit(EffectEventKind.Expired, active.Definition, active.Handle, expiresAt);
-                    RemoveAt(i, expiresAt);
-                }
+                int idx = IndexOfHandle(due[k]);
+                if (idx < 0) continue;
+                var active = _active[idx];
+                if (!ExpiryDue(active, t, target)) continue;
+                Emit(EffectEventKind.Expired, active.Definition, active.Handle, active.ExpiresAt);
+                RemoveAt(idx, t);
             }
         }
 
@@ -375,15 +672,14 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var next = _pending[p];
                     _pending.RemoveAt(p);
+                    // It starts running when its predecessor ends: its schedule is anchored there.
+                    StartSchedule(next, at);
                     _active.Add(next);
-                    // Its timers start at the next Tick (from Now), so that is its reported activation time,
-                    // even when the predecessor expired earlier within this tick. An activation-anchored
-                    // schedule is left to the Tick rewrite.
-                    Emit(EffectEventKind.Applied, endedDef, next.Handle, Now);
+                    Emit(EffectEventKind.Applied, endedDef, next.Handle, at);
                     for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
                     if (next.IsPeriodic && endedDef.Period.ExecuteOnApplication)
                     {
-                        Emit(EffectEventKind.Executed, endedDef, next.Handle, Now);
+                        Emit(EffectEventKind.Executed, endedDef, next.Handle, at);
                         Execute(endedDef, next.Level, next.Source);
                         next.ExecutionCount++;
                     }

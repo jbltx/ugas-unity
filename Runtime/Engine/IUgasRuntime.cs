@@ -49,5 +49,12 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>Recomputes derived (current) attribute values after a change.</summary>
         void RecalculateAttributes();
+
+        /// <summary>
+        /// The §8.3 cost check: true when applying <paramref name="cost"/>'s modifiers to each Base Value,
+        /// in authored order and without clamping, leaves every modified attribute at or above its resolved
+        /// <c>Min</c> (or 0 when it has none). A null cost is always affordable.
+        /// </summary>
+        bool CanAfford(GameplayEffectDefinition cost, int level = 1);
     }
 }

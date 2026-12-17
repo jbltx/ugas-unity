@@ -18,10 +18,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
     {
         public GameplayControllerConfig Config;
         public readonly Dictionary<string, GameplayEffectDefinition> Effects = new Dictionary<string, GameplayEffectDefinition>();
-        /// <summary>Pack startup effects (the controller's ActiveEffects), applied at t = 0 in order.</summary>
-        public readonly List<string> StartupEffects = new List<string>();
         /// <summary>Pack <c>base_values</c>: Base Values that differ from the shipped configuration.</summary>
-        public readonly Dictionary<string, float> BaseValues = new Dictionary<string, float>();
         /// <summary>Scenario fields this runtime's definitions cannot express (they are dropped).</summary>
         public readonly List<string> Unsupported = new List<string>();
         public readonly List<Object> Spawned = new List<Object>();
@@ -101,7 +98,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (e.TryGetValue("Period", out var p))
             {
                 var pm = (Dictionary<string, object>)p;
-                period.Period = (float)Scenario.Num(pm["Period"]);
+                period.Period = Scenario.Num(pm["Period"]);
                 period.ExecuteOnApplication = pm.TryGetValue("ExecuteOnApplication", out var eoa) && (bool)eoa;
             }
             var exec = e.TryGetValue("ExecutionPolicy", out var x) ? (string)x switch
@@ -128,12 +125,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
             }
 
-            foreach (var unsupported in new[] { "ApplicationBlockedTags", "MaxInstances" })
-                if (e.ContainsKey(unsupported)) world.Unsupported.Add($"{name}.{unsupported}");
-
             var so = world.New<GameplayEffectDefinition>();
             so.Populate(name, policy, duration, period, exec, priority, mods,
                 Strings(e, "GrantedTags"), Strings(e, "ApplicationRequiredTags"), null);
+            if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
+            so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
             world.Effects[name] = so;
         }
 
@@ -167,17 +163,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 foreach (var a in (List<object>)attrs) scope.Add((string)a);
             }
             bool startup = !s.Pack.TryGetValue("startup_effects", out var su) || (bool)su;
-            if (s.Pack.TryGetValue("base_values", out var bv))
-                foreach (var kv in (Dictionary<string, object>)bv) world.BaseValues[kv.Key] = (float)Scenario.Num(kv.Value);
 
             var sets = new Dictionary<string, AttributeSetDefinition>();
             YamlMapping controller = null;
             foreach (var file in Directory.GetFiles(CorpusPaths.PackEntitiesDir(pack), "*.yaml"))
-            foreach (var document in DriverWorkarounds.Enabled(DriverWorkarounds.SplitDocuments)
-                         ? Documents(File.ReadAllText(file))
-                         : new[] { File.ReadAllText(file) })
+            foreach (var document in YamlParser.ParseAll(File.ReadAllText(file)))
             {
-                if (!(YamlParser.Parse(document) is YamlMapping m)) continue;
+                if (!(document is YamlMapping m)) continue;
                 switch (SpecEntityMapper.Detect(m))
                 {
                     case SpecEntityKind.AttributeSet:
@@ -221,28 +213,28 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (scope != null)
                 foreach (var effect in world.Effects.Values) DropOutOfScopeModifiers(effect, scope);
 
-            if (startup && DriverWorkarounds.Enabled(DriverWorkarounds.StartupEffects) && controller.Get("ActiveEffects") is YamlSequence active)
-                foreach (var item in active.Items)
-                    world.StartupEffects.Add(YamlParser.AsString((item as YamlMapping)?.Get("EffectClass")));
-            return world;
-        }
-
-        // A pack file may hold several entities as YAML documents separated by `---`. YamlParser reads
-        // one document (it skips `---` lines, merging documents), so each is parsed on its own here.
-        private static IEnumerable<string> Documents(string text)
-        {
-            var current = new System.Text.StringBuilder();
-            foreach (var line in text.Split('\n'))
+            // The scenario's base_values are Base Values the controller starts with: write them into the
+            // config's starting values, as a differently-authored configuration would.
+            if (s.Pack.TryGetValue("base_values", out var bv))
             {
-                if (line.TrimEnd() == "---")
+                var values = new List<GameplayControllerConfig.StartingAttribute>(world.Config.StartingAttributeValues);
+                foreach (var kv in (Dictionary<string, object>)bv)
                 {
-                    if (current.Length > 0) yield return current.ToString();
-                    current.Clear();
-                    continue;
+                    string setName = null;
+                    foreach (var set in world.Config.AttributeSets)
+                        foreach (var a in set.Attributes)
+                            if (a.Name == kv.Key) setName = set.SetName;
+                    if (setName == null) throw new InvalidOperationException($"{s.Id}: base_values names '{kv.Key}', which no registered set holds");
+                    values.RemoveAll(v => v.AttributeName == kv.Key);
+                    values.Add(new GameplayControllerConfig.StartingAttribute
+                        { SetName = setName, AttributeName = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
                 }
-                current.Append(line).Append('\n');
+                world.Config.SetStartingAttributeValues(values);
             }
-            if (current.Length > 0) yield return current.ToString();
+
+            // startup_effects: false is a configuration without ActiveEffects.
+            if (!startup) world.Config.SetActiveEffects(null);
+            return world;
         }
 
         // The corpus's `attributes` restriction: keep only in-scope attributes. A restricted set no

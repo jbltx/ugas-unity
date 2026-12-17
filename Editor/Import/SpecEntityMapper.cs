@@ -95,7 +95,7 @@ namespace Jbltx.Ugas.Editor
             var period = default(PeriodDefinition);
             if (m.Get("Period") is YamlMapping pm)
             {
-                period.Period = F(pm.Get("Period"));
+                period.Period = YamlParser.AsDouble(pm.Get("Period"));
                 period.ExecuteOnApplication = B(pm.Get("ExecuteOnApplication"));
             }
 
@@ -127,6 +127,8 @@ namespace Jbltx.Ugas.Editor
                 StrList(m.Get("GrantedTags")),
                 StrList(m.Get("ApplicationRequiredTags")),
                 StrList(m.Get("GameplayCues")));
+            so.SetMaxInstances(I(m.Get("MaxInstances")));
+            so.SetApplicationBlockedTags(StrList(m.Get("ApplicationBlockedTags")));
 
             // §9.6 custom execution: the schema's `Executions` is a list of { CalculatorClass }. The
             // reference effect runs a single ExecCalc, so map the first CalculatorClass. Previously dropped,
@@ -281,6 +283,20 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(StrList(m.Get("OwnedTags")), startingValues,
                 ParseControllerReplication(Str(m.Get("ReplicationMode"))), display);
+
+            // §4.3 step 6: initial effects, by name; the runtime resolves them through RegisterEffect.
+            var startup = new List<StartupEffectConfig>();
+            if (m.Get("ActiveEffects") is YamlSequence active)
+            {
+                foreach (var item in active.Items)
+                {
+                    if (!(item is YamlMapping em)) continue;
+                    string effectClass = Str(em.Get("EffectClass"));
+                    if (string.IsNullOrEmpty(effectClass)) continue;
+                    startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em.Get("Level"), 1)) });
+                }
+            }
+            so.SetActiveEffects(startup);
         }
 
         // ---- Scalar helpers ----

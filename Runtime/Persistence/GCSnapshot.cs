@@ -19,8 +19,17 @@ namespace Jbltx.Ugas.Persistence
     /// </remarks>
     public sealed class GCSnapshot
     {
-        /// <summary>Monotonic snapshot version for forward-compatibility checks (§14.2).</summary>
-        public int Version = 1;
+        /// <summary>The snapshot format this runtime writes.</summary>
+        public const int CurrentVersion = 2;
+
+        /// <summary>
+        /// Monotonic snapshot version for forward-compatibility checks (§14.2). Both versions store effect
+        /// timing relative to the capture instant (§14.3.1): no absolute deadline and nothing tied to the
+        /// capturing clock. Version 2 holds it in double precision and is captured after the capture
+        /// instant closes; version 1 held floats and reads the same way. A version above
+        /// <see cref="CurrentVersion"/> is rejected.
+        /// </summary>
+        public int Version = CurrentVersion;
 
         /// <summary>The snapshotted controller's identity.</summary>
         public string OwnerActorId;
@@ -59,16 +68,31 @@ namespace Jbltx.Ugas.Persistence
         public int Level;
         public bool HasDuration;
 
-        /// <summary>Seconds of effect time remaining at capture (§14.3.1); the timer resumes from here.</summary>
-        public float RemainingDuration;
+        /// <summary>
+        /// Tick time left at capture (§14.3.1), &gt; 0. Only meaningful when <see cref="HasDuration"/>.
+        /// Restore expires the instance this long after the restoring clock's current time.
+        /// </summary>
+        public double RemainingDuration;
 
-        /// <summary>Seconds since the last periodic execution (§14.3.3); the period resumes from here.</summary>
-        public float PeriodElapsed;
+        /// <summary>
+        /// Tick time since the last periodic execution, or since application before the first (§14.3.3);
+        /// 0 &lt;= PeriodElapsed &lt; Period. The next execution is due Period − PeriodElapsed after restore.
+        /// </summary>
+        public double PeriodElapsed;
 
         /// <summary>Total periodic executions fired so far (§14.3.3).</summary>
         public int ExecutionCount;
 
-        /// <summary>Merged/stacked application count (§14.3.4).</summary>
+        /// <summary>
+        /// v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and
+        /// granted tags are present once regardless. A value below 1 restores as 1.
+        /// </summary>
+        public int InstanceCount;
+
+        /// <summary>
+        /// v1 only: the old stack count. Migrated on restore into <see cref="InstanceCount"/>; modifiers then
+        /// count once, so a v1 snapshot with merged stacks restores to different (now correct) values.
+        /// </summary>
         public int Stacks;
 
         /// <summary>

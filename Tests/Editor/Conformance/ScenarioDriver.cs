@@ -36,11 +36,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var gc = go.AddComponent<UgasController>();
                 gc.Effects.OnEffectEvent += e => events.Add(e);
 
-                // t = 0: owned tags (the controller's own config path), Base Value overrides, startup effects.
+                // t = 0 through the controller's own initialisation (§4.3): starting values (the scenario's
+                // base_values are written into the config), owned tags, then the config's startup effects.
+                foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
                 gc.Bootstrap(world.Config);
-                foreach (var kv in world.BaseValues) gc.SetBaseValue(kv.Key, kv.Value);
-                gc.RecalculateAttributes();
-                foreach (var name in world.StartupEffects) gc.ApplyEffect(Effect(world, s, name));
 
                 var handles = new Dictionary<int, int?>();
                 double now = 0;
@@ -65,7 +64,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             gc.RemoveEffect(h.Value);
                     }
 
+                    // Every application and removal of this instant is made: let the runtime run what is due at it.
+                    gc.Effects.CloseInstant();
                     Observe(s, gc, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t));
+                    for (int i = 0; i < s.Expect.Count; i++)
+                    {
+                        var x = s.Expect[i];
+                        if ((string)x["check"] == "affordable" && Same(Scenario.Num(x["at"]), t))
+                            observations[i] = new Dictionary<string, object> { ["affordable"] = gc.CanAfford(Effect(world, s, (string)x["cost"])) };
+                    }
                 }
 
                 for (int i = 0; i < s.Expect.Count; i++)
@@ -79,8 +86,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         case "events":
                             observations[i] = ObserveEvents(x, events);
                             break;
-                        // `affordable` has no runtime path yet (the §8.3 check lives inside ability
-                        // activation); it stays null rather than being computed here.
+                        // `affordable` is observed at its instant through UgasController.CanAfford (§8.3).
                     }
                 }
             }

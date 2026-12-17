@@ -14,12 +14,48 @@ namespace Jbltx.Ugas.Runtime
         public GameplayEffectDefinition Definition;
         public int Level = 1;
 
-        /// <summary>Seconds remaining (HasDuration); negative means Infinite/none.</summary>
-        public float RemainingDuration;
         public bool HasDuration;
 
-        public int Stacks = 1;
-        public float PeriodElapsed;
+        // Absolute schedule on the effects clock (§9.3 rule 1: the schedule runs from activation).
+        /// <summary>When this instance became active (or, after a v1 snapshot migration, its schedule anchor).</summary>
+        public double ActivatedAt;
+        /// <summary>When a HasDuration instance ends; +Infinity for Infinite or not-yet-active (queued) instances.</summary>
+        public double ExpiresAt = double.PositiveInfinity;
+        /// <summary>The period in tick-time units, 0 when not periodic.</summary>
+        public double Period;
+        /// <summary>Scheduled periodic executions performed so far (excludes ExecuteOnApplication).</summary>
+        public int ScheduledExecutions;
+        /// <summary>The duration resolved at application, used when a queued instance starts.</summary>
+        public double Duration;
+        /// <summary>
+        /// When a restored instance's first scheduled execution is due (§14.3.3); NaN when the schedule
+        /// runs from <see cref="ActivatedAt"/>. Execution j is then due at FirstExecutionAt + (j − 1) × Period.
+        /// </summary>
+        public double FirstExecutionAt = double.NaN;
+
+        /// <summary>When the next scheduled periodic execution is due; +Infinity when not periodic.</summary>
+        public double NextExecutionAt
+        {
+            get
+            {
+                if (!(Period > 0)) return double.PositiveInfinity;
+                return double.IsNaN(FirstExecutionAt)
+                    ? ActivatedAt + (ScheduledExecutions + 1) * Period
+                    : FirstExecutionAt + ScheduledExecutions * Period;
+            }
+        }
+
+        /// <summary>Time left at <paramref name="now"/> (HasDuration); negative means Infinite/none.</summary>
+        public double RemainingAt(double now) => HasDuration ? ExpiresAt - now : -1.0;
+
+        /// <summary>Time since the last periodic execution (or activation) at <paramref name="now"/>.</summary>
+        public double PeriodElapsedAt(double now) => Period > 0 ? Period - (NextExecutionAt - now) : 0.0;
+
+        /// <summary>
+        /// How many applications this instance stands for (§9.6): 1, plus one per RunInMerge re-application
+        /// folded into it. Informational only: modifiers and granted tags stay present once, whatever the count.
+        /// </summary>
+        public int InstanceCount = 1;
         public int ExecutionCount;
         public int InstigatorId = -1;
 
@@ -38,10 +74,14 @@ namespace Jbltx.Ugas.Runtime
             Handle = 0;
             Definition = null;
             Level = 1;
-            RemainingDuration = -1f;
             HasDuration = false;
-            Stacks = 1;
-            PeriodElapsed = 0f;
+            ActivatedAt = 0;
+            ExpiresAt = double.PositiveInfinity;
+            Period = 0;
+            ScheduledExecutions = 0;
+            Duration = 0;
+            FirstExecutionAt = double.NaN;
+            InstanceCount = 1;
             ExecutionCount = 0;
             InstigatorId = -1;
             Source = null;

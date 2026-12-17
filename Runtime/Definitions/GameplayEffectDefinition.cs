@@ -59,8 +59,13 @@ namespace Jbltx.Ugas.Definitions
     [Serializable]
     public struct PeriodDefinition
     {
+        /// <summary>
+        /// Seconds between periodic executions; 0 = not periodic. A double, so a period such as 1/60
+        /// keeps the precision the schedule needs (60 executions land on a 1 s expiry). Assets saved
+        /// with the earlier float field upgrade losslessly.
+        /// </summary>
         [Tooltip("Seconds between periodic executions. 0 = not periodic.")]
-        public float Period;
+        public double Period;
 
         public bool ExecuteOnApplication;
     }
@@ -117,9 +122,12 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private PeriodDefinition _period;
         [SerializeField] private ExecutionPolicy _executionPolicy = ExecutionPolicy.RunInParallel;
         [SerializeField] private int _priority;
+        [Tooltip("§9.6 cap on live instances (active + queued) of this effect on one target; 0 = unbounded. No effect under RunInMerge.")]
+        [SerializeField] private int _maxInstances;
         [SerializeField] private List<ModifierDefinition> _modifiers = new List<ModifierDefinition>();
         [SerializeField] private List<string> _grantedTags = new List<string>();
         [SerializeField] private List<string> _applicationRequiredTags = new List<string>();
+        [SerializeField] private List<string> _applicationBlockedTags = new List<string>();
         [SerializeField] private List<string> _gameplayCues = new List<string>();
         [SerializeField] private AreaDefinition _area;
 
@@ -132,14 +140,44 @@ namespace Jbltx.Ugas.Definitions
         public PeriodDefinition Period => _period;
         public ExecutionPolicy ExecutionPolicy => _executionPolicy;
         public int Priority => _priority;
+
+        /// <summary>§9.6 cap on active + queued instances on one target; 0 means unbounded.</summary>
+        public int MaxInstances => _maxInstances;
+
+        /// <summary>Sets <see cref="MaxInstances"/> (importer / authoring / tests). Values below 1 mean unbounded.</summary>
+        public void SetMaxInstances(int maxInstances) => _maxInstances = maxInstances < 1 ? 0 : maxInstances;
         public IReadOnlyList<ModifierDefinition> Modifiers => _modifiers;
         public IReadOnlyList<string> GrantedTags => _grantedTags;
         public IReadOnlyList<string> ApplicationRequiredTags => _applicationRequiredTags;
+
+        /// <summary>§9.1: the application fails while the target owns any of these tags (hierarchical, §7).</summary>
+        public IReadOnlyList<string> ApplicationBlockedTags => _applicationBlockedTags;
+
+        /// <summary>Sets <see cref="ApplicationBlockedTags"/> (importer / authoring / tests).</summary>
+        public void SetApplicationBlockedTags(List<string> tags) => _applicationBlockedTags = tags ?? new List<string>();
         public IReadOnlyList<string> GameplayCues => _gameplayCues;
         public AreaDefinition Area => _area;
 
         /// <summary>True if this effect has periodic execution configured.</summary>
-        public bool IsPeriodic => _period.Period > 0f;
+        /// <summary>
+        /// True for an effect the runtime generates from a declarative shortcut (§9.7), such as a
+        /// controller's <c>OwnedTags</c>. A generated effect has no authored asset and is never serialized (§14).
+        /// </summary>
+        public bool IsGenerated { get; private set; }
+
+        /// <summary>Creates a runtime-generated Infinite effect that grants <paramref name="grantedTags"/> (§9.7).</summary>
+        public static GameplayEffectDefinition CreateGenerated(string effectName, List<string> grantedTags)
+        {
+            var e = CreateInstance<GameplayEffectDefinition>();
+            e.hideFlags = HideFlags.DontSave;
+            e.name = effectName;
+            e.Populate(effectName, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, grantedTags, null, null);
+            e.IsGenerated = true;
+            return e;
+        }
+
+        public bool IsPeriodic => _period.Period > 0.0;
 
         /// <summary>True if this effect is applied over an area rather than to a single target (§17.3).</summary>
         public bool HasArea => _area.Enabled;

@@ -32,24 +32,43 @@ namespace Jbltx.Ugas.Editor.Yaml
             public int Number;
         }
 
-        /// <summary>Parse a YAML document into a <see cref="YamlNode"/> tree.</summary>
+        /// <summary>
+        /// Parse a single YAML document into a <see cref="YamlNode"/> tree. A stream holding several
+        /// documents (separated by <c>---</c>) is an error here; use <see cref="ParseAll"/> for it.
+        /// </summary>
         public static YamlNode Parse(string text)
+        {
+            var documents = ParseAll(text);
+            if (documents.Count > 1)
+                throw new YamlParseException($"Expected one YAML document, found {documents.Count}; use ParseAll.");
+            return documents.Count == 0 ? new YamlMapping() : documents[0];
+        }
+
+        /// <summary>
+        /// Parse every document of a YAML stream, in order. Documents are separated by a <c>---</c>
+        /// line (a UGAS pack entity file may hold several entities this way); empty documents, such as
+        /// one before a leading <c>---</c>, are skipped.
+        /// </summary>
+        public static List<YamlNode> ParseAll(string text)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
 
-            var lines = Preprocess(text);
-            if (lines.Count == 0)
+            var result = new List<YamlNode>();
+            foreach (var lines in Preprocess(text))
             {
-                return new YamlMapping();
+                if (lines.Count == 0) continue;
+                int index = 0;
+                result.Add(ParseBlock(lines, ref index, lines[0].Indent));
             }
-
-            int index = 0;
-            return ParseBlock(lines, ref index, lines[0].Indent);
+            return result;
         }
 
-        private static List<Line> Preprocess(string text)
+        // Splits the stream into documents at `---` / `...` markers and drops blank and comment lines.
+        private static List<List<Line>> Preprocess(string text)
         {
+            var documents = new List<List<Line>>();
             var result = new List<Line>();
+            documents.Add(result);
             var rawLines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             for (int i = 0; i < rawLines.Length; i++)
             {
@@ -64,17 +83,22 @@ namespace Jbltx.Ugas.Editor.Yaml
 
                 string content = raw.Substring(indent);
 
-                // Skip blank lines, full-line comments, and document markers.
+                // Skip blank lines and full-line comments; a document marker starts the next document.
                 if (content.Length == 0) continue;
                 if (content[0] == '#') continue;
-                if (content == "---" || content == "...") continue;
+                if (indent == 0 && (content == "---" || content.StartsWith("--- ") || content == "..."))
+                {
+                    result = new List<Line>();
+                    documents.Add(result);
+                    continue;
+                }
 
                 content = StripInlineComment(content).TrimEnd();
                 if (content.Length == 0) continue;
 
                 result.Add(new Line { Indent = indent, Content = content, Number = i + 1 });
             }
-            return result;
+            return documents;
         }
 
         // Strips an unquoted trailing "# comment". Respects single/double quotes so '#' inside a
@@ -360,6 +384,17 @@ namespace Jbltx.Ugas.Editor.Yaml
                 float.TryParse(s.Raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var f))
             {
                 return f;
+            }
+            return fallback;
+        }
+
+        /// <summary>Interprets a scalar node as a double using invariant culture, without passing through float.</summary>
+        public static double AsDouble(YamlNode node, double fallback = 0.0)
+        {
+            if (node is YamlScalar s &&
+                double.TryParse(s.Raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
+            {
+                return d;
             }
             return fallback;
         }
