@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `GameplayEffectsSystem.OnEffectEvent` raises every effect event (applied, executed, expired,
+  removed, merged, queued, rejected) with its due time on the new `Now` clock, not the tick time.
+- `GameplayTagContainer.GetAllTagCount` exposes §7.2 AllTagCounts, plus by-name count overloads.
+- `UgasController.Effects` now initializes on first access, so EditMode callers can subscribe before `Awake`.
 - `UgasSpec.Version` pins the targeted spec release (`1.0.0-draft.13`). The spec's core
   conformance corpus is vendored from the same tag under `ci/conformance~/` by `sync.sh`, and a test
   keeps the two in step.

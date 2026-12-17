@@ -96,6 +96,19 @@ namespace Jbltx.Ugas.Tags
         public int GetTagCount(GameplayTag tag) =>
             tag.IsValid && _explicit.TryGetValue(tag.Id, out int c) ? c : 0;
 
+        /// <summary>
+        /// Hierarchical count for <paramref name="tag"/>: its own grants plus every descendant's (§7.2
+        /// AllTagCounts). 0 if absent.
+        /// </summary>
+        public int GetAllTagCount(GameplayTag tag) =>
+            tag.IsValid && _all.TryGetValue(tag.Id, out int c) ? c : 0;
+
+        /// <summary>Explicit grant count by name (0 if absent or unknown).</summary>
+        public int GetTagCount(string name) => GetTagCount(_registry.Find(name));
+
+        /// <summary>Hierarchical count by name (0 if absent or unknown).</summary>
+        public int GetAllTagCount(string name) => GetAllTagCount(_registry.Find(name));
+
         /// <summary>Hierarchical match: true if <paramref name="tag"/> or any descendant is present.</summary>
         public bool HasTag(GameplayTag tag) =>
             tag.IsValid && _all.TryGetValue(tag.Id, out int c) && c > 0;
