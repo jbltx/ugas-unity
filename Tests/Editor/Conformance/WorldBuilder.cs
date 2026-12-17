@@ -173,7 +173,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var sets = new Dictionary<string, AttributeSetDefinition>();
             YamlMapping controller = null;
             foreach (var file in Directory.GetFiles(CorpusPaths.PackEntitiesDir(pack), "*.yaml"))
-            foreach (var document in Documents(File.ReadAllText(file)))
+            foreach (var document in DriverWorkarounds.Enabled(DriverWorkarounds.SplitDocuments)
+                         ? Documents(File.ReadAllText(file))
+                         : new[] { File.ReadAllText(file) })
             {
                 if (!(YamlParser.Parse(document) is YamlMapping m)) continue;
                 switch (SpecEntityMapper.Detect(m))
@@ -219,7 +221,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (scope != null)
                 foreach (var effect in world.Effects.Values) DropOutOfScopeModifiers(effect, scope);
 
-            if (startup && controller.Get("ActiveEffects") is YamlSequence active)
+            if (startup && DriverWorkarounds.Enabled(DriverWorkarounds.StartupEffects) && controller.Get("ActiveEffects") is YamlSequence active)
                 foreach (var item in active.Items)
                     world.StartupEffects.Add(YamlParser.AsString((item as YamlMapping)?.Get("EffectClass")));
             return world;

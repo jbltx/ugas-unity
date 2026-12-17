@@ -115,6 +115,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             failures.AddRange(failures.Count > 0 ? notes : new List<string>());
             string report = string.Join("\n", failures);
+            // A pass that relies on the driver doing the runtime's job is not evidence: report it as known.
+            string workaround = DriverWorkarounds.ReasonFor(id);
+            if (workaround != null && !KnownFailures.ContainsKey(id))
+            {
+                if (failures.Count > 0) Assert.Fail(report);
+                Assert.Ignore($"Known failure: {workaround}");
+            }
             if (KnownFailures.TryGetValue(id, out var reason))
             {
                 if (failures.Count == 0) Assert.Fail($"{id} passes now: remove it from KnownFailures ({reason})");

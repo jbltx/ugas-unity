@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the core conformance corpus on this runtime, then checks the observations with the spec's runner.
 #
-# Usage: ci/conformance~/run.sh [runner args...]      e.g. --rel-tol 1e-5 --abs-tol 1e-5
+# Usage: ci/conformance~/run.sh [runner args...]      tolerance defaults to --rel-tol 1e-06 --abs-tol 1e-06
 #
 # Environment:
 #   UNITY              Unity binary (default: Unity 6000.3.28f1 from the Hub)
@@ -35,12 +35,16 @@ if [ ! -f "$UGAS_OBSERVED_OUT" ]; then
   exit 2
 fi
 
+# Float runtime: 1e-6 relative and absolute unless the caller passes its own tolerance.
+tol=(--rel-tol 1e-06 --abs-tol 1e-06)
+case " $* " in *" --rel-tol"*|*" --abs-tol"*) tol=() ;; esac
+
 # Check against the corpus that was replayed: the vendored copy, or UGAS_SPEC_DIR.
 spec_root="${UGAS_SPEC_DIR:-$repo/ci/conformance~/spec}"
 python="$spec_repo/.venv/bin/python"
 [ -x "$python" ] || python=python3
 "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
-  --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "$@"
+  --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "${tol[@]}" "$@"
 runner_status=$?
 
 # The runner only checks observations; Unity's own assertions (Fixed/Jump, known failures) live in its exit code.
