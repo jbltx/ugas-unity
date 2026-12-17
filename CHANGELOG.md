@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A RunInSequence successor promoted when its predecessor ends now starts its looping gameplay
+  cues (§12) under its own handle. Restore still starts them once, in `StartRestoredCues`.
 - Snapshots now serialize waiting RunInSequence instances (§14.3.4): one record each, every queue
   record carries an `ExecutionPolicyState` with `QueueIndex` 0 .. n−1, and waiting records hold their
   full duration with no period progress. Restore rebuilds each queue in ascending `QueueIndex`

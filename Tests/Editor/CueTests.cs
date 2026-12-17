@@ -116,5 +116,82 @@ namespace Jbltx.Ugas.Tests.Editor
                 { "Add:GameplayCue.A", "Remove:GameplayCue.A", "Remove:GameplayCue.B" }));
             Assert.That(b.Effects.ActiveEffects, Is.Empty);
         }
+            private GameplayEffectDefinition SequenceCueEffect(float duration)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_SeqCue", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(duration), default,
+                ExecutionPolicy.RunInSequence, 0, new List<ModifierDefinition>(), null, null,
+                new List<string> { "GameplayCue.Seq" });
+            return e;
+        }
+
+        // §12: a RunInSequence successor promoted when its predecessor expires starts its own looping
+        // cue under its own handle, and stops it when it ends.
+        [Test]
+        public void SequenceSuccessor_OnPromotion_FiresAdd_AndRemoveOnItsExpiry()
+        {
+            var gc = Actor();
+            var e = SequenceCueEffect(1f);
+            var events = new List<GameplayCueEvent>();
+            gc.OnGameplayCue += ev => events.Add(ev);
+
+            gc.ApplyEffect(e);
+            gc.ApplyEffect(e); // queued behind the first
+            Assert.That(events.Select(ev => ev.Type), Is.EqualTo(new[] { CueNotifyType.Add }));
+            int first = events[0].EffectHandle;
+
+            gc.Tick(1.1f); // first expires, second promoted
+            Assert.That(events.Select(ev => ev.Type),
+                Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove, CueNotifyType.Add }));
+            Assert.That(events[1].EffectHandle, Is.EqualTo(first));
+            int second = events[2].EffectHandle;
+            Assert.That(second, Is.Not.EqualTo(first));
+
+            gc.Tick(1.1f); // successor expires
+            Assert.That(events, Has.Count.EqualTo(4));
+            Assert.That(events[3].Type, Is.EqualTo(CueNotifyType.Remove));
+            Assert.That(events[3].EffectHandle, Is.EqualTo(second));
+        }
+
+        [Test]
+        public void SequenceSuccessor_RemovedByHandle_FiresRemove()
+        {
+            var gc = Actor();
+            var e = SequenceCueEffect(1f);
+            var events = new List<GameplayCueEvent>();
+            gc.OnGameplayCue += ev => events.Add(ev);
+            gc.ApplyEffect(e);
+            gc.ApplyEffect(e);
+            gc.Tick(1.1f);
+            int second = events[events.Count - 1].EffectHandle;
+
+            Assert.That(gc.RemoveEffect(second), Is.True);
+            var last = events[events.Count - 1];
+            Assert.That(last.Type, Is.EqualTo(CueNotifyType.Remove));
+            Assert.That(last.EffectHandle, Is.EqualTo(second));
+        }
+
+        // Restoring a running sequence with a queued successor starts exactly one looping cue (the head's);
+        // the successor's starts only on promotion.
+        [Test]
+        public void SequenceRestore_StartsEachCueOnce()
+        {
+            var e = SequenceCueEffect(1f);
+            var a = Actor();
+            a.ApplyEffect(e);
+            a.ApplyEffect(e);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = Actor();
+            var events = new List<GameplayCueEvent>();
+            b.OnGameplayCue += ev => events.Add(ev);
+            b.RestoreSnapshot(snapshot);
+            Assert.That(events.Select(ev => ev.Type), Is.EqualTo(new[] { CueNotifyType.Add }));
+
+            b.Tick(1.1f);
+            Assert.That(events.Select(ev => ev.Type),
+                Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove, CueNotifyType.Add }));
+        }
     }
 }
