@@ -59,11 +59,6 @@ namespace Jbltx.Ugas.Runtime
         private int _opDepth;
         private bool _flushing;
 
-        // RunInSequence instances promoted mid-tick at an earlier due time; Tick advances them by the
-        // rest of the tick so their timers run from the promotion time, not the next tick.
-        private readonly List<ActiveGameplayEffect> _promoted = new List<ActiveGameplayEffect>();
-        private readonly List<double> _promotedAt = new List<double>();
-
         private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime) =>
             _eventBuffer.Add(new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime));
 
@@ -300,19 +295,6 @@ namespace Jbltx.Ugas.Runtime
                 // Iterate backwards so expiry-driven removals are index-safe and allocation-free.
                 for (int i = _active.Count - 1; i >= 0; i--)
                     Advance(i, tickStart);
-
-                // Instances promoted mid-tick run the remainder of the tick from their promotion time
-                // (which may itself expire them and promote the next one).
-                while (_promoted.Count > 0)
-                {
-                    int last = _promoted.Count - 1;
-                    var next = _promoted[last];
-                    double from = _promotedAt[last];
-                    _promoted.RemoveAt(last);
-                    _promotedAt.RemoveAt(last);
-                    int idx = _active.IndexOf(next);
-                    if (idx >= 0) Advance(idx, from);
-                }
             }
             finally { EndOp(); }
         }
@@ -376,18 +358,16 @@ namespace Jbltx.Ugas.Runtime
                     var next = _pending[p];
                     _pending.RemoveAt(p);
                     _active.Add(next);
-                    Emit(EffectEventKind.Applied, endedDef, next.Handle, at);
+                    // Its timers start at the next Tick (from Now), so that is its reported activation time,
+                    // even when the predecessor expired earlier within this tick. An activation-anchored
+                    // schedule is left to the Tick rewrite.
+                    Emit(EffectEventKind.Applied, endedDef, next.Handle, Now);
                     for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
                     if (next.IsPeriodic && endedDef.Period.ExecuteOnApplication)
                     {
                         Execute(endedDef, next.Level, next.Source);
                         next.ExecutionCount++;
-                        Emit(EffectEventKind.Executed, endedDef, next.Handle, at);
-                    }
-                    if (at < Now - Epsilon)
-                    {
-                        _promoted.Add(next);
-                        _promotedAt.Add(at);
+                        Emit(EffectEventKind.Executed, endedDef, next.Handle, Now);
                     }
                 }
             }

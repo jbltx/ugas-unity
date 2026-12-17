@@ -91,7 +91,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void RunInSequence_PromotedMidTick_RunsFromItsPromotionTime()
+        public void RunInSequence_PromotedMidTick_ReportsAppliedWhenItsTimersStart()
         {
             var gc = NewController();
             var seq = Effect("Seq", DurationPolicy.HasDuration, duration: 1f, period: 0.5f, exec: ExecutionPolicy.RunInSequence);
@@ -102,7 +102,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.Tick(0.5f);
 
             Assert.That(Log(), Is.EqualTo(
-                "Applied@0 Queued@0 Executed@0.5 Executed@1 Expired@1 Applied@1 Executed@1.5 Executed@2 Expired@2"));
+                "Applied@0 Queued@0 Executed@0.5 Executed@1 Expired@1 Applied@1.25 Executed@1.75 Executed@2.25 Expired@2.25"));
         }
 
         [Test]
