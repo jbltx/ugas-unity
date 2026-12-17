@@ -70,6 +70,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();
 
+        /// <summary>Static state survives reruns without a domain reload; export only this run's observations.</summary>
+        [OneTimeSetUp]
+        public void ClearObserved() => Observed.Clear();
+
         [OneTimeTearDown]
         public void WriteObserved()
         {
