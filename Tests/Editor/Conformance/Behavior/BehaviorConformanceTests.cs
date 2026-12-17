@@ -18,22 +18,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
     {
         private static readonly SortedDictionary<string, object> Observed = new SortedDictionary<string, object>(StringComparer.Ordinal);
 
-        private const string Validation = "PredictionClient: update validation and forced resync not implemented (§13.8.6)";
-        private const string Reconnect = "PredictionClient: reconnect and connection epochs not implemented (§13.8.4)";
-
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            { "N3-invalid-child-success", Validation },
-            { "N3-unknown-or-duplicate-group", Validation },
-            { "N5-late-duplicate-and-reconnect", Reconnect },
-            { "N5-reconnect-clears-identities", Reconnect },
-            { "N5-reconnect-keeps-owner", Reconnect },
-            { "N9-decreasing-watermark", Validation },
-            { "N9-future-watermark", Validation },
-            { "N9-stale-update-is-not-validated", Validation },
-            { "N9-terminal-outcome-changed", Validation },
-            { "N9-watermark-pending", Validation },
         };
 
         public static IEnumerable<string> ScenarioIds() => BehaviorScenario.ManifestIds();

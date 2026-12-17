@@ -172,6 +172,75 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(c.State.Value, Is.EqualTo(9));
         }
 
+        private static PredictionUpdate<Mana> Upd(long rev, long through, params PredictionOutcome[] outcomes)
+            => new PredictionUpdate<Mana> { Revision = rev, State = new Mana { Value = 100 }, ResolvedThrough = through, Outcomes = outcomes };
+
+        [Test]
+        public void Update_Invalid_ThrowsAndForcesResync()
+        {
+            var (c, events, _) = Make();
+            c.Submit(Req(1, (0, null, 10), (1, 0, 5)));
+            Assert.That(ErrorOf(() => c.ApplyUpdate(Upd(1, 0, new PredictionOutcome(1, new[] { false, true })))),
+                Is.EqualTo(PredictionError.AcceptedDescendantOfRejectedParent));
+            Assert.That(c.Ready, Is.False);
+            Assert.That(c.Revision, Is.EqualTo(0));
+            Assert.That(c.JournalBases, Is.Empty);
+            Assert.That(events.Last().Kind, Is.EqualTo(PredictionEventKind.Resync));
+            Assert.That(ErrorOf(() => c.ApplyUpdate(Upd(1, 0, new PredictionOutcome(1, new[] { false })))), Is.EqualTo(PredictionError.PartialOutcome));
+            Assert.That(ErrorOf(() => c.ApplyUpdate(Upd(1, 0, new PredictionOutcome(7, new[] { true })))), Is.EqualTo(PredictionError.UnknownOrDuplicateOutcome));
+            Assert.That(ErrorOf(() => c.ApplyUpdate(Upd(1, 2))), Is.EqualTo(PredictionError.WatermarkExceedsAllocated));
+            Assert.That(ErrorOf(() => c.ApplyUpdate(Upd(1, 1))), Is.EqualTo(PredictionError.WatermarkCrossedPending));
+        }
+
+        [Test]
+        public void Update_TerminalOutcomeAndWatermarkMustNotRegress()
+        {
+            var (c, _, _) = Make();
+            c.Submit(Req(1, (0, null, 10)));
+            c.Submit(Req(2, (0, null, 10)));
+            c.ApplyUpdate(Upd(1, 0, new PredictionOutcome(2, new[] { true })));
+            Assert.That(ErrorOf(() => c.ApplyUpdate(Upd(2, 0, new PredictionOutcome(2, new[] { false })))), Is.EqualTo(PredictionError.TerminalOutcomeChanged));
+            c.ApplyUpdate(Upd(3, 2, new PredictionOutcome(1, new[] { true })));
+            Assert.That(c.Watermark, Is.EqualTo(2));
+            Assert.That(ErrorOf(() => c.ApplyUpdate(Upd(4, 1))), Is.EqualTo(PredictionError.DecreasingWatermark));
+        }
+
+        [Test]
+        public void Update_StaleOrForeign_IsIgnoredWithoutValidation()
+        {
+            var (c, events, _) = Make();
+            c.Submit(Req(1, (0, null, 10)));
+            int count = events.Count;
+            var bad = Upd(1, 99);
+            bad.Epoch = 9;
+            c.ApplyUpdate(bad);
+            c.ApplyUpdate(Upd(0, 99));
+            Assert.That(c.Ready, Is.True);
+            Assert.That(events.Count, Is.EqualTo(count));
+        }
+
+        [Test]
+        public void Reconnect_FreesIdentitiesKeepsOwnerAndRejectsOldEpochs()
+        {
+            var (c, events, _) = Make(limits: new PredictionLimits { MaxRequests = 1 });
+            c.Submit(Req(1, (0, null, 10)));
+            c.Reconnect(2);
+            Assert.That(c.Epoch, Is.EqualTo(2));
+            Assert.That(c.Pending, Is.Empty);
+            Assert.That(c.NextBase, Is.EqualTo(1));
+            Assert.That(c.Ready, Is.False);
+            Assert.That(c.State.Value, Is.EqualTo(100));
+            Assert.That(events.Last().Kind, Is.EqualTo(PredictionEventKind.Reconnect));
+            c.Submit(Req(1, (0, null, 10))); // budget freed, Base restarts
+            Assert.That(ErrorOf(() => c.Reconnect(2)), Is.EqualTo(PredictionError.EpochUnchanged));
+            c.Reconnect(3);
+            Assert.That(ErrorOf(() => c.Reconnect(1)), Is.EqualTo(PredictionError.EpochRetired));
+            var old = Upd(1, 0);
+            old.Epoch = 2;
+            c.ApplyUpdate(old);
+            Assert.That(c.Revision, Is.EqualTo(0));
+        }
+
         [Test]
         public void Key_OrdersNumerically()
         {

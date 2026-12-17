@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `PredictionClient.ApplyUpdate` validates authoritative updates (§13.8.6): watermark regressions and
+  overshoots, unknown, duplicate, partial or inconsistent outcome groups, changed terminal outcomes and a
+  watermark crossing pending input throw and force a resync. Stale, foreign-epoch and foreign-owner updates
+  are still ignored without validation. `PredictionClient.Reconnect` (§13.8.4) starts a new connection
+  epoch, frees every identity and rejects retired epochs. All 90 behaviour scenarios now pass.
 - `PredictionClient<TState, TPayload>` (§13.4, §13.5, §13.8) in `Jbltx.Ugas.Prediction`: the owning
   client's side of prediction over any `IPredictedState`. It allocates `Base:Sub` identities and checks
   group shape, retransmission identity, the request budget and the per-frame action bound, predicts or

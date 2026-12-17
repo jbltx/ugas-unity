@@ -66,7 +66,7 @@ renamed to `*.ugasentity` is imported the same way.
 | Gameplay cues | §12 | ✅ |
 | State persistence (snapshots) | §14 | ✅ |
 | DOTS/Burst backend | — | 🚧 Scaffold |
-| Networking and prediction | §13 | ⏸️ Not planned for v1 |
+| Networking and prediction | §13 | 🚧 Prediction client (`PredictionClient`); no replication transport |
 
 ## Documentation
 

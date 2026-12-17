@@ -43,8 +43,8 @@ namespace Jbltx.Ugas.Prediction
     /// <remarks>
     /// Transport-agnostic and single-threaded: <see cref="Sent"/> hands inputs to the caller, and time is
     /// injected through <see cref="Advance"/>. Every rejected operation throws
-    /// <see cref="PredictionException"/> and leaves the client unchanged. Not yet covered: update validation
-    /// errors and forced resynchronisation (§13.8.6) and reconnect epochs (§13.8.4).
+    /// <see cref="PredictionException"/> and leaves the client unchanged, except an invalid authoritative
+    /// update, which also forces resynchronisation (§13.8.6).
     /// </remarks>
     public sealed class PredictionClient<TState, TPayload> where TState : class, IPredictedState<TState, TPayload>
     {
@@ -73,6 +73,7 @@ namespace Jbltx.Ugas.Prediction
         private readonly Dictionary<long, bool[]> _terminal = new Dictionary<long, bool[]>();
         private List<JournalRecord> _journal = new List<JournalRecord>();
         private readonly SortedSet<PredictionKey> _overlays = new SortedSet<PredictionKey>();
+        private readonly HashSet<long> _retiredEpochs = new HashSet<long>();
         private readonly HashSet<PredictionKey> _presentationRetired = new HashSet<PredictionKey>();
         private TState _baseline;
         private int _frameActions;
@@ -214,8 +215,8 @@ namespace Jbltx.Ugas.Prediction
         }
 
         /// <summary>
-        /// Applies an authoritative update (§13.8.6): ignored when the epoch or owner differs or the revision is
-        /// not newer. Otherwise the state becomes the new baseline, outcomes are recorded, identities at or below
+        /// Applies an authoritative update (§13.8.6): ignored, unvalidated, when the epoch or owner differs or the
+        /// revision is not newer. An invalid update discards speculation (resync) and throws. Otherwise the state becomes the new baseline, outcomes are recorded, identities at or below
         /// the watermark retire, and the journal suffix after the checkpoint replays on top, minus inputs the state
         /// already incorporates.
         /// </summary>
@@ -226,15 +227,7 @@ namespace Jbltx.Ugas.Prediction
                 || (update.Owner != null && update.Owner != Owner)
                 || update.Revision <= Revision) return;
 
-            var resolved = new Dictionary<long, bool[]>();
-            foreach (var group in update.Outcomes)
-            {
-                if (group.Base <= Watermark || !_requests.ContainsKey(group.Base)) continue;
-                var accepted = new bool[group.Accepted.Count];
-                for (int i = 0; i < accepted.Length; i++) accepted[i] = group.Accepted[i];
-                resolved[group.Base] = accepted;
-            }
-
+            var resolved = Validate(update);
             Revision = update.Revision;
             Watermark = update.ResolvedThrough;
             _baseline = update.State.Clone();
@@ -286,6 +279,72 @@ namespace Jbltx.Ugas.Prediction
             }
             _journal = replayed;
             Emit(PredictionEventKind.Update, Revision);
+        }
+
+        /// <summary>
+        /// Starts connection epoch <paramref name="epoch"/> (§13.8.4): every held identity, outcome and
+        /// presentation retirement is freed, revision, watermark and Base allocation restart, and speculation is
+        /// discarded until the first update of the new epoch. The owner is kept unless <paramref name="owner"/> is given.
+        /// </summary>
+        public void Reconnect(long epoch, string owner = null)
+        {
+            if (epoch == Epoch) throw new PredictionException(PredictionError.EpochUnchanged);
+            if (_retiredEpochs.Contains(epoch)) throw new PredictionException(PredictionError.EpochRetired);
+            _retiredEpochs.Add(Epoch);
+            Epoch = epoch;
+            if (owner != null) Owner = owner;
+            _requests.Clear();
+            _terminal.Clear();
+            _presentationRetired.Clear();
+            Revision = Watermark = 0;
+            NextBase = 1;
+            Discard(PredictionEventKind.Reconnect);
+        }
+
+        private Dictionary<long, bool[]> Validate(PredictionUpdate<TState> update)
+        {
+            try
+            {
+                if (update.ResolvedThrough < Watermark) throw new PredictionException(PredictionError.DecreasingWatermark);
+                if (update.ResolvedThrough >= NextBase) throw new PredictionException(PredictionError.WatermarkExceedsAllocated);
+                var resolved = new Dictionary<long, bool[]>();
+                foreach (var group in update.Outcomes)
+                {
+                    if (group.Base <= Watermark) continue; // repeated outcome for a retired request
+                    if (resolved.ContainsKey(group.Base) || !_requests.TryGetValue(group.Base, out var pending))
+                        throw new PredictionException(PredictionError.UnknownOrDuplicateOutcome);
+                    var nodes = pending.Request.Nodes;
+                    var flags = group.Accepted ?? Array.Empty<bool>();
+                    if (flags.Count != nodes.Count) throw new PredictionException(PredictionError.PartialOutcome);
+                    var accepted = new bool[flags.Count];
+                    for (int i = 0; i < accepted.Length; i++)
+                    {
+                        accepted[i] = flags[i];
+                        var parent = nodes[i].Parent;
+                        if (accepted[i] && parent.HasValue && !flags[parent.Value])
+                            throw new PredictionException(PredictionError.AcceptedDescendantOfRejectedParent);
+                    }
+                    if (_terminal.TryGetValue(group.Base, out var known) && !SameFlags(known, accepted))
+                        throw new PredictionException(PredictionError.TerminalOutcomeChanged);
+                    resolved[group.Base] = accepted;
+                }
+                foreach (var b in _requests.Keys)
+                    if (b <= update.ResolvedThrough && !resolved.ContainsKey(b) && !_terminal.ContainsKey(b))
+                        throw new PredictionException(PredictionError.WatermarkCrossedPending);
+                return resolved;
+            }
+            catch (PredictionException)
+            {
+                Discard(PredictionEventKind.Resync);
+                throw;
+            }
+        }
+
+        private static bool SameFlags(bool[] a, bool[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
         }
 
         private void CheckShape(IReadOnlyList<PredictionNode<TPayload>> nodes)
