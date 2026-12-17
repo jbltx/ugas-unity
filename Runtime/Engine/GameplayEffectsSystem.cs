@@ -321,6 +321,73 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
+        /// Clears the effect state a restore replaces (SPEC §14.4): every queued instance and every
+        /// active instance that is not runtime-generated (§9.7). Their tags are released and looping cues
+        /// stopped; nothing is promoted from a queue. The caller recomputes attributes afterwards.
+        /// </summary>
+        public void ClearForRestore()
+        {
+            BeginOp();
+            try
+            {
+                // Detach every record first: tag and cue callbacks fire synchronously and may remove
+                // other effects, so nothing is released while the lists are still being walked.
+                var pending = new List<ActiveGameplayEffect>(_pending);
+                _pending.Clear();
+                var cleared = new List<ActiveGameplayEffect>(_active.Count);
+                for (int i = _active.Count - 1; i >= 0; i--)
+                {
+                    if (_active[i].Definition.IsGenerated) continue;
+                    cleared.Add(_active[i]);
+                    _active.RemoveAt(i);
+                }
+                _restoredHandles.Clear();
+
+                for (int p = pending.Count - 1; p >= 0; p--)
+                {
+                    Emit(EffectEventKind.Removed, pending[p].Definition, pending[p].Handle, Now);
+                    Return(pending[p]);
+                }
+                for (int i = 0; i < cleared.Count; i++)
+                {
+                    var a = cleared[i];
+                    Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
+                    var granted = a.Definition.GrantedTags;
+                    for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
+                    var cues = a.Definition.GameplayCues;
+                    for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Remove, a.Handle);
+                    Return(a);
+                }
+            }
+            finally { EndOp(); }
+        }
+
+        // Handles of the instances RestoreActive created since ClearForRestore, in restore order.
+        private readonly List<int> _restoredHandles = new List<int>();
+
+        /// <summary>
+        /// Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+        /// <see cref="ClearForRestore"/>, under its new handle. Nothing executes; no burst cue is replayed.
+        /// An instance a cue subscriber removed before its turn is skipped.
+        /// </summary>
+        public void StartRestoredCues()
+        {
+            var handles = new List<int>(_restoredHandles);
+            _restoredHandles.Clear();
+            for (int i = 0; i < handles.Count; i++)
+            {
+                ActiveGameplayEffect live = null;
+                for (int j = 0; j < _active.Count; j++)
+                    if (_active[j].Handle == handles[i]) { live = _active[j]; break; }
+                if (live == null) continue;
+                var definition = live.Definition;
+                int handle = live.Handle;
+                var cues = definition.GameplayCues;
+                for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Add, handle);
+            }
+        }
+
+        /// <summary>
         /// Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
         /// §14.3 record fields: it expires <paramref name="remainingDuration"/> after <see cref="Now"/>, and
         /// its scheduled execution j (j = 1, 2, …) is due at Now + <paramref name="timeToNextExecution"/>
@@ -408,6 +475,7 @@ namespace Jbltx.Ugas.Runtime
         private void FinishRestore(ActiveGameplayEffect a)
         {
             _active.Add(a);
+            _restoredHandles.Add(a.Handle);
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             _runtime.RecalculateAttributes();

@@ -281,6 +281,20 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(StrList(m.Get("OwnedTags")), startingValues,
                 ParseControllerReplication(Str(m.Get("ReplicationMode"))), display);
+
+            // §4.3 step 6: initial effects, by name; the runtime resolves them through RegisterEffect.
+            var startup = new List<StartupEffectConfig>();
+            if (m.Get("ActiveEffects") is YamlSequence active)
+            {
+                foreach (var item in active.Items)
+                {
+                    if (!(item is YamlMapping em)) continue;
+                    string effectClass = Str(em.Get("EffectClass"));
+                    if (string.IsNullOrEmpty(effectClass)) continue;
+                    startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em.Get("Level"), 1)) });
+                }
+            }
+            so.SetActiveEffects(startup);
         }
 
         // ---- Scalar helpers ----

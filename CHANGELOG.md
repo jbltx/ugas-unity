@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   multi-document stream instead of merging it. The `.ugasentity` importer (version 2) produces one
   sub-asset per entity, the first being the main object, and `UgasSpecImporter.BuildAll` exposes that
   conversion. The conformance driver now loads packs through the real parser (R13 workaround removed).
+- Controller initialisation follows §4.3 and §9.7: the configuration's `OwnedTags` are one grant from a
+  runtime-generated Infinite effect held for the controller's lifetime (no more raw tag adds), and the
+  configuration's startup `ActiveEffects` (new `GameplayControllerConfig.ActiveEffects`, imported from the
+  controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
+  else by name through `RegisterEffect`. Generated effects are never captured in a snapshot, nor are their tags.
 
 ### Fixed
 

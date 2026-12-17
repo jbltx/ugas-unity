@@ -36,11 +36,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var gc = go.AddComponent<UgasController>();
                 gc.Effects.OnEffectEvent += e => events.Add(e);
 
-                // t = 0: owned tags (the controller's own config path), Base Value overrides, startup effects.
+                // t = 0 through the controller's own initialisation (§4.3): starting values (the scenario's
+                // base_values are written into the config), owned tags, then the config's startup effects.
+                foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
                 gc.Bootstrap(world.Config);
-                foreach (var kv in world.BaseValues) gc.SetBaseValue(kv.Key, kv.Value);
-                gc.RecalculateAttributes();
-                foreach (var name in world.StartupEffects) gc.ApplyEffect(Effect(world, s, name));
 
                 var handles = new Dictionary<int, int?>();
                 double now = 0;
