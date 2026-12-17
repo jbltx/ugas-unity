@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   each Base Value in authored order without clamping and requires every result to stay at or above the
   attribute's resolved `Min` (0 when it has none). `GameplayAbility.CheckCost` now uses it; it used to
   read the Current Value, compare against 0, ignore non-Add modifiers and check each one alone.
+- Spec entity files holding several entities as `---`-separated YAML documents (23 of 256 pack files)
+  were merged into one. `YamlParser.ParseAll` returns each document; `YamlParser.Parse` now refuses a
+  multi-document stream instead of merging it. The `.ugasentity` importer (version 2) produces one
+  sub-asset per entity, the first being the main object, and `UgasSpecImporter.BuildAll` exposes that
+  conversion. The conformance driver now loads packs through the real parser (R13 workaround removed).
 
 ### Fixed
 

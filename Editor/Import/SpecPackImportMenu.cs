@@ -42,7 +42,8 @@ namespace Jbltx.Ugas.Editor
             AssetDatabase.Refresh();
             EditorUtility.DisplayDialog("UGAS Spec Pack Import",
                 $"Imported {imported} entity file(s) into '{destDir}'.\n\n" +
-                "Each was copied as a .ugasentity asset and converted to a ScriptableObject definition.",
+                "Each was copied as a .ugasentity asset. Every entity in it (a file may hold several, " +
+                "separated by ---) becomes a ScriptableObject definition.",
                 "OK");
         }
 
