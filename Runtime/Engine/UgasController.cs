@@ -414,7 +414,6 @@ namespace Jbltx.Ugas.Runtime
                     ActivatedAt = ae.ActivatedAt,
                     ScheduledExecutions = ae.ScheduledExecutions,
                     Duration = ae.Duration,
-                    ExpiryAnchor = GameplayEffectsSystem.ExpiryAnchorAt(ae, _effects.Now),
                     ExecutionCount = ae.ExecutionCount,
                     Stacks = ae.Stacks,
                     InstigatorId = ae.InstigatorId,
@@ -465,6 +464,9 @@ namespace Jbltx.Ugas.Runtime
                 if (attr != null) attr.BaseValue = a.BaseValue;
             }
 
+            // A v2 snapshot carries its effects clock: adopt it so every schedule restores bit-identical.
+            if (snapshot.Version >= 2) _effects.AdoptClock(snapshot.EffectsClock);
+
             // 2. Re-apply active effects with resumed timers (§14.4 step 2), rebinding each effect's
             // instigator/source so source-scaled magnitudes (§9.4.2) re-derive against the original
             // instigator rather than the restoring controller (§14.3.2).
@@ -473,11 +475,9 @@ namespace Jbltx.Ugas.Runtime
                 var r = snapshot.ActiveEffects[i];
                 if (snapshot.Version >= 2)
                 {
-                    // The identical schedule, shifted from the capturing clock onto this controller's clock.
-                    double toExpiry = r.HasDuration ? r.ExpiresAt - snapshot.EffectsClock : -1.0;
-                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, snapshot.EffectsClock - r.ActivatedAt,
-                        r.ScheduledExecutions, r.Duration, toExpiry, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller,
-                        r.ExpiryAnchor);
+                    // The identical schedule, verbatim on the captured clock (adopted above).
+                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, r.ActivatedAt, r.ScheduledExecutions,
+                        r.Duration, r.ExpiresAt, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
                 }
                 else
                 {

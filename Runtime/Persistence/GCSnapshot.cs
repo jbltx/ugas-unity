@@ -29,7 +29,7 @@ namespace Jbltx.Ugas.Persistence
         /// </summary>
         public int Version = CurrentVersion;
 
-        /// <summary>The effects clock (<c>GameplayEffectsSystem.Now</c>) at capture (v2).</summary>
+        /// <summary>The effects clock (<c>GameplayEffectsSystem.Now</c>) at capture (v2). Restore adopts it.</summary>
         public double EffectsClock;
 
         /// <summary>The snapshotted controller's identity.</summary>
@@ -83,13 +83,6 @@ namespace Jbltx.Ugas.Persistence
 
         /// <summary>v2: the duration resolved at application (widened), in tick-time units.</summary>
         public double Duration;
-
-        /// <summary>
-        /// v2: the expiry's relation to the schedule, decided on the capturing clock
-        /// (<c>GameplayEffectsSystem.ExpiryAnchorAt</c>): 0 keeps the offset from capture, -1 means due
-        /// at capture, -2 means activation + Duration, n &gt;= 1 means execution boundary n.
-        /// </summary>
-        public int ExpiryAnchor;
 
         /// <summary>v1 only: seconds of effect time remaining at capture. Migrated on restore.</summary>
         public float RemainingDuration;

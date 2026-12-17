@@ -327,69 +327,49 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Re-applies a persisted active effect (SPEC §14.4 step 2) with its original schedule, shifted
-        /// onto <see cref="Now"/>'s clock: activation <paramref name="activatedAgo"/> before now, the
-        /// same <paramref name="scheduledExecutions"/> count, the resolved <paramref name="duration"/>,
-        /// and the expiry <paramref name="timeToExpiry"/> from now. The restored instance runs the
-        /// identical schedule, so capture and restore does not change when anything is due. The period
-        /// is read again from the definition. It does NOT fire ExecuteOnApplication
-        /// or re-execute the current period (§14.3.3 rule 2). <paramref name="expiryAnchor"/> is the
-        /// expiry's relation to the schedule decided at capture (<see cref="ExpiryAnchorAt"/>).
+        /// Re-applies a persisted active effect (SPEC §14.4 step 2) with its original schedule, verbatim
+        /// on <see cref="Now"/>'s clock: activation at <paramref name="activatedAt"/>, the same
+        /// <paramref name="scheduledExecutions"/> count, the resolved <paramref name="duration"/> and the
+        /// expiry at <paramref name="expiresAt"/>. Call <see cref="AdoptClock"/> with the captured clock
+        /// first, so the restored instance runs the bit-identical schedule. The period is read again from
+        /// the definition. It does NOT fire ExecuteOnApplication or re-execute the current period
+        /// (§14.3.3 rule 2).
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
-            double activatedAgo, int scheduledExecutions, double duration, double timeToExpiry,
+            double activatedAt, int scheduledExecutions, double duration, double expiresAt,
             int executionCount, int stacks,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            int expiryAnchor = ExpiryAnchorOffset)
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
         {
             if (effect == null) return;
             BeginOp();
             try
             {
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, stacks, source, instigatorId, setByCaller);
-                a.ActivatedAt = Now - activatedAgo;
+                a.ActivatedAt = activatedAt;
                 a.ScheduledExecutions = Math.Max(0, scheduledExecutions);
                 a.Duration = hasDuration ? Math.Max(0.0, duration) : 0.0;
-                a.ExpiresAt = hasDuration ? RebasedExpiry(a, timeToExpiry, expiryAnchor) : double.PositiveInfinity;
+                a.ExpiresAt = hasDuration ? expiresAt : double.PositiveInfinity;
                 FinishRestore(a);
             }
             finally { EndOp(); }
         }
 
-        /// <summary>Expiry anchor: no relation found; restore keeps the offset from the capture instant.</summary>
-        public const int ExpiryAnchorOffset = 0;
-        /// <summary>Expiry anchor: the expiry was in the capture instant; restore puts it in the restoring instant.</summary>
-        public const int ExpiryAnchorDueNow = -1;
-        /// <summary>Expiry anchor: the expiry was exactly activation + Duration; restore rebuilds it the same way.</summary>
-        public const int ExpiryAnchorDuration = -2;
-
         /// <summary>
-        /// How <paramref name="a"/>'s expiry relates to its schedule at <paramref name="now"/>, decided on
-        /// the capturing clock with its own tolerance: <see cref="ExpiryAnchorDueNow"/>, n &gt;= 1 when it
-        /// shares an instant with execution boundary n, <see cref="ExpiryAnchorDuration"/>, or
-        /// <see cref="ExpiryAnchorOffset"/>. Stored in the snapshot and replayed exactly on restore.
+        /// Sets <see cref="Now"/> to a captured effects clock before a snapshot restore (§14.4), so
+        /// restored schedules are used verbatim instead of being rebased. Instances already active keep
+        /// their time left: their schedules move by the same amount as the clock.
         /// </summary>
-        public static int ExpiryAnchorAt(ActiveGameplayEffect a, double now)
+        public void AdoptClock(double now)
         {
-            if (a == null || !a.HasDuration || double.IsInfinity(a.ExpiresAt)) return ExpiryAnchorOffset;
-            if (a.ExpiresAt <= now + InstantTolerance(a, now)) return ExpiryAnchorDueNow;
-            if (a.Period > 0)
+            if (double.IsNaN(now) || double.IsInfinity(now) || now == Now) return;
+            double delta = now - Now;
+            for (int i = 0; i < _active.Count; i++)
             {
-                double k = Math.Round((a.ExpiresAt - a.ActivatedAt) / a.Period);
-                if (k >= 1 && k <= int.MaxValue && Math.Abs(a.ExpiresAt - (a.ActivatedAt + k * a.Period)) <= InstantTolerance(a, a.ExpiresAt))
-                    return (int)k;
+                var a = _active[i];
+                a.ActivatedAt += delta;
+                if (!double.IsInfinity(a.ExpiresAt)) a.ExpiresAt += delta;
             }
-            if (a.ExpiresAt == a.ActivatedAt + a.Duration) return ExpiryAnchorDuration;
-            return ExpiryAnchorOffset;
-        }
-
-        // Replays the relationship recorded at capture (ExpiryAnchorAt) on this clock.
-        private double RebasedExpiry(ActiveGameplayEffect a, double timeToExpiry, int expiryAnchor)
-        {
-            if (expiryAnchor == ExpiryAnchorDueNow) return Now;
-            if (expiryAnchor >= 1 && a.Period > 0) return a.ActivatedAt + expiryAnchor * a.Period;
-            if (expiryAnchor == ExpiryAnchorDuration) return a.ActivatedAt + a.Duration;
-            return Now + Math.Max(0.0, timeToExpiry);
+            Now = now;
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,

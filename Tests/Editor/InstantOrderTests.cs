@@ -123,13 +123,14 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(snapshot.Version, Is.EqualTo(2));
 
             var b = NewController();
-            b.Tick(10f); // a different clock: the schedule is restored relative to it
+            b.Tick(10f); // a different clock: restore adopts the captured one
             var log = new List<string>();
             b.Effects.OnEffectEvent += e => log.Add($"{e.Kind}@{e.DueTime:0.###}");
             b.RestoreSnapshot(snapshot);
+            Assert.That(b.Effects.Now, Is.EqualTo(a.Effects.Now));
             b.Tick(2f);
             b.Effects.CloseInstant();
-            Assert.That(log, Is.EqualTo(new[] { "Executed@10.5", "Executed@11.5", "Expired@11.5" }));
+            Assert.That(log, Is.EqualTo(new[] { "Executed@2", "Executed@3", "Expired@3" }));
         }
 
         [Test]
@@ -248,7 +249,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         // A final execution that coincides with expiry on an old capturing clock still coincides after
-        // the schedule is rebased onto a younger clock.
+        // the snapshot is restored onto a younger controller.
         [Test]
         public void Snapshot_RestoreOntoAYoungerClock_KeepsTheFinalExecutionAtExpiry()
         {
@@ -346,6 +347,70 @@ namespace Jbltx.Ugas.Tests.Editor
             b.Effects.CloseInstant();
             Assert.That(a.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "original expired");
             Assert.That(b.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "restored expired");
+        }
+
+        // A periodic effect captured at its expiry on an aged clock keeps its final execution: restore
+        // adopts the captured clock, so the execution and the expiry stay in the same instant.
+        [Test]
+        public void Snapshot_CapturedAtExpiryOnAnAgedClock_KeepsTheFinalExecution()
+        {
+            var burn = Effect("Burn", DurationPolicy.HasDuration, "Health", -1f, duration: 0.016f, period: 0.016);
+
+            var straight = NewController();
+            straight.Tick(1000000f);
+            straight.ApplyEffect(burn);
+            straight.Tick(0.016f);
+            straight.Tick(0.1f);
+            straight.Effects.CloseInstant();
+            Assert.That(straight.GetBaseValue("Health"), Is.EqualTo(99f), "uninterrupted: 1 execution");
+
+            var a = NewController();
+            a.Tick(1000000f);
+            a.ApplyEffect(burn);
+            a.Tick(0.016f);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = NewController();
+            b.RestoreSnapshot(snapshot);
+            b.Tick(0.1f);
+            b.Effects.CloseInstant();
+            Assert.That(b.GetBaseValue("Health"), Is.EqualTo(99f), "restored: still 1 execution");
+        }
+
+        // Restore keeps the order of events across effects: A's expiry stays before B's execution.
+        [Test]
+        public void Snapshot_Restore_KeepsExpiryBeforeAnotherEffectsExecution()
+        {
+            var effectA = Effect("A", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f, period: 1.0000000005);
+            var effectB = Effect("B", DurationPolicy.Infinite, "Health", -1f, period: 0.00100000025);
+
+            List<string> Run(bool restore)
+            {
+                var a = NewController();
+                a.ApplyEffect(effectA);
+                a.Tick(0.999f);
+                a.ApplyEffect(effectB);
+                var gc = a;
+                if (restore)
+                {
+                    var snapshot = a.CaptureSnapshot();
+                    gc = NewController();
+                    gc.RestoreSnapshot(snapshot);
+                }
+                var log = new List<string>();
+                gc.Effects.OnEffectEvent += e =>
+                {
+                    if (e.Kind == EffectEventKind.Executed || e.Kind == EffectEventKind.Expired) log.Add($"{e.Kind}:{e.EffectName}");
+                };
+                gc.Tick(0.0015f);
+                gc.Effects.CloseInstant();
+                return log;
+            }
+
+            var uninterrupted = Run(false);
+            Assert.That(uninterrupted, Does.Contain("Expired:A").And.Contain("Executed:B"));
+            Assert.That(uninterrupted.IndexOf("Expired:A"), Is.LessThan(uninterrupted.IndexOf("Executed:B")), "uninterrupted: A expires first");
+            Assert.That(Run(true), Is.EqualTo(uninterrupted), "restored: same events in the same order");
         }
     }
 }
