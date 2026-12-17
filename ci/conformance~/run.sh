@@ -18,6 +18,12 @@ mkdir -p "$out_dir"
 rm -f "$UGAS_OBSERVED_OUT"
 
 cd "$repo"
+# The run's cleanup reverts and removes everything under ci/UnityProject, so refuse to start over local changes.
+if [ -n "$(git status --porcelain --untracked-files=all -- ci/UnityProject)" ]; then
+  echo "ci/UnityProject has local changes; commit or stash them first:" >&2
+  git status --short --untracked-files=all -- ci/UnityProject >&2
+  exit 3
+fi
 "$unity" -runTests -batchmode -projectPath ci/UnityProject -testPlatform EditMode \
   -testCategory Conformance -testResults "$out_dir/editmode.xml" -logFile "$out_dir/unity.log"
 unity_status=$?
@@ -35,3 +41,11 @@ python="$spec_repo/.venv/bin/python"
 [ -x "$python" ] || python=python3
 "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
   --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "$@"
+runner_status=$?
+
+# The runner only checks observations; Unity's own assertions (Fixed/Jump, known failures) live in its exit code.
+if [ "$unity_status" -ne 0 ]; then
+  echo "Unity tests failed (exit $unity_status); see $out_dir/editmode.xml" >&2
+  exit 1
+fi
+exit "$runner_status"
