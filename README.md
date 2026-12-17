@@ -37,10 +37,8 @@ own executions is guaranteed to stay coincident after a restore: capture writes 
 (§14.3.3); other coincidences, across effects,
 may separate or change order by up to the instant tolerance.
 
-> **Status: scaffold (0.2.0).** The shared aggregation kernel, the Attributes and Gameplay Tags
-> pillars, the SO definitions, the editor importer, and the MonoBehaviour controller are implemented
-> and tested. The Effects and Abilities pillars implement their core paths; advanced behaviour is
-> stubbed with clear `TODO`s. Networking is an explicit non-goal for now.
+> **Status: 0.2.0.** All pillars are implemented and the runtime passes the spec core conformance
+> corpus. The DOTS backend is a scaffold, and networking is an explicit non-goal for now.
 
 ## Requirements
 
@@ -174,11 +172,11 @@ so the identical code runs in the managed path and inside Burst jobs.
 | Attributes pillar (dual-value, pipeline, clamping incl. attribute-ref) | **Implemented** |
 | Gameplay Tags pillar (interned handles, hierarchy, refcount) | **Implemented** |
 | `UgasController` MonoBehaviour wiring + Update tick | **Implemented** |
-| Gameplay Effects (Instant, HasDuration/Infinite, periodic, pooled records) | **Core implemented**; RunInSequence/RunInMerge stubbed |
-| Gameplay Abilities (§8 lifecycle + activation validation) | **Core implemented**; cost/cooldown + tasks stubbed |
+| Gameplay Effects (Instant, HasDuration/Infinite, periodic, pooled records) | **Implemented** — RunInParallel/RunInSequence/RunInMerge, MaxInstances; passes the spec core conformance corpus |
+| Gameplay Abilities (§8 lifecycle + activation validation) | **Implemented** — cost and cooldown applied as effects |
 | DOTS/Burst backend (optional) | **Scaffold** — components + Burst job calling the shared kernel |
-| Ability Tasks (§10) | **Interface stub** |
-| State persistence (§14) | Planned (see issues) |
+| Ability Tasks (§10) | **Implemented** — built-in tasks (WaitDelay, Apply/RemoveEffect, ApplyEffectInRadius, WaitTagAdded, WaitInputRelease) |
+| State persistence (§14) | **Implemented** — `GCSnapshot` capture/restore, incl. queued instances |
 | Networking & prediction (§13) | **Non-goal (v1)** — spec gaps jbltx/ugas#4/#5/#7 resolved upstream; deferred |
 
 ## Tests & CI
