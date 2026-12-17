@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Re-pinned to spec `1.0.0-draft.15` (`UgasSpec.Version`) and re-vendored the behaviour corpus (90
+  scenarios, adding A3-timeouts-in-deadline-order, A4-ungrant-retires-in-start-order,
+  A6-ids-in-code-point-order, A6-request-budget-counts-every-attempt,
+  N1-retransmit-with-explicit-defaults, N6-overlays-in-numeric-order and
+  N9-stale-update-is-not-validated, all listed as known failures). The core corpus is unchanged.
 - Re-pinned to spec `1.0.0-draft.14` (`UgasSpec.Version`) and re-vendored the core corpus (87
   scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
   resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.
