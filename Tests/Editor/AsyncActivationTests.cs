@@ -552,6 +552,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void PendingNotification_IsSerialized_WithAnImmediateResolve()
         {
+            _gc.GrantAbility(Ability("Other", 0));
             var later = new List<string>();
             _gc.OnActivationAttempt += (a, e) => { if (e == ActivationEvent.Pending) _gc.ResolveActivation(a.Id, true); };
             _gc.OnActivationAttempt += (a, e) => later.Add(e + ":" + a.Id);
@@ -672,6 +673,71 @@ namespace Jbltx.Ugas.Tests.Editor
             _gc.BeginActivation("A", "Spell");
             Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
             AssertNothingCommitted();
+        }
+    
+        private sealed class AdvanceClockCalc : IExecutionCalculation
+        {
+            public System.Action Run;
+            public void Execute(ExecutionContext context) => Run();
+        }
+
+        // Review PR 69 (round 7), finding 1: a rejected commit restores an existing record that a RunInMerge
+        // cooldown changed in place (expiry, InstanceCount, payload), not only removes records it added.
+        [Test]
+        public void Commit_RejectedAfterMerge_RestoresTheExistingRecord()
+        {
+            var def = _gc.GetAbility("Spell").Definition;
+            def.Cooldown.Populate("Spell.Cooldown", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(10), default,
+                ExecutionPolicy.RunInMerge, 0, null, null, null, null);
+            var existing = _gc.ApplyEffect(def.Cooldown, 1);
+            _gc.Tick(5f);
+            double expires = existing.ExpiresAt;
+            var payload = existing.SetByCaller;
+            _gc.RegisterExecution("Advance", new AdvanceClockCalc { Run = () => _now = 10 });
+            def.Cost.SetExecutionClass("Advance");
+            _gc.BeginActivation("A", "Spell", 10, new Dictionary<string, float> { { "Data.X", 1f } });
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(Mana, Is.EqualTo(100f));
+            Assert.That(existing.ExpiresAt, Is.EqualTo(expires));
+            Assert.That(existing.InstanceCount, Is.EqualTo(1));
+            Assert.That(existing.SetByCaller, Is.SameAs(payload));
+        }
+
+        // Review PR 69 (round 7), finding 2: a throwing commit hook rejects the attempt and releases the ability.
+        [Test]
+        public void CommitHook_Throwing_RejectsAndReleases()
+        {
+            _gc.ActivationCommitHook = _ => throw new System.InvalidOperationException("reservation");
+            _gc.BeginActivation("A", "Spell");
+            Assert.Throws<System.InvalidOperationException>(() => _gc.ResolveActivation("A", true));
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            _gc.ActivationCommitHook = null;
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:A", "Rejected:A" }));
+        }
+
+        // Review PR 69 (round 7), finding 3: a natural end runs through the transaction, so an Ended subscriber
+        // that starts and resolves another attempt cannot make its events overtake Ended for later subscribers.
+        [Test]
+        public void NaturalEnd_ReentrantActivation_DoesNotOvertakeEnded()
+        {
+            _gc.GrantAbility(Ability("Other", 0));
+            var later = new List<string>();
+            _gc.OnActivationAttempt += (a, e) =>
+            {
+                if (e == ActivationEvent.Ended && a.Id == "A")
+                {
+                    _gc.BeginActivation("B", "Other");
+                    _gc.ResolveActivation("B", true);
+                }
+            };
+            _gc.OnActivationAttempt += (a, e) => later.Add(e + ":" + a.Id);
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            _gc.GetAbility("Spell").EndAbility();
+            Assert.That(string.Join(",", later), Is.EqualTo("Pending:A,Accepted:A,Ended:A,Pending:B,Accepted:B"));
         }
     }
 }

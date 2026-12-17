@@ -358,8 +358,23 @@ namespace Jbltx.Ugas.Runtime
         private void ResolveCore(ActivationAttempt attempt, bool ok)
         {
             var ability = attempt.Ability;
-            bool valid = ok && CanStillCommit(attempt)
-                && (ActivationCommitHook == null || (ActivationCommitHook(attempt) && CanStillCommit(attempt)));
+            bool valid;
+            try
+            {
+                valid = ok && CanStillCommit(attempt)
+                    && (ActivationCommitHook == null || (ActivationCommitHook(attempt) && CanStillCommit(attempt)));
+            }
+            catch
+            {
+                // A throwing commit hook (e.g. a failed remote reservation) is a failed validation: the attempt
+                // is rejected with nothing spent, so a later resolution sees a terminal outcome.
+                if (attempt.Phase == ActivationPhase.Pending)
+                {
+                    ability?.LeavePendingConfirmation();
+                    Terminalize(attempt, ActivationOutcome.Rejected);
+                }
+                throw;
+            }
             if (attempt.Phase != ActivationPhase.Pending) return; // the commit hook ended it
             if (!valid)
             {
@@ -420,8 +435,33 @@ namespace Jbltx.Ugas.Runtime
         {
             public Dictionary<RuntimeAttribute, float> BaseValues;
             public HashSet<int> Handles;
+            public Dictionary<int, RecordState> Records;
             public Dictionary<int, int> Tags;
             public int Events, Rejections, Deferred;
+        }
+
+        // The fields a RunInMerge application changes in place on an existing record (§9.6).
+        private struct RecordState
+        {
+            public int InstanceCount;
+            public double Duration, ExpiresAt;
+            public IUgasRuntime Source;
+            public IReadOnlyDictionary<string, float> SetByCaller;
+
+            public static RecordState Of(ActiveGameplayEffect a) => new RecordState
+            {
+                InstanceCount = a.InstanceCount, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
+                Source = a.Source, SetByCaller = a.SetByCaller,
+            };
+
+            public void RestoreTo(ActiveGameplayEffect a)
+            {
+                a.InstanceCount = InstanceCount;
+                a.Duration = Duration;
+                a.ExpiresAt = ExpiresAt;
+                a.Source = Source;
+                a.SetByCaller = SetByCaller;
+            }
         }
 
         private CommitMark MarkCommit()
@@ -430,6 +470,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 BaseValues = new Dictionary<RuntimeAttribute, float>(),
                 Handles = new HashSet<int>(),
+                Records = new Dictionary<int, RecordState>(),
                 Tags = _ownedTags.CaptureCounts(),
                 Events = _effects.BatchMark,
                 Rejections = _effects.RejectionMark,
@@ -437,8 +478,8 @@ namespace Jbltx.Ugas.Runtime
             };
             foreach (var set in _sets.Values)
                 foreach (var attr in set.Attributes) m.BaseValues[attr] = attr.BaseValue;
-            foreach (var a in _effects.ActiveEffects) m.Handles.Add(a.Handle);
-            foreach (var a in _effects.QueuedEffects) m.Handles.Add(a.Handle);
+            foreach (var a in _effects.ActiveEffects) { m.Handles.Add(a.Handle); m.Records[a.Handle] = RecordState.Of(a); }
+            foreach (var a in _effects.QueuedEffects) { m.Handles.Add(a.Handle); m.Records[a.Handle] = RecordState.Of(a); }
             return m;
         }
 
@@ -450,6 +491,9 @@ namespace Jbltx.Ugas.Runtime
             foreach (var a in _effects.ActiveEffects) if (!m.Handles.Contains(a.Handle)) added.Add(a.Handle);
             foreach (var a in _effects.QueuedEffects) if (!m.Handles.Contains(a.Handle)) added.Add(a.Handle);
             for (int i = 0; i < added.Count; i++) _effects.RemoveEffect(added[i]);
+            // A merge folded into an existing record changes it in place; put it back as it was.
+            foreach (var a in _effects.ActiveEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
+            foreach (var a in _effects.QueuedEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
             foreach (var kv in m.BaseValues) kv.Key.BaseValue = kv.Value;
             _ownedTags.RestoreCounts(m.Tags);
             _effects.DiscardHeldSince(m.Events);
@@ -708,14 +752,21 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // An Active ability finished ending (cancel, ungrant, tasks done): its committed attempt ends with it.
+        // Runs in a transaction even when the ability ended on its own (tasks done, a direct EndAbility), so a
+        // subscriber that starts or resolves another attempt cannot make its events overtake this Ended.
         private void OnAbilityEnded(GameplayAbility ability)
         {
-            var snapshot = _attemptsInStartOrder.ToArray();
-            for (int i = 0; i < snapshot.Length; i++)
+            BeginTx();
+            try
             {
-                var a = snapshot[i];
-                if (a.Phase == ActivationPhase.Active && a.Ability == ability) EndAttempt(a);
+                var snapshot = _attemptsInStartOrder.ToArray();
+                for (int i = 0; i < snapshot.Length; i++)
+                {
+                    var a = snapshot[i];
+                    if (a.Phase == ActivationPhase.Active && a.Ability == ability) EndAttempt(a);
+                }
             }
+            finally { EndTx(); }
         }
 
         // §8.7 BlockAbilitiesWithTags: true when some other active ability names one of this ability's AbilityTags.
