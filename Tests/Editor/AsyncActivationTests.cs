@@ -398,5 +398,42 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(again.Outcome, Is.EqualTo(ActivationOutcome.Rejected));
             Assert.That(_gc.GetAbility("Spell"), Is.Null);
         }
+
+        // Review PR 69 (round 3), finding 1: execution and cue subscribers are held like effect events, so one
+        // cannot invalidate the cooldown between the cost and the cooldown of a commit.
+        [Test]
+        public void Commit_CostExecutionSubscriber_CannotSplitCostFromCooldown()
+        {
+            _gc.GetAbility("Spell").Definition.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            _gc.Effects.OnEffectExecuted += (fx, _) => { if (fx.EffectName == "Spell.Cost") _gc.GrantTag("State.NoCooldown"); };
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(Mana, Is.EqualTo(90f));
+            Assert.That(OnCooldown, Is.True);
+        }
+
+        // Review PR 69 (round 3), finding 2: the synchronous activation is a transaction; an ungrant from its
+        // cost callback runs after it and retires the ability cleanly.
+        [Test]
+        public void SyncActivation_UngrantFromCostCallback_RunsAfterCommit_AndCleansUp()
+        {
+            var spell = _gc.GetAbility("Spell");
+            _gc.Effects.OnEffectExecuted += (fx, _) => { if (fx.EffectName == "Spell.Cost") _gc.UngrantAbility("Spell"); };
+            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            Assert.That(spell.State, Is.EqualTo(AbilityState.NotGranted));
+            Assert.That(_gc.GetAbility("Spell"), Is.Null);
+            Assert.That(HoldsOwnedTag, Is.False);
+            Assert.That(Mana, Is.EqualTo(90f));
+        }
+
+        // Review PR 69 (round 3), finding 3: a notification raised while held ones drain queues behind them.
+        [Test]
+        public void EndFromDrainedCallback_DoesNotOvertakeAccepted()
+        {
+            _gc.Effects.OnEffectEvent += e => { if (e.EffectName == "Spell.Cost") _gc.GetAbility("Spell").EndAbility(); };
+            _gc.BeginActivation("A", "Spell");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:A", "Accepted:A", "Ended:A" }));
+        }
     }
 }

@@ -186,12 +186,18 @@ namespace Jbltx.Ugas.Runtime
             // §8.7: refuse activation while a currently-active ability blocks this ability's identity tags.
             if (IsBlockedByActiveAbility(ability)) return false;
 
-            if (!ability.TryActivate(this)) return false;
+            // §8.4: the synchronous commit is a transaction too; callbacks (and ungrants they request) run after it.
+            BeginTx();
+            try
+            {
+                if (!ability.TryActivate(this)) return false;
 
-            // §8.6/§8.7: a successful activation cancels every active ability whose identity tags it names
-            // (the combo cancel / commitment lockout). Done after activation so a failed activation cancels nothing.
-            CancelActiveAbilitiesMatching(ability);
-            return true;
+                // §8.6/§8.7: a successful activation cancels every active ability whose identity tags it names
+                // (the combo cancel / commitment lockout). Done after activation so a failed activation cancels nothing.
+                CancelActiveAbilitiesMatching(ability);
+                return true;
+            }
+            finally { EndTx(); }
         }
 
         // ---- §8.8 asynchronous activation ----
@@ -546,15 +552,19 @@ namespace Jbltx.Ugas.Runtime
 
         private bool InTx => _txDepth > 0;
 
+        // While the outermost transaction drains, new notifications still queue behind the held ones, so a
+        // callback cannot make a later lifecycle event overtake an earlier one.
+        private bool HoldNotifications => _txDepth > 0 || _draining;
+
         private void Notify(Action callback)
         {
-            if (InTx) _deferred.Add(callback);
+            if (HoldNotifications) _deferred.Add(callback);
             else callback();
         }
 
         private void Notify(ActivationAttempt attempt, ActivationEvent e)
         {
-            if (InTx) _deferred.Add(() => OnActivationAttempt?.Invoke(attempt, e));
+            if (HoldNotifications) _deferred.Add(() => OnActivationAttempt?.Invoke(attempt, e));
             else OnActivationAttempt?.Invoke(attempt, e);
         }
 
