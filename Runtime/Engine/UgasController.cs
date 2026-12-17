@@ -527,6 +527,9 @@ namespace Jbltx.Ugas.Runtime
 
             // 4. Recompute derived state (§14.4 step 4).
             RecalculateAttributes();
+
+            // Restore is done: start the looping cues of the restored effects (§14.4, §12.4).
+            _effects.StartRestoredCues();
         }
 
         // ---- IUgasRuntime ----

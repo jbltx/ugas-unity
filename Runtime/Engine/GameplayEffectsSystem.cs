@@ -312,17 +312,27 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                for (int p = _pending.Count - 1; p >= 0; p--)
-                {
-                    Emit(EffectEventKind.Removed, _pending[p].Definition, _pending[p].Handle, Now);
-                    Return(_pending[p]);
-                }
+                // Detach every record first: tag and cue callbacks fire synchronously and may remove
+                // other effects, so nothing is released while the lists are still being walked.
+                var pending = new List<ActiveGameplayEffect>(_pending);
                 _pending.Clear();
+                var cleared = new List<ActiveGameplayEffect>(_active.Count);
                 for (int i = _active.Count - 1; i >= 0; i--)
                 {
-                    var a = _active[i];
-                    if (a.Definition.IsGenerated) continue;
+                    if (_active[i].Definition.IsGenerated) continue;
+                    cleared.Add(_active[i]);
                     _active.RemoveAt(i);
+                }
+                _restoreFirstHandle = _nextHandle;
+
+                for (int p = pending.Count - 1; p >= 0; p--)
+                {
+                    Emit(EffectEventKind.Removed, pending[p].Definition, pending[p].Handle, Now);
+                    Return(pending[p]);
+                }
+                for (int i = 0; i < cleared.Count; i++)
+                {
+                    var a = cleared[i];
                     Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
                     var granted = a.Definition.GrantedTags;
                     for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
@@ -332,6 +342,26 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
             finally { EndOp(); }
+        }
+
+        private int _restoreFirstHandle = int.MaxValue;
+
+        /// <summary>
+        /// Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+        /// <see cref="ClearForRestore"/>, under its new handle. Nothing executes; no burst cue is replayed.
+        /// </summary>
+        public void StartRestoredCues()
+        {
+            int first = _restoreFirstHandle;
+            _restoreFirstHandle = int.MaxValue;
+            var restored = new List<ActiveGameplayEffect>();
+            for (int i = 0; i < _active.Count; i++)
+                if (_active[i].Handle >= first && !_active[i].Definition.IsGenerated) restored.Add(_active[i]);
+            for (int i = 0; i < restored.Count; i++)
+            {
+                var cues = restored[i].Definition.GameplayCues;
+                for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Add, restored[i].Handle);
+            }
         }
 
         /// <summary>

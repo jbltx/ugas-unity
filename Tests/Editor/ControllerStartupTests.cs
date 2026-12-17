@@ -168,5 +168,56 @@ namespace Jbltx.Ugas.Tests.Editor
             b.Bootstrap(config);
             Assert.That(a.Effects.ActiveEffects[0].Definition, Is.SameAs(b.Effects.ActiveEffects[0].Definition));
         }
+
+        private GameplayEffectDefinition Cued(string name, string cue)
+        {
+            var e = New<GameplayEffectDefinition>();
+            e.Populate(name, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), new List<string> { "State." + name }, null, new List<string> { cue });
+            return e;
+        }
+
+        [Test]
+        public void Restore_SubscriberRemovingAnotherEffectDuringClear_DoesNotAbort()
+        {
+            var a = Cued("A", "GameplayCue.A");
+            var b = Cued("B", "GameplayCue.B");
+            var gc = NewController();
+            gc.Bootstrap(Config(null, null));
+            int handleA = gc.ApplyEffect(a).Handle;
+            gc.ApplyEffect(b);
+            var snapshot = gc.CaptureSnapshot();
+
+            bool removedOther = false;
+            gc.OnGameplayCue += e =>
+            {
+                if (e.Type == Jbltx.Ugas.Cues.CueNotifyType.Remove && e.CueTag == "GameplayCue.B")
+                    removedOther = gc.RemoveEffect(handleA);
+            };
+            Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
+            Assert.That(removedOther, Is.False); // A was already detached by the clear
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(2));
+            Assert.That(gc.OwnedTags.GetTagCount("State.A"), Is.EqualTo(1));
+            Assert.That(gc.OwnedTags.GetTagCount("State.B"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Restore_StartsLoopingCuesOfRestoredEffects_UnderTheirNewHandles()
+        {
+            var a = Cued("A", "GameplayCue.A");
+            var gc = NewController();
+            gc.Bootstrap(Config(null, null));
+            int oldHandle = gc.ApplyEffect(a).Handle;
+            var snapshot = gc.CaptureSnapshot();
+
+            var events = new List<string>();
+            gc.OnGameplayCue += e => events.Add(e.Type + ":" + e.EffectHandle);
+            gc.RestoreSnapshot(snapshot);
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            int newHandle = gc.Effects.ActiveEffects[0].Handle;
+            Assert.That(newHandle, Is.Not.EqualTo(oldHandle));
+            Assert.That(events, Is.EqualTo(new[] { "Remove:" + oldHandle, "Add:" + newHandle }));
+        }
     }
 }
