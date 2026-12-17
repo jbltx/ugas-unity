@@ -57,6 +57,8 @@ namespace Jbltx.Ugas.Runtime
         // drifts by more than the same-instant tolerance over long runs. Now is _clockSum + _clockComp.
         private double _clockSum;
         private double _clockComp;
+        // True while a positive-delta Tick is advancing the clock; a nested positive-delta Tick throws.
+        private bool _advancing;
 
         private double AdvanceClock(double delta)
         {
@@ -402,7 +404,12 @@ namespace Jbltx.Ugas.Runtime
                 var definition = live.Definition;
                 int handle = live.Handle;
                 var cues = definition.GameplayCues;
-                for (int c = 0; c < cues.Count; c++) OnCue?.Invoke(cues[c], CueNotifyType.Add, handle);
+                for (int c = 0; c < cues.Count; c++)
+                {
+                    // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
+                    if (c > 0 && IndexOfHandle(handle) < 0) break;
+                    OnCue?.Invoke(cues[c], CueNotifyType.Add, handle);
+                }
             }
         }
 
@@ -515,15 +522,30 @@ namespace Jbltx.Ugas.Runtime
             {
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
-                double target = AdvanceClock(ToTime(deltaSeconds));
-                // One instant at a time, earliest first. Events within tolerance of target belong to
-                // the target instant and stay pending, however close an earlier instant is.
-                while (EarliestDue(target, out double due))
+                if (_advancing)
+                    throw new InvalidOperationException("Tick with a positive delta was called while another Tick is advancing the clock (from a subscriber callback). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer Tick returns.");
+                _advancing = true;
+                bool completed = false;
+                try
                 {
-                    if (due > Now) Now = due;
-                    ProcessInstant(due, target);
+                    double target = AdvanceClock(ToTime(deltaSeconds));
+                    // One instant at a time, earliest first. Events within tolerance of target belong to
+                    // the target instant and stay pending, however close an earlier instant is.
+                    while (EarliestDue(target, out double due))
+                    {
+                        if (due > Now) Now = due;
+                        ProcessInstant(due, target);
+                    }
+                    Now = target;
+                    completed = true;
                 }
-                Now = target;
+                finally
+                {
+                    _advancing = false;
+                    // A callback threw before the target was reached: pull the accumulator back to the
+                    // last processed instant so it never runs ahead of Now.
+                    if (!completed) { _clockSum = Now; _clockComp = 0.0; }
+                }
             }
             finally { EndOp(); }
         }

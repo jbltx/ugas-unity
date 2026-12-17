@@ -211,6 +211,50 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(98f));
         }
 
+        // A positive-delta Tick from inside a Tick would advance a clock the outer Tick is still walking,
+        // so it throws. The outer Tick still ends on its own target and the clock stays consistent.
+        [Test]
+        public void NestedPositiveTick_FromExecutionSubscriber_Throws()
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("Bleed", DurationPolicy.Infinite, "Health", -1f, period: 1f));
+            System.Exception nested = null;
+            gc.Effects.OnEffectExecuted += (e, level) =>
+            {
+                try { gc.Effects.Tick(1f); } catch (System.Exception ex) { nested = ex; }
+            };
+
+            gc.Tick(1.5f);
+            Assert.That(nested, Is.TypeOf<System.InvalidOperationException>());
+            Assert.That(gc.Effects.Now, Is.EqualTo(1.5).Within(1e-9));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(99f));
+
+            gc.Tick(0.1f);
+            Assert.That(gc.Effects.Now, Is.EqualTo(1.6).Within(1e-6));
+        }
+
+        // A callback that throws mid-Tick leaves the clock at the last processed instant, not the target,
+        // and the next Tick advances from there.
+        [Test]
+        public void ThrowingExecutionSubscriber_LeavesTheClockAtTheProcessedInstant()
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("Bleed", DurationPolicy.Infinite, "Health", -1f, period: 1f));
+            bool throwOnce = true;
+            gc.Effects.OnEffectExecuted += (e, level) =>
+            {
+                if (throwOnce) { throwOnce = false; throw new System.InvalidOperationException("boom"); }
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => gc.Effects.Tick(1.5f));
+            Assert.That(gc.Effects.Now, Is.EqualTo(1.0).Within(1e-9));
+
+            gc.Effects.Tick(0.5f);
+            Assert.That(gc.Effects.Now, Is.EqualTo(1.5).Within(1e-9));
+            Assert.DoesNotThrow(() => gc.Effects.Tick(1f)); // not stuck in the advancing state
+            Assert.That(gc.Effects.Now, Is.EqualTo(2.5).Within(1e-9));
+        }
+
         // Restore schedules the remaining executions from one anchor on the restoring clock, so a 1/60
         // period over 1 s still executes 60 times, as uninterrupted playback does.
         [Test]

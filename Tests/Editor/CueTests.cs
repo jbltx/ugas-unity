@@ -89,5 +89,32 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(CueEffect("GameplayCue.Impact.Ice", DurationPolicy.Instant));
             Assert.That(fireHits, Is.EqualTo(1), "unregistered tag ignored");
         }
+    
+        // An Add subscriber that removes the restored effect during its first cue stops the rest of its
+        // Add notifications: the effect's Remove cues already fired, so no cue is left running.
+        [Test]
+        public void StartRestoredCues_SubscriberRemovesTheEffect_StopsLaterAdds()
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_TwoCues", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, new List<string> { "GameplayCue.A", "GameplayCue.B" });
+            var a = Actor();
+            a.ApplyEffect(e);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = Actor();
+            var events = new List<string>();
+            b.OnGameplayCue += ev =>
+            {
+                events.Add(ev.Type + ":" + ev.CueTag);
+                if (ev.Type == CueNotifyType.Add) b.RemoveEffect(ev.EffectHandle);
+            };
+            b.RestoreSnapshot(snapshot);
+
+            Assert.That(events, Is.EqualTo(new[]
+                { "Add:GameplayCue.A", "Remove:GameplayCue.A", "Remove:GameplayCue.B" }));
+            Assert.That(b.Effects.ActiveEffects, Is.Empty);
+        }
     }
 }
