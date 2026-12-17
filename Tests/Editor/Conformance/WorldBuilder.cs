@@ -173,11 +173,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var sets = new Dictionary<string, AttributeSetDefinition>();
             YamlMapping controller = null;
             foreach (var file in Directory.GetFiles(CorpusPaths.PackEntitiesDir(pack), "*.yaml"))
-            foreach (var document in DriverWorkarounds.Enabled(DriverWorkarounds.SplitDocuments)
-                         ? Documents(File.ReadAllText(file))
-                         : new[] { File.ReadAllText(file) })
+            foreach (var document in YamlParser.ParseAll(File.ReadAllText(file)))
             {
-                if (!(YamlParser.Parse(document) is YamlMapping m)) continue;
+                if (!(document is YamlMapping m)) continue;
                 switch (SpecEntityMapper.Detect(m))
                 {
                     case SpecEntityKind.AttributeSet:
@@ -225,24 +223,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 foreach (var item in active.Items)
                     world.StartupEffects.Add(YamlParser.AsString((item as YamlMapping)?.Get("EffectClass")));
             return world;
-        }
-
-        // A pack file may hold several entities as YAML documents separated by `---`. YamlParser reads
-        // one document (it skips `---` lines, merging documents), so each is parsed on its own here.
-        private static IEnumerable<string> Documents(string text)
-        {
-            var current = new System.Text.StringBuilder();
-            foreach (var line in text.Split('\n'))
-            {
-                if (line.TrimEnd() == "---")
-                {
-                    if (current.Length > 0) yield return current.ToString();
-                    current.Clear();
-                    continue;
-                }
-                current.Append(line).Append('\n');
-            }
-            if (current.Length > 0) yield return current.ToString();
         }
 
         // The corpus's `attributes` restriction: keep only in-scope attributes. A restricted set no

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor.Yaml;
@@ -15,57 +16,82 @@ namespace Jbltx.Ugas.Editor
     /// project-wide, we use a dedicated extension rather than hijacking all <c>.yaml</c> files: copy
     /// or rename a spec entity (e.g. <c>effect_regeneration.yaml</c>) to <c>*.ugasentity</c>, or use
     /// the <c>Assets ▸ UGAS ▸ Import Spec Pack…</c> menu which does the copy for a whole folder.</para>
+    /// <para>A file may hold several entities as <c>---</c>-separated YAML documents (as some genre
+    /// pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</para>
     /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller) is
     /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 1, ext: "ugasentity")]
+    [ScriptedImporter(version: 2, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
         {
-            string text = File.ReadAllText(ctx.assetPath);
+            var entities = BuildAll(File.ReadAllText(ctx.assetPath), Path.GetFileName(ctx.assetPath), out var errors);
+            foreach (var error in errors) ctx.LogImportError(error);
 
-            YamlNode parsed;
+            if (entities.Count == 0)
+            {
+                CreatePlaceholder(ctx);
+                return;
+            }
+
+            // Stable identifier per entity so references survive reimport; disambiguate duplicates.
+            var usedIds = new HashSet<string>();
+            foreach (var entity in entities)
+            {
+                string id = entity.name;
+                for (int n = 2; !usedIds.Add(id); n++) id = $"{entity.name}#{n}";
+                ctx.AddObjectToAsset(id, entity);
+            }
+            ctx.SetMainObject(entities[0]);
+        }
+
+        /// <summary>
+        /// Builds one definition per entity in a spec entity file. A file may hold several entities as
+        /// <c>---</c>-separated YAML documents; they come back in file order, the first being the
+        /// imported asset's main object. Documents that are not a known entity are reported in
+        /// <paramref name="errors"/> and skipped.
+        /// </summary>
+        public static List<Object> BuildAll(string text, string fileName, out List<string> errors)
+        {
+            errors = new List<string>();
+            var entities = new List<Object>();
+
+            List<YamlNode> documents;
             try
             {
-                parsed = YamlParser.Parse(text);
+                documents = YamlParser.ParseAll(text);
             }
             catch (YamlParseException e)
             {
-                ctx.LogImportError($"UGAS import failed to parse YAML: {e.Message}");
-                CreatePlaceholder(ctx);
-                return;
+                errors.Add($"UGAS import failed to parse YAML: {e.Message}");
+                return entities;
             }
 
-            if (!(parsed is YamlMapping root))
+            for (int i = 0; i < documents.Count; i++)
             {
-                ctx.LogImportError("UGAS import: expected a mapping at the document root.");
-                CreatePlaceholder(ctx);
-                return;
+                var built = documents[i] is YamlMapping root ? Build(root) : null;
+                if (built == null)
+                {
+                    errors.Add($"UGAS import: could not determine entity kind of document {i + 1} in '{fileName}'.");
+                    continue;
+                }
+                entities.Add(built);
             }
-
-            var kind = SpecEntityMapper.Detect(root);
-            Object main = kind switch
-            {
-                SpecEntityKind.AttributeSet => BuildAttributeSet(root),
-                SpecEntityKind.GameplayEffect => BuildEffect(root),
-                SpecEntityKind.GameplayAbility => BuildAbility(root),
-                SpecEntityKind.GameplayTagRegistry => BuildTagRegistry(root),
-                SpecEntityKind.GameplayController => BuildController(root),
-                _ => null
-            };
-
-            if (main == null)
-            {
-                ctx.LogImportError($"UGAS import: could not determine entity kind for '{Path.GetFileName(ctx.assetPath)}'.");
-                CreatePlaceholder(ctx);
-                return;
-            }
-
-            ctx.AddObjectToAsset("main", main);
-            ctx.SetMainObject(main);
+            return entities;
         }
+
+        /// <summary>Builds the definition for one entity document, or null if its kind is unknown.</summary>
+        public static Object Build(YamlMapping root) => SpecEntityMapper.Detect(root) switch
+        {
+            SpecEntityKind.AttributeSet => BuildAttributeSet(root),
+            SpecEntityKind.GameplayEffect => BuildEffect(root),
+            SpecEntityKind.GameplayAbility => BuildAbility(root),
+            SpecEntityKind.GameplayTagRegistry => BuildTagRegistry(root),
+            SpecEntityKind.GameplayController => BuildController(root),
+            _ => null
+        };
 
         private static Object BuildAttributeSet(YamlMapping root)
         {
@@ -103,7 +129,7 @@ namespace Jbltx.Ugas.Editor
         {
             var so = ScriptableObject.CreateInstance<GameplayControllerConfig>();
             SpecEntityMapper.PopulateController(so, root);
-            so.name = "GameplayControllerConfig";
+            so.name = NameOrDefault(YamlParser.AsString(root.Get("Name")), "GameplayControllerConfig");
             return so;
         }
 

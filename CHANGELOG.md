@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Spec entity files holding several entities as `---`-separated YAML documents (23 of 256 pack files)
+  were merged into one. `YamlParser.ParseAll` returns each document; `YamlParser.Parse` now refuses a
+  multi-document stream instead of merging it. The `.ugasentity` importer (version 2) produces one
+  sub-asset per entity, the first being the main object, and `UgasSpecImporter.BuildAll` exposes that
+  conversion. The conformance driver now loads packs through the real parser (R13 workaround removed).
+
+### Fixed
+
 - An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
   current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
   no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
