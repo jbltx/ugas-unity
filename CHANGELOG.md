@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Re-pinned to spec `1.0.0-draft.14` (`UgasSpec.Version`) and re-vendored the core corpus (87
+  scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
+  resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.
+
 ### Fixed
 
 - §8.3 cost check: new `UgasController.CanAfford(cost, level)` applies the cost's modifiers to

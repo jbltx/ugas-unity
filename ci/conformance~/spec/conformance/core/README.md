@@ -14,6 +14,9 @@ python scripts/run_core_conformance.py        # run against the reference implem
 python scripts/test_core_conformance.py       # prove the runner fails when it should
 ```
 
+Both need Python with `PyYAML` and `jsonschema` installed, also when the runner only
+compares another runtime's observations (`--results`).
+
 ## Series
 
 The first letter of a scenario id is its series. Ids are stable: a scenario is never
@@ -22,9 +25,9 @@ renumbered, and its file is `<id>.json`.
 | Series | Covers | Spec |
 |---|---|---|
 | **C** | Attribute pipeline: `Add`, `Multiply` channels, `AddPost`, `Override` priority and last-applied tie-break, Instant operations on the Base Value (including `Multiply`) | §5.2, §5.3, §9.4.1 |
-| **B** | Clamping and re-clamp: static and attribute-referenced bounds, `Min` wins, the over-cap write (150 → 100 → 70), a bound that drops and returns | §5.2, §5.3, §5.4 |
-| **P** | Periodic execution: execution count, execution at expiry, 60 executions in one second, order of opposing periodics at a bound, a non-periodic modifier reverts while a periodic one does not | §9.2, §9.3 |
-| **X** | Execution policies and application failure: `RunInParallel`, `RunInSequence`, `RunInMerge`, `MaxInstances`, instance handles and explicit removal, `ApplicationRequiredTags` / `ApplicationBlockedTags` | §9.1, §9.6 |
+| **B** | Clamping and re-clamp: static and attribute-referenced bounds, `Min` wins, the over-cap write (150 → 100 → 70), a bound that drops and returns, an Instant write at the instant a buff expires or is removed | §5.2, §5.3, §5.4, §9.3 |
+| **P** | Periodic execution: execution count, execution at expiry, 60 executions in one second, order of opposing periodics at a bound, a non-periodic modifier reverts while a periodic one does not, a removal at the instant of an execution or expiry, an execution on application that precedes a removal at the same instant | §9.2, §9.3 |
+| **X** | Execution policies and application failure: `RunInParallel`, `RunInSequence`, `RunInMerge`, `MaxInstances`, instance handles and explicit removal, an instance applied and removed at one instant, `ApplicationRequiredTags` / `ApplicationBlockedTags` | §9.1, §9.3, §9.6 |
 | **T** | Tag reference counts: several grants of one tag, removal order, parent counts (`AllTagCounts`), owned tags | §7.2, §7.3, §9.7 |
 | **G** | Genre-pack signature mechanics, built from each pack's real entity files | pack specs |
 
@@ -94,6 +97,9 @@ Exactly one of `world` and `pack`.
   first at `t = 0`.
 
 **`pack`** — loaded from a genre pack's entity files, `genres/<name>/entities/*.yaml`.
+A file may hold several entities, as YAML documents separated by `---`: read every
+document of every file. The attribute sets, effects and controller configurations a
+scenario needs are found by their `$schema` and `Name`, never by file name.
 
 - `name`, `controller`: the pack and the `Name` of the controller configuration the
   world is created from. Attributes are those of the attribute sets the controller
@@ -177,10 +183,20 @@ Events due at the same time are processed in this order (§9.3 rules 4 and 6):
 4. expiries, in the same order.
 
 Step 2 is §9.3 rule 6: an explicit removal is processed after the applications of its
-instant and before the executions, so an effect removed at an instant does not execute
-at it, and an entry whose `remove_at` equals its `at` is applied and then removed. No
-scenario pins this yet — none places a `remove_at` on an instant at which the same
-effect is applied or has an execution or expiry due.
+instant and before the executions, so an effect removed at an instant performs none of
+the scheduled executions due at it, and an entry whose `remove_at` equals its `at` is
+applied and then removed. `P14` and `P15` pin the second half (a removal at the instant
+of an execution, and of an expiry); `B14` and `X19` pin the first (a write and an
+application made at the instant of a removal still see the instance). An execution on
+application is part of step 1, not step 3: `P16` applies and removes an
+`ExecuteOnApplication` effect at one instant, and it has executed once.
+
+Whether two events share an instant is §9.3 rule 7: they do when their due times differ
+by no more than the runtime's time resolution. The corpus is written so that the answer
+does not depend on that resolution. Due times a scenario means as one instant are equal
+in exact arithmetic on the written values (`P13`: 3 × 0.1 against 0.3) or within `1e-15`
+of each other (`P04`, whose `Period` is the double nearest 1/60), and due times it means
+as different instants are at least `0.01` apart.
 
 ## Tolerance
 
