@@ -665,7 +665,7 @@ namespace Jbltx.Ugas.Runtime
                 if (!_costScratch.TryGetValue(m.Attribute, out float value))
                 {
                     var attr = FindAttribute(m.Attribute);
-                    if (attr == null) continue; // an attribute the controller lacks cannot be paid from; ignored as elsewhere
+                    if (attr == null) return false; // §8.3: a resource the controller lacks cannot be paid from
                     value = attr.BaseValue;
                 }
                 float magnitude = ResolveMagnitude(m.Magnitude, level);

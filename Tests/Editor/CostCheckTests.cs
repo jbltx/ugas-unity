@@ -52,6 +52,10 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void MissingResourceAttribute_IsNotAffordable() =>
+            Assert.That(Controller(Attr("Mana", 100)).CanAfford(Cost(("Stamina", ModifierOp.Add, -1))), Is.False);
+
+        [Test]
         public void NullCost_IsAffordable() => Assert.That(Controller(Attr("Mana", 0)).CanAfford(null), Is.True);
 
         [Test]
