@@ -157,5 +157,52 @@ namespace Jbltx.Ugas.Tests.Editor
             var b = NewController();
             Assert.Throws<UgasException>(() => b.RestoreSnapshot(new GCSnapshot { Version = GCSnapshot.CurrentVersion + 1 }));
         }
+
+        // The same-instant tolerance scales with the schedule span, not the clock's age: after a long
+        // uptime a short effect applied now must not count as already expired.
+        [Test]
+        public void ShortEffect_AfterLongUptime_DoesNotExpireOnCloseInstant()
+        {
+            var gc = NewController();
+            gc.Tick(100000f);
+            gc.ApplyEffect(Effect("Blip", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0.05f));
+            gc.Effects.CloseInstant();
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(150f), "still active at the same instant");
+
+            gc.Tick(0.04f);
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(150f), "still active before its expiry");
+            gc.Tick(0.02f);
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "expired once its duration has passed");
+        }
+
+        // A periodic effect started after a long uptime does not fire early.
+        [Test]
+        public void Periodic_AfterLongUptime_DoesNotFireEarly()
+        {
+            var gc = NewController();
+            gc.Tick(100000f);
+            gc.ApplyEffect(Effect("Bleed", DurationPolicy.Infinite, "Health", -1f, period: 0.05f));
+            gc.Effects.CloseInstant();
+            gc.Tick(0.04f);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(100f));
+            gc.Tick(0.02f);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(99f));
+        }
+
+        // A subscriber that closes the instant from inside an execution must not corrupt the outer
+        // instant's pass: both effects due together still execute once each.
+        [Test]
+        public void ReentrantCloseInstant_FromExecutionSubscriber_DoesNotThrow()
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("BleedA", DurationPolicy.Infinite, "Health", -1f, period: 1f));
+            gc.ApplyEffect(Effect("BleedB", DurationPolicy.Infinite, "Health", -1f, period: 1f));
+            int executions = 0;
+            gc.Effects.OnEffectExecuted += (e, level) => { executions++; gc.Effects.CloseInstant(); gc.Effects.Tick(0f); };
+
+            Assert.DoesNotThrow(() => gc.Tick(1.5f));
+            Assert.That(executions, Is.EqualTo(2));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(98f));
+        }
     }
 }

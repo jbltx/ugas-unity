@@ -28,8 +28,9 @@ namespace Jbltx.Ugas.Runtime
         private readonly List<ActiveGameplayEffect> _pending = new List<ActiveGameplayEffect>();
         private int _nextHandle = 1;
 
-        // Handles collected per instant, reused to stay allocation-free.
-        private readonly List<int> _dueScratch = new List<int>();
+        // Handle lists collected per instant, pooled to stay allocation-free. Each ProcessInstant call
+        // rents its own list, so a subscriber that re-enters (CloseInstant / Tick) cannot clobber it.
+        private readonly Stack<List<int>> _scratchPool = new Stack<List<int>>();
 
         // Authored durations, periods and deltas are floats. Converting through decimal keeps their
         // authored decimal value (0.1f -> 0.1, not 0.100000001490116), so an absolute schedule built from
@@ -40,10 +41,17 @@ namespace Jbltx.Ugas.Runtime
             return (double)(decimal)value;
         }
 
-        // Two due times are the same instant when they differ by less than float authoring precision:
-        // periods and durations are floats, so 60 periods of 1/60 land within ~1e-8 of 1, not on it.
-        private static double InstantEpsilon(double t) => 1e-6 * Math.Max(1.0, Math.Abs(t));
-        private static bool DueBy(double due, double t) => due <= t + InstantEpsilon(t);
+        // Two due times are the same instant when they differ by less than float authoring precision.
+        // Periods and durations are floats, so 60 periods of 1/60 land ~5e-8 past 1 s, not on it. That
+        // error is relative to the schedule span (k * Period, or Duration), not to the clock's age, so
+        // the tolerance scales with the span since the record's anchor, plus a tiny term for double
+        // rounding of absolute times. Distinct instants stay distinct however long the clock has run.
+        private static double InstantEpsilon(double span, double t) =>
+            1e-6 * Math.Abs(span) + 1e-12 * Math.Max(1.0, Math.Abs(t));
+        private static bool DueBy(double due, double anchor, double t) =>
+            !double.IsInfinity(due) && due <= t + InstantEpsilon(due - anchor, t);
+        private static bool ExecutionDueBy(ActiveGameplayEffect a, double t) => DueBy(a.NextExecutionAt, a.ActivatedAt, t);
+        private static bool ExpiryDueBy(ActiveGameplayEffect a, double t) => a.HasDuration && DueBy(a.ExpiresAt, a.ActivatedAt, t);
 
         /// <summary>Raised when an Instant effect executes or a periodic tick fires (effect, level).</summary>
         public event Action<GameplayEffectDefinition, int> OnEffectExecuted;
@@ -335,12 +343,11 @@ namespace Jbltx.Ugas.Runtime
                 ProcessInstant(Now);
                 if (deltaSeconds <= 0f) return;
                 double target = Now + ToTime(deltaSeconds);
-                double due = EarliestDue();
-                while (due < target - InstantEpsilon(target))
+                // Process while some event is due strictly before target (beyond its own tolerance).
+                while (EarliestDue(target, out double due))
                 {
                     if (due > Now) Now = due;
                     ProcessInstant(Now);
-                    due = EarliestDue();
                 }
                 Now = target;
             }
@@ -360,18 +367,25 @@ namespace Jbltx.Ugas.Runtime
             finally { EndOp(); }
         }
 
-        // The earliest scheduled execution or expiry among active instances; +Infinity when none.
-        private double EarliestDue()
+        // True when some execution or expiry is due strictly before `target` (not within its tolerance
+        // of it); `due` is then the earliest scheduled execution or expiry among active instances.
+        private bool EarliestDue(double target, out double due)
         {
-            double due = double.PositiveInfinity;
+            due = double.PositiveInfinity;
+            bool any = false;
             for (int i = 0; i < _active.Count; i++)
             {
                 var a = _active[i];
                 double next = a.NextExecutionAt;
                 if (next < due) due = next;
-                if (a.HasDuration && a.ExpiresAt < due) due = a.ExpiresAt;
+                if (!any && next + InstantEpsilon(next - a.ActivatedAt, target) < target) any = true;
+                if (a.HasDuration)
+                {
+                    if (a.ExpiresAt < due) due = a.ExpiresAt;
+                    if (!any && a.ExpiresAt + InstantEpsilon(a.ExpiresAt - a.ActivatedAt, target) < target) any = true;
+                }
             }
-            return due;
+            return any;
         }
 
         private int IndexOfHandle(int handle)
@@ -383,18 +397,24 @@ namespace Jbltx.Ugas.Runtime
         // One instant (§9.3 rule 4): every execution due by t in activation order, then every expiry due by t.
         private void ProcessInstant(double t)
         {
-            _dueScratch.Clear();
+            var due = _scratchPool.Count > 0 ? _scratchPool.Pop() : new List<int>();
+            try { ProcessInstant(t, due); }
+            finally { due.Clear(); _scratchPool.Push(due); }
+        }
+
+        private void ProcessInstant(double t, List<int> due)
+        {
+            due.Clear();
             for (int i = 0; i < _active.Count; i++)
-                if (DueBy(_active[i].NextExecutionAt, t)) _dueScratch.Add(_active[i].Handle);
-            int executions = _dueScratch.Count;
-            for (int k = 0; k < executions; k++)
+                if (ExecutionDueBy(_active[i], t)) due.Add(_active[i].Handle);
+            for (int k = 0; k < due.Count; k++)
             {
                 // A subscriber or execution may have removed it since it was collected.
-                int idx = IndexOfHandle(_dueScratch[k]);
+                int idx = IndexOfHandle(due[k]);
                 if (idx < 0) continue;
                 var active = _active[idx];
                 double dueAt = active.NextExecutionAt;
-                if (!DueBy(dueAt, t)) continue;
+                if (!ExecutionDueBy(active, t)) continue;
                 active.ScheduledExecutions++;
                 active.ExecutionCount++;
                 // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
@@ -402,16 +422,15 @@ namespace Jbltx.Ugas.Runtime
                 Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
             }
 
-            _dueScratch.Clear();
+            due.Clear();
             for (int i = 0; i < _active.Count; i++)
-                if (_active[i].HasDuration && DueBy(_active[i].ExpiresAt, t)) _dueScratch.Add(_active[i].Handle);
-            int expiries = _dueScratch.Count;
-            for (int k = 0; k < expiries; k++)
+                if (ExpiryDueBy(_active[i], t)) due.Add(_active[i].Handle);
+            for (int k = 0; k < due.Count; k++)
             {
-                int idx = IndexOfHandle(_dueScratch[k]);
+                int idx = IndexOfHandle(due[k]);
                 if (idx < 0) continue;
                 var active = _active[idx];
-                if (!active.HasDuration || !DueBy(active.ExpiresAt, t)) continue;
+                if (!ExpiryDueBy(active, t)) continue;
                 Emit(EffectEventKind.Expired, active.Definition, active.Handle, active.ExpiresAt);
                 RemoveAt(idx, t);
             }
