@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `UgasRandom` now implements the `ugas-pcg32-v1` profile (§9.5.1): PCG XSH-RR 64/32 with the spec's
+  two-step seeding and `(Sub << 1) | 1` increment. It exposes `State`, `Increment` and `Draws`
+  (rejected integer candidates included), restores with `FromState`, and `NextInt` uses rejection
+  sampling with a 128-word budget and throws on invalid bounds instead of returning `min`. Draws
+  change for every seed; `NextUInt64` and `DrawIndex` are replaced by `NextUInt32` and `Draws`.
 - A RunInSequence successor promoted when its predecessor ends now starts its looping gameplay
   cues (§12) under its own handle. Restore still starts them once, in `StartRestoredCues`.
 - Snapshots now serialize waiting RunInSequence instances (§14.3.4): one record each, every queue

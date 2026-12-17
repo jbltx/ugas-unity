@@ -377,7 +377,7 @@ namespace Jbltx.Ugas.Runtime
             => _effectsByName != null && effectName != null && _effectsByName.TryGetValue(effectName, out var e) ? e : null;
 
         private Dictionary<string, IExecutionCalculation> _executions;
-        private uint _executionSub;
+        private ulong _executionCount;
 
         // Named curve tables for ScalableFloat magnitudes (§9.4.2 seam); adopter-supplied, like _executions.
         private Dictionary<string, System.Func<float, float>> _curves;
@@ -402,9 +402,21 @@ namespace Jbltx.Ugas.Runtime
         public IExecutionCalculation ResolveExecution(string name)
             => _executions != null && name != null && _executions.TryGetValue(name, out var c) ? c : null;
 
-        /// <summary>A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.</summary>
+        /// <summary>
+        /// A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.
+        /// Sub runs through 0..<see cref="UgasRandom.MaxSub"/> (§9.5.1); once a seed group's Subs are exhausted the
+        /// next group takes a new deterministically derived Seed, so no (Seed, Sub) stream is ever reused (§13.8.1).
+        /// </summary>
         public UgasRandom NextExecutionRandom()
-            => new UgasRandom(RandomSeed != 0 ? RandomSeed : (ulong)_instanceId, _executionSub++);
+        {
+            const ulong subsPerGroup = UgasRandom.MaxSub + 1;
+            ulong index = _executionCount++;
+            ulong group = index / subsPerGroup;
+            ulong baseSeed = RandomSeed != 0 ? RandomSeed : (ulong)_instanceId;
+            // Group 0 keeps the base seed; later groups step it by an odd constant (wraps modulo 2^64).
+            ulong seed = unchecked(baseSeed + group * 0x9E3779B97F4A7C15UL);
+            return new UgasRandom(seed, (uint)(index % subsPerGroup));
+        }
 
         // ---- Tick ----
 
