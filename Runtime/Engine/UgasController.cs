@@ -663,10 +663,7 @@ namespace Jbltx.Ugas.Runtime
         {
             RuntimeAttributeSet.ResolveClamp(attr.Definition, ResolveAttributeRef,
                 out bool hasMin, out float min, out bool hasMax, out float max);
-            float v = attr.BaseValue;
-            if (hasMin && v < min) v = min;
-            if (hasMax && v > max) v = max;
-            attr.BaseValue = v;
+            attr.BaseValue = Jbltx.Ugas.Kernel.AttributeKernel.Clamp(attr.BaseValue, hasMin, min, hasMax, max);
         }
 
         // Fills _modBuffer with resolved modifiers for one attribute; returns the count.

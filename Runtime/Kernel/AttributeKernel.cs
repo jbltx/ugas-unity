@@ -115,9 +115,17 @@ namespace Jbltx.Ugas.Kernel
 
             if (hasOverride) value = overrideValue;
 
-            if (hasMin && value < min) value = min;
-            if (hasMax && value > max) value = max;
+            return Clamp(value, hasMin, min, hasMax, max);
+        }
 
+        /// <summary>
+        /// Clamps <paramref name="value"/> to its resolved bounds (SPEC §5.4): <c>max(Min, min(Max, value))</c>.
+        /// Max applies first, so when a resolved Min exceeds a resolved Max, Min wins.
+        /// </summary>
+        public static float Clamp(float value, bool hasMin, float min, bool hasMax, float max)
+        {
+            if (hasMax && value > max) value = max;
+            if (hasMin && value < min) value = min;
             return value;
         }
     }

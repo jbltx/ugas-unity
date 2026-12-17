@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clamping applies `Max` then `Min` (§5.4), so a resolved `Min` above a resolved `Max` wins. Both
+  the Current Value and the stored Base Value clamp through the shared `AttributeKernel.Clamp`.
 - RunInMerge follows §9.6: a re-application folds into the existing instance and returns its handle;
   its modifiers and granted tags stay present once; it ends at the later of its current end and the
   new application's end; its period schedule is kept, with no extra ExecuteOnApplication at the merge.

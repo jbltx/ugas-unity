@@ -24,7 +24,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
             // Clamping
-            ["B05-min-wins-over-max"] = "R11: clamping applies Min then Max, so Max wins; §5.4 says Min wins",
             ["B06-over-cap-hit-is-visible"] = "R12: an Instant write does not re-clamp the stored Base Value before it operates (§5.4)",
 
             // Periodic execution

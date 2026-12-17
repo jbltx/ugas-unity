@@ -103,5 +103,17 @@ namespace Jbltx.Ugas.Tests.Editor
             var mods = new[] { new ModifierSample(ModifierOp.Add, 1000f) };
             Assert.That(Agg(100f, mods, 0, hasMin: true, min: 0f, hasMax: true, max: 150f), Is.EqualTo(150f));
         }
+
+        // §5.4: max(Min, min(Max, value)). A resolved Min above a resolved Max wins (scenario B05).
+        [TestCase(30f, 60f, 50f, 60f)]
+        [TestCase(70f, 60f, 50f, 60f)]
+        [TestCase(40f, 10f, 50f, 40f)]
+        [TestCase(-5f, 10f, 50f, 10f)]
+        [TestCase(90f, 10f, 50f, 50f)]
+        public void Clamp_MinWinsOverMax(float value, float min, float max, float expected)
+        {
+            Assert.That(AttributeKernel.Clamp(value, true, min, true, max), Is.EqualTo(expected));
+            Assert.That(Agg(value, Array.Empty<ModifierSample>(), 0, hasMin: true, min: min, hasMax: true, max: max), Is.EqualTo(expected));
+        }
     }
 }
