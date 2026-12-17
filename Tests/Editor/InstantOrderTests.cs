@@ -44,13 +44,14 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         private GameplayEffectDefinition Effect(string name, DurationPolicy policy, string attribute, float magnitude,
-            float duration = 0f, double period = 0.0, bool executeOnApplication = false)
+            float duration = 0f, double period = 0.0, bool executeOnApplication = false,
+            ExecutionPolicy executionPolicy = ExecutionPolicy.RunInParallel)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
             e.Populate(name, policy, MagnitudeDefinition.Scalable(duration),
                 new PeriodDefinition { Period = period, ExecuteOnApplication = executeOnApplication },
-                ExecutionPolicy.RunInParallel, 0,
+                executionPolicy, 0,
                 new List<ModifierDefinition>
                 {
                     new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(magnitude) },
@@ -290,6 +291,61 @@ namespace Jbltx.Ugas.Tests.Editor
 
             gc.Effects.CloseInstant();
             Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "expired once the instant closes");
+        }
+
+        // A refreshed expiry 1.5e-6 before an execution boundary is a distinct instant on the capturing
+        // clock, so restore keeps it distinct and the boundary does not execute.
+        [Test]
+        public void Snapshot_RefreshedExpiryNearABoundary_StaysDistinctAfterRestore()
+        {
+            var burn = Effect("Burn", DurationPolicy.HasDuration, "Health", -1f, duration: 1f, period: 0.1,
+                executionPolicy: ExecutionPolicy.RunInMerge);
+
+            var straight = NewController();
+            straight.Tick(1000000f);
+            straight.ApplyEffect(burn);
+            straight.Tick(0.0999985f);
+            straight.ApplyEffect(burn);
+            straight.Tick(1.2f);
+            straight.Effects.CloseInstant();
+            Assert.That(straight.GetBaseValue("Health"), Is.EqualTo(90f), "uninterrupted: 10 executions");
+
+            var a = NewController();
+            a.Tick(1000000f);
+            a.ApplyEffect(burn);
+            a.Tick(0.0999985f);
+            a.ApplyEffect(burn);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = NewController();
+            b.Tick(1000000f);
+            b.RestoreSnapshot(snapshot);
+            b.Tick(1.2f);
+            b.Effects.CloseInstant();
+            Assert.That(b.GetBaseValue("Health"), Is.EqualTo(90f), "restored: still 10 executions");
+        }
+
+        // An expiry in the capture instant on an aged clock is in the restoring instant on a young clock,
+        // so closing the instant expires both.
+        [Test]
+        public void Snapshot_CapturedAtExpiry_ExpiresWhenTheRestoredInstantCloses()
+        {
+            var vigor = Effect("Vigor", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0.016f);
+
+            var a = NewController();
+            a.Tick(1000000f);
+            a.ApplyEffect(vigor);
+            a.Tick(0.016f);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = NewController();
+            b.RestoreSnapshot(snapshot);
+            Assert.That(b.GetCurrentValue("MaxHealth"), Is.EqualTo(150f), "restored, expiry pending");
+
+            a.Effects.CloseInstant();
+            b.Effects.CloseInstant();
+            Assert.That(a.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "original expired");
+            Assert.That(b.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "restored expired");
         }
     }
 }
