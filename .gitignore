@@ -40,3 +40,6 @@ artifacts/
 
 # NuGet
 *.nupkg
+
+# Conformance run output
+ci/conformance~/out/

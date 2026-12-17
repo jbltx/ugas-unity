@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Runs the core conformance corpus on this runtime, then checks the observations with the spec's runner.
+#
+# Usage: ci/conformance~/run.sh [runner args...]      e.g. --rel-tol 1e-5 --abs-tol 1e-5
+#
+# Environment:
+#   UNITY              Unity binary (default: Unity 6000.3.28f1 from the Hub)
+#   UGAS_SPEC_REPO     spec checkout that provides scripts/run_core_conformance.py (default: ~/dev/ugas)
+#   UGAS_SPEC_DIR      corpus to replay instead of the vendored copy (a spec checkout)
+#   UGAS_OBSERVED_OUT  where observed.json goes (default: ci/conformance~/out/observed.json)
+set -uo pipefail
+repo="$(cd "$(dirname "$0")/../.." && pwd)"
+unity="${UNITY:-/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity}"
+spec_repo="${UGAS_SPEC_REPO:-$HOME/dev/ugas}"
+export UGAS_OBSERVED_OUT="${UGAS_OBSERVED_OUT:-$repo/ci/conformance~/out/observed.json}"
+out_dir="$(dirname "$UGAS_OBSERVED_OUT")"
+mkdir -p "$out_dir"
+rm -f "$UGAS_OBSERVED_OUT"
+
+cd "$repo"
+"$unity" -runTests -batchmode -projectPath ci/UnityProject -testPlatform EditMode \
+  -testCategory Conformance -testResults "$out_dir/editmode.xml" -logFile "$out_dir/unity.log"
+unity_status=$?
+git checkout -- ci/UnityProject && git clean -fdq ci/UnityProject
+
+grep -o '<test-run[^>]*>' "$out_dir/editmode.xml" 2>/dev/null | grep -o 'total="[0-9]*" passed="[0-9]*" failed="[0-9]*" inconclusive="[0-9]*" skipped="[0-9]*"'
+if [ ! -f "$UGAS_OBSERVED_OUT" ]; then
+  echo "No observed.json (Unity exit $unity_status); see $out_dir/unity.log" >&2
+  exit 2
+fi
+
+# Check against the corpus that was replayed: the vendored copy, or UGAS_SPEC_DIR.
+spec_root="${UGAS_SPEC_DIR:-$repo/ci/conformance~/spec}"
+python="$spec_repo/.venv/bin/python"
+[ -x "$python" ] || python=python3
+"$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
+  --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "$@"

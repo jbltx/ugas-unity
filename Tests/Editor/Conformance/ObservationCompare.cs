@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Jbltx.Ugas.Tests.Editor.Conformance
+{
+    /// <summary>
+    /// Compares observations with expectations, and runs at different step sizes with each other.
+    /// Numbers (attribute values, event times) are equal within an absolute or relative tolerance,
+    /// whichever is larger; counts, outcomes, event names and booleans are exact.
+    /// </summary>
+    internal static class ObservationCompare
+    {
+        /// <summary>
+        /// Tolerance for this float runtime against the corpus (the corpus's own is 1e-9, for doubles).
+        /// Pass the same value to <c>run_core_conformance.py --rel-tol/--abs-tol</c>.
+        /// </summary>
+        public const double Tolerance = 1e-6;
+
+        public static void Expectation(Dictionary<string, object> x, object observed, string where, List<string> failures)
+        {
+            var o = observed as Dictionary<string, object>;
+            if (o == null) { failures.Add($"{where}: no observation"); return; }
+            switch ((string)x["check"])
+            {
+                case "state":
+                    foreach (var key in new[] { "current", "base", "tags", "all_tags" })
+                    {
+                        if (!x.TryGetValue(key, out var expected)) continue;
+                        var got = o.TryGetValue(key, out var g) ? g as Dictionary<string, object> : null;
+                        foreach (var kv in (Dictionary<string, object>)expected)
+                        {
+                            object value = got != null && got.TryGetValue(kv.Key, out var v) ? v : null;
+                            bool exact = key == "tags" || key == "all_tags";
+                            if (!NumberEquals(kv.Value, value, exact ? 0 : Tolerance))
+                                failures.Add($"{where} {key}.{kv.Key}: expected {Show(kv.Value)}, got {Show(value)}");
+                        }
+                    }
+                    break;
+                case "executions":
+                    Exact(x["count"], o, "count", where, failures);
+                    break;
+                case "application":
+                    Exact(x["outcome"], o, "outcome", where, failures);
+                    break;
+                case "affordable":
+                    Exact(x["affordable"], o, "affordable", where, failures);
+                    break;
+                case "events":
+                {
+                    var expected = (List<object>)x["sequence"];
+                    var got = o.TryGetValue("sequence", out var g) ? g as List<object> : null;
+                    if (got == null || !SequenceEquals(expected, got))
+                        failures.Add($"{where} events: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
+                    break;
+                }
+            }
+        }
+
+        private static bool SequenceEquals(List<object> expected, List<object> got)
+        {
+            if (expected.Count != got.Count) return false;
+            for (int i = 0; i < expected.Count; i++)
+            {
+                var e = (Dictionary<string, object>)expected[i];
+                var g = (Dictionary<string, object>)got[i];
+                if ((string)e["event"] != (string)g["event"] || !NumberEquals(e["at"], g["at"], Tolerance)) return false;
+            }
+            return true;
+        }
+
+        private static void Exact(object expected, Dictionary<string, object> o, string key, string where, List<string> failures)
+        {
+            object got = o.TryGetValue(key, out var g) ? g : null;
+            bool same = expected is bool b ? got is bool gb && gb == b
+                : expected is string s ? got as string == s
+                : NumberEquals(expected, got, 0);
+            if (!same) failures.Add($"{where} {key}: expected {Show(expected)}, got {Show(got)}");
+        }
+
+        public static bool NumberEquals(object expected, object got, double tol)
+        {
+            if (expected == null || got == null || expected is bool || got is bool || expected is string || got is string)
+                return Equals(expected, got);
+            double a = Convert.ToDouble(expected, CultureInfo.InvariantCulture);
+            double b = Convert.ToDouble(got, CultureInfo.InvariantCulture);
+            return Math.Abs(a - b) <= Math.Max(tol, tol * Math.Abs(a));
+        }
+
+        /// <summary>Structural difference between two runs' observations, or null when they agree.</summary>
+        public static string Diff(object a, object b, string path = "")
+        {
+            if (a is Dictionary<string, object> da && b is Dictionary<string, object> db)
+            {
+                var keys = new SortedSet<string>(da.Keys);
+                keys.UnionWith(db.Keys);
+                foreach (var k in keys)
+                {
+                    string d = Diff(da.TryGetValue(k, out var va) ? va : null, db.TryGetValue(k, out var vb) ? vb : null, path + "." + k);
+                    if (d != null) return d;
+                }
+                return null;
+            }
+            if (a is List<object> la && b is List<object> lb)
+            {
+                if (la.Count != lb.Count) return $"{path}: {la.Count} vs {lb.Count} items ({MiniJson.Write(la)} vs {MiniJson.Write(lb)})";
+                for (int i = 0; i < la.Count; i++)
+                {
+                    string d = Diff(la[i], lb[i], $"{path}[{i}]");
+                    if (d != null) return d;
+                }
+                return null;
+            }
+            return NumberEquals(a, b, Tolerance) ? null : $"{path}: {Show(a)} vs {Show(b)}";
+        }
+
+        private static string Show(object v) => v == null ? "null" : MiniJson.Write(v);
+    }
+}
