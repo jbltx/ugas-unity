@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
@@ -33,20 +32,17 @@ namespace Jbltx.Ugas.Runtime
         // rents its own list, so a subscriber that re-enters (CloseInstant / Tick) cannot clobber it.
         private readonly Stack<List<int>> _scratchPool = new Stack<List<int>>();
 
-        // Durations are authored as floats (MagnitudeDefinition). They widen through their shortest
-        // round-trip decimal (0.1f -> "0.1" -> 0.1, not 0.100000001490116), so a schedule built from them
-        // lands on the authored decimal instants. Done once per instance (creation, refresh, restore),
-        // never per frame. Periods are authored as doubles and need no widening.
+        // Every float timing input (durations, tick deltas, v1 snapshot accumulators) widens through
+        // this one conversion, so the same float always maps to the same double: a Tick of exactly a
+        // duration lands on its expiry. It goes through decimal, which keeps the float's shortest
+        // decimal of up to 7 significant digits (0.1f -> 0.1, not 0.100000001490116) and does not
+        // allocate, so it is safe per frame. Values decimal cannot hold with that precision (non-finite,
+        // beyond 1e15, below 1e-20) widen directly. Periods are authored as doubles and need no widening.
         internal static double ToTime(float value)
         {
             if (float.IsNaN(value) || float.IsInfinity(value)) return value;
-            return double.Parse(value.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
-        }
-
-        // Tick deltas widen through decimal (allocation-free): it keeps a short delta's decimal value.
-        private static double DeltaToTime(float value)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value) || Math.Abs(value) > 1e15f) return value;
+            float abs = Math.Abs(value);
+            if (abs > 1e15f || abs < 1e-20f) return value;
             return (double)(decimal)value;
         }
 
@@ -337,12 +333,14 @@ namespace Jbltx.Ugas.Runtime
         /// and the expiry <paramref name="timeToExpiry"/> from now. The restored instance runs the
         /// identical schedule, so capture and restore does not change when anything is due. The period
         /// is read again from the definition. It does NOT fire ExecuteOnApplication
-        /// or re-execute the current period (§14.3.3 rule 2).
+        /// or re-execute the current period (§14.3.3 rule 2). <paramref name="capturedClock"/> is the
+        /// capturing clock's time, used to match the expiry to the schedule within its tolerance.
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double activatedAgo, int scheduledExecutions, double duration, double timeToExpiry,
             int executionCount, int stacks,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
+            double capturedClock = 0.0)
         {
             if (effect == null) return;
             BeginOp();
@@ -352,10 +350,28 @@ namespace Jbltx.Ugas.Runtime
                 a.ActivatedAt = Now - activatedAgo;
                 a.ScheduledExecutions = Math.Max(0, scheduledExecutions);
                 a.Duration = hasDuration ? Math.Max(0.0, duration) : 0.0;
-                a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, timeToExpiry) : double.PositiveInfinity;
+                a.ExpiresAt = hasDuration ? RebasedExpiry(a, activatedAgo, timeToExpiry, capturedClock) : double.PositiveInfinity;
                 FinishRestore(a);
             }
             finally { EndOp(); }
+        }
+
+        // Rebuilds the expiry from the rebased activation with the same expression the source used, so
+        // an execution that coincided with expiry on the capturing clock still coincides here. The span
+        // activation -> expiry is matched, within both clocks' tolerance, against the resolved Duration
+        // (never refreshed) and then the period grid; a refreshed expiry off both keeps its offset.
+        private double RebasedExpiry(ActiveGameplayEffect a, double activatedAgo, double timeToExpiry, double capturedClock)
+        {
+            double toExpiry = Math.Max(0.0, timeToExpiry);
+            double span = activatedAgo + toExpiry;
+            double tol = InstantTolerance(a, capturedClock) + InstantTolerance(a, Now);
+            if (Math.Abs(span - a.Duration) <= tol) return a.ActivatedAt + a.Duration;
+            if (a.Period > 0)
+            {
+                double k = Math.Round(span / a.Period);
+                if (k >= 1 && Math.Abs(span - k * a.Period) <= tol) return a.ActivatedAt + k * a.Period;
+            }
+            return Now + toExpiry;
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
@@ -398,7 +414,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
-                double target = Now + DeltaToTime(deltaSeconds);
+                double target = Now + ToTime(deltaSeconds);
                 // One instant at a time, earliest first. Events within tolerance of target belong to
                 // the target instant and stay pending, however close an earlier instant is.
                 while (EarliestDue(target, out double due))

@@ -231,6 +231,49 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(b.GetBaseValue("Health"), Is.EqualTo(40f), "restored: still 60 executions");
         }
 
+        // Durations and tick deltas widen through the same conversion, so a Tick of exactly the duration
+        // reaches the expiry instant and leaves it pending until the instant closes.
+        [TestCase(1f / 60f)]
+        [TestCase(1f / 3f)]
+        public void TickOfTheDuration_LeavesTheExpiryPending_UntilCloseInstant(float duration)
+        {
+            var gc = NewController();
+            gc.ApplyEffect(Effect("Vigor", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: duration));
+            gc.Tick(duration);
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(150f), "expiry still pending");
+
+            gc.Effects.CloseInstant();
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f), "expired when the instant closes");
+        }
+
+        // A final execution that coincides with expiry on an old capturing clock still coincides after
+        // the schedule is rebased onto a younger clock.
+        [Test]
+        public void Snapshot_RestoreOntoAYoungerClock_KeepsTheFinalExecutionAtExpiry()
+        {
+            var burn = Effect("Burn", DurationPolicy.HasDuration, "Health", -1f, duration: 0.1f, period: 0.01);
+
+            var straight = NewController();
+            straight.Tick(1000000f);
+            straight.ApplyEffect(burn);
+            straight.Tick(0.085f);
+            straight.Tick(0.1f);
+            straight.Effects.CloseInstant();
+            Assert.That(straight.GetBaseValue("Health"), Is.EqualTo(90f), "uninterrupted: 10 executions");
+
+            var a = NewController();
+            a.Tick(1000000f);
+            a.ApplyEffect(burn);
+            a.Tick(0.085f);
+            var snapshot = a.CaptureSnapshot();
+
+            var b = NewController();
+            b.RestoreSnapshot(snapshot);
+            b.Tick(0.1f);
+            b.Effects.CloseInstant();
+            Assert.That(b.GetBaseValue("Health"), Is.EqualTo(90f), "restored: still 10 executions");
+        }
+
         // An event due within tolerance of the Tick target belongs to the target instant and stays
         // pending, even when an earlier instant with a smaller tolerance is processed just before it.
         [Test]

@@ -22,8 +22,11 @@ Effect timing has its own resolution. Two due times of an effect instance are th
 when they differ by at most `1e-9 × Period` (or `1e-9 × Duration` for a non-periodic effect) plus
 `1e-12 × max(1, |t|)` on the effects clock. It is fixed per instance, well under the spec's
 ceiling of `1e-6` of the shortest Period or Duration, and does not depend on elapsed time or
-execution count. `PeriodDefinition.Period` is a `double`; float-authored durations widen through
-their shortest round-trip decimal (`0.1f` becomes exactly `0.1`).
+execution count. `PeriodDefinition.Period` is a `double`. Duration stays a float magnitude, widened
+through its decimal (`0.1f` becomes exactly `0.1`), and tick deltas widen the same way. That is exact
+for authored decimals of up to about 7 significant digits (`0.3`, `2.5`, `18.25`), not beyond. A
+Duration authored with more digits, or computed at runtime from a level or a curve, is whatever the
+float holds.
 
 > **Status: scaffold (0.2.0).** The shared aggregation kernel, the Attributes and Gameplay Tags
 > pillars, the SO definitions, the editor importer, and the MonoBehaviour controller are implemented

@@ -475,7 +475,8 @@ namespace Jbltx.Ugas.Runtime
                     // The identical schedule, shifted from the capturing clock onto this controller's clock.
                     double toExpiry = r.HasDuration ? r.ExpiresAt - snapshot.EffectsClock : -1.0;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, snapshot.EffectsClock - r.ActivatedAt,
-                        r.ScheduledExecutions, r.Duration, toExpiry, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller);
+                        r.ScheduledExecutions, r.Duration, toExpiry, r.ExecutionCount, r.Stacks, r.Source, r.InstigatorId, r.SetByCaller,
+                        snapshot.EffectsClock);
                 }
                 else
                 {
