@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Snapshots now serialize waiting RunInSequence instances (§14.3.4): one record each, every queue
+  record carries an `ExecutionPolicyState` with `QueueIndex` 0 .. n−1, and waiting records hold their
+  full duration with no period progress. Restore rebuilds each queue in ascending `QueueIndex`
+  whatever the record order, and rejects a queue with gaps, duplicates or a missing state.
+
 ### Changed
 
 - Re-pinned to spec `1.0.0-draft.14` (`UgasSpec.Version`) and re-vendored the core corpus (87

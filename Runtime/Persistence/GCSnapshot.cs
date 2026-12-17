@@ -107,6 +107,19 @@ namespace Jbltx.Ugas.Persistence
         /// <summary>Per-application SetByCaller magnitudes (§9.4.2), so a durational SetByCaller effect resolves
         /// to the same values after restore instead of falling back to the static magnitude.</summary>
         public IReadOnlyDictionary<string, float> SetByCaller;
+
+        /// <summary>
+        /// §14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
+        /// queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instance.
+        /// </summary>
+        public ExecutionPolicyState? ExecutionPolicyState;
+    }
+
+    /// <summary>A RunInSequence record's place in its queue (SPEC §14.3.4).</summary>
+    public struct ExecutionPolicyState
+    {
+        /// <summary>0-based position in the queue of its effect: 0 is running, higher values wait, in order.</summary>
+        public int QueueIndex;
     }
 
     /// <summary>A granted ability not sourced from an active effect (§14.2).</summary>

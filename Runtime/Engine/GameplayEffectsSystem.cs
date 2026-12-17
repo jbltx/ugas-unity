@@ -157,6 +157,9 @@ namespace Jbltx.Ugas.Runtime
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
 
+        /// <summary>RunInSequence instances waiting behind a running one, in queue order (§9.6).</summary>
+        public IReadOnlyList<ActiveGameplayEffect> QueuedEffects => _pending;
+
         /// <summary>
         /// Applies an effect. Instant effects mutate base values and return null; HasDuration /
         /// Infinite effects are tracked and the live (pooled) record is returned. Returns null when an
@@ -440,6 +443,20 @@ namespace Jbltx.Ugas.Runtime
                 FinishRestore(a);
             }
             finally { EndOp(); }
+        }
+
+        /// <summary>
+        /// Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
+        /// has not started: it keeps <paramref name="duration"/> in full, holds no period progress, and
+        /// grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
+        /// </summary>
+        public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+        {
+            if (effect == null) return;
+            var a = NewRecord(effect, level, instigatorId, source, setByCaller);
+            if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
+            _pending.Add(a);
         }
 
         /// <summary>
