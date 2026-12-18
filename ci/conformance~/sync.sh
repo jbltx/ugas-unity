@@ -24,5 +24,8 @@ git -C "$spec_repo" archive "$commit" scripts/run_core_conformance.py scripts/ru
 # Keep only what the corpus reads: scenario files and each pack's entities.
 find "$dest/genres" -mindepth 2 -maxdepth 2 ! -name entities -exec rm -rf {} +
 find "$dest/genres" -mindepth 1 -maxdepth 1 -type f -delete
+# Never vendor Python bytecode.
+find "$dest" -type d -name __pycache__ -prune -exec rm -rf {} +
+find "$dest" -type f -name '*.pyc' -exec rm -f {} +
 printf '%s\n%s\n' "$tag" "$commit" > "$here/SPEC_VERSION"
 echo "Vendored $tag ($commit) into $dest"

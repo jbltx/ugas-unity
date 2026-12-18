@@ -89,6 +89,8 @@ if [ -z "$python" ]; then
   done
   python="${python:-python3}"
 fi
+# Keep the runners from writing __pycache__ into the vendored spec.
+export PYTHONDONTWRITEBYTECODE=1
 "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
   --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "${tol[@]}" "$@"
 runner_status=$?
