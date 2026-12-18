@@ -41,7 +41,8 @@ namespace Jbltx.Ugas.Abilities
             {
                 case "WaitDelay":
                     // Genre packs author the wait as `Duration`; older data uses `Seconds`. Accept both.
-                    return new WaitDelayTask(GetFloat(def.Params, "Duration", GetFloat(def.Params, "Seconds", 0f)), def.TickInterval, def.Priority);
+                    return new WaitDelayTask(GetFloat(def.Params, "Duration", GetFloat(def.Params, "Seconds", 0f)),
+                        ctx.Instigator != null ? ctx.Instigator.Effects : null, def.TickInterval, def.Priority);
                 case "ApplyEffectToOwner":
                     return new ApplyEffectToOwnerTask(
                         ctx.Instigator,
@@ -74,6 +75,12 @@ namespace Jbltx.Ugas.Abilities
                         def.Priority);
                 case "WaitTagAdded":
                     return new WaitTagAddedTask(
+                        ctx.Instigator,
+                        GetString(def.Params, "Tag", GetString(def.Params, "WaitTag", null)),
+                        def.TickInterval,
+                        def.Priority);
+                case "WaitTagRemoved":
+                    return new WaitTagRemovedTask(
                         ctx.Instigator,
                         GetString(def.Params, "Tag", GetString(def.Params, "WaitTag", null)),
                         def.TickInterval,
@@ -112,7 +119,7 @@ namespace Jbltx.Ugas.Abilities
         }
     }
 
-    /// <summary>Completes on its first tick — fallback for task types not yet modeled (SPEC §10).</summary>
+    /// <summary>Completes during its activation — fallback for task types not yet modeled (SPEC §10.7).</summary>
     public sealed class NoOpTask : AbilityTaskBase
     {
         public override string Type { get; }
@@ -122,6 +129,6 @@ namespace Jbltx.Ugas.Abilities
             Type = type;
         }
 
-        protected override void OnTick(float step) => Complete();
+        protected override void OnActivate() => Complete();
     }
 }

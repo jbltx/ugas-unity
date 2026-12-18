@@ -46,7 +46,7 @@ namespace Jbltx.Ugas.Abilities
             _level = level;
         }
 
-        protected override void OnTick(float step)
+        protected override void OnActivate()
         {
             if (_instigator != null && _provider != null && _effect != null && _range > 0f)
             {
@@ -67,30 +67,76 @@ namespace Jbltx.Ugas.Abilities
     }
 
     /// <summary>
-    /// Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
-    /// <c>WaitTagAdded</c>) — e.g. "resume once <c>State.Reloaded</c> appears". Completes immediately if
-    /// the tag is already present (§10.3). Matched by name against the owner's registry (§7).
+    /// Latent task that pauses the ability until the owner's tag state meets a condition (SPEC §10.8
+    /// <c>WaitTagAdded</c> / <c>WaitTagRemoved</c>). Completes during its activation if the condition already
+    /// holds; otherwise right after the effect event that meets it, before the next event (§10.7 rule 9).
+    /// A tag changed outside an effect event (a loose tag) is seen on the owner's next update.
     /// </summary>
-    public sealed class WaitTagAddedTask : AbilityTaskBase
+    public abstract class WaitTagTaskBase : AbilityTaskBase
     {
         private readonly UgasController _owner;
         private readonly string _tagName;
+        private int _waitId;
 
-        public override string Type => "WaitTagAdded";
-
-        public WaitTagAddedTask(UgasController owner, string tagName, float tickInterval = 0f, int priority = 0)
+        protected WaitTagTaskBase(UgasController owner, string tagName, float tickInterval, int priority)
             : base(tickInterval, priority)
         {
             _owner = owner;
             _tagName = tagName;
         }
 
-        protected override void OnTick(float step)
+        /// <summary>True when the owner's tags meet the wait's condition.</summary>
+        protected abstract bool Met(bool ownerHasTag);
+
+        private bool ConditionMet()
         {
             // No owner or no tag to wait on → nothing to wait for; don't hang the ability.
-            if (_owner == null || string.IsNullOrEmpty(_tagName)) { Complete(); return; }
-            if (_owner.OwnedTags != null && _owner.OwnedTags.HasTag(_tagName)) Complete();
+            if (_owner == null || string.IsNullOrEmpty(_tagName)) return true;
+            return Met(_owner.OwnedTags != null && _owner.OwnedTags.HasTag(_tagName));
         }
+
+        protected override void OnActivate()
+        {
+            if (ConditionMet()) { Complete(); return; }
+            _waitId = _owner.Effects.ScheduleCondition(ConditionMet, () => { _waitId = 0; Complete(); });
+        }
+
+        protected override void OnCancel() => Release();
+
+        protected override void OnTick(float step)
+        {
+            if (!ConditionMet()) return;
+            Release();
+            Complete();
+        }
+
+        private void Release()
+        {
+            if (_waitId != 0) _owner.Effects.CancelWait(_waitId);
+            _waitId = 0;
+        }
+    }
+
+    /// <summary>Waits until the owner has <c>Tag</c> (SPEC §10.8 <c>WaitTagAdded</c>), e.g. "resume once <c>State.Reloaded</c> appears".</summary>
+    public sealed class WaitTagAddedTask : WaitTagTaskBase
+    {
+        public override string Type => "WaitTagAdded";
+
+        public WaitTagAddedTask(UgasController owner, string tagName, float tickInterval = 0f, int priority = 0)
+            : base(owner, tagName, tickInterval, priority) { }
+
+        protected override bool Met(bool ownerHasTag) => ownerHasTag;
+    }
+
+    /// <summary>Waits until the owner no longer has <c>Tag</c> (SPEC §10.8 <c>WaitTagRemoved</c>).</summary>
+    public sealed class WaitTagRemovedTask : WaitTagTaskBase
+    {
+        public override string Type => "WaitTagRemoved";
+
+        public WaitTagRemovedTask(UgasController owner, string tagName, float tickInterval = 0f, int priority = 0)
+            : base(owner, tagName, tickInterval, priority) { }
+
+        protected override bool Met(bool ownerHasTag) => !ownerHasTag;
     }
 
     /// <summary>

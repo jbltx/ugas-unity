@@ -19,7 +19,7 @@ namespace Jbltx.Ugas.Runtime
     /// and <see cref="ExecutionPolicy.RunInSequence"/> (queue behind the active instance, promoted on
     /// expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Execute).
     /// </remarks>
-    public sealed class GameplayEffectsSystem
+    public sealed partial class GameplayEffectsSystem
     {
         private readonly IUgasRuntime _runtime;
         private readonly List<ActiveGameplayEffect> _active = new List<ActiveGameplayEffect>();
@@ -108,7 +108,7 @@ namespace Jbltx.Ugas.Runtime
         /// Every instance is scheduled on it in absolute time (activation, next execution, expiry).
         /// </summary>
         /// <remarks>
-        /// Executions and expiries due exactly at <see cref="Now"/> are still pending after a Tick ends:
+        /// Executions, expiries and ability-task waits (§10.7) due exactly at <see cref="Now"/> are still pending after a Tick ends:
         /// they run at the start of the next Tick, or on <see cref="CloseInstant"/>. This is what lets an
         /// application or removal made at an instant come before that instant's executions and expiries
         /// (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.
@@ -170,8 +170,18 @@ namespace Jbltx.Ugas.Runtime
         internal void BeginBatch() { _batchDepth++; BeginOp(); }
         internal void EndBatch()
         {
-            if (--_batchDepth == 0) _batchRejections.Clear();
-            EndOp();
+            // A throwing condition continuation must not leave the op open: the held events still flush,
+            // and the first failure is rethrown once both ran.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            if (--_batchDepth == 0)
+            {
+                _batchRejections.Clear();
+                try { AfterEvent(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            try { EndOp(); }
+            catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            first?.Throw();
         }
 
         // Definitions refused inside the current batch, in order: a commit reads them to tell whether its
@@ -240,6 +250,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller);
                 handle = result != null ? result.Handle : 0;
+                AfterEvent();
             }
             finally { EndOp(); }
             // A subscriber may have removed the instance during the flush; its pooled record may now be another effect's.
@@ -406,7 +417,12 @@ namespace Jbltx.Ugas.Runtime
             // returned record); true when the handle is live now.
             if (Gate != null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
             BeginOp();
-            try { return RemoveEffectCore(handle); }
+            try
+            {
+                bool removed = RemoveEffectCore(handle);
+                if (removed) AfterEvent();
+                return removed;
+            }
             finally { EndOp(); }
         }
 
@@ -765,7 +781,7 @@ namespace Jbltx.Ugas.Runtime
                 var a = _active[i];
                 if (ExecutionDue(a, t, double.PositiveInfinity) || ExpiryDue(a, t, double.PositiveInfinity)) return true;
             }
-            return false;
+            return AnyWaitDueAt(t);
         }
 
         // The earliest due time among executions and expiries that are not in the target instant
@@ -780,6 +796,7 @@ namespace Jbltx.Ugas.Runtime
                 if (next < due && next + InstantTolerance(a, target) < target) due = next;
                 if (a.HasDuration && a.ExpiresAt < due && a.ExpiresAt + InstantTolerance(a, target) < target) due = a.ExpiresAt;
             }
+            EarliestWait(target, ref due);
             return !double.IsInfinity(due);
         }
 
@@ -800,6 +817,8 @@ namespace Jbltx.Ugas.Runtime
 
         private void ProcessInstant(double t, double target, List<int> due)
         {
+            // §10.7 rule 8: ability waits due at t first, then executions, then expiries.
+            RunDueWaits(t, target);
             due.Clear();
             for (int i = 0; i < _active.Count; i++)
                 if (ExecutionDue(_active[i], t, target)) due.Add(_active[i].Handle);
@@ -816,6 +835,7 @@ namespace Jbltx.Ugas.Runtime
                 // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
                 Emit(EffectEventKind.Executed, active.Definition, active.Handle, dueAt);
                 Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
+                AfterEvent();
             }
 
             due.Clear();
@@ -829,6 +849,7 @@ namespace Jbltx.Ugas.Runtime
                 if (!ExpiryDue(active, t, target)) continue;
                 Emit(EffectEventKind.Expired, active.Definition, active.Handle, active.ExpiresAt);
                 RemoveAt(idx, t);
+                AfterEvent();
             }
         }
 

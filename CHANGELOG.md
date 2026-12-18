@@ -39,6 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ability tasks run on the effects timeline (§10.7 rules 2, 7, 8, 9). Instantaneous tasks complete during
+  their own activation, so a chain of them runs within `TryActivateAbility`. A `WaitDelay` is due at its
+  activation time plus `Duration` and completes then, whatever the update step; the tasks after it run at
+  that time. At one instant, outside calls come first, then due waits in the order they began (each
+  followed by its tasks up to the next wait), then periodic executions, then expiries.
+  `WaitTagAdded` and the new `WaitTagRemoved` complete right after the effect event that meets them.
+  Waits due exactly at the end of a `Tick` stay pending until the next `Tick` or `CloseInstant`, like
+  executions and expiries.
 - A durational AttributeBased modifier backed by the source controller's attribute now follows it (§9.4.2):
   the target subscribes to the source and recalculates when the source's Current Values change, and
   unsubscribes when the effect goes. A destroyed source leaves the last value in place.
