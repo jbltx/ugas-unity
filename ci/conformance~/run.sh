@@ -6,7 +6,9 @@
 #
 # Environment:
 #   UNITY              Unity binary (default: Unity 6000.3.28f1 from the Hub)
-#   UGAS_SPEC_REPO     spec checkout that provides scripts/run_core_conformance.py (default: ~/dev/ugas)
+#   UGAS_SPEC_REPO     spec checkout whose scripts/ runners check the observations (default: the runners vendored
+#                      in ci/conformance~/spec at the SPEC_VERSION tag)
+#   UGAS_PYTHON        Python with pyyaml and jsonschema (default: <UGAS_SPEC_REPO or ~/dev/ugas>/.venv, else python3)
 #   UGAS_SPEC_DIR      corpus to replay instead of the vendored copy (a spec checkout)
 #   UGAS_OBSERVED_OUT  where observed.json goes (default: ci/conformance~/out/observed.json)
 #   UGAS_BEHAVIOR_OUT  where behavior-observed.json goes (default: next to observed.json)
@@ -19,7 +21,7 @@
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 unity="${UNITY:-/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity}"
-spec_repo="${UGAS_SPEC_REPO:-$HOME/dev/ugas}"
+spec_repo="${UGAS_SPEC_REPO:-$repo/ci/conformance~/spec}"
 export UGAS_OBSERVED_OUT="${UGAS_OBSERVED_OUT:-$repo/ci/conformance~/out/observed.json}"
 out_dir="$(dirname "$UGAS_OBSERVED_OUT")"
 export UGAS_BEHAVIOR_OUT="${UGAS_BEHAVIOR_OUT:-$out_dir/behavior-observed.json}"
@@ -67,8 +69,13 @@ tol=(--rel-tol 1e-06 --abs-tol 1e-06)
 case " $* " in *" --rel-tol"*|*" --abs-tol"*) tol=() ;; esac
 
 # Check against the corpus that was replayed: the vendored copy, or UGAS_SPEC_DIR.
-python="$spec_repo/.venv/bin/python"
-[ -x "$python" ] || python=python3
+python="${UGAS_PYTHON:-}"
+if [ -z "$python" ]; then
+  for venv in "$spec_repo" "$HOME/dev/ugas"; do
+    [ -x "$venv/.venv/bin/python" ] && { python="$venv/.venv/bin/python"; break; }
+  done
+  python="${python:-python3}"
+fi
 "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
   --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "${tol[@]}" "$@"
 runner_status=$?

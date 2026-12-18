@@ -1,7 +1,9 @@
 # Spec conformance corpus (vendored)
 
 `spec/` is a copy of `conformance/core/`, `conformance/behavior/`, the genre pack `entities/` and the
-authoring eval tasks (`evals/authoring/tasks`, under `spec/evals/tasks`) from the
+authoring eval tasks (`evals/authoring/tasks`, under `spec/evals/tasks`) and the Python runners that check
+the observations (`scripts/run_core_conformance.py`, `scripts/run_behavior_conformance.py`, `behavior_model.py`
+and the reference simulator they import) from the
 [UGAS spec](https://github.com/jbltx/ugas) at the tag in `SPEC_VERSION` (tag, then commit).
 It must match `UgasSpec.Version`; `SpecVersionTests` checks this.
 
@@ -21,8 +23,10 @@ ci/conformance~/run.sh --rel-tol 1e-6 --abs-tol 1e-6
 
 It runs the EditMode `Conformance` category headless (`CoreConformanceTests`), which writes
 `ci/conformance~/out/observed.json`, then checks it with the spec's
-`scripts/run_core_conformance.py --results` (from `UGAS_SPEC_REPO`, default `~/dev/ugas`). Quote the
-runner's summary line in any conformance claim.
+`scripts/run_core_conformance.py --results`. The runners come from `spec/` by default, so they always
+match the vendored corpus; set `UGAS_SPEC_REPO` to a spec checkout to use its runners instead. They need
+`pyyaml` and `jsonschema`: `UGAS_PYTHON`, else the `.venv` of `UGAS_SPEC_REPO` or `~/dev/ugas`, else
+`python3`. Quote the runner's summary line in any conformance claim.
 
 - Each scenario runs at three step sizes; a difference between them fails the case.
 - `observed.json` holds every scenario, known failures included, so the runner's report is the real status.
