@@ -106,5 +106,39 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.CanAfford(Cost(("Heat", ModifierOp.Override, -1))), Is.False);
             Assert.That(gc.CanAfford(Cost(("Heat", ModifierOp.Override, 0))), Is.True);
         }
+
+        private GameplayEffectDefinition CostWith(MagnitudeDefinition magnitude)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Mana", Operation = ModifierOp.Add, Magnitude = magnitude } },
+                null, null, null);
+            return e;
+        }
+
+        [Test]
+        public void SetByCallerCost_WithoutItsKey_IsNotAffordable_AndDoesNotThrow()
+        {
+            var gc = Controller(Attr("Mana", 100));
+            var cost = CostWith(new MagnitudeDefinition { Type = MagnitudeType.SetByCaller, DataTag = "Data.Cost", Value = -10 });
+            bool affordable = true;
+            Assert.DoesNotThrow(() => affordable = gc.CanAfford(cost));
+            Assert.That(affordable, Is.False);
+            Assert.That(gc.CanAfford(cost, 1, new Dictionary<string, float> { ["Data.Other"] = -10 }), Is.False);
+            Assert.That(gc.CanAfford(cost, 1, new Dictionary<string, float> { ["Data.Cost"] = -10 }), Is.True);
+        }
+
+        [Test]
+        public void AttributeBasedCost_OnAnUnregisteredBackingAttribute_IsNotAffordable_AndDoesNotThrow()
+        {
+            var gc = Controller(Attr("Mana", 100), Attr("Level", 5));
+            var missing = CostWith(new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "SpellPower", Coefficient = -1 });
+            bool affordable = true;
+            Assert.DoesNotThrow(() => affordable = gc.CanAfford(missing));
+            Assert.That(affordable, Is.False);
+            var present = CostWith(new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Level", Coefficient = -1 });
+            Assert.That(gc.CanAfford(present), Is.True);
+        }
     }
 }

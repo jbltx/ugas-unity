@@ -7,7 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Re-pinned to spec `1.0.0-draft.17` (`UgasSpec.Version`) and re-vendored the corpora. The new core
+  scenarios (`B15`, `B16`, `X20`, `X21`) pass.
+- §8.3 (draft.17): `CanAfford` answers `false`, without an error, when a cost magnitude cannot be
+  evaluated: a `SetByCaller` magnitude whose key was not supplied, or an `AttributeBased` one whose backing
+  attribute the owner does not register.
+
 ### Added
+
+- Engine conformance (series E): `sync.sh` vendors `conformance/engine`, and `run.sh` replays it by default
+  (`EngineConformance` category) and checks it with the spec runner's `--results`. The driver reads several
+  controllers, inline `AttributeBased` magnitudes (with `Snapshot`) and pack ability activation.
+  E01, E02, E03, E05 and E06 pass at small and large steps; E04 (supplied target, team model) and E07
+  (one event order across controllers) are known failures.
 
 - `MagnitudeDefinition.Snapshot`, imported from an AttributeBased magnitude's `Snapshot` (§9.4.2): the
   magnitude is evaluated once at application and kept for the instance's lifetime.

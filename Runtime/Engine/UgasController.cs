@@ -1648,6 +1648,8 @@ namespace Jbltx.Ugas.Runtime
                     if (attr == null) return false; // §8.3: a resource the controller lacks cannot be paid from
                     value = attr.BaseValue;
                 }
+                // §8.3: a cost magnitude that cannot be evaluated is not affordable (false, no error).
+                if (!CanEvaluateCostMagnitude(m.Magnitude, setByCaller)) return false;
                 float magnitude = ResolveMagnitude(m.Magnitude, level, null, setByCaller);
                 switch (m.Operation) // §5.2 operations, unclamped
                 {
@@ -1666,6 +1668,23 @@ namespace Jbltx.Ugas.Runtime
                 if (kv.Value < (hasMin ? min : 0f)) return false;
             }
             return true;
+        }
+
+        // §8.3: a SetByCaller magnitude needs its key, and an AttributeBased one a registered backing
+        // Attribute (the cost reads the owner, its own source).
+        private bool CanEvaluateCostMagnitude(in MagnitudeDefinition magnitude, IReadOnlyDictionary<string, float> setByCaller)
+        {
+            switch (magnitude.Type)
+            {
+                case MagnitudeType.SetByCaller:
+                    return !string.IsNullOrEmpty(magnitude.DataTag) && setByCaller != null
+                        && setByCaller.ContainsKey(magnitude.DataTag);
+                case MagnitudeType.AttributeBased:
+                    return !string.IsNullOrEmpty(magnitude.BackingAttribute)
+                        && FindAttribute(magnitude.BackingAttribute) != null;
+                default:
+                    return true;
+            }
         }
 
         private float? ResolveAttributeRef(string name)

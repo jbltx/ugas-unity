@@ -59,3 +59,19 @@ project's own files.
   when it did not run.
 
 A task that passes the spec's Python runner and fails here points at the engine.
+
+## Engine scenarios
+
+`run.sh` also runs the EditMode `EngineConformance` category: series E of the core format (several
+controllers, an inline `AttributeBased` magnitude, pack ability activation), vendored under
+`spec/conformance/engine`. Each scenario runs with landing steps, small fixed steps (0.1) and one large
+jump, which must observe the same. `UGAS_ENGINE_CORPUS=<spec>/conformance/engine` replays another corpus;
+its packs are read from `<corpus>/../../genres`. The observations (`UGAS_ENGINE_OUT`, default
+`out/engine-observed.json`) are checked with `run_core_conformance.py --results`, from
+`<corpus>/../../scripts` when it exists, else from `UGAS_SPEC_REPO`. Scenarios the runtime cannot pass yet
+are in `EngineConformanceTests.KnownFailures`.
+
+The driver installs the README's team model and positions as far as the runtime allows: every
+controller with a `position` is registered in one `SimpleSpatialProvider`, but `UgasController` has no
+team-model seam and `TryActivateAbility` takes no target, so `team` and an activation's `target` have
+nowhere to go.

@@ -36,10 +36,49 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public static string RepoRoot([CallerFilePath] string thisFile = "") =>
             Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile), "..", "..", ".."));
 
-        public static List<string> ManifestIds()
+        /// <summary>
+        /// The engine corpus (series E: several controllers, activation): <c>UGAS_ENGINE_CORPUS</c>, else the
+        /// vendored <c>conformance/engine</c> of <see cref="SpecRoot"/>.
+        /// </summary>
+        public static string EngineDir
+        {
+            get
+            {
+                string env = Environment.GetEnvironmentVariable("UGAS_ENGINE_CORPUS");
+                if (!string.IsNullOrEmpty(env)) return Path.GetFullPath(env);
+                string dir = Path.Combine(SpecRoot, "conformance", "engine");
+                return Directory.Exists(dir) ? dir : null;
+            }
+        }
+
+        /// <summary>The genres next to the engine corpus (<c>&lt;spec&gt;/conformance/engine</c> → <c>&lt;spec&gt;/genres</c>), else the vendored ones.</summary>
+        public static string EnginePackRoot
+        {
+            get
+            {
+                if (EngineDir == null) return null;
+                string genres = Path.GetFullPath(Path.Combine(EngineDir, "..", "..", "genres"));
+                return Directory.Exists(genres) ? genres : Path.Combine(SpecRoot, "genres");
+            }
+        }
+
+        public static string EngineObservedOut
+        {
+            get
+            {
+                string env = Environment.GetEnvironmentVariable("UGAS_ENGINE_OUT");
+                if (!string.IsNullOrEmpty(env)) return Path.GetFullPath(env);
+                return Path.Combine(Path.GetDirectoryName(ObservedOut), "engine-observed.json");
+            }
+        }
+
+        public static List<string> ManifestIds() => ManifestIds(CoreDir);
+
+        public static List<string> ManifestIds(string dir)
         {
             var ids = new List<string>();
-            string file = Path.Combine(CoreDir, "manifest.json");
+            if (dir == null) return ids;
+            string file = Path.Combine(dir, "manifest.json");
             if (!File.Exists(file)) return ids;
             var root = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(file));
             foreach (var id in (List<object>)root["scenarios"]) ids.Add((string)id);
@@ -58,6 +97,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public List<Dictionary<string, object>> Expect = new List<Dictionary<string, object>>();
 
         public static Scenario Load(string id) => LoadFile(Path.Combine(CorpusPaths.CoreDir, id + ".json"));
+
+        public static Scenario LoadEngine(string id) => LoadFile(Path.Combine(CorpusPaths.EngineDir, id + ".json"));
 
         /// <summary>Loads a scenario from any file in the corpus format (the authoring evals' <c>checks/</c> use it too).</summary>
         public static Scenario LoadFile(string path)
@@ -78,9 +119,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     Index = index++,
                     At = Num(e["at"]),
-                    Apply = (string)e["apply"],
+                    Apply = e.TryGetValue("apply", out var ap) ? (string)ap : null,
+                    Activate = e.TryGetValue("activate", out var ac) ? (string)ac : null,
                     Id = e.TryGetValue("id", out var tid) ? (string)tid : null,
                     RemoveAt = e.TryGetValue("remove_at", out var r) ? Num(r) : (double?)null,
+                    CancelAt = e.TryGetValue("cancel_at", out var c) ? Num(c) : (double?)null,
+                    Target = e.TryGetValue("target", out var tg) ? (string)tg : null,
+                    Source = e.TryGetValue("source", out var src) ? (string)src : null,
+                    Controller = e.TryGetValue("controller", out var ct) ? (string)ct : null,
                 });
             }
             foreach (var o in (List<object>)d["expect"]) s.Expect.Add((Dictionary<string, object>)o);
@@ -100,8 +146,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
     {
         public int Index;
         public double At;
+        /// <summary>The effect applied, or null for an activation.</summary>
         public string Apply;
+        /// <summary>The ability activated (engine part), or null for an application.</summary>
+        public string Activate;
         public string Id;
         public double? RemoveAt;
+        public double? CancelAt;
+        /// <summary>Several controllers: the controller an effect goes to, or the target an activation carries.</summary>
+        public string Target;
+        /// <summary>Several controllers: the instigator of an application (null: the target itself).</summary>
+        public string Source;
+        /// <summary>Several controllers: the controller that activates.</summary>
+        public string Controller;
+
+        /// <summary>The controller this entry acts on (null with a single controller).</summary>
+        public string Actor => Activate != null ? Controller : Target;
     }
 }
