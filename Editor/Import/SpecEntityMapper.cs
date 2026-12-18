@@ -339,16 +339,40 @@ namespace Jbltx.Ugas.Editor
         {
             bool declared = pack.TryGetActionValueType(action, out var vt);
             if (inputs.Items.Count == 1)
-            {
-                var c = Classify(inputs.Items[0]);
-                if (c == InputClass.Axis2D) return BindingKind.Axis;
-                // Uncatalogued (Touch, Custom): only the action's declared type says the input reports a vector.
-                bool vectorAction = declared && (vt == InputValueType.Axis2D || vt == InputValueType.Axis3D);
-                return c == null && vectorAction ? BindingKind.Axis : BindingKind.Simple;
-            }
+                return SingleInputKind(declared, vt, Classify(inputs.Items[0]), out _) ?? BindingKind.Simple;
             if (declared)
                 return vt == InputValueType.Digital ? BindingKind.Chord : BindingKind.Axis;
             return inputs.Items.All(IsAnalog) ? BindingKind.Axis : BindingKind.Chord;
+        }
+
+        // §11.5, one entry of 'Inputs': declared ValueType x input class -> binding kind, or null with the error.
+        // Digital / Axis1D / undeclared: a scalar (key, button, analog axis) or uncatalogued input is Simple, a 2D input
+        // a vector. Axis2D: a 2D input or an uncatalogued input (assumed to report a vector). Axis3D: only an
+        // uncatalogued input; a catalogued 2D input lacks Z. A scalar never feeds an Axis2D/Axis3D action alone.
+        private static BindingKind? SingleInputKind(bool declared, InputValueType vt, InputClass? c, out string error)
+        {
+            error = null;
+            bool vector = declared && (vt == InputValueType.Axis2D || vt == InputValueType.Axis3D);
+            if (c == null) return vector ? BindingKind.Axis : BindingKind.Simple;
+            if (c == InputClass.Axis2D)
+            {
+                if (declared && vt == InputValueType.Axis3D)
+                {
+                    error = "an Axis3D action needs three single-axis Inputs or one 3D input; a 2D input supplies only X and Y (§11.5).";
+                    return null;
+                }
+                return BindingKind.Axis;
+            }
+            if (vector)
+            {
+                error = vt == InputValueType.Axis2D
+                    ? "an Axis2D action needs two single-axis Inputs (X, Y) or one 2D input (e.g. a whole stick or Mouse.Axis); " +
+                      $"a single {(c == InputClass.Button ? "digital" : "single-axis")} input supplies only one component (§11.5)."
+                    : "an Axis3D action needs three single-axis Inputs (X, Y, Z) or one 3D input; " +
+                      $"a single {(c == InputClass.Button ? "digital" : "single-axis")} input supplies only one component (§11.5).";
+                return null;
+            }
+            return BindingKind.Simple;
         }
 
         /// <summary>
@@ -459,9 +483,8 @@ namespace Jbltx.Ugas.Editor
             var classes = inputs.Items.Select(Classify).ToList();
             if (count == 1)
             {
-                if (known && vt == InputValueType.Axis3D && classes[0] == InputClass.Axis2D)
-                    errors.Add($"binding '{action}': an Axis3D action needs three single-axis Inputs or one 3D input; " +
-                               "a 2D input supplies only X and Y (§11.5).");
+                if (SingleInputKind(known, vt, classes[0], out var why) == null)
+                    errors.Add($"binding '{action}': {why}");
                 return;
             }
             if (known && vt == InputValueType.Axis1D)

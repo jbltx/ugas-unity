@@ -166,6 +166,45 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(mods[2].PressThreshold, Is.EqualTo(0.5f), "schema default");
         }
 
+        // §11.5, a single entry of 'Inputs': declared ValueType (null = not in the pack) x input class -> kind or error.
+        [TestCase(null, "Keyboard", "Key.W", BindingKind.Simple, null)]
+        [TestCase(null, "Mouse", "Mouse.Axis.X", BindingKind.Simple, null)]
+        [TestCase(null, "Mouse", "Mouse.Axis", BindingKind.Axis, null)]
+        [TestCase(null, "Touch", "Touch.Drag", BindingKind.Simple, null)]
+        [TestCase("Digital", "Keyboard", "Key.W", BindingKind.Simple, null)]
+        [TestCase("Digital", "Mouse", "Mouse.Axis.X", BindingKind.Simple, null)]
+        [TestCase("Digital", "Mouse", "Mouse.Axis", BindingKind.Axis, null)]
+        [TestCase("Digital", "Touch", "Touch.Drag", BindingKind.Simple, null)]
+        [TestCase("Axis1D", "Keyboard", "Key.W", BindingKind.Simple, null)]
+        [TestCase("Axis1D", "Mouse", "Mouse.Axis.X", BindingKind.Simple, null)]
+        [TestCase("Axis1D", "Mouse", "Mouse.Axis", BindingKind.Axis, null)]
+        [TestCase("Axis1D", "Touch", "Touch.Drag", BindingKind.Simple, null)]
+        [TestCase("Axis2D", "Keyboard", "Key.W", null, "an Axis2D action needs two single-axis Inputs")]
+        [TestCase("Axis2D", "Mouse", "Mouse.Axis.X", null, "an Axis2D action needs two single-axis Inputs")]
+        [TestCase("Axis2D", "Mouse", "Mouse.Axis", BindingKind.Axis, null)]
+        [TestCase("Axis2D", "Touch", "Touch.Drag", BindingKind.Axis, null)]
+        [TestCase("Axis3D", "Keyboard", "Key.W", null, "an Axis3D action needs three single-axis Inputs")]
+        [TestCase("Axis3D", "Mouse", "Mouse.Axis.X", null, "an Axis3D action needs three single-axis Inputs")]
+        [TestCase("Axis3D", "Mouse", "Mouse.Axis", null, "a 2D input supplies only X and Y")]
+        [TestCase("Axis3D", "Touch", "Touch.Drag", BindingKind.Axis, null)]
+        public void SingleInput_KindOrError_FollowsTheDeclaredValueType(string valueType, string device, string input,
+                                                                         BindingKind? kind, string error)
+        {
+            var pack = valueType == null
+                ? InputPackContext.Empty
+                : InputPackContext.FromFiles(new[] { ("input_actions.yaml", $"Name: Act\nValueType: {valueType}\n") });
+            string yaml = $"ActionSet: OnFoot\nBindings:\n  - Action: Act\n    Inputs:\n      - Device: {device}\n        Input: {input}\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
+            _spawned.AddRange(built);
+            if (error != null)
+            {
+                Assert.That(errors, Has.Some.Contains(error));
+                return;
+            }
+            Assert.That(errors, Is.Empty);
+            Assert.That(((InputMappingDefinition)built.Single()).Bindings.Single().Kind, Is.EqualTo(kind));
+        }
+
         [Test]
         public void SingleUncataloguedInput_OfADeclaredAxis2DAction_IsReadAsAVector()
         {

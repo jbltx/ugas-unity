@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Tags.RequiredTags` (the binding applies only while the controlled GC has every tag).
 - The pack import menu copies modifier and action files as plain `.yaml` next to the mappings, which read them.
   All 15 vendored genre input mappings now import.
+
 ### Fixed
 
 - §13.4: `PredictionClient.Cancel` now ends the local activation, not only its presentation. The cancelled
@@ -144,6 +145,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retire attempts in start order. `TryActivateAbility` is unchanged. The 25 async behaviour scenarios
   now pass.
 
+
 ### Fixed
 
 - `ci/conformance~/run.sh` no longer fails with `tol[@]: unbound variable` under macOS bash 3.2 when `--rel-tol` or `--abs-tol` is passed.
@@ -209,6 +211,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
   resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.
 
+
 ### Fixed
 
 - §8.3 cost check: new `UgasController.CanAfford(cost, level)` applies the cost's modifiers to
@@ -226,11 +229,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
   else by name through `RegisterEffect`. Generated effects are never captured in a snapshot, nor are their tags.
 
+
 ### Fixed
 
 - An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
   current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
   no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
+
 
 ### Fixed
 
@@ -239,11 +244,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ApplicationBlockedTags` (§9.1) is modelled: an application is rejected, changes nothing and raises
   `Rejected` while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.
 
+
 ### Fixed
 
 - §9.6 `MaxInstances`: `GameplayEffectDefinition.MaxInstances` (imported from spec packs) caps active + queued
   instances of an effect on one target. A further application is rejected, changes nothing and raises
   `Rejected`; `RunInMerge` ignores the cap.
+
 
 ### Fixed
 
