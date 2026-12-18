@@ -8,27 +8,31 @@ namespace Jbltx.Ugas.Spatial
 {
     /// <summary>
     /// A placed region (SPEC §17.4): binds a <see cref="RegionDefinition"/> to a world origin and
-    /// tracks occupancy. Each <see cref="Evaluate"/> is a standing §17.2 query — a GC that entered the
-    /// volume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+    /// tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
+    /// included) that match the region's <c>RequireTags</c>/<c>ExcludeTags</c> filter. A GC that entered
+    /// is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
     /// reference-counted container, so a GC inside two overlapping regions granting the same tag holds
     /// it once per region and keeps it until it leaves both.
     /// </summary>
     /// <remarks>
-    /// Re-evaluate on the ambient §10.6 spatial cadence (50–100 ms is enough for entry/exit); an engine
-    /// binding MAY instead drive it from trigger-volume callbacks provided the grant/remove semantics
-    /// match. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14) — on load,
-    /// re-evaluate and the correct tags are re-granted. Current limitations (follow-ups): the region
-    /// acts on every spatial GC in range (a §17.2 filter to restrict membership by tag shares the
-    /// shared-registry story with area filters); Box/Capsule shapes resolve as a bounding sphere until
-    /// the provider gains those overlaps.
+    /// Shapes: <c>Sphere</c> is <c>OverlapSphere(Origin, Radius)</c>; <c>Box</c> is an oriented box of
+    /// <c>HalfExtents</c> centred on <c>Origin</c>; <c>Capsule</c> is the anchors within <c>Radius</c> of the
+    /// segment <c>Origin + P0</c> to <c>Origin + P1</c>. A point exactly on the surface is inside.
+    /// <para>
+    /// <see cref="UgasSpatialWorld.Tick"/> evaluates all regions together so that every entry, across all
+    /// regions, is processed before any exit (§17.4). <see cref="Evaluate"/> runs both phases for this
+    /// region alone. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14).
+    /// </para>
     /// </remarks>
     public sealed class SpatialRegion
     {
+        // Slack on the surface test so a point exactly on a rotated/offset surface survives float rounding.
+        private const float SurfaceEpsilon = 1e-4f;
+
         private readonly RegionDefinition _definition;
         private readonly HashSet<UgasController> _occupants = new HashSet<UgasController>();
-        private readonly List<UgasController> _entered = new List<UgasController>();
+        private readonly List<UgasController> _hits = new List<UgasController>();
         private readonly List<UgasController> _exited = new List<UgasController>();
-        private bool _warnedShape;
 
         public SpatialRegion(RegionDefinition definition, Vector3 origin)
         {
@@ -39,58 +43,113 @@ namespace Jbltx.Ugas.Spatial
         /// <summary>The definition this region was placed from.</summary>
         public RegionDefinition Definition => _definition;
 
-        /// <summary>The region's world placement (its shape's centre); may be moved between evaluations.</summary>
+        /// <summary>The region's world placement (§17.4 <c>Origin</c>); may be moved between evaluations.</summary>
         public Vector3 Origin { get; set; }
 
-        /// <summary>The GCs currently inside the region, as of the last <see cref="Evaluate"/>.</summary>
+        /// <summary>The GCs currently inside the region, as of the last evaluation.</summary>
         public IReadOnlyCollection<UgasController> Occupants => _occupants;
 
-        /// <summary>
-        /// Re-computes occupancy against <paramref name="provider"/> and reconciles tag grants: grants
-        /// the region's tags to GCs that just entered and removes them from GCs that just left.
-        /// </summary>
+        /// <summary>Re-computes occupancy for this region alone: entries, then exits.</summary>
         public void Evaluate(ISpatialQueryProvider provider)
         {
             if (provider == null) return;
+            ProcessEntries(provider);
+            ProcessExits();
+        }
 
-            if (_definition.Shape != RegionShape.Sphere && !_warnedShape)
+        /// <summary>
+        /// Phase 1 of a §17.4 evaluation: computes occupancy (the filter reads the tags GCs hold right now,
+        /// including tags granted earlier in the same evaluation), grants this region's tags to GCs that
+        /// entered, in GC creation order, and records the GCs that left for <see cref="ProcessExits"/>.
+        /// </summary>
+        internal void ProcessEntries(ISpatialQueryProvider provider)
+        {
+            var filter = new SpatialFilter
             {
-                _warnedShape = true;
-                Debug.LogWarning($"[UGAS] Region '{_definition.RegionName}' shape {_definition.Shape} resolves as a Sphere until the provider gains that overlap.");
-            }
+                RequireTags = _definition.RequireTags,
+                ExcludeTags = _definition.ExcludeTags,
+            };
 
-            var hits = provider.OverlapSphere(Origin, _definition.Radius, SpatialFilter.None);
-
-            // Diff the current hit set against the previous occupants.
-            _entered.Clear();
-            for (int i = 0; i < hits.Count; i++)
-                if (!_occupants.Contains(hits[i])) _entered.Add(hits[i]);
+            // Broad phase: the shape's bounding sphere through the provider (filter applied there), copied
+            // because providers reuse their result list. Narrow phase: the exact shape test.
+            var candidates = provider.OverlapSphere(Origin, BoundingRadius(), filter);
+            _hits.Clear();
+            for (int i = 0; i < candidates.Count; i++)
+                if (candidates[i] != null && ContainsPoint(candidates[i].transform.position)) _hits.Add(candidates[i]);
+            _hits.Sort(ByCreationOrder);
 
             _exited.Clear();
             foreach (var occ in _occupants)
-                if (!Contains(hits, occ)) _exited.Add(occ);
+                if (!_hits.Contains(occ)) _exited.Add(occ);
+            _exited.Sort(ByCreationOrder);
 
             var granted = _definition.GrantedTags;
-
-            for (int i = 0; i < _entered.Count; i++)
+            for (int i = 0; i < _hits.Count; i++)
             {
-                var gc = _entered[i];
-                _occupants.Add(gc);
+                var gc = _hits[i];
+                if (!_occupants.Add(gc)) continue;
                 for (int t = 0; t < granted.Count; t++) gc.GrantTag(granted[t]);
             }
+        }
 
+        /// <summary>Phase 2 of a §17.4 evaluation: removes this region's tags from the GCs that left, in GC creation order.</summary>
+        internal void ProcessExits()
+        {
+            var granted = _definition.GrantedTags;
             for (int i = 0; i < _exited.Count; i++)
             {
                 var gc = _exited[i];
                 _occupants.Remove(gc);
+                if (gc == null) continue;
                 for (int t = 0; t < granted.Count; t++) gc.RemoveGrantedTag(granted[t]);
+            }
+            _exited.Clear();
+        }
+
+        /// <summary>Whether a world point is inside the region's shape; a point on the surface is inside (§17.2).</summary>
+        public bool ContainsPoint(Vector3 point)
+        {
+            var d = _definition;
+            switch (d.Shape)
+            {
+                case RegionShape.Box:
+                {
+                    var local = Quaternion.Inverse(d.Orientation) * (point - Origin);
+                    var h = d.HalfExtents;
+                    return Mathf.Abs(local.x) <= Mathf.Abs(h.x) + SurfaceEpsilon
+                        && Mathf.Abs(local.y) <= Mathf.Abs(h.y) + SurfaceEpsilon
+                        && Mathf.Abs(local.z) <= Mathf.Abs(h.z) + SurfaceEpsilon;
+                }
+                case RegionShape.Capsule:
+                {
+                    var a = Origin + d.P0;
+                    var ab = (Origin + d.P1) - a;
+                    float lenSq = ab.sqrMagnitude;
+                    float t = lenSq > 0f ? Mathf.Clamp01(Vector3.Dot(point - a, ab) / lenSq) : 0f;
+                    return Vector3.Distance(point, a + ab * t) <= d.Radius + SurfaceEpsilon;
+                }
+                default:
+                    return Vector3.Distance(point, Origin) <= d.Radius + SurfaceEpsilon;
             }
         }
 
-        private static bool Contains(IReadOnlyList<UgasController> list, UgasController gc)
+        private float BoundingRadius()
         {
-            for (int i = 0; i < list.Count; i++) if (list[i] == gc) return true;
-            return false;
+            var d = _definition;
+            switch (d.Shape)
+            {
+                case RegionShape.Box:
+                {
+                    var h = d.HalfExtents;
+                    return new Vector3(Mathf.Abs(h.x), Mathf.Abs(h.y), Mathf.Abs(h.z)).magnitude + 2f * SurfaceEpsilon;
+                }
+                case RegionShape.Capsule:
+                    return Mathf.Max(d.P0.magnitude, d.P1.magnitude) + d.Radius + 2f * SurfaceEpsilon;
+                default:
+                    return d.Radius + 2f * SurfaceEpsilon;
+            }
         }
+
+        private static int ByCreationOrder(UgasController a, UgasController b) => a.CreationOrder.CompareTo(b.CreationOrder);
     }
 }

@@ -25,8 +25,24 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private string _regionName;
         [SerializeField] private RegionShape _shape = RegionShape.Sphere;
 
-        [Tooltip("Sphere / Capsule radius. Box half-extents & capsule endpoints are a follow-up; the provider resolves spheres today.")]
+        [Tooltip("Sphere / Capsule radius.")]
         [SerializeField] private float _radius = 1f;
+
+        [Tooltip("Box half-extents (§17.4).")]
+        [SerializeField] private Vector3 _halfExtents = Vector3.one;
+
+        [Tooltip("Box orientation (§17.4); identity if unset.")]
+        [SerializeField] private Quaternion _orientation = Quaternion.identity;
+
+        [Tooltip("Capsule segment end points, as offsets from the region's Origin (§17.4).")]
+        [SerializeField] private Vector3 _p0;
+        [SerializeField] private Vector3 _p1;
+
+        [Tooltip("Filter.RequireTags (§17.2/§17.4): a GC must hold all of these to be an occupant.")]
+        [SerializeField] private List<string> _requireTags = new List<string>();
+
+        [Tooltip("Filter.ExcludeTags (§17.2/§17.4): a GC holding any of these is not an occupant.")]
+        [SerializeField] private List<string> _excludeTags = new List<string>();
 
         [Tooltip("Tags granted to a GC while its anchor is inside the region; removed on exit (§7.2 ref-counted).")]
         [SerializeField] private List<string> _grantedTags = new List<string>();
@@ -35,6 +51,17 @@ namespace Jbltx.Ugas.Definitions
         public RegionShape Shape => _shape;
         public float Radius => _radius;
         public IReadOnlyList<string> GrantedTags => _grantedTags;
+        public Vector3 HalfExtents => _halfExtents;
+
+        /// <summary>The box orientation; a zero (never set) quaternion reads as identity.</summary>
+        public Quaternion Orientation =>
+            _orientation.x == 0f && _orientation.y == 0f && _orientation.z == 0f && _orientation.w == 0f
+                ? Quaternion.identity : _orientation;
+
+        public Vector3 P0 => _p0;
+        public Vector3 P1 => _p1;
+        public IReadOnlyList<string> RequireTags => _requireTags;
+        public IReadOnlyList<string> ExcludeTags => _excludeTags;
 
         /// <summary>Populates the asset (editor importer / authoring / tests).</summary>
         public void Populate(string regionName, RegionShape shape, float radius, List<string> grantedTags)
@@ -43,6 +70,27 @@ namespace Jbltx.Ugas.Definitions
             _shape = shape;
             _radius = radius;
             _grantedTags = grantedTags ?? new List<string>();
+        }
+
+        /// <summary>Sets the Box shape fields (§17.4).</summary>
+        public void SetBox(Vector3 halfExtents, Quaternion orientation)
+        {
+            _halfExtents = halfExtents;
+            _orientation = orientation;
+        }
+
+        /// <summary>Sets the Capsule end points, as offsets from the region's Origin (§17.4).</summary>
+        public void SetCapsule(Vector3 p0, Vector3 p1)
+        {
+            _p0 = p0;
+            _p1 = p1;
+        }
+
+        /// <summary>Sets the region's §17.2 filter; only RequireTags and ExcludeTags apply to a region (§17.4).</summary>
+        public void SetFilter(List<string> requireTags, List<string> excludeTags)
+        {
+            _requireTags = requireTags ?? new List<string>();
+            _excludeTags = excludeTags ?? new List<string>();
         }
     }
 }
