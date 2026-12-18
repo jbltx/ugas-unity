@@ -100,6 +100,12 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>Scene load (§17.4, §18.2, §18.3): <code>ScenePlacement.HasPosition</code> marks a non-spatial placement, which is not
+registered spatially. <code>SceneLoader.Load</code> takes an <code>onCreated</code> hook, called before a placement's startup state
+applies. Authoring errors (unknown controller, duplicate <code>InstanceId</code> including disabled placements, unresolved
+<code>StartupEffects</code> or region <code>AppliedEffects</code>, unregistered override, zero Box orientation) fail the load before
+anything is created. Regions are evaluated once at load. Region orientation is normalised. E17, E18, E20 and
+E21 now pass.</li>
 <li>§13.4: <code>PredictionClient.Cancel</code> now ends the local activation, not only its presentation. The cancelled
 nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
 later authoritative states until the request is past the watermark and a state no longer holds it active.

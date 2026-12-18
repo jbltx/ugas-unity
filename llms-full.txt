@@ -4534,6 +4534,18 @@ public Vector3 HalfExtents { get; }
 
  Vector3
 
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation"></a> HasZeroOrientation
+
+True when the authored orientation is the zero quaternion: an authoring error on a Box (§17.4).
+
+```csharp
+public bool HasZeroOrientation { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid"></a> IsValid
 
 §17.4: a region MUST declare at least one of <code>AppliedEffects</code> and <code>GrantedTags</code>.
@@ -4548,7 +4560,8 @@ public bool IsValid { get; }
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation"></a> Orientation
 
-The box orientation; a zero (never set) quaternion reads as identity.
+The box orientation, normalised to unit length (§17.4). The zero quaternion reads as identity here;
+on a Box it is an authoring error (see [HasZeroOrientation](api/Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation)), refused when the region is placed.
 
 ```csharp
 public Quaternion Orientation { get; }
@@ -14247,7 +14260,8 @@ which controllers exist, where, and in what starting state — not level geometr
 
 Instantiates a [SceneDefinition](api/Jbltx.Ugas.Scene.SceneDefinition.md) into a [UgasSpatialWorld](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md) (SPEC §18.3):
 regions first, then placements in declaration order (each applying startup state in the §18.2
-order — attribute overrides → tags → effects — and registering spatially), then spawn points.
+order — attribute overrides → tags → effects — and registering spatially when it has a Position), then
+spawn points, then one region evaluation.
 
  [ScenePlacement](api/Jbltx.Ugas.Scene.ScenePlacement.md)
 
@@ -14533,7 +14547,8 @@ Namespace: [Jbltx.Ugas.Scene](api/Jbltx.Ugas.Scene.md)
 
 Instantiates a [SceneDefinition](api/Jbltx.Ugas.Scene.SceneDefinition.md) into a [UgasSpatialWorld](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md) (SPEC §18.3):
 regions first, then placements in declaration order (each applying startup state in the §18.2
-order — attribute overrides → tags → effects — and registering spatially), then spawn points.
+order — attribute overrides → tags → effects — and registering spatially when it has a Position), then
+spawn points, then one region evaluation.
 
 ```csharp
 public static class SceneLoader
@@ -14601,6 +14616,40 @@ The scene is invalid (§18.2): two enabled placements name the same
 <code>PlayerIndex</code>, or an override names an unregistered Attribute. The error is logged and nothing
 of the scene is left behind.
 
+### <a id="Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_System_Action_Jbltx_Ugas_Scene_ScenePlacement_Jbltx_Ugas_Runtime_UgasController__"></a> Load\(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers, Action<ScenePlacement, UgasController\>\)
+
+As [Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)](api/Jbltx.Ugas.Scene.SceneLoader.md#Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_), calling
+<code class="paramref">onCreated</code> for each instantiated placement right after its controller is created and
+before anything is applied to it (§18.3). A host subscribes there to observe the startup effects' events,
+and registers what those effects read (curves, effects by name) before they apply.
+
+```csharp
+public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players, Action<ScenePlacement, UgasController> onCreated)
+```
+
+#### Parameters
+
+`scene` [SceneDefinition](api/Jbltx.Ugas.Scene.SceneDefinition.md)
+
+`world` [UgasSpatialWorld](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md)
+
+`players` [UgasLocalPlayers](api/Jbltx.Ugas.Input.UgasLocalPlayers.md)
+
+`onCreated` [Action](https://learn.microsoft.com/dotnet/api/system.action-2)<[ScenePlacement](api/Jbltx.Ugas.Scene.ScenePlacement.md), [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)\>
+
+#### Returns
+
+ [LoadedScene](api/Jbltx.Ugas.Scene.LoadedScene.md)
+
+#### Exceptions
+
+ [UgasException](api/Jbltx.Ugas.Runtime.UgasException.md)
+
+The scene has an authoring error (§17.4, §18.2): an unknown controller,
+a duplicate <code>InstanceId</code> or <code>PlayerIndex</code>, an unresolved startup effect, an override on an
+unregistered Attribute, or an invalid region. It is found before anything is created, logged, and
+nothing of the scene is instantiated.
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.ScenePlacement.md -->
@@ -14666,6 +14715,17 @@ public Vector3 EulerRotation
 #### Field Value
 
  Vector3
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_HasPosition"></a> HasPosition
+
+```csharp
+[Tooltip("Whether the placement has a Position (§18.2 rule 2). Without one the instance is a non-spatial controller (§17.1): it is not registered with the spatial system, so no query, area or region sees it.")]
+public bool HasPosition
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Scene_ScenePlacement_InstanceId"></a> InstanceId
 
@@ -16208,6 +16268,18 @@ order; exits follow in the same order. A region's filter therefore sees tags ano
 granted earlier in this tick, and a GC stepping between two regions that grant the same tag
 keeps it throughout.
 
+<p>
+Reentrancy: a [Tick()](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) called while one is in progress (from an effect-event or tag
+handler, or a <code>SceneLoader</code> load run from one) does not evaluate
+inline. It is coalesced: the outer tick finishes its pass, then runs one more full pass (entries
+before exits again), repeating while nested calls keep arriving. So a nested call can never run
+exits in the middle of the outer pass's entries.
+</p>
+<p>
+If a pass throws, queued passes still run (at most a few more, in case every pass throws and
+re-queues), then the first exception is rethrown.
+</p>
+
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Unregister_Jbltx_Ugas_Runtime_UgasController_"></a> Unregister\(UgasController\)
 
 Removes a controller from the spatial index.
@@ -16929,6 +17001,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Scene load (§17.4, §18.2, §18.3): `ScenePlacement.HasPosition` marks a non-spatial placement, which is not
+  registered spatially. `SceneLoader.Load` takes an `onCreated` hook, called before a placement's startup state
+  applies. Authoring errors (unknown controller, duplicate `InstanceId` including disabled placements, unresolved
+  `StartupEffects` or region `AppliedEffects`, unregistered override, zero Box orientation) fail the load before
+  anything is created. Regions are evaluated once at load. Region orientation is normalised. E17, E18, E20 and
+  E21 now pass.
 - §13.4: `PredictionClient.Cancel` now ends the local activation, not only its presentation. The cancelled
   nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
   later authoritative states until the request is past the watermark and a state no longer holds it active.

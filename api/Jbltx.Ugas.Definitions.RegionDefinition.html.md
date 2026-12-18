@@ -65,6 +65,18 @@ public Vector3 HalfExtents { get; }
 
  Vector3
 
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation"></a> HasZeroOrientation
+
+True when the authored orientation is the zero quaternion: an authoring error on a Box (§17.4).
+
+```csharp
+public bool HasZeroOrientation { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid"></a> IsValid
 
 §17.4: a region MUST declare at least one of <code>AppliedEffects</code> and <code>GrantedTags</code>.
@@ -79,7 +91,8 @@ public bool IsValid { get; }
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation"></a> Orientation
 
-The box orientation; a zero (never set) quaternion reads as identity.
+The box orientation, normalised to unit length (§17.4). The zero quaternion reads as identity here;
+on a Box it is an authoring error (see [HasZeroOrientation](Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation)), refused when the region is placed.
 
 ```csharp
 public Quaternion Orientation { get; }

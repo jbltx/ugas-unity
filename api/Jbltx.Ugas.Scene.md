@@ -22,7 +22,8 @@ which controllers exist, where, and in what starting state — not level geometr
 
 Instantiates a [SceneDefinition](Jbltx.Ugas.Scene.SceneDefinition.md) into a [UgasSpatialWorld](Jbltx.Ugas.Spatial.UgasSpatialWorld.md) (SPEC §18.3):
 regions first, then placements in declaration order (each applying startup state in the §18.2
-order — attribute overrides → tags → effects — and registering spatially), then spawn points.
+order — attribute overrides → tags → effects — and registering spatially when it has a Position), then
+spawn points, then one region evaluation.
 
  [ScenePlacement](Jbltx.Ugas.Scene.ScenePlacement.md)
 

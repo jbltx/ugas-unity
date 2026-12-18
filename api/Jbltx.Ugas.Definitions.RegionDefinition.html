@@ -307,7 +307,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags">
     <span dir="auto">ExcludeTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L96"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -396,6 +396,38 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
 
 
+  <a id="Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation">
+    <span dir="auto">HasZeroOrientation</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True when the authored orientation is the zero quaternion: an authoring error on a Box (§17.4).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasZeroOrientation { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.IsValid*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.IsValid">
@@ -432,10 +464,11 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.Orientation">
     <span dir="auto">Orientation</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L75"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The box orientation; a zero (never set) quaternion reads as identity.</p>
+  <div class="markdown level1 summary"><p>The box orientation, normalised to unit length (§17.4). The zero quaternion reads as identity here;
+on a Box it is an authoring error (see <a class="xref" href="Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation">HasZeroOrientation</a>), refused when the region is placed.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -464,7 +497,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_P0" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.P0">
     <span dir="auto">P0</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L79"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L93"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -495,7 +528,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_P1" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.P1">
     <span dir="auto">P1</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L80"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L94"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -588,7 +621,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_RequireTags" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.RequireTags">
     <span dir="auto">RequireTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L95"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -654,7 +687,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_Populate_System_String_Jbltx_Ugas_Definitions_RegionShape_System_Single_System_Collections_Generic_List_System_String__" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.Populate(System.String,Jbltx.Ugas.Definitions.RegionShape,System.Single,System.Collections.Generic.List{System.String})">
     <span dir="auto">Populate(string, RegionShape, float, List&lt;string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L85"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Populates the asset (editor importer / authoring / tests).</p>
@@ -692,7 +725,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetAppliedEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayEffectDefinition__" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.GameplayEffectDefinition})">
     <span dir="auto">SetAppliedEffects(List&lt;GameplayEffectDefinition&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L108"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the effects applied on entry, in order (§17.4).</p>
@@ -724,7 +757,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetBox_UnityEngine_Vector3_UnityEngine_Quaternion_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetBox(UnityEngine.Vector3,UnityEngine.Quaternion)">
     <span dir="auto">SetBox(Vector3, Quaternion)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L98"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L112"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the Box shape fields (§17.4).</p>
@@ -758,7 +791,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetCapsule_UnityEngine_Vector3_UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule(UnityEngine.Vector3,UnityEngine.Vector3)">
     <span dir="auto">SetCapsule(Vector3, Vector3)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L105"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L119"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the Capsule end points, as offsets from the region's Origin (§17.4).</p>
@@ -792,7 +825,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetFilter_System_Collections_Generic_List_System_String__System_Collections_Generic_List_System_String__" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetFilter(System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String})">
     <span dir="auto">SetFilter(List&lt;string&gt;, List&lt;string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L112"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L126"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the region's §17.2 filter; only RequireTags and ExcludeTags apply to a region (§17.4).</p>

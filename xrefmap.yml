@@ -3235,6 +3235,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents
   nameWithType: RegionDefinition.HalfExtents
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation
+  name: HasZeroOrientation
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation
+  nameWithType: RegionDefinition.HasZeroOrientation
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation*
+  name: HasZeroOrientation
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_HasZeroOrientation_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.HasZeroOrientation
+  nameWithType: RegionDefinition.HasZeroOrientation
 - uid: Jbltx.Ugas.Definitions.RegionDefinition.IsValid
   name: IsValid
   href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_IsValid
@@ -10441,6 +10454,15 @@ references:
   commentId: M:Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)
   fullName: Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition, Jbltx.Ugas.Spatial.UgasSpatialWorld, Jbltx.Ugas.Input.UgasLocalPlayers)
   nameWithType: SceneLoader.Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)
+- uid: Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers,System.Action{Jbltx.Ugas.Scene.ScenePlacement,Jbltx.Ugas.Runtime.UgasController})
+  name: Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers, Action<ScenePlacement, UgasController>)
+  href: api/Jbltx.Ugas.Scene.SceneLoader.html#Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_System_Action_Jbltx_Ugas_Scene_ScenePlacement_Jbltx_Ugas_Runtime_UgasController__
+  commentId: M:Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers,System.Action{Jbltx.Ugas.Scene.ScenePlacement,Jbltx.Ugas.Runtime.UgasController})
+  name.vb: Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers, Action(Of ScenePlacement, UgasController))
+  fullName: Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition, Jbltx.Ugas.Spatial.UgasSpatialWorld, Jbltx.Ugas.Input.UgasLocalPlayers, System.Action<Jbltx.Ugas.Scene.ScenePlacement, Jbltx.Ugas.Runtime.UgasController>)
+  fullName.vb: Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition, Jbltx.Ugas.Spatial.UgasSpatialWorld, Jbltx.Ugas.Input.UgasLocalPlayers, System.Action(Of Jbltx.Ugas.Scene.ScenePlacement, Jbltx.Ugas.Runtime.UgasController))
+  nameWithType: SceneLoader.Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers, Action<ScenePlacement, UgasController>)
+  nameWithType.vb: SceneLoader.Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers, Action(Of ScenePlacement, UgasController))
 - uid: Jbltx.Ugas.Scene.SceneLoader.Load*
   name: Load
   href: api/Jbltx.Ugas.Scene.SceneLoader.html#Jbltx_Ugas_Scene_SceneLoader_Load_
@@ -10491,6 +10513,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Scene.ScenePlacement.HasPlayerIndex
   nameWithType: ScenePlacement.HasPlayerIndex
+- uid: Jbltx.Ugas.Scene.ScenePlacement.HasPosition
+  name: HasPosition
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_HasPosition
+  commentId: F:Jbltx.Ugas.Scene.ScenePlacement.HasPosition
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.HasPosition
+  nameWithType: ScenePlacement.HasPosition
 - uid: Jbltx.Ugas.Scene.ScenePlacement.InstanceId
   name: InstanceId
   href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_InstanceId

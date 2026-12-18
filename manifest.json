@@ -2183,7 +2183,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Scene.SceneLoader",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.SceneLoader.yml\" sourcestartlinenumber=\"1\">Instantiates a <xref href=\"Jbltx.Ugas.Scene.SceneDefinition\" data-throw-if-not-resolved=\"false\"></xref> into a <xref href=\"Jbltx.Ugas.Spatial.UgasSpatialWorld\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §18.3):\nregions first, then placements in declaration order (each applying startup state in the §18.2\norder — attribute overrides → tags → effects — and registering spatially), then spawn points.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.SceneLoader.yml\" sourcestartlinenumber=\"1\">Instantiates a <xref href=\"Jbltx.Ugas.Scene.SceneDefinition\" data-throw-if-not-resolved=\"false\"></xref> into a <xref href=\"Jbltx.Ugas.Spatial.UgasSpatialWorld\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §18.3):\nregions first, then placements in declaration order (each applying startup state in the §18.2\norder — attribute overrides → tags → effects — and registering spatially when it has a Position), then\nspawn points, then one region evaluation.</p>\n"
     },
     {
       "type": "ManagedReference",

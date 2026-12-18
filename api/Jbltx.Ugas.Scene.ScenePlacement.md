@@ -60,6 +60,17 @@ public Vector3 EulerRotation
 
  Vector3
 
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_HasPosition"></a> HasPosition
+
+```csharp
+[Tooltip("Whether the placement has a Position (§18.2 rule 2). Without one the instance is a non-spatial controller (§17.1): it is not registered with the spatial system, so no query, area or region sees it.")]
+public bool HasPosition
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Scene_ScenePlacement_InstanceId"></a> InstanceId
 
 ```csharp

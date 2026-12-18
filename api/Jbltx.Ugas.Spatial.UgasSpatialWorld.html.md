@@ -198,6 +198,18 @@ order; exits follow in the same order. A region's filter therefore sees tags ano
 granted earlier in this tick, and a GC stepping between two regions that grant the same tag
 keeps it throughout.
 
+<p>
+Reentrancy: a [Tick()](Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) called while one is in progress (from an effect-event or tag
+handler, or a <code>SceneLoader</code> load run from one) does not evaluate
+inline. It is coalesced: the outer tick finishes its pass, then runs one more full pass (entries
+before exits again), repeating while nested calls keep arriving. So a nested call can never run
+exits in the middle of the outer pass's entries.
+</p>
+<p>
+If a pass throws, queued passes still run (at most a few more, in case every pass throws and
+re-queues), then the first exception is rethrown.
+</p>
+
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Unregister_Jbltx_Ugas_Runtime_UgasController_"></a> Unregister\(UgasController\)
 
 Removes a controller from the spatial index.
