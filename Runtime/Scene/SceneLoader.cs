@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Jbltx.Ugas.Input;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Spatial;
@@ -97,6 +98,7 @@ namespace Jbltx.Ugas.Scene
             _instances.Clear();
             _regions.Clear();
             _spawnPoints.Clear();
+            SceneLoader.ReleasePlayerIndices(_world, this);
             _players.Clear();
         }
     }
@@ -127,6 +129,9 @@ namespace Jbltx.Ugas.Scene
             // §18.2 Player control: two enabled placements naming one PlayerIndex is an authoring error. Checked
             // before anything is created, so an invalid scene leaves nothing behind.
             ValidatePlayerIndices(scene);
+            // §18.2: PlayerIndex is unique within one loaded world, so a scene may not claim an index another
+            // scene loaded into this world still holds. Reserved before anything is created; released by Unload.
+            ReservePlayerIndices(scene, world, loaded);
 
             // 1. Regions first — a zone is ready before an instance spawns into it (§18.3).
             var regions = scene.Regions;
@@ -204,6 +209,39 @@ namespace Jbltx.Ugas.Scene
                 }
                 seen.Add(p.PlayerIndex, i);
             }
+        }
+
+        // PlayerIndex reservations per world (§18.2: unique within one loaded world), across loaded scenes.
+        // Weakly keyed so a dropped world is not kept alive.
+        private static readonly ConditionalWeakTable<UgasSpatialWorld, Dictionary<int, LoadedScene>> s_reservations
+            = new ConditionalWeakTable<UgasSpatialWorld, Dictionary<int, LoadedScene>>();
+
+        private static void ReservePlayerIndices(SceneDefinition scene, UgasSpatialWorld world, LoadedScene loaded)
+        {
+            var held = s_reservations.GetOrCreateValue(world);
+            var placements = scene.Placements;
+            var claimed = new List<int>();
+            for (int i = 0; i < placements.Count; i++)
+            {
+                var p = placements[i];
+                if (p == null || !p.Enabled || p.Controller == null || !p.HasPlayerIndex) continue;
+                if (held.ContainsKey(p.PlayerIndex))
+                {
+                    var message = $"placement {i} names PlayerIndex {p.PlayerIndex}, already held by another scene loaded into this world; PlayerIndex is unique within one loaded world (§11.9, §18.2).";
+                    Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {message}");
+                    throw new UgasException(message);
+                }
+                claimed.Add(p.PlayerIndex);
+            }
+            for (int i = 0; i < claimed.Count; i++) held[claimed[i]] = loaded;
+        }
+
+        internal static void ReleasePlayerIndices(UgasSpatialWorld world, LoadedScene loaded)
+        {
+            if (world == null || !s_reservations.TryGetValue(world, out var held)) return;
+            var mine = new List<int>();
+            foreach (var kv in held) if (ReferenceEquals(kv.Value, loaded)) mine.Add(kv.Key);
+            for (int i = 0; i < mine.Count; i++) held.Remove(mine[i]);
         }
 
         private static void DestroyObject(GameObject go)

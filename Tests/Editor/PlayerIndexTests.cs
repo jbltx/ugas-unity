@@ -207,6 +207,45 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void TwoScenesInOneWorld_SamePlayerIndex_SecondIsInvalid_UntilFirstUnloads()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            var world = new UgasSpatialWorld();
+            var first = SceneLoader.Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "a", PlayerIndex = 0 }), world, players);
+            _loaded = first;
+            var a = first.Instance("a");
+            var second = Scene(new ScenePlacement { Controller = cfg, InstanceId = "b", PlayerIndex = 0 });
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("PlayerIndex 0"));
+            Assert.Throws<UgasException>(() => SceneLoader.Load(second, world, players));
+            Assert.That(Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None), Has.Length.EqualTo(1), "nothing of the second scene left behind");
+            Assert.That(players.GetControlled(0), Is.SameAs(a), "control stays with the first scene");
+
+            first.Unload();
+            _loaded = SceneLoader.Load(second, world, players); // released on Unload
+            Assert.That(players.GetControlled(0), Is.SameAs(_loaded.Instance("b")));
+
+            // Another world is its own scope.
+            var other = SceneLoader.Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "c", PlayerIndex = 0 }), new UgasSpatialWorld(), null);
+            other.Unload();
+        }
+
+        [Test]
+        public void FailedLoad_ReleasesItsPlayerIndexReservations()
+        {
+            var cfg = Config();
+            var world = new UgasSpatialWorld();
+            var bad = Scene(new ScenePlacement { Controller = cfg, InstanceId = "x", PlayerIndex = 0 });
+            bad.Placements[0].AttributeOverrides.Add(new AttributeOverride { Attribute = "Nope.Missing", BaseValue = 1 });
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("invalid"));
+            Assert.Throws<UgasException>(() => SceneLoader.Load(bad, world, null));
+            _loaded = SceneLoader.Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "y", PlayerIndex = 0 }), world, null);
+            Assert.That(_loaded.Instance("y"), Is.Not.Null);
+        }
+
+        [Test]
         public void DisabledPlacement_MayShareAPlayerIndex_AndControlsNothing()
         {
             var cfg = Config();
