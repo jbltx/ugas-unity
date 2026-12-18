@@ -175,6 +175,31 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void FailedLoad_LeavesExistingPlayerControlUntouched()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "car" }), players);
+            var car = _loaded.Instance("car");
+            players.SetControlled(0, car); // title code assigned player 0
+
+            int changes = 0;
+            players.ControlChanged += (index, previous, next) => changes++;
+            var bad = Scene(
+                new ScenePlacement { Controller = cfg, InstanceId = "hero", PlayerIndex = 0 },
+                new ScenePlacement
+                {
+                    Controller = cfg, InstanceId = "broken",
+                    AttributeOverrides = new List<AttributeOverride> { new AttributeOverride { Attribute = "NotAnAttribute", BaseValue = 1f } },
+                });
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("NotAnAttribute"));
+            Assert.Throws<UgasException>(() => SceneLoader.Load(bad, new UgasSpatialWorld(), players));
+            Assert.That(players.GetControlled(0), Is.SameAs(car), "a failed load changes no player mapping");
+            Assert.That(changes, Is.EqualTo(0), "and emits no ControlChanged");
+        }
+
+        [Test]
         public void HandlerReassigningDuringATransfer_RunsAfterTheTransferCommits()
         {
             var cfg = Config();

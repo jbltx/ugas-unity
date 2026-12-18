@@ -55,10 +55,14 @@ namespace Jbltx.Ugas.Scene
             if (!string.IsNullOrEmpty(id)) _instances[id] = gc;
         }
 
-        internal void AddPlayer(int playerIndex, UgasController gc)
+        // Staged only: control is handed over by ApplyPlayers once the whole scene has loaded, so a load that
+        // fails part-way changes no player's mapping and emits no ControlChanged.
+        internal void AddPlayer(int playerIndex, UgasController gc) => _players[playerIndex] = gc;
+
+        internal void ApplyPlayers()
         {
-            _players[playerIndex] = gc;
-            _localPlayers?.SetControlled(playerIndex, gc);
+            if (_localPlayers == null) return;
+            foreach (var kv in _players) _localPlayers.SetControlled(kv.Key, kv.Value);
         }
 
         internal void AddRegion(SpatialRegion region) => _regions.Add(region);
@@ -174,6 +178,9 @@ namespace Jbltx.Ugas.Scene
             var spawns = scene.SpawnPoints;
             for (int i = 0; i < spawns.Count; i++) loaded.AddSpawnPoint(spawns[i]);
 
+            // 4. Only now that every placement bootstrapped do local players take control (§11.9), so an
+            // invalid scene leaves each player's existing mapping untouched.
+            loaded.ApplyPlayers();
             return loaded;
         }
 
