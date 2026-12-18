@@ -8,8 +8,10 @@ namespace Jbltx.Ugas.Editor
     {
         /// <summary>A digital input: a key or a button.</summary>
         Button,
-        /// <summary>An analog input: a scalar axis (trigger, scroll, gyro), a 2D axis or one of its components.</summary>
-        Axis
+        /// <summary>A scalar analog input: a trigger, scroll, gyro rotation or one component (X/Y) of a 2D axis.</summary>
+        Axis,
+        /// <summary>A 2D analog input read as a vector: a whole stick or the mouse delta (<c>Mouse.Axis</c>).</summary>
+        Axis2D
     }
 
     /// <summary>
@@ -45,7 +47,8 @@ namespace Jbltx.Ugas.Editor
         };
         private static readonly string[] MouseButtons =
             { "Mouse.LeftButton", "Mouse.RightButton", "Mouse.MiddleButton", "Mouse.BackButton", "Mouse.ForwardButton" };
-        private static readonly string[] MouseAxes = { "Mouse.Axis", "Mouse.Axis.X", "Mouse.Axis.Y", "Mouse.Scroll" };
+        private static readonly string[] MouseAxes = { "Mouse.Axis.X", "Mouse.Axis.Y", "Mouse.Scroll" };
+        private static readonly string[] MouseAxes2D = { "Mouse.Axis" };
         private static readonly string[] GamepadButtons =
         {
             "Gamepad.FaceBottom", "Gamepad.FaceRight", "Gamepad.FaceLeft", "Gamepad.FaceTop", "Gamepad.LeftShoulder",
@@ -54,31 +57,33 @@ namespace Jbltx.Ugas.Editor
         };
         private static readonly string[] GamepadAxes =
         {
-            "Gamepad.LeftTrigger", "Gamepad.RightTrigger", "Gamepad.LeftStick", "Gamepad.LeftStick.X",
-            "Gamepad.LeftStick.Y", "Gamepad.RightStick", "Gamepad.RightStick.X", "Gamepad.RightStick.Y"
+            "Gamepad.LeftTrigger", "Gamepad.RightTrigger", "Gamepad.LeftStick.X", "Gamepad.LeftStick.Y",
+            "Gamepad.RightStick.X", "Gamepad.RightStick.Y"
         };
+        private static readonly string[] GamepadAxes2D = { "Gamepad.LeftStick", "Gamepad.RightStick" };
         private static readonly string[] GyroAxes = { "Gyro.Pitch", "Gyro.Yaw", "Gyro.Roll" };
 
         private static readonly Dictionary<string, Dictionary<string, InputClass>> Names =
             new Dictionary<string, Dictionary<string, InputClass>>(StringComparer.Ordinal)
             {
-                ["Keyboard"] = Classified(KeyboardButtons, Array.Empty<string>()),
-                ["Mouse"] = Classified(MouseButtons, MouseAxes),
-                ["Gamepad"] = Classified(GamepadButtons, GamepadAxes),
-                ["Gyro"] = Classified(Array.Empty<string>(), GyroAxes),
+                ["Keyboard"] = Classified(KeyboardButtons, Array.Empty<string>(), Array.Empty<string>()),
+                ["Mouse"] = Classified(MouseButtons, MouseAxes, MouseAxes2D),
+                ["Gamepad"] = Classified(GamepadButtons, GamepadAxes, GamepadAxes2D),
+                ["Gyro"] = Classified(Array.Empty<string>(), GyroAxes, Array.Empty<string>()),
             };
 
-        private static Dictionary<string, InputClass> Classified(string[] buttons, string[] axes)
+        private static Dictionary<string, InputClass> Classified(string[] buttons, string[] axes, string[] axes2D)
         {
             var d = new Dictionary<string, InputClass>(StringComparer.Ordinal);
             foreach (var b in buttons) d.Add(b, InputClass.Button);
             foreach (var a in axes) d.Add(a, InputClass.Axis);
+            foreach (var a in axes2D) d.Add(a, InputClass.Axis2D);
             return d;
         }
 
         /// <summary>
         /// The §11.4 class of a catalogued input: <see cref="InputClass.Button"/> (digital) or
-        /// <see cref="InputClass.Axis"/> (analog: a scalar axis, a 2D axis or one of its components), or
+        /// <see cref="InputClass.Axis"/> (scalar analog), <see cref="InputClass.Axis2D"/> (a whole 2D axis), or
         /// <c>null</c> when the device has no catalogue or the name is not in it.
         /// </summary>
         public static InputClass? Classify(string device, string input)

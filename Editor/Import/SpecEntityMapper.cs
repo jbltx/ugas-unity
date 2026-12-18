@@ -350,6 +350,10 @@ namespace Jbltx.Ugas.Editor
                         errors.Add($"binding '{action}': several 'Inputs' including an analog (§11.4 Axis) input form an axis binding " +
                                    "(§11.5), which is not supported yet by the Unity runtime; " +
                                    "importing it as a chord would lose direction and magnitude.");
+                    else if (inputs.Items.Count == 1 && Classify(inputs.Items[0]) == InputClass.Axis2D)
+                        errors.Add($"binding '{action}': a 2D input (§11.4 Axis, e.g. a whole stick or Mouse.Axis) is " +
+                                   "not supported yet by the Unity runtime, which reads one scalar per input; " +
+                                   "importing it would lose the second axis. Bind the X/Y components instead.");
                 }
                 if (bm.Get("CompositeInputs") is YamlMapping cm)
                     foreach (var key in cm.Keys) CheckDeviceInput(cm.Get(key), action, errors);
@@ -369,7 +373,10 @@ namespace Jbltx.Ugas.Editor
         /// taken to be an §11.5 axis binding, not a chord.
         /// </summary>
         private static bool IsAnalog(YamlNode n)
-            => n is YamlMapping m && DeviceInputCatalogue.Classify(Str(m.Get("Device")), Str(m.Get("Input"))) == InputClass.Axis;
+            => Classify(n) is InputClass c && (c == InputClass.Axis || c == InputClass.Axis2D);
+
+        private static InputClass? Classify(YamlNode n)
+            => n is YamlMapping m ? DeviceInputCatalogue.Classify(Str(m.Get("Device")), Str(m.Get("Input"))) : null;
 
         private static void CheckDeviceInput(YamlNode n, string action, List<string> errors)
         {
