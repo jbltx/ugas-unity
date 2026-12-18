@@ -99,152 +99,82 @@ namespace Jbltx.Ugas.Editor.Yaml
                     continue;
                 }
 
-                var state = new ScanState();
-                int cut = Scan(content, 0, ref state, false, 0);
+                int cut = Scan(content, i + 1);
                 if (cut >= 0) content = content.Substring(0, cut);
                 content = content.TrimEnd();
                 if (content.Length == 0) continue;
 
-                // A flow collection left open on this line continues on the following ones. Quote
-                // state carries across lines, so a quoted scalar may span them.
-                int startLine = i + 1;
-                bool commentCut = cut >= 0;
-                int flowStart = FlowStart(content);
-                if (flowStart >= 0)
-                {
-                    state = new ScanState();
-                    Scan(content, flowStart, ref state, true, flowStart);
-                    // Set when a plain scalar in progress is followed by a blank line or a comment:
-                    // YAML folds the former into a newline and the latter ends the scalar, which
-                    // this subset does not model, so such a scalar may not continue.
-                    bool broken = commentCut && PlainInProgress(content);
-                    while (state.Depth > 0 || state.InSingle || state.InDouble)
-                    {
-                        bool inQuote = state.InSingle || state.InDouble;
-                        // YAML folds multi-line quoted scalars with rules this subset does not
-                        // implement (escaped line breaks, blank lines as newlines): reject them.
-                        if (state.InDouble && EndsWithEscape(content))
-                            throw new YamlParseException($"Escaped line break in a quoted scalar is not supported (line {i + 1}).");
-                        if (++i >= rawLines.Length || IsDocumentMarker(rawLines[i]))
-                            throw new YamlParseException($"Unterminated flow collection starting at line {startLine}.");
-                        if (rawLines[i].IndexOf('\t') >= 0)
-                            throw new YamlParseException($"Tab indentation is not supported (line {i + 1}).");
-                        string next = rawLines[i].Trim();
-                        if (inQuote && next.Length == 0)
-                            throw new YamlParseException($"Blank line in a quoted scalar is not supported (line {i + 1}).");
-                        if (!inQuote && (next.Length == 0 || next.StartsWith("#")))
-                        {
-                            if (PlainInProgress(content)) broken = true;
-                            continue;
-                        }
-                        if (broken && next[0] != ',' && next[0] != ']' && next[0] != '}')
-                            throw new YamlParseException(
-                                $"A plain scalar continued after a blank or comment line is not supported (line {i + 1}).");
-                        broken = false;
-                        // Scan the continuation joined to what came before, so a plain scalar in
-                        // progress (an apostrophe in "The\n  '80s") is not mistaken for a quote.
-                        string joined = content + " " + next;
-                        int nextCut = Scan(joined, content.Length + 1, ref state, true, flowStart);
-                        if (nextCut >= 0) joined = joined.Substring(0, nextCut);
-                        content = joined.TrimEnd();
-                        if (nextCut >= 0 && !state.InSingle && !state.InDouble && PlainInProgress(content)) broken = true;
-                    }
-                }
-
-                result.Add(new Line { Indent = indent, Content = content, Number = startLine });
+                result.Add(new Line { Indent = indent, Content = content, Number = i + 1 });
             }
             return documents;
-        }
-
-        // True when the text ends inside a plain scalar, so a following line would continue it.
-        private static bool PlainInProgress(string content)
-        {
-            if (content.Length == 0) return false;
-            char last = content[content.Length - 1];
-            return "[{,:]}\"'".IndexOf(last) < 0;
-        }
-
-        private static bool EndsWithEscape(string s)
-        {
-            int n = 0;
-            for (int p = s.Length - 1; p >= 0 && s[p] == '\\'; p--) n++;
-            return n % 2 == 1;
         }
 
         private static bool IsDocumentMarker(string raw) =>
             raw == "---" || raw.StartsWith("--- ") || raw.TrimEnd() == "---" || raw.TrimEnd() == "...";
 
-        private struct ScanState
-        {
-            public bool InSingle, InDouble;
-            public int Depth;
-        }
+        private enum Lex { Between, Plain, Single, Double }
 
-        // Scans s from the given index, carrying quote state (and, when countBrackets, the net count
-        // of open flow brackets) in state. A quote opens a quoted scalar only at a token boundary, so
-        // an apostrophe inside a plain scalar ("Hero's") is text. Returns the index of an unquoted
-        // "# comment", or -1.
-        private static int Scan(string s, int from, ref ScanState state, bool countBrackets, int boundaryFrom)
+        // Tokenizes one line, tracking lexical state (between tokens, in a plain scalar, in a
+        // single- or double-quoted scalar) and flow depth. A quote opens a scalar only between
+        // tokens, so an apostrophe inside a plain scalar ("Hero - '90s") is text. Returns the index
+        // of the "# comment" that ends the line, or -1. Flow collections and quoted scalars must
+        // close on the line that opens them: this subset does not fold scalars across lines, so a
+        // multi-line form is rejected rather than guessed at.
+        private static int Scan(string s, int lineNumber)
         {
-            for (int i = from; i < s.Length; i++)
+            var mode = Lex.Between;
+            int depth = 0;
+            int cut = -1;
+            for (int i = 0; i < s.Length && cut < 0; i++)
             {
                 char c = s[i];
-                if (state.InDouble)
+                bool spaceAfter = i + 1 >= s.Length || s[i + 1] == ' ';
+                switch (mode)
                 {
-                    if (c == '\\') i++; // an escaped character never closes the quote
-                    else if (c == '"') state.InDouble = false;
+                    case Lex.Single:
+                        if (c == '\'')
+                        {
+                            if (i + 1 < s.Length && s[i + 1] == '\'') i++; // '' is an escaped quote
+                            else mode = Lex.Between;
+                        }
+                        break;
+                    case Lex.Double:
+                        if (c == '\\') i++; // an escaped character never closes the quote
+                        else if (c == '"') mode = Lex.Between;
+                        break;
+                    case Lex.Plain:
+                        if (c == '#' && s[i - 1] == ' ') cut = i;
+                        else if (depth > 0 && (c == ',' || c == ']' || c == '}'))
+                        {
+                            if (c != ',') depth--;
+                            mode = Lex.Between;
+                        }
+                        else if (c == ':' && (spaceAfter || (depth > 0 && IsFlowIndicator(s[i + 1]))))
+                            mode = Lex.Between;
+                        break;
+                    default:
+                        if (c == ' ') break;
+                        if (c == '#' && (i == 0 || s[i - 1] == ' ')) cut = i;
+                        else if (c == '\'') mode = Lex.Single;
+                        else if (c == '"') mode = Lex.Double;
+                        else if (c == '{' || c == '[') depth++;
+                        else if (c == '}' || c == ']') depth--;
+                        else if (c == ',' && depth > 0) { }
+                        else if ((c == '-' || c == '?' || c == ':') && spaceAfter) { }
+                        else if (c == ':' && depth > 0 && IsFlowIndicator(s[i + 1])) { }
+                        else mode = Lex.Plain;
+                        break;
                 }
-                else if (state.InSingle)
-                {
-                    if (c == '\'')
-                    {
-                        if (i + 1 < s.Length && s[i + 1] == '\'') i++; // '' is an escaped quote
-                        else state.InSingle = false;
-                    }
-                }
-                else if ((c == '"' || c == '\'') && IsTokenBoundary(s, boundaryFrom, i))
-                {
-                    if (c == '"') state.InDouble = true;
-                    else state.InSingle = true;
-                }
-                else if (c == '#' && (i == 0 || s[i - 1] == ' ')) return i;
-                else if (countBrackets && (c == '{' || c == '[')) state.Depth++;
-                else if (countBrackets && (c == '}' || c == ']')) state.Depth--;
             }
-            return -1;
+            if (mode == Lex.Single || mode == Lex.Double)
+                throw new YamlParseException($"Quoted scalars spanning lines are not supported (line {lineNumber}).");
+            if (depth > 0)
+                throw new YamlParseException(
+                    $"Flow collections spanning lines are not supported (line {lineNumber}); write the collection on one line.");
+            return cut;
         }
 
-        // True when a scalar may start at index i: at the start, or after '{', '[', ',', ':', or a
-        // "- " / "? " indicator.
-        private static bool IsTokenBoundary(string s, int from, int i)
-        {
-            int p = i - 1;
-            while (p >= from && s[p] == ' ') p--;
-            if (p < from) return true;
-            char c = s[p];
-            if (c == '{' || c == '[' || c == ',' || c == ':') return true;
-            return (c == '-' || c == '?') && (p == from || s[p - 1] == ' ');
-        }
-
-        // Index where a flow collection starts in a line's value ("{..." / "- [..." / "key: {..."), or -1.
-        private static int FlowStart(string content)
-        {
-            string s = content;
-            int offset = 0;
-            while (s.StartsWith("- "))
-            {
-                int skip = 2;
-                while (skip < s.Length && s[skip] == ' ') skip++;
-                offset += skip;
-                s = s.Substring(skip);
-            }
-            if (IsFlowStart(s)) return offset;
-            int colon = FindKeyColon(s);
-            if (colon < 0) return -1;
-            int v = colon + 1;
-            while (v < s.Length && s[v] == ' ') v++;
-            return v < s.Length && IsFlowStart(s.Substring(v)) ? offset + v : -1;
-        }
+        private static bool IsFlowIndicator(char c) => c == ',' || c == '[' || c == ']' || c == '{' || c == '}';
 
         private static bool IsFlowStart(string s) => s.Length > 0 && (s[0] == '{' || s[0] == '[');
 

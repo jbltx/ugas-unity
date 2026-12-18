@@ -7,8 +7,8 @@ using UnityEngine;
 namespace Jbltx.Ugas.Tests.Editor
 {
     /// <summary>
-    /// Flow mappings and sequences are valid YAML in pack entity files. The parser reads them, nested
-    /// and across lines, and rejects constructs it does not support instead of losing their values.
+    /// Flow mappings and sequences are valid YAML in pack entity files. The parser reads them, nested,
+    /// on one line, and rejects multi-line and other unsupported forms instead of losing their values.
     /// </summary>
     public class YamlFlowCollectionTests
     {
@@ -70,16 +70,6 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void FlowCollectionSpanningLines_WithTrailingComma()
-        {
-            var m = Map("X: {\n  A: 1,  # one\n  B: [2,\n     3],\n}\nY: 4\n");
-            var x = m.Get("X").AsMapping;
-            Assert.That(YamlParser.AsInt(x.Get("A")), Is.EqualTo(1));
-            Assert.That(x.Get("B").AsSequence.Items, Has.Count.EqualTo(2));
-            Assert.That(YamlParser.AsInt(m.Get("Y")), Is.EqualTo(4));
-        }
-
-        [Test]
         public void PlainScalarsWithColonsAndEmptyValues()
         {
             var m = Map("X: {Url: a:b, Empty: , Last:}\n");
@@ -97,25 +87,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(YamlParser.AsString(meta.Get("Description")), Is.EqualTo("Hero's attack"));
             Assert.That(YamlParser.AsStringList(meta.Get("Tags")), Is.EqualTo(new[] { "It's", "ok" }));
             Assert.That(YamlParser.AsString(m.Get("Note")), Is.EqualTo("Hero's"));
-        }
-
-        [Test]
-        public void QuotedScalarSpanningLines_KeepsHashAndStripsLaterComment()
-        {
-            var m = Map("X: {A: \"hello\n  # world\", B: 'x\n  y'}  # c\nY: [\"a\n  b\" # c\n  ]\n");
-            var x = m.Get("X").AsMapping;
-            Assert.That(YamlParser.AsString(x.Get("A")), Is.EqualTo("hello # world"));
-            Assert.That(YamlParser.AsString(x.Get("B")), Is.EqualTo("x y"));
-            Assert.That(YamlParser.AsStringList(m.Get("Y")), Is.EqualTo(new[] { "a b" }));
-        }
-
-        [Test]
-        public void PlainScalarContinuingWithApostrophe_IsText()
-        {
-            var m = Map("X: {Description: The\n  '80s hero, Tags: [a\n  'b]}\n");
-            var x = m.Get("X").AsMapping;
-            Assert.That(YamlParser.AsString(x.Get("Description")), Is.EqualTo("The '80s hero"));
-            Assert.That(YamlParser.AsStringList(x.Get("Tags")), Is.EqualTo(new[] { "a 'b" }));
         }
 
         [TestCase("X: {A: \"GE_Fire\\\n  ball\"}\n")]
@@ -197,20 +168,41 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: [\n A\n # note\n B]\n"));
         }
 
-        [Test]
-        public void BlankAndCommentLinesBetweenFlowEntries_AreAccepted()
+        // This subset does not fold scalars across lines, so any flow collection or quoted scalar
+        // left open at the end of a line is rejected instead of guessed at.
+        [TestCase("X: {\n  A: 1,  # one\n  B: [2,\n     3],\n}\nY: 4\n")]
+        [TestCase("X: {A: \"hello\n  # world\"}\n")]
+        [TestCase("X: {Description: The\n  '80s hero}\n")]
+        [TestCase("X: [A, # note\n\n B]\n")]
+        [TestCase("X: {Description: first\n second}\n")]
+        [TestCase("Magnitude: {Type: ScalableFloat,# note\n  Value: -30}\n")]
+        [TestCase("Magnitude: {Type: ScalableFloat, # note\n  Value: -30}\n")]
+        [TestCase("X: {Description: Players'\n\n  choice}\n")]
+        [TestCase("X: {Description: Players' # c\n  choice}\n")]
+        [TestCase("X: 'a\n  b'\n")]
+        public void FlowOrQuotedSpanningLines_IsRejected(string yaml)
         {
-            var m = Map("X: [A, # note\n\n # more\n B\n # c\n , C]\n");
-            var items = m.Get("X").AsSequence.Items;
-            Assert.That(items, Has.Count.EqualTo(3));
-            Assert.That(YamlParser.AsString(items[1]), Is.EqualTo("B"));
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse(yaml));
         }
 
         [Test]
-        public void PlainScalarAcrossLines_FoldsWithSpace()
+        public void DashAndApostropheInsidePlainScalar_AreText()
         {
-            var m = Map("X: {Description: first\n second}\n");
-            Assert.That(YamlParser.AsString(m.Get("X").AsMapping.Get("Description")), Is.EqualTo("first second"));
+            var m = Map("X: {Description: Hero - '90s fighter, Tags: [a - 'b, c]}  # n\nY: Hero - '90s # gone\n");
+            var x = m.Get("X").AsMapping;
+            Assert.That(YamlParser.AsString(x.Get("Description")), Is.EqualTo("Hero - '90s fighter"));
+            Assert.That(YamlParser.AsStringList(x.Get("Tags")), Is.EqualTo(new[] { "a - 'b", "c" }));
+            Assert.That(YamlParser.AsString(m.Get("Y")), Is.EqualTo("Hero - '90s"));
+        }
+
+        [Test]
+        public void HashInsideQuotedOrUnspacedPlainScalar_IsText()
+        {
+            var m = Map("X: {A: \"a # b\", B: 'c # d', C: e#f}  # c\n");
+            var x = m.Get("X").AsMapping;
+            Assert.That(YamlParser.AsString(x.Get("A")), Is.EqualTo("a # b"));
+            Assert.That(YamlParser.AsString(x.Get("B")), Is.EqualTo("c # d"));
+            Assert.That(YamlParser.AsString(x.Get("C")), Is.EqualTo("e#f"));
         }
 
         [Test]
