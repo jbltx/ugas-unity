@@ -9,6 +9,10 @@ name: Docs
 #   * tag v0.*              -> nothing: before 1.0 only latest is published.
 #
 # One-time repo setting: Settings > Pages > Source: Deploy from a branch, gh-pages, / (root).
+#
+# PRs from this repo also deploy a preview to Cloudflare Pages (project ugas-unity, branch pr-<N>),
+# using CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID from the `pull-request` environment. Without
+# those secrets (or on fork PRs) the preview is skipped and the job still passes.
 
 on:
   push:
@@ -37,6 +41,7 @@ concurrency:
 
 env:
   SITE_URL: https://www.jbltx.com/ugas-unity/
+  PREVIEW_PROJECT: ugas-unity  # Cloudflare Pages project for PR previews
 
 jobs:
   build:
@@ -49,6 +54,8 @@ jobs:
       - name: Pick the target folder
         id: target
         shell: bash
+        env:
+          PR_NUM: ${{ github.event.pull_request.number }}
         run: |
           target=""
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
@@ -65,6 +72,13 @@ jobs:
           echo "target=$target" >> "$GITHUB_OUTPUT"
           base="$SITE_URL"
           if [[ -n "$target" && "$target" != skip ]]; then base="$SITE_URL$target/"; fi
+          # PR builds point llms.txt and the sitemap at their Cloudflare Pages preview alias.
+          if [[ -n "$PR_NUM" ]]; then
+            if [[ ! "$PR_NUM" =~ ^[0-9]+$ ]]; then
+              echo "::error::unexpected pull request number" >&2; exit 1
+            fi
+            base="https://pr-${PR_NUM}.${PREVIEW_PROJECT}.pages.dev/"
+          fi
           echo "DOCS_BASE_URL=$base" >> "$GITHUB_ENV"
 
       - uses: actions/setup-dotnet@v4
@@ -130,3 +144,99 @@ jobs:
             [0-9]*.[0-9]*
             .nojekyll
           single-commit: false
+
+  preview:
+    needs: build
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.build.outputs.target != 'skip'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      deployments: write
+    environment:
+      name: pull-request
+      url: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+    concurrency:
+      group: docs-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Check Cloudflare secrets
+        id: cf
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ ! "$PR_NUM" =~ ^[0-9]+$ ]]; then
+            echo "::error::unexpected pull request number" >&2; exit 1
+          fi
+          echo "branch=pr-${PR_NUM}" >> "$GITHUB_OUTPUT"
+          if [[ -n "$CF_TOKEN" && -n "$CF_ACCOUNT" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Cloudflare secrets are not set; skipping the docs preview."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.cf.outputs.enabled == 'true'
+        with:
+          name: docs-site
+          path: site
+
+      - name: Deploy to Cloudflare Pages (preview)
+        id: deploy
+        if: steps.cf.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Pinned deliberately. Unpinned, the action installs whatever `wrangler@4` resolves to,
+          # so a broken upstream publish breaks every PR within seconds of hitting npm (as on
+          # 2026-08-11, when wrangler 4.121.0 pinned an unpublished miniflare and failed with
+          # ETARGET). Bump after checking the release resolves and is provenance-signed.
+          wranglerVersion: "4.120.1"
+          command: pages deploy site --project-name=${{ env.PREVIEW_PROJECT }} --branch=${{ steps.cf.outputs.branch }}
+
+      - name: Post preview URL as PR comment
+        if: steps.cf.outputs.enabled == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const url = (process.env.DEPLOY_URL || '').replace(/\/?$/, '/');
+            if (url === '/') {
+              core.warning('No deployment URL found; skipping PR comment.');
+              return;
+            }
+            const header = '## 📄 Docs preview';
+            const sha = (process.env.HEAD_SHA || '').slice(0, 7);
+            const body = `${header}\n\nDeployed from commit \`${sha}\`\n\n` +
+              `**→ ${url}**\n\nAgents: ${url}llms.txt · ${url}llms-full.txt`;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            // Match by the GitHub Actions bot user ID (41898282), stable across renames.
+            const existing = comments.find(c =>
+              c.user.type === 'Bot' && c.user.id === 41898282 && c.body.startsWith(header));
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                comment_id: existing.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: context.issue.number, body,
+              });
+            }
