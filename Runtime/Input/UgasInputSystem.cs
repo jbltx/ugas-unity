@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Runtime;
 using UnityEngine;
 
 namespace Jbltx.Ugas.Input
@@ -62,7 +63,20 @@ namespace Jbltx.Ugas.Input
             _source = source ?? throw new ArgumentNullException(nameof(source));
             // Wire this system as the owner's input-state source so latent input tasks (WaitInputRelease,
             // §10.3) can observe action state. Callers may override UgasController.InputState afterward.
-            if (_router.Owner != null) _router.Owner.InputState = this;
+            WireInputState();
+        }
+
+        private UgasController _wiredOwner;
+
+        // Follows the router's owner (§11.9: a player's controlled GC can change) so the GC it controls now
+        // is the one whose latent input tasks see this system's action state.
+        private void WireInputState()
+        {
+            var owner = _router.Owner;
+            if (owner == _wiredOwner) return;
+            if (_wiredOwner != null && ReferenceEquals(_wiredOwner.InputState, this)) _wiredOwner.InputState = null;
+            _wiredOwner = owner;
+            if (owner != null) owner.InputState = this;
         }
 
         public void AddBinding(InputBinding binding)
@@ -82,6 +96,7 @@ namespace Jbltx.Ugas.Input
         /// </summary>
         public void Update(float time)
         {
+            WireInputState();
             // Retry buffered inputs first (§11.7): drop expired, replay the rest — a press made while
             // blocked activates as soon as the block clears, within the window.
             if (Buffering.Enabled) DrainBuffer(time);

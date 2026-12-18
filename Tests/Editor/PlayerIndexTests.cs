@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Input;
+using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Scene;
+using Jbltx.Ugas.Spatial;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// Conformance for input routing (SPEC §11.9) and a placement's <c>PlayerIndex</c> (§18.2): a player's
+    /// input reaches the GC it controls, a GC nobody controls receives none, and two enabled placements
+    /// cannot name one player.
+    /// </summary>
+    [TestFixture]
+    public class PlayerIndexTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+        private LoadedScene _loaded;
+
+        [TearDown]
+        public void TearDown()
+        {
+            _loaded?.Unload();
+            _loaded = null;
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private GameplayControllerConfig Config()
+        {
+            var cfg = ScriptableObject.CreateInstance<GameplayControllerConfig>();
+            _spawned.Add(cfg);
+            cfg.Populate(new List<string>(), new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, "Unit");
+            return cfg;
+        }
+
+        // Loads the scene and grants every instance GA_Fire (no tags/cost/cooldown, so it activates freely).
+        private LoadedScene Load(SceneDefinition scene, UgasLocalPlayers players)
+        {
+            var ability = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(ability);
+            ability.Populate("GA_Fire", default, new List<AbilityTaskDefinition>(), null, null);
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld(), players);
+            foreach (var gc in loaded.Instances) gc.GrantAbility(ability);
+            return loaded;
+        }
+
+        private SceneDefinition Scene(params ScenePlacement[] placements)
+        {
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Arena", new List<ScenePlacement>(placements), new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            return scene;
+        }
+
+        private UgasInputRouter Router(UgasLocalPlayers players, int playerIndex)
+        {
+            var set = ScriptableObject.CreateInstance<ActionSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Default", new List<string> { "Fire" }, 0, null, null, false);
+            var router = new UgasInputRouter(players, playerIndex);
+            router.RegisterActionSet(set);
+            router.BindAction("Fire", "GA_Fire");
+            return router;
+        }
+
+        private static bool Firing(UgasController gc) => gc.GetAbility("GA_Fire").State == AbilityState.Active;
+
+        [Test]
+        public void EachPlayersInput_ReachesThePlacementNamingIt()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(
+                new ScenePlacement { Controller = cfg, InstanceId = "p0", PlayerIndex = 0 },
+                new ScenePlacement { Controller = cfg, InstanceId = "p1", PlayerIndex = 1 }), players);
+
+            var p0 = _loaded.Instance("p0");
+            var p1 = _loaded.Instance("p1");
+            Assert.That(players.GetControlled(0), Is.SameAs(p0));
+            Assert.That(_loaded.PlacedFor(1), Is.SameAs(p1));
+
+            Assert.That(Router(players, 1).SendInput("Fire"), Is.True);
+            Assert.That(Firing(p1), Is.True, "player 1's input reaches p1");
+            Assert.That(Firing(p0), Is.False, "and not p0");
+        }
+
+        [Test]
+        public void PlacementWithoutPlayerIndex_ReceivesNoInput()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "bot" }), players);
+
+            var bot = _loaded.Instance("bot");
+            Assert.That(players.PlayerIndexOf(bot), Is.EqualTo(-1));
+            var router = Router(players, 0);
+            Assert.That(router.Owner, Is.Null);
+            Assert.That(router.IsActionActive("Fire"), Is.False);
+            Assert.That(router.SendInput("Fire"), Is.False, "no player controls the bot");
+            Assert.That(Firing(bot), Is.False);
+            Assert.That(bot.TryActivateAbility("GA_Fire"), Is.True, "code (AI) still activates its abilities");
+        }
+
+        [Test]
+        public void TwoEnabledPlacementsWithOnePlayerIndex_SceneIsInvalid()
+        {
+            var cfg = Config();
+            var scene = Scene(
+                new ScenePlacement { Controller = cfg, InstanceId = "a", PlayerIndex = 0 },
+                new ScenePlacement { Controller = cfg, InstanceId = "b", PlayerIndex = 0 });
+            var players = new UgasLocalPlayers();
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("PlayerIndex 0"));
+            Assert.Throws<UgasException>(() => SceneLoader.Load(scene, new UgasSpatialWorld(), players));
+            Assert.That(Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None), Is.Empty, "no instance left behind");
+            Assert.That(players.GetControlled(0), Is.Null);
+        }
+
+        [Test]
+        public void DisabledPlacement_MayShareAPlayerIndex_AndControlsNothing()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(
+                new ScenePlacement { Controller = cfg, InstanceId = "dormant", PlayerIndex = 0, Enabled = false },
+                new ScenePlacement { Controller = cfg, InstanceId = "live", PlayerIndex = 0 }), players);
+
+            Assert.That(_loaded.Instance("dormant"), Is.Null);
+            Assert.That(players.GetControlled(0), Is.SameAs(_loaded.Instance("live")));
+        }
+
+        [Test]
+        public void TitleCodeReassignsControl_RouterFollows_AndUnloadReleases()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(
+                new ScenePlacement { Controller = cfg, InstanceId = "hero", PlayerIndex = 0 },
+                new ScenePlacement { Controller = cfg, InstanceId = "car" }), players);
+            var router = Router(players, 0);
+            var car = _loaded.Instance("car");
+
+            players.SetControlled(0, car); // §11.9: title code gives the player another GC
+            Assert.That(router.SendInput("Fire"), Is.True);
+            Assert.That(Firing(car), Is.True);
+            Assert.That(Firing(_loaded.Instance("hero")), Is.False);
+
+            players.SetControlled(1, car); // a GC is controlled by at most one player
+            Assert.That(players.GetControlled(0), Is.Null);
+            Assert.That(players.PlayerIndexOf(car), Is.EqualTo(1));
+
+            _loaded.Unload();
+            Assert.That(players.GetControlled(1), Is.Null, "a despawned GC is controlled by nobody");
+        }
+    }
+}

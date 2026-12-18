@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Jbltx.Ugas.Input;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Spatial;
 using UnityEngine;
@@ -17,8 +18,14 @@ namespace Jbltx.Ugas.Scene
         private readonly Dictionary<string, UgasController> _instances = new Dictionary<string, UgasController>();
         private readonly List<SpatialRegion> _regions = new List<SpatialRegion>();
         private readonly Dictionary<string, SceneSpawnPoint> _spawnPoints = new Dictionary<string, SceneSpawnPoint>();
+        private readonly Dictionary<int, UgasController> _players = new Dictionary<int, UgasController>();
+        private UgasLocalPlayers _localPlayers;
 
         public LoadedScene(UgasSpatialWorld world) => _world = world;
+
+        /// <summary>The instance the scene placed for local player <paramref name="playerIndex"/> (§18.2), or null.</summary>
+        public UgasController PlacedFor(int playerIndex)
+            => _players.TryGetValue(playerIndex, out var gc) ? gc : null;
 
         /// <summary>Every spawned instance, in placement order.</summary>
         public IReadOnlyList<UgasController> Instances => _spawned;
@@ -40,6 +47,13 @@ namespace Jbltx.Ugas.Scene
             if (!string.IsNullOrEmpty(id)) _instances[id] = gc;
         }
 
+        internal void AddPlayer(int playerIndex, UgasController gc, UgasLocalPlayers localPlayers)
+        {
+            _players[playerIndex] = gc;
+            _localPlayers = localPlayers;
+            localPlayers?.SetControlled(playerIndex, gc);
+        }
+
         internal void AddRegion(SpatialRegion region) => _regions.Add(region);
 
         internal void AddSpawnPoint(SceneSpawnPoint spawnPoint)
@@ -57,6 +71,7 @@ namespace Jbltx.Ugas.Scene
             {
                 var gc = _spawned[i];
                 if (gc == null) continue;
+                _localPlayers?.Release(gc); // a despawned GC is controlled by nobody (§11.9)
                 _world.Unregister(gc);
                 // DestroyImmediate off the play loop (EditMode tests / editor tooling); Destroy at runtime.
                 // Object.Destroy is deferred and throws in edit mode, so a scene couldn't be torn down there.
@@ -68,6 +83,7 @@ namespace Jbltx.Ugas.Scene
             _instances.Clear();
             _regions.Clear();
             _spawnPoints.Clear();
+            _players.Clear();
         }
     }
 
@@ -78,10 +94,25 @@ namespace Jbltx.Ugas.Scene
     /// </summary>
     public static class SceneLoader
     {
-        public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world)
+        /// <summary>Loads <paramref name="scene"/> without assigning local players; see the overload.</summary>
+        public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world) => Load(scene, world, null);
+
+        /// <summary>
+        /// Loads <paramref name="scene"/> into <paramref name="world"/>. Each enabled placement with a
+        /// <c>PlayerIndex</c> becomes the GC that local player controls in <paramref name="players"/> (§11.9,
+        /// §18.2); placements without one are controlled by nobody and receive no input.
+        /// </summary>
+        /// <exception cref="UgasException">The scene is invalid (§18.2): two enabled placements name the same
+        /// <c>PlayerIndex</c>, or an override names an unregistered Attribute. The error is logged and nothing
+        /// of the scene is left behind.</exception>
+        public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players)
         {
             var loaded = new LoadedScene(world);
             if (scene == null || world == null) return loaded;
+
+            // §18.2 Player control: two enabled placements naming one PlayerIndex is an authoring error. Checked
+            // before anything is created, so an invalid scene leaves nothing behind.
+            ValidatePlayerIndices(scene);
 
             // 1. Regions first — a zone is ready before an instance spawns into it (§18.3).
             var regions = scene.Regions;
@@ -129,6 +160,7 @@ namespace Jbltx.Ugas.Scene
 
                 world.Register(gc);
                 loaded.AddInstance(p.InstanceId, gc);
+                if (p.HasPlayerIndex) loaded.AddPlayer(p.PlayerIndex, gc, players);
             }
 
             // 3. Spawn points last — registered, they instantiate nothing (§18.4).
@@ -136,6 +168,25 @@ namespace Jbltx.Ugas.Scene
             for (int i = 0; i < spawns.Count; i++) loaded.AddSpawnPoint(spawns[i]);
 
             return loaded;
+        }
+
+        private static void ValidatePlayerIndices(SceneDefinition scene)
+        {
+            var seen = new Dictionary<int, int>();
+            var placements = scene.Placements;
+            for (int i = 0; i < placements.Count; i++)
+            {
+                var p = placements[i];
+                // Disabled placements are not loaded, so they may share an index with an enabled one.
+                if (p == null || !p.Enabled || p.Controller == null || !p.HasPlayerIndex) continue;
+                if (seen.TryGetValue(p.PlayerIndex, out var first))
+                {
+                    var message = $"placements {first} and {i} both name PlayerIndex {p.PlayerIndex}; a local player controls at most one GC (§11.9, §18.2).";
+                    Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {message}");
+                    throw new UgasException(message);
+                }
+                seen.Add(p.PlayerIndex, i);
+            }
         }
 
         private static void DestroyObject(GameObject go)

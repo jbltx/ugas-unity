@@ -26,6 +26,12 @@ namespace Jbltx.Ugas.Scene
         [Tooltip("Stable identity — the persistence key and the handle for lookups.")]
         public string InstanceId;
 
+        [Tooltip("The local player whose input this instance receives (§11.9, §18.2), numbered from 0. -1 = none: the instance receives no input. Unique among the enabled placements of a loaded world.")]
+        public int PlayerIndex = -1;
+
+        /// <summary>True when the placement names a local player (<see cref="PlayerIndex"/> is 0 or more).</summary>
+        public bool HasPlayerIndex => PlayerIndex >= 0;
+
         public Vector3 Position;
         public Vector3 EulerRotation;
 
