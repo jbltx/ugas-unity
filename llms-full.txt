@@ -10965,6 +10965,18 @@ public IReadOnlyList<ActiveGameplayEffect> ActiveEffects { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[ActiveGameplayEffect](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation"></a> InWaitContinuation
+
+True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).
+
+```csharp
+public bool InWaitContinuation { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now"></a> Now
 
 The effects clock: the sum of every [Tick(float)](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_) delta, in tick-time units (§9.2).
@@ -10984,6 +10996,20 @@ Executions, expiries and ability-task waits (§10.7) due exactly at [Now](api/Jb
 they run at the start of the next Tick, or on [CloseInstant()](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant). This is what lets an
 application or removal made at an instant come before that instant's executions and expiries
 (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OperationInProgress"></a> OperationInProgress
+
+True while an effects operation (an application, removal, Tick or CloseInstant, including the event
+subscribers, cue callbacks and wait continuations it runs before it commits) is in progress. False
+during the post-commit event flush.
+
+```csharp
+public bool OperationInProgress { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_QueuedEffects"></a> QueuedEffects
 
@@ -11194,6 +11220,17 @@ public void Tick(float deltaSeconds)
 #### Parameters
 
 `deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Remarks
+
+Reentrancy rule: time advances only from outside the effect system. A positive delta requested
+while any effects operation is in progress (an application, removal, Tick or CloseInstant, including
+the event subscribers, cue callbacks and wait continuations it runs before it commits) throws
+[InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception): advancing there would move the clock under a mutation that
+still schedules from the old time (e.g. a RunInSequence successor promoted by a removal). Use Tick(0)
+or CloseInstant inside callbacks, or advance time once the outer call returns. Mid-commit calls are
+deferred by the controller (see UgasController.DeferWhileCommitting) and run after it settles.
+Callbacks run from the post-commit event flush may advance time.
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OnCue"></a> OnCue
 
@@ -12400,6 +12437,21 @@ public GCSnapshot CaptureSnapshot()
 #### Returns
 
  [GCSnapshot](api/Jbltx.Ugas.Persistence.GCSnapshot.md)
+
+#### Remarks
+
+A snapshot is a closed, settled instant (§14.3.1). Capture is refused while any effects operation is
+in progress (an application, removal, Tick or CloseInstant, including the subscribers, cue callbacks
+and wait continuations it runs before it commits), the same condition under which a positive Tick
+throws: mid-operation the state can be unsettled (e.g. a RunInSequence head removed before its
+successor starts). Callbacks run from the post-commit event flush may capture.
+
+#### Exceptions
+
+ [UgasException](api/Jbltx.Ugas.Runtime.UgasException.md)
+
+Called while an effects operation is in progress; nothing is
+changed.
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_FindAttribute_System_String_"></a> FindAttribute\(string\)
 
@@ -15297,6 +15349,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now pass.
 
 ### Fixed
+
+- A condition continuation that throws no longer strands its caller: a synchronous `TryActivate` whose
+  cost or cooldown meets the condition still reaches Active and runs its tasks, and an
+  `ApplyEffectToOwner` / `RemoveEffectFromOwner` task still completes and the sequence goes on (§10.7
+  rule 9). The first exception is rethrown once the activation or sequence step finishes.
+- A RunInSequence expiry or removal now completes the condition waits it meets before the queued
+  successor is promoted, so `WaitTagRemoved` resumes at the first expiry, not after the successor's (§10.7 rule 9, §9.6).
+- `CloseInstant` or `Tick(0)` called from a callback inside a wait's continuation no longer processes the
+  rest of the instant early: later waits and periodic executions of that instant stay after the
+  continuation's task chain (§10.7 rule 8).
+- A RunInMerge reapplication made while a restore is still waiting to take its Snapshot captures keeps
+  its own application-time capture (§9.4.2, §14.3).
 
 - Ability tasks run on the effects timeline (§10.7 rules 2, 7, 8, 9). Instantaneous tasks complete during
   their own activation, so a chain of them runs within `TryActivateAbility`. A `WaitDelay` is due at its

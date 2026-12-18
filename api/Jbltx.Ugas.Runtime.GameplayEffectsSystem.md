@@ -48,6 +48,18 @@ public IReadOnlyList<ActiveGameplayEffect> ActiveEffects { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation"></a> InWaitContinuation
+
+True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).
+
+```csharp
+public bool InWaitContinuation { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now"></a> Now
 
 The effects clock: the sum of every [Tick(float)](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_) delta, in tick-time units (§9.2).
@@ -67,6 +79,20 @@ Executions, expiries and ability-task waits (§10.7) due exactly at [Now](Jbltx.
 they run at the start of the next Tick, or on [CloseInstant()](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant). This is what lets an
 application or removal made at an instant come before that instant's executions and expiries
 (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OperationInProgress"></a> OperationInProgress
+
+True while an effects operation (an application, removal, Tick or CloseInstant, including the event
+subscribers, cue callbacks and wait continuations it runs before it commits) is in progress. False
+during the post-commit event flush.
+
+```csharp
+public bool OperationInProgress { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_QueuedEffects"></a> QueuedEffects
 
@@ -277,6 +303,17 @@ public void Tick(float deltaSeconds)
 #### Parameters
 
 `deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Remarks
+
+Reentrancy rule: time advances only from outside the effect system. A positive delta requested
+while any effects operation is in progress (an application, removal, Tick or CloseInstant, including
+the event subscribers, cue callbacks and wait continuations it runs before it commits) throws
+[InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception): advancing there would move the clock under a mutation that
+still schedules from the old time (e.g. a RunInSequence successor promoted by a removal). Use Tick(0)
+or CloseInstant inside callbacks, or advance time once the outer call returns. Mid-commit calls are
+deferred by the controller (see UgasController.DeferWhileCommitting) and run after it settles.
+Callbacks run from the post-commit event flush may advance time.
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OnCue"></a> OnCue
 

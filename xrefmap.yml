@@ -7712,6 +7712,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.CloseInstant
   nameWithType: GameplayEffectsSystem.CloseInstant
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation
+  name: InWaitContinuation
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation
+  commentId: P:Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation
+  nameWithType: GameplayEffectsSystem.InWaitContinuation
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation*
+  name: InWaitContinuation
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation
+  nameWithType: GameplayEffectsSystem.InWaitContinuation
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.NotifyRejected(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
   name: NotifyRejected(GameplayEffectDefinition)
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_NotifyRejected_Jbltx_Ugas_Definitions_GameplayEffectDefinition_
@@ -7756,6 +7769,19 @@ references:
   commentId: E:Jbltx.Ugas.Runtime.GameplayEffectsSystem.OnEffectExecuted
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.OnEffectExecuted
   nameWithType: GameplayEffectsSystem.OnEffectExecuted
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress
+  name: OperationInProgress
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_OperationInProgress
+  commentId: P:Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress
+  nameWithType: GameplayEffectsSystem.OperationInProgress
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress*
+  name: OperationInProgress
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_OperationInProgress_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress
+  nameWithType: GameplayEffectsSystem.OperationInProgress
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.PromoteHeadlessQueues
   name: PromoteHeadlessQueues()
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_PromoteHeadlessQueues

@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem" class="text-break">
     <span dir="auto">Class GameplayEffectsSystem</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.Waits.cs/#L8"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -172,7 +172,7 @@ expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Exe
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem__ctor_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.#ctor(Jbltx.Ugas.Runtime.IUgasRuntime)">
     <span dir="auto">GameplayEffectsSystem(IUgasRuntime)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L217"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L224"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -207,7 +207,7 @@ expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Exe
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ActiveEffects" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ActiveEffects">
     <span dir="auto">ActiveEffects</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L222"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L229"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -224,6 +224,38 @@ expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Exe
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation">
+    <span dir="auto">InWaitContinuation</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.Waits.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool InWaitContinuation { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd></dd>
   </dl>
 
@@ -273,11 +305,45 @@ application or removal made at an instant come before that instant's executions 
 
 
 
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OperationInProgress_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OperationInProgress" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.OperationInProgress">
+    <span dir="auto">OperationInProgress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L148"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True while an effects operation (an application, removal, Tick or CloseInstant, including the event
+subscribers, cue callbacks and wait continuations it runs before it commits) is in progress. False
+during the post-commit event flush.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool OperationInProgress { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_QueuedEffects_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.QueuedEffects*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_QueuedEffects" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.QueuedEffects">
     <span dir="auto">QueuedEffects</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L235"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L242"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>RunInSequence instances waiting behind a running one, in queue order (§9.6).</p>
@@ -313,7 +379,7 @@ application or removal made at an instant come before that instant's executions 
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ApplyEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">ApplyEffect(GameplayEffectDefinition, int, int, IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L242"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L249"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies an effect. Instant effects mutate base values and return null; HasDuration /
@@ -360,7 +426,7 @@ Infinite effects are tracked and the live (pooled) record is returned. Returns n
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CaptureTiming_Jbltx_Ugas_Runtime_ActiveGameplayEffect_System_Double__System_Double__" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CaptureTiming(Jbltx.Ugas.Runtime.ActiveGameplayEffect,System.Double@,System.Double@)">
     <span dir="auto">CaptureTiming(ActiveGameplayEffect, out double, out double)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L636"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L645"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The §14.3 timing of an active instance at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a>: time left (HasDuration, else -1),
@@ -400,7 +466,7 @@ executions is written as exactly that execution's offset, so a restore keeps the
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ClearForRestore">
     <span dir="auto">ClearForRestore()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L478"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L487"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clears the effect state a restore replaces (SPEC §14.4): every queued instance and every
@@ -429,7 +495,7 @@ stopped; nothing is promoted from a queue. The caller recomputes attributes afte
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CloseInstant">
     <span dir="auto">CloseInstant()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L758"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L778"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Processes every execution and expiry due at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a> without advancing time. Call it
@@ -459,7 +525,7 @@ not call it; the next Tick does.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_NotifyRejected_Jbltx_Ugas_Definitions_GameplayEffectDefinition_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.NotifyRejected(Jbltx.Ugas.Definitions.GameplayEffectDefinition)">
     <span dir="auto">NotifyRejected(GameplayEffectDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L210"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L217"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Records an application that failed before reaching the system (e.g. a tag gate).</p>
@@ -491,7 +557,7 @@ not call it; the next Tick does.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_PromoteHeadlessQueues" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.PromoteHeadlessQueues">
     <span dir="auto">PromoteHeadlessQueues()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L923"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L971"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ends the queue staging of a restore (SPEC §14.3.4): a queue whose running instance a callback
@@ -520,7 +586,7 @@ promoted now, as if its predecessor had just ended.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RemoveEffect_System_Int32_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RemoveEffect(System.Int32)">
     <span dir="auto">RemoveEffect(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L414"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L423"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Removes an active effect by handle. Returns true if one was removed.</p>
@@ -557,7 +623,7 @@ promoted now, as if its predecessor had just ended.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])">
     <span dir="auto">RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary&lt;string, float&gt;, float[])</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L589"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L598"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
@@ -616,7 +682,7 @@ does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 ru
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])">
     <span dir="auto">RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary&lt;string, float&gt;, float[])</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L617"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L626"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
@@ -662,7 +728,7 @@ grants nothing until it is promoted. Call it in ascending QueueIndex after the r
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.StartRestoredCues">
     <span dir="auto">StartRestoredCues()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L557"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L566"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
@@ -692,7 +758,7 @@ An instance a cue subscriber removed before its turn is skipped.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.Tick(System.Single)">
     <span dir="auto">Tick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L716"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L735"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Advances the effects clock by <code class="paramref">deltaSeconds</code> (§9.3). First closes the current
@@ -721,6 +787,16 @@ first. The result does not depend on how time is split into ticks (§9.3 rules 3
 
 
 
+  <h4 class="section" id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Reentrancy rule: time advances only from outside the effect system. A positive delta requested
+while any effects operation is in progress (an application, removal, Tick or CloseInstant, including
+the event subscribers, cue callbacks and wait continuations it runs before it commits) throws
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a>: advancing there would move the clock under a mutation that
+still schedules from the old time (e.g. a RunInSequence successor promoted by a removal). Use Tick(0)
+or CloseInstant inside callbacks, or advance time once the outer call returns. Mid-commit calls are
+deferred by the controller (see UgasController.DeferWhileCommitting) and run after it settles.
+Callbacks run from the post-commit event flush may advance time.</p>
+</div>
 
 
 
@@ -829,7 +905,7 @@ Each carries its due time on <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEf
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.Waits.cs/#L8" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L22" class="edit-link">Edit this page</a>
         </div>
 
 

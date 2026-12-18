@@ -499,7 +499,7 @@ tasks run as a §10.7 sequence on the effects timeline.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CancelAbility" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CancelAbility">
     <span dir="auto">CancelAbility()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L197"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L220"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Active → Ending → Granted (cancellation).</p>
@@ -526,7 +526,7 @@ tasks run as a §10.7 sequence on the effects timeline.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCooldown_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCooldown(Jbltx.Ugas.Runtime.IUgasRuntime)">
     <span dir="auto">CheckCooldown(IUgasRuntime)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L233"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L256"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Validates the ability is not on cooldown (no cooldown-granted tag present, §8.5).</p>
@@ -563,7 +563,7 @@ tasks run as a §10.7 sequence on the effects timeline.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCost_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCost(Jbltx.Ugas.Runtime.IUgasRuntime)">
     <span dir="auto">CheckCost(IUgasRuntime)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L222"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L245"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Validates the cost can be paid (§8.3): see <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html#Jbltx_Ugas_Runtime_IUgasRuntime_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_">CanAfford(GameplayEffectDefinition, int)</a>.</p>
@@ -600,7 +600,7 @@ tasks run as a §10.7 sequence on the effects timeline.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCost_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCost(Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">CheckCost(IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L229"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L252"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Cost check with per-attempt SetByCaller values (§8.8). The default reads them through
@@ -641,7 +641,7 @@ other runtimes fall back to <a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbi
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Commit(Jbltx.Ugas.Runtime.IUgasRuntime)">
     <span dir="auto">Commit(IUgasRuntime)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L237"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L260"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Commit phase (§8): apply Cost (Instant) + Cooldown (durational) effects, grant owned tags.</p>
@@ -673,7 +673,7 @@ other runtimes fall back to <a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbi
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Commit(Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">Commit(IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L245"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L268"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Commit with per-attempt SetByCaller values (§8.8): the cost resolves against them.</p>
@@ -707,7 +707,7 @@ other runtimes fall back to <a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbi
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_EndAbility" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.EndAbility">
     <span dir="auto">EndAbility()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L186"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L209"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Active → Ending → Granted.</p>
@@ -766,7 +766,7 @@ other runtimes fall back to <a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbi
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_HoldsActivationOwnedTags_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.HoldsActivationOwnedTags(Jbltx.Ugas.Runtime.IUgasRuntime)">
     <span dir="auto">HoldsActivationOwnedTags(IUgasRuntime)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L254"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L277"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>True while this ability holds every one of its ActivationOwnedTags (false when it has none).</p>
@@ -879,7 +879,7 @@ other runtimes fall back to <a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbi
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_OnActivate_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.OnActivate(Jbltx.Ugas.Runtime.IUgasRuntime)">
     <span dir="auto">OnActivate(IUgasRuntime)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L264"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L287"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called on entering Active: instantiates the ability's tasks (§10) and runs the sequence (§10.7).
@@ -915,7 +915,7 @@ at its due time on the effects timeline, a tag wait right after the event that m
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_OnEnd_System_Boolean_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.OnEnd(System.Boolean)">
     <span dir="auto">OnEnd(bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L347"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L384"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when ending: cancels any in-flight tasks. <code class="paramref">cancelled</code> distinguishes cancel from normal end.</p>
@@ -947,7 +947,7 @@ at its due time on the effects timeline, a tag wait right after the event that m
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_System_Single_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.TickTasks(System.Single)">
     <span dir="auto">TickTasks(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L288"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L311"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ticks the current task when it is polled (§10.2): a task whose trigger has no event, such as

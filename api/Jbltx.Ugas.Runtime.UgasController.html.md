@@ -406,6 +406,21 @@ public GCSnapshot CaptureSnapshot()
 
  [GCSnapshot](Jbltx.Ugas.Persistence.GCSnapshot.md)
 
+#### Remarks
+
+A snapshot is a closed, settled instant (§14.3.1). Capture is refused while any effects operation is
+in progress (an application, removal, Tick or CloseInstant, including the subscribers, cue callbacks
+and wait continuations it runs before it commits), the same condition under which a positive Tick
+throws: mid-operation the state can be unsettled (e.g. a RunInSequence head removed before its
+successor starts). Callbacks run from the post-commit event flush may capture.
+
+#### Exceptions
+
+ [UgasException](Jbltx.Ugas.Runtime.UgasException.md)
+
+Called while an effects operation is in progress; nothing is
+changed.
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_FindAttribute_System_String_"></a> FindAttribute\(string\)
 
 ```csharp
