@@ -218,5 +218,76 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("Zone.Z"), Is.False);
             Assert.That(gc.Effects.ActiveEffects, Is.Empty);
         }
+
+        [Test]
+        public void RegionRemovedByHandlerDuringEntry_LeavesNoEffects()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite, "Zone.A");
+            var b = Effect("GE_B", DurationPolicy.Infinite);
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { a, b }, "Zone.Mud"), Vector3.zero);
+            bool removed = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (!removed && e.Kind == EffectEventKind.Applied && e.EffectName == "GE_A")
+                {
+                    removed = true;
+                    world.RemoveRegion(region);
+                }
+            };
+
+            world.Tick();
+
+            Assert.That(removed, Is.True);
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "nothing the region applied outlives its removal");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
+            Assert.That(gc.OwnedTags.HasTag("Zone.A"), Is.False);
+            Assert.That(region.Occupants, Is.Empty);
+        }
+
+        [Test]
+        public void RegionRemovedByHandlerMidTick_LaterRegionsStillEvaluate()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite);
+            var first = world.AddRegion(Region("First", 5f, new List<GameplayEffectDefinition> { a }), Vector3.zero);
+            world.AddRegion(Region("Second", 5f, null, "Zone.Second"), Vector3.zero);
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Applied && e.EffectName == "GE_A") world.RemoveRegion(first);
+            };
+
+            world.Tick();
+
+            Assert.That(ActiveNames(gc), Is.EqualTo(new[] { "GE_Generated_RegionGrantedTags" }));
+            Assert.That(gc.OwnedTags.HasTag("Zone.Second"), Is.True, "the region after the removed one is not skipped");
+        }
+
+        [Test]
+        public void RegionRemovedByHandlerDuringExit_RemovesEverythingOnce()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite);
+            var b = Effect("GE_B", DurationPolicy.Infinite);
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { a, b }, "Zone.Mud"), Vector3.zero);
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(3));
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Removed) world.RemoveRegion(region);
+            };
+
+            gc.transform.position = new Vector3(100f, 0f, 0f);
+            world.Tick();
+
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
+        }
     }
 }

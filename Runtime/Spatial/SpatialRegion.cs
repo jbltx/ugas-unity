@@ -41,6 +41,9 @@ namespace Jbltx.Ugas.Spatial
         // The handles of the instances this region applied to each occupant, in application order.
         private readonly Dictionary<UgasController, List<int>> _applied = new Dictionary<UgasController, List<int>>();
         private GameplayEffectDefinition _grantedTagsEffect;
+        // Set by Release. An effect-event handler may remove the region (or unload its scene) while
+        // Enter/Exit is inside ApplyEffect/RemoveEffect; the in-progress loops check this and stop.
+        private bool _released;
         private readonly List<UgasController> _hits = new List<UgasController>();
         private readonly List<UgasController> _exited = new List<UgasController>();
 
@@ -66,9 +69,12 @@ namespace Jbltx.Ugas.Spatial
         public IReadOnlyCollection<UgasController> Occupants => _occupants;
 
         /// <summary>Re-computes occupancy for this region alone: entries, then exits.</summary>
+        /// <summary>Whether <see cref="Release"/> has run; a released region no longer evaluates.</summary>
+        public bool IsReleased => _released;
+
         public void Evaluate(ISpatialQueryProvider provider)
         {
-            if (provider == null) return;
+            if (provider == null || _released) return;
             ProcessEntries(provider);
             ProcessExits();
         }
@@ -80,6 +86,7 @@ namespace Jbltx.Ugas.Spatial
         /// </summary>
         internal void ProcessEntries(ISpatialQueryProvider provider)
         {
+            if (_released) return;
             var filter = new SpatialFilter
             {
                 RequireTags = _definition.RequireTags,
@@ -99,10 +106,10 @@ namespace Jbltx.Ugas.Spatial
                 if (!_hits.Contains(occ)) _exited.Add(occ);
             _exited.Sort(ByCreationOrder);
 
-            for (int i = 0; i < _hits.Count; i++)
+            for (int i = 0; i < _hits.Count && !_released; i++)
             {
                 var gc = _hits[i];
-                if (!_occupants.Add(gc)) continue;
+                if (gc == null || !_occupants.Add(gc)) continue; // destroyed by a handler earlier this tick
                 Enter(gc);
             }
         }
@@ -113,18 +120,32 @@ namespace Jbltx.Ugas.Spatial
             var handles = new List<int>();
             _applied[gc] = handles;
             var effects = _definition.AppliedEffects;
-            for (int i = 0; i < effects.Count; i++) Apply(gc, effects[i], handles);
-            Apply(gc, _grantedTagsEffect, handles);
+            var generated = _grantedTagsEffect; // Release may destroy and null it mid-loop
+            for (int i = 0; i <= effects.Count; i++)
+            {
+                if (!Apply(gc, i < effects.Count ? effects[i] : generated, handles)) return;
+            }
         }
 
-        private static void Apply(UgasController gc, GameplayEffectDefinition effect, List<int> handles)
+        // Returns false when the region was released (or the GC left) during the application: an effect-event
+        // handler removed the region, unloaded its scene, or the GC exited. What this call applied after the
+        // region's cleanup ran is removed here, and the caller stops applying the rest.
+        private bool Apply(UgasController gc, GameplayEffectDefinition effect, List<int> handles)
         {
-            if (effect == null) return;
+            if (effect == null) return true;
             var instance = gc.ApplyEffect(effect, 1, null);
             // An Instant effect has nothing to remove on exit; a failed application is not retried (§17.4 rule 3).
             // Store the handle now: the record object may be recycled once the instance ends.
-            if (instance != null && effect.DurationPolicy != DurationPolicy.Instant && instance.Handle != 0)
-                handles.Add(instance.Handle);
+            int handle = instance != null && effect.DurationPolicy != DurationPolicy.Instant ? instance.Handle : 0;
+            bool tracked = !_released && _applied.TryGetValue(gc, out var current) && ReferenceEquals(current, handles);
+            if (!tracked)
+            {
+                // Cleanup already ran for this list: undo this application and stop.
+                if (handle != 0 && gc != null) gc.RemoveEffect(handle);
+                return false;
+            }
+            if (handle != 0) handles.Add(handle);
+            return true;
         }
 
         // Removes exactly the instances this region applied to gc, in application order.
@@ -133,19 +154,24 @@ namespace Jbltx.Ugas.Spatial
             if (!_applied.TryGetValue(gc, out var handles)) return;
             _applied.Remove(gc);
             if (gc == null) return; // destroyed while inside: its effects went with it
-            for (int i = 0; i < handles.Count; i++) gc.RemoveEffect(handles[i]);
+            // Copy: a removal's event handler cannot add to this list (it is untracked now), but be safe.
+            var toRemove = handles.ToArray();
+            for (int i = 0; i < toRemove.Length; i++) gc.RemoveEffect(toRemove[i]);
         }
 
         /// <summary>Phase 2 of a §17.4 evaluation: removes this region's tags from the GCs that left, in GC creation order.</summary>
         internal void ProcessExits()
         {
-            for (int i = 0; i < _exited.Count; i++)
+            if (_released) return;
+            // Snapshot: a handler run by a removal may release the region, which rewrites _exited.
+            var exited = _exited.ToArray();
+            _exited.Clear();
+            for (int i = 0; i < exited.Length && !_released; i++)
             {
-                var gc = _exited[i];
+                var gc = exited[i];
                 _occupants.Remove(gc);
                 Leave(gc);
             }
-            _exited.Clear();
         }
 
         /// <summary>
@@ -154,10 +180,15 @@ namespace Jbltx.Ugas.Spatial
         /// </summary>
         public void Release()
         {
+            if (_released) return;
+            _released = true;
             _exited.Clear();
-            _exited.AddRange(_occupants);
-            _exited.Sort(ByCreationOrder);
-            ProcessExits();
+            var inside = new List<UgasController>(_occupants);
+            inside.Sort(ByCreationOrder);
+            _occupants.Clear();
+            // Every GC with a tracked list, including one whose Enter is still in progress (it is in
+            // _occupants already). Entries are removed before their effects, so re-entrant calls see none.
+            for (int i = 0; i < inside.Count; i++) Leave(inside[i]);
             _applied.Clear();
             if (_grantedTagsEffect != null)
             {

@@ -89,9 +89,13 @@ namespace Jbltx.Ugas.Spatial
         public void Tick()
         {
             _provider.Rebuild(); // refresh the spatial index from current positions (§17.6); no-op for live providers
-            for (int i = 0; i < _regions.Count; i++) _regions[i].ProcessEntries(_provider);
-            for (int i = 0; i < _regions.Count; i++) _regions[i].ProcessExits();
-            for (int i = 0; i < _perceptions.Count; i++) _perceptions[i].Evaluate(_provider);
+            // Snapshots: an effect-event handler may add or remove regions/observers mid-tick. A region removed
+            // mid-tick is released and skips the rest; one added mid-tick is first evaluated next tick.
+            var regions = _regions.ToArray();
+            for (int i = 0; i < regions.Length; i++) regions[i].ProcessEntries(_provider);
+            for (int i = 0; i < regions.Length; i++) regions[i].ProcessExits();
+            var perceptions = _perceptions.ToArray();
+            for (int i = 0; i < perceptions.Length; i++) perceptions[i].Evaluate(_provider);
         }
 
         /// <summary>
