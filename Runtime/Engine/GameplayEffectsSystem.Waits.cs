@@ -19,8 +19,10 @@ namespace Jbltx.Ugas.Runtime
         // In the order they began waiting (ascending Seq).
         private readonly List<Wait> _waits = new List<Wait>();
         private int _nextWaitSeq = 1;
-        private bool _checkingConditions;
-        private bool _conditionsDirty;
+        // Condition waits met by an event, captured at that event and completed in capture order (rule 9).
+        private readonly List<Wait> _metWaits = new List<Wait>();
+        private bool _drainingMet;
+        private int _conditionHold;
 
         /// <summary>
         /// Schedules <paramref name="onDue"/> at <see cref="Now"/> + <paramref name="duration"/> (§10.7 rule 7).
@@ -50,6 +52,15 @@ namespace Jbltx.Ugas.Runtime
         {
             for (int i = 0; i < _waits.Count; i++)
                 if (_waits[i].Seq == id) { _waits.RemoveAt(i); return; }
+            for (int i = 0; i < _metWaits.Count; i++)
+                if (_metWaits[i].Seq == id) { _metWaits.RemoveAt(i); return; }
+        }
+
+        // A commit that may still roll back (§8.4): its events cannot complete condition waits until it is kept.
+        internal void HoldConditions() => _conditionHold++;
+        internal void ReleaseConditions(bool check)
+        {
+            if (--_conditionHold == 0 && check) AfterEvent();
         }
 
         private static bool WaitInInstant(Wait w, double at, double target)
@@ -92,30 +103,34 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
-        // Rule 9: called after each event. Completes the condition waits now met, in the order they began
-        // waiting. Re-entrant calls (a completion applies an effect) rescan from the outer loop.
+        // Rule 9: called after each event. Captures every condition wait met right now (in the order they began
+        // waiting), so a later event that undoes the condition cannot lose it, then completes the captured waits
+        // in capture order. A completion's own events capture more; they run after the ones already captured.
         private void AfterEvent()
         {
-            if (_batchDepth > 0) return; // inside a commit that may still roll back: checked once it settles
-            if (_checkingConditions) { _conditionsDirty = true; return; }
-            _checkingConditions = true;
+            if (_conditionHold > 0) return; // inside a commit that may still roll back: checked once it is kept
+            for (int i = 0; i < _waits.Count; i++)
+            {
+                var w = _waits[i];
+                if (w.Condition == null || !w.Condition()) continue;
+                _waits.RemoveAt(i--);
+                _metWaits.Add(w);
+            }
+            if (_drainingMet) return;
+            _drainingMet = true;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             try
             {
-                do
+                while (_metWaits.Count > 0)
                 {
-                    _conditionsDirty = false;
-                    for (int i = 0; i < _waits.Count; i++)
-                    {
-                        var w = _waits[i];
-                        if (w.Condition == null || !w.Condition()) continue;
-                        _waits.RemoveAt(i);
-                        w.OnDone();
-                        _conditionsDirty = true; // the completion may have met (or cancelled) others
-                        break;
-                    }
-                } while (_conditionsDirty);
+                    var w = _metWaits[0];
+                    _metWaits.RemoveAt(0);
+                    try { w.OnDone(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
             }
-            finally { _checkingConditions = false; }
+            finally { _drainingMet = false; }
+            first?.Throw();
         }
 
         /// <summary>Checks the condition waits now: for state changed outside an effect event (loose tags).</summary>

@@ -1027,5 +1027,26 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Conformance.Behavior.AsyncAdapter.CompareCodePoints("a", "b"), Is.LessThan(0));
             Assert.That(Conformance.Behavior.AsyncAdapter.CompareCodePoints("ab", "a"), Is.GreaterThan(0));
         }
+
+        [Test]
+        public void Resolve_AbilityWithOnlyInstantTasks_ReportsAcceptedBeforeEnded()
+        {
+            var fx = Make<GameplayEffectDefinition>();
+            fx.Populate("Instant.Hit", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Mana", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(1) } },
+                null, null, null);
+            _gc.RegisterEffect(fx);
+            var def = Make<GameplayAbilityDefinition>();
+            def.Populate("Quick", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "ApplyEffectToOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "Instant.Hit" } } },
+            }, null, null);
+            _gc.GrantAbility(def);
+
+            _gc.BeginActivation("Q", "Quick");
+            Assert.That(_gc.ResolveActivation("Q", true), Is.EqualTo(ActivationOutcome.Accepted));
+
+            Assert.That(_trace, Is.EqualTo(new[] { "Pending:Q", "Accepted:Q", "Ended:Q" }));
+        }
     }
 }

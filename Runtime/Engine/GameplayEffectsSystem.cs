@@ -170,12 +170,18 @@ namespace Jbltx.Ugas.Runtime
         internal void BeginBatch() { _batchDepth++; BeginOp(); }
         internal void EndBatch()
         {
+            // A throwing condition continuation must not leave the op open: the held events still flush,
+            // and the first failure is rethrown once both ran.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             if (--_batchDepth == 0)
             {
                 _batchRejections.Clear();
-                AfterEvent();
+                try { AfterEvent(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
-            EndOp();
+            try { EndOp(); }
+            catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            first?.Throw();
         }
 
         // Definitions refused inside the current batch, in order: a commit reads them to tell whether its

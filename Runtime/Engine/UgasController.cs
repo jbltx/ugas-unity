@@ -401,35 +401,44 @@ namespace Jbltx.Ugas.Runtime
             // §8.4: the commit is all-or-nothing. Foreign code inside it (an execution calculation) can still
             // refuse the cooldown after the cost is spent, so mark the state first and roll back on refusal.
             var mark = MarkCommit();
-            // §9.5: an execution calculation only produces modifier results. Lifecycle calls it makes anyway
-            // (remove an effect, cancel or resolve an attempt, ungrant, destroy) are queued until the commit
-            // settles, so the rollback below never has to restore foreign state and never drops those requests.
-            _committing = true;
-            try { ability.CommitPending(this, attempt.SetByCaller); }
-            catch
+            // Condition waits (§10.7 rule 9) only see the commit's events once it is kept.
+            _effects.HoldConditions();
+            bool kept = false;
+            try
             {
-                _committing = false;
-                AbortCommit(attempt, ability, mark);
-                throw;
+                // §9.5: an execution calculation only produces modifier results. Lifecycle calls it makes anyway
+                // (remove an effect, cancel or resolve an attempt, ungrant, destroy) are queued until the commit
+                // settles, so the rollback below never has to restore foreign state and never drops those requests.
+                _committing = true;
+                try { ability.CommitPending(this, attempt.SetByCaller); }
+                catch
+                {
+                    _committing = false;
+                    AbortCommit(attempt, ability, mark);
+                    throw;
+                }
+                finally { _committing = false; }
+                // The final gate (§8.8.3): accepted only if, after all foreign code ran, the attempt is still pending,
+                // the controller is alive, the deadline has not passed, and both cost and cooldown applied.
+                var def = ability.Definition;
+                if (attempt.Phase != ActivationPhase.Pending || ability.State != AbilityState.PendingConfirmation
+                    || _destroyed || MonotonicMillis >= attempt.Deadline
+                    || (def.Cost != null && _effects.RejectedSince(mark.Rejections, def.Cost))
+                    || (def.Cooldown != null && _effects.RejectedSince(mark.Rejections, def.Cooldown)))
+                {
+                    AbortCommit(attempt, ability, mark);
+                    return;
+                }
+                kept = true;
             }
-            finally { _committing = false; }
-            // The final gate (§8.8.3): accepted only if, after all foreign code ran, the attempt is still pending,
-            // the controller is alive, the deadline has not passed, and both cost and cooldown applied.
-            var def = ability.Definition;
-            if (attempt.Phase != ActivationPhase.Pending || ability.State != AbilityState.PendingConfirmation
-                || _destroyed || MonotonicMillis >= attempt.Deadline
-                || (def.Cost != null && _effects.RejectedSince(mark.Rejections, def.Cost))
-                || (def.Cooldown != null && _effects.RejectedSince(mark.Rejections, def.Cooldown)))
-            {
-                AbortCommit(attempt, ability, mark);
-                return;
-            }
-            // Accepted only once the commit is durable, and before the ability's tasks start.
+            finally { _effects.ReleaseConditions(kept); }
+            // Accepted only once the commit is durable, and queued before the ability's tasks start, so an
+            // ability whose tasks all finish at once still reports Accepted before Ended.
             attempt.Outcome = ActivationOutcome.Accepted;
             attempt.Phase = ActivationPhase.Active;
+            Notify(attempt, ActivationEvent.Accepted);
             ability.EnterActive(this);
             CancelActiveAbilitiesMatching(ability);
-            Notify(attempt, ActivationEvent.Accepted);
             FlushAfterCommit();
             // A cancel that arrived while committing (from an ability task) runs now; callbacks are still held.
             if (attempt.CancelRequested && attempt.Phase == ActivationPhase.Active) CancelActivation(attempt.Id);

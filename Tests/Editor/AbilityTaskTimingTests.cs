@@ -329,6 +329,74 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
         }
 
+        [Test]
+        public void WaitTagRemoved_CompletesWhenAnotherSequenceRemovesThenReappliesTheTag()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_X", DurationPolicy.Infinite, grants: "State.X");
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(gc.ResolveEffect("GE_X"));
+            var waiter = Grant(gc, "GA_W", TagRemoved("State.X"), Apply("GE_P"));
+            Grant(gc, "GA_S", Remove("GE_X"), Apply("GE_X"));
+            gc.TryActivateAbility("GA_W");
+
+            gc.TryActivateAbility("GA_S");
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the removal met the wait");
+            Assert.That(waiter.State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True);
+        }
+
+        [Test]
+        public void TwoWaitsMetByOneRemoval_BothComplete_EvenIfTheFirstReappliesTheTag()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_X", DurationPolicy.Infinite, grants: "State.X");
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var log = Record(gc);
+            gc.ApplyEffect(gc.ResolveEffect("GE_X"));
+            Grant(gc, "GA_A", TagRemoved("State.X"), Apply("GE_X"));
+            Grant(gc, "GA_B", TagRemoved("State.X"), Apply("GE_P"));
+            Grant(gc, "GA_R", Remove("GE_X"));
+            gc.TryActivateAbility("GA_A");
+            gc.TryActivateAbility("GA_B");
+
+            gc.TryActivateAbility("GA_R");
+
+            CollectionAssert.AreEqual(new[] { "Applied GE_X @0", "Removed GE_X @0", "Applied GE_X @0", "Applied GE_P @0" }, log);
+        }
+
+        private sealed class ThrowOnEnd : GameplayAbility
+        {
+            public ThrowOnEnd(GameplayAbilityDefinition d) : base(d) { }
+            protected override void OnEnd(bool cancelled)
+            {
+                base.OnEnd(cancelled);
+                if (!cancelled) throw new InvalidOperationException("boom");
+            }
+        }
+
+        [Test]
+        public void ThrowingConditionContinuation_DoesNotStopLaterEffectEvents()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Go", DurationPolicy.Infinite, grants: "State.Go");
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Grant(gc, "GA_Go", Apply("GE_Go"));
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("State.Go") }, null, null);
+            var waiter = new ThrowOnEnd(so);
+            waiter.Grant(gc);
+            Assert.That(waiter.TryActivate(gc), Is.True);
+
+            Assert.Throws<InvalidOperationException>(() => gc.TryActivateAbility("GA_Go"));
+
+            var log = Record(gc);
+            gc.ApplyEffect(gc.ResolveEffect("GE_P"));
+            CollectionAssert.AreEqual(new[] { "Applied GE_P @0" }, log, "effect events still flush after the throw");
+        }
+
         // ---- rule 2: instantaneous tasks ----
 
         [Test]
