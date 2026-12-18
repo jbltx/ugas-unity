@@ -22,4 +22,14 @@ public enum InputModifierType
 
 <a id="Jbltx_Ugas_Input_InputModifierType_Normalize"></a> `Normalize = 5` 
 
-<a id="Jbltx_Ugas_Input_InputModifierType_TriggerThreshold"></a> `TriggerThreshold = 6`
+<a id="Jbltx_Ugas_Input_InputModifierType_TriggerThreshold"></a> `TriggerThreshold = 6` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_AxisScale"></a> `AxisScale = 7` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_AxisSwizzle"></a> `AxisSwizzle = 8` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_RadialScaling"></a> `RadialScaling = 9` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_Custom"></a> `Custom = 10` 
+
+Engine-specific step, run by the calculator registered for [CalculatorClass](Jbltx.Ugas.Input.InputModifierDefinition.md#Jbltx_Ugas_Input_InputModifierDefinition_CalculatorClass).

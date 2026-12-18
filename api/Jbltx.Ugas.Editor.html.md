@@ -11,6 +11,16 @@
 The closed catalogue of device input names (SPEC §11.4) for the <code>Keyboard</code>, <code>Mouse</code>,
 <code>Gamepad</code> and <code>Gyro</code> devices. <code>Touch</code> and <code>Custom</code> inputs are not catalogued.
 
+ [InputPackContext](Jbltx.Ugas.Editor.InputPackContext.md)
+
+What an input mapping needs from the rest of its pack (§11.5, §11.6): the Input Modifiers its bindings
+reference by name, and the value type of each Action, which tells a chord from an axis binding. Built from
+the pack's other entity files (e.g. <code>input_modifiers.yaml</code>, <code>input_actions.yaml</code>).
+
+ [InputPackPostprocessor](Jbltx.Ugas.Editor.InputPackPostprocessor.md)
+
+Reimports the input mappings of a folder when one of its other pack files is added, deleted or moved.
+
  [SpecEntityMapper](Jbltx.Ugas.Editor.SpecEntityMapper.md)
 
 Editor-only conversion of parsed UGAS spec YAML into the runtime ScriptableObject definitions.

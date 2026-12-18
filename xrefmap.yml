@@ -3871,6 +3871,177 @@ references:
   commentId: F:Jbltx.Ugas.Editor.InputClass.Button
   fullName: Jbltx.Ugas.Editor.InputClass.Button
   nameWithType: InputClass.Button
+- uid: Jbltx.Ugas.Editor.InputPackContext
+  name: InputPackContext
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html
+  commentId: T:Jbltx.Ugas.Editor.InputPackContext
+  fullName: Jbltx.Ugas.Editor.InputPackContext
+  nameWithType: InputPackContext
+- uid: Jbltx.Ugas.Editor.InputPackContext.Empty
+  name: Empty
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_Empty
+  commentId: F:Jbltx.Ugas.Editor.InputPackContext.Empty
+  fullName: Jbltx.Ugas.Editor.InputPackContext.Empty
+  nameWithType: InputPackContext.Empty
+- uid: Jbltx.Ugas.Editor.InputPackContext.FromDirectory(System.String,System.String)
+  name: FromDirectory(string, string)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_FromDirectory_System_String_System_String_
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.FromDirectory(System.String,System.String)
+  name.vb: FromDirectory(String, String)
+  fullName: Jbltx.Ugas.Editor.InputPackContext.FromDirectory(string, string)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackContext.FromDirectory(String, String)
+  nameWithType: InputPackContext.FromDirectory(string, string)
+  nameWithType.vb: InputPackContext.FromDirectory(String, String)
+- uid: Jbltx.Ugas.Editor.InputPackContext.FromDirectory*
+  name: FromDirectory
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_FromDirectory_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.FromDirectory
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.FromDirectory
+  nameWithType: InputPackContext.FromDirectory
+- uid: Jbltx.Ugas.Editor.InputPackContext.FromFiles(System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.String}})
+  name: FromFiles(IEnumerable<(string path, string text)>)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_FromFiles_System_Collections_Generic_IEnumerable_System_ValueTuple_System_String_System_String___
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.FromFiles(System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.String}})
+  name.vb: FromFiles(IEnumerable(Of (path As String, text As String)))
+  fullName: Jbltx.Ugas.Editor.InputPackContext.FromFiles(System.Collections.Generic.IEnumerable<(string path, string text)>)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackContext.FromFiles(System.Collections.Generic.IEnumerable(Of (path As String, text As String)))
+  nameWithType: InputPackContext.FromFiles(IEnumerable<(string path, string text)>)
+  nameWithType.vb: InputPackContext.FromFiles(IEnumerable(Of (path As String, text As String)))
+- uid: Jbltx.Ugas.Editor.InputPackContext.FromFiles*
+  name: FromFiles
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_FromFiles_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.FromFiles
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.FromFiles
+  nameWithType: InputPackContext.FromFiles
+- uid: Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile(System.String)
+  name: IsCandidateFile(string)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_System_String_
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile(System.String)
+  name.vb: IsCandidateFile(String)
+  fullName: Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile(string)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile(String)
+  nameWithType: InputPackContext.IsCandidateFile(string)
+  nameWithType.vb: InputPackContext.IsCandidateFile(String)
+- uid: Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile*
+  name: IsCandidateFile
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile
+  nameWithType: InputPackContext.IsCandidateFile
+- uid: Jbltx.Ugas.Editor.InputPackContext.IsModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: IsModifier(YamlMapping)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_IsModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.IsModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.InputPackContext.IsModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: InputPackContext.IsModifier(YamlMapping)
+- uid: Jbltx.Ugas.Editor.InputPackContext.IsModifier*
+  name: IsModifier
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_IsModifier_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.IsModifier
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.IsModifier
+  nameWithType: InputPackContext.IsModifier
+- uid: Jbltx.Ugas.Editor.InputPackContext.ParseModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Input.InputModifierDefinition@)
+  name: ParseModifier(YamlMapping, out InputModifierDefinition)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_ParseModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Input_InputModifierDefinition__
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.ParseModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Input.InputModifierDefinition@)
+  name.vb: ParseModifier(YamlMapping, InputModifierDefinition)
+  fullName: Jbltx.Ugas.Editor.InputPackContext.ParseModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping, out Jbltx.Ugas.Input.InputModifierDefinition)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackContext.ParseModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping, Jbltx.Ugas.Input.InputModifierDefinition)
+  nameWithType: InputPackContext.ParseModifier(YamlMapping, out InputModifierDefinition)
+  nameWithType.vb: InputPackContext.ParseModifier(YamlMapping, InputModifierDefinition)
+- uid: Jbltx.Ugas.Editor.InputPackContext.ParseModifier*
+  name: ParseModifier
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_ParseModifier_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.ParseModifier
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.ParseModifier
+  nameWithType: InputPackContext.ParseModifier
+- uid: Jbltx.Ugas.Editor.InputPackContext.SourceFiles
+  name: SourceFiles
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_SourceFiles
+  commentId: F:Jbltx.Ugas.Editor.InputPackContext.SourceFiles
+  fullName: Jbltx.Ugas.Editor.InputPackContext.SourceFiles
+  nameWithType: InputPackContext.SourceFiles
+- uid: Jbltx.Ugas.Editor.InputPackContext.TryGetActionValueType(System.String,Jbltx.Ugas.Definitions.InputValueType@)
+  name: TryGetActionValueType(string, out InputValueType)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_TryGetActionValueType_System_String_Jbltx_Ugas_Definitions_InputValueType__
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.TryGetActionValueType(System.String,Jbltx.Ugas.Definitions.InputValueType@)
+  name.vb: TryGetActionValueType(String, InputValueType)
+  fullName: Jbltx.Ugas.Editor.InputPackContext.TryGetActionValueType(string, out Jbltx.Ugas.Definitions.InputValueType)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackContext.TryGetActionValueType(String, Jbltx.Ugas.Definitions.InputValueType)
+  nameWithType: InputPackContext.TryGetActionValueType(string, out InputValueType)
+  nameWithType.vb: InputPackContext.TryGetActionValueType(String, InputValueType)
+- uid: Jbltx.Ugas.Editor.InputPackContext.TryGetActionValueType*
+  name: TryGetActionValueType
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_TryGetActionValueType_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.TryGetActionValueType
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.TryGetActionValueType
+  nameWithType: InputPackContext.TryGetActionValueType
+- uid: Jbltx.Ugas.Editor.InputPackContext.TryGetModifier(System.String,Jbltx.Ugas.Input.InputModifierDefinition@,System.String@)
+  name: TryGetModifier(string, out InputModifierDefinition, out string)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_TryGetModifier_System_String_Jbltx_Ugas_Input_InputModifierDefinition__System_String__
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.TryGetModifier(System.String,Jbltx.Ugas.Input.InputModifierDefinition@,System.String@)
+  name.vb: TryGetModifier(String, InputModifierDefinition, String)
+  fullName: Jbltx.Ugas.Editor.InputPackContext.TryGetModifier(string, out Jbltx.Ugas.Input.InputModifierDefinition, out string)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackContext.TryGetModifier(String, Jbltx.Ugas.Input.InputModifierDefinition, String)
+  nameWithType: InputPackContext.TryGetModifier(string, out InputModifierDefinition, out string)
+  nameWithType.vb: InputPackContext.TryGetModifier(String, InputModifierDefinition, String)
+- uid: Jbltx.Ugas.Editor.InputPackContext.TryGetModifier*
+  name: TryGetModifier
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_TryGetModifier_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.TryGetModifier
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.TryGetModifier
+  nameWithType: InputPackContext.TryGetModifier
+- uid: Jbltx.Ugas.Editor.InputPackContext.UnreadableFiles
+  name: UnreadableFiles
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_UnreadableFiles
+  commentId: F:Jbltx.Ugas.Editor.InputPackContext.UnreadableFiles
+  fullName: Jbltx.Ugas.Editor.InputPackContext.UnreadableFiles
+  nameWithType: InputPackContext.UnreadableFiles
+- uid: Jbltx.Ugas.Editor.InputPackPostprocessor
+  name: InputPackPostprocessor
+  href: api/Jbltx.Ugas.Editor.InputPackPostprocessor.html
+  commentId: T:Jbltx.Ugas.Editor.InputPackPostprocessor
+  fullName: Jbltx.Ugas.Editor.InputPackPostprocessor
+  nameWithType: InputPackPostprocessor
+- uid: Jbltx.Ugas.Editor.InputPackPostprocessor.IsInputMappingFile(System.String)
+  name: IsInputMappingFile(string)
+  href: api/Jbltx.Ugas.Editor.InputPackPostprocessor.html#Jbltx_Ugas_Editor_InputPackPostprocessor_IsInputMappingFile_System_String_
+  commentId: M:Jbltx.Ugas.Editor.InputPackPostprocessor.IsInputMappingFile(System.String)
+  name.vb: IsInputMappingFile(String)
+  fullName: Jbltx.Ugas.Editor.InputPackPostprocessor.IsInputMappingFile(string)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackPostprocessor.IsInputMappingFile(String)
+  nameWithType: InputPackPostprocessor.IsInputMappingFile(string)
+  nameWithType.vb: InputPackPostprocessor.IsInputMappingFile(String)
+- uid: Jbltx.Ugas.Editor.InputPackPostprocessor.IsInputMappingFile*
+  name: IsInputMappingFile
+  href: api/Jbltx.Ugas.Editor.InputPackPostprocessor.html#Jbltx_Ugas_Editor_InputPackPostprocessor_IsInputMappingFile_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackPostprocessor.IsInputMappingFile
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackPostprocessor.IsInputMappingFile
+  nameWithType: InputPackPostprocessor.IsInputMappingFile
+- uid: Jbltx.Ugas.Editor.InputPackPostprocessor.MappingsToReimport(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String},System.Func{System.String,System.Collections.Generic.IEnumerable{System.String}},System.Func{System.String,System.Boolean})
+  name: MappingsToReimport(IEnumerable<string>, IEnumerable<string>, IEnumerable<string>, IEnumerable<string>, Func<string, IEnumerable<string>>, Func<string, bool>)
+  href: api/Jbltx.Ugas.Editor.InputPackPostprocessor.html#Jbltx_Ugas_Editor_InputPackPostprocessor_MappingsToReimport_System_Collections_Generic_IEnumerable_System_String__System_Collections_Generic_IEnumerable_System_String__System_Collections_Generic_IEnumerable_System_String__System_Collections_Generic_IEnumerable_System_String__System_Func_System_String_System_Collections_Generic_IEnumerable_System_String___System_Func_System_String_System_Boolean__
+  commentId: M:Jbltx.Ugas.Editor.InputPackPostprocessor.MappingsToReimport(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String},System.Func{System.String,System.Collections.Generic.IEnumerable{System.String}},System.Func{System.String,System.Boolean})
+  name.vb: MappingsToReimport(IEnumerable(Of String), IEnumerable(Of String), IEnumerable(Of String), IEnumerable(Of String), Func(Of String, IEnumerable(Of String)), Func(Of String, Boolean))
+  fullName: Jbltx.Ugas.Editor.InputPackPostprocessor.MappingsToReimport(System.Collections.Generic.IEnumerable<string>, System.Collections.Generic.IEnumerable<string>, System.Collections.Generic.IEnumerable<string>, System.Collections.Generic.IEnumerable<string>, System.Func<string, System.Collections.Generic.IEnumerable<string>>, System.Func<string, bool>)
+  fullName.vb: Jbltx.Ugas.Editor.InputPackPostprocessor.MappingsToReimport(System.Collections.Generic.IEnumerable(Of String), System.Collections.Generic.IEnumerable(Of String), System.Collections.Generic.IEnumerable(Of String), System.Collections.Generic.IEnumerable(Of String), System.Func(Of String, System.Collections.Generic.IEnumerable(Of String)), System.Func(Of String, Boolean))
+  nameWithType: InputPackPostprocessor.MappingsToReimport(IEnumerable<string>, IEnumerable<string>, IEnumerable<string>, IEnumerable<string>, Func<string, IEnumerable<string>>, Func<string, bool>)
+  nameWithType.vb: InputPackPostprocessor.MappingsToReimport(IEnumerable(Of String), IEnumerable(Of String), IEnumerable(Of String), IEnumerable(Of String), Func(Of String, IEnumerable(Of String)), Func(Of String, Boolean))
+- uid: Jbltx.Ugas.Editor.InputPackPostprocessor.MappingsToReimport*
+  name: MappingsToReimport
+  href: api/Jbltx.Ugas.Editor.InputPackPostprocessor.html#Jbltx_Ugas_Editor_InputPackPostprocessor_MappingsToReimport_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackPostprocessor.MappingsToReimport
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackPostprocessor.MappingsToReimport
+  nameWithType: InputPackPostprocessor.MappingsToReimport
 - uid: Jbltx.Ugas.Editor.SpecEntityKind
   name: SpecEntityKind
   href: api/Jbltx.Ugas.Editor.SpecEntityKind.html
@@ -3990,12 +4161,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateEffect
   nameWithType: SpecEntityMapper.PopulateEffect
-- uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  name: PopulateInputMapping(InputMappingDefinition, YamlMapping)
-  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_
-  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition, Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  nameWithType: SpecEntityMapper.PopulateInputMapping(InputMappingDefinition, YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)
+  name: PopulateInputMapping(InputMappingDefinition, YamlMapping, InputPackContext)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition, Jbltx.Ugas.Editor.Yaml.YamlMapping, Jbltx.Ugas.Editor.InputPackContext)
+  nameWithType: SpecEntityMapper.PopulateInputMapping(InputMappingDefinition, YamlMapping, InputPackContext)
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping*
   name: PopulateInputMapping
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_
@@ -4016,12 +4187,6 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry
   nameWithType: SpecEntityMapper.PopulateTagRegistry
-- uid: Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields
-  name: UnsupportedBindingFields
-  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields
-  commentId: F:Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields
-  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields
-  nameWithType: SpecEntityMapper.UnsupportedBindingFields
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
   name: ValidateEffect(GameplayEffectDefinition)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_
@@ -4035,12 +4200,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect
   nameWithType: SpecEntityMapper.ValidateEffect
-- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  name: ValidateInputMapping(YamlMapping)
-  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_
-  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  nameWithType: SpecEntityMapper.ValidateInputMapping(YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)
+  name: ValidateInputMapping(YamlMapping, InputPackContext)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping, Jbltx.Ugas.Editor.InputPackContext)
+  nameWithType: SpecEntityMapper.ValidateInputMapping(YamlMapping, InputPackContext)
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping*
   name: ValidateInputMapping
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_
@@ -4067,6 +4232,38 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.ImportSpecPack
   nameWithType: SpecPackImportMenu.ImportSpecPack
+- uid: Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext(System.String,System.String)
+  name: IsInputPackContext(string, string)
+  href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html#Jbltx_Ugas_Editor_SpecPackImportMenu_IsInputPackContext_System_String_System_String_
+  commentId: M:Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext(System.String,System.String)
+  name.vb: IsInputPackContext(String, String)
+  fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext(string, string)
+  fullName.vb: Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext(String, String)
+  nameWithType: SpecPackImportMenu.IsInputPackContext(string, string)
+  nameWithType.vb: SpecPackImportMenu.IsInputPackContext(String, String)
+- uid: Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext*
+  name: IsInputPackContext
+  href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html#Jbltx_Ugas_Editor_SpecPackImportMenu_IsInputPackContext_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext
+  nameWithType: SpecPackImportMenu.IsInputPackContext
+- uid: Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy(System.String,System.String,System.String)
+  name: PlanCopy(string, string, string)
+  href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html#Jbltx_Ugas_Editor_SpecPackImportMenu_PlanCopy_System_String_System_String_System_String_
+  commentId: M:Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy(System.String,System.String,System.String)
+  name.vb: PlanCopy(String, String, String)
+  fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy(string, string, string)
+  fullName.vb: Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy(String, String, String)
+  nameWithType: SpecPackImportMenu.PlanCopy(string, string, string)
+  nameWithType.vb: SpecPackImportMenu.PlanCopy(String, String, String)
+- uid: Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy*
+  name: PlanCopy
+  href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html#Jbltx_Ugas_Editor_SpecPackImportMenu_PlanCopy_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy
+  nameWithType: SpecPackImportMenu.PlanCopy
 - uid: Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport(System.String,System.String)
   name: ShouldImport(string, string)
   href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html#Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_System_String_System_String_
@@ -4089,12 +4286,12 @@ references:
   commentId: T:Jbltx.Ugas.Editor.UgasSpecImporter
   fullName: Jbltx.Ugas.Editor.UgasSpecImporter
   nameWithType: UgasSpecImporter
-- uid: Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  name: Build(YamlMapping)
-  href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_
-  commentId: M:Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  fullName: Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  nameWithType: UgasSpecImporter.Build(YamlMapping)
+- uid: Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)
+  name: Build(YamlMapping, InputPackContext)
+  href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_
+  commentId: M:Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)
+  fullName: Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping, Jbltx.Ugas.Editor.InputPackContext)
+  nameWithType: UgasSpecImporter.Build(YamlMapping, InputPackContext)
 - uid: Jbltx.Ugas.Editor.UgasSpecImporter.Build*
   name: Build
   href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_Build_
@@ -4102,15 +4299,15 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.UgasSpecImporter.Build
   nameWithType: UgasSpecImporter.Build
-- uid: Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(System.String,System.String,System.Collections.Generic.List{System.String}@)
-  name: BuildAll(string, string, out List<string>)
-  href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___
-  commentId: M:Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(System.String,System.String,System.Collections.Generic.List{System.String}@)
-  name.vb: BuildAll(String, String, List(Of String))
-  fullName: Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(string, string, out System.Collections.Generic.List<string>)
-  fullName.vb: Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(String, String, System.Collections.Generic.List(Of String))
-  nameWithType: UgasSpecImporter.BuildAll(string, string, out List<string>)
-  nameWithType.vb: UgasSpecImporter.BuildAll(String, String, List(Of String))
+- uid: Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(System.String,System.String,System.Collections.Generic.List{System.String}@,Jbltx.Ugas.Editor.InputPackContext)
+  name: BuildAll(string, string, out List<string>, InputPackContext)
+  href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___Jbltx_Ugas_Editor_InputPackContext_
+  commentId: M:Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(System.String,System.String,System.Collections.Generic.List{System.String}@,Jbltx.Ugas.Editor.InputPackContext)
+  name.vb: BuildAll(String, String, List(Of String), InputPackContext)
+  fullName: Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(string, string, out System.Collections.Generic.List<string>, Jbltx.Ugas.Editor.InputPackContext)
+  fullName.vb: Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(String, String, System.Collections.Generic.List(Of String), Jbltx.Ugas.Editor.InputPackContext)
+  nameWithType: UgasSpecImporter.BuildAll(string, string, out List<string>, InputPackContext)
+  nameWithType.vb: UgasSpecImporter.BuildAll(String, String, List(Of String), InputPackContext)
 - uid: Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll*
   name: BuildAll
   href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_
@@ -4140,6 +4337,22 @@ references:
   commentId: F:Jbltx.Ugas.Editor.UgasSpecImporter.MainIdentifier
   fullName: Jbltx.Ugas.Editor.UgasSpecImporter.MainIdentifier
   nameWithType: UgasSpecImporter.MainIdentifier
+- uid: Jbltx.Ugas.Editor.UgasSpecImporter.NeedsInputPack(System.String)
+  name: NeedsInputPack(string)
+  href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_NeedsInputPack_System_String_
+  commentId: M:Jbltx.Ugas.Editor.UgasSpecImporter.NeedsInputPack(System.String)
+  name.vb: NeedsInputPack(String)
+  fullName: Jbltx.Ugas.Editor.UgasSpecImporter.NeedsInputPack(string)
+  fullName.vb: Jbltx.Ugas.Editor.UgasSpecImporter.NeedsInputPack(String)
+  nameWithType: UgasSpecImporter.NeedsInputPack(string)
+  nameWithType.vb: UgasSpecImporter.NeedsInputPack(String)
+- uid: Jbltx.Ugas.Editor.UgasSpecImporter.NeedsInputPack*
+  name: NeedsInputPack
+  href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_NeedsInputPack_
+  commentId: Overload:Jbltx.Ugas.Editor.UgasSpecImporter.NeedsInputPack
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.UgasSpecImporter.NeedsInputPack
+  nameWithType: UgasSpecImporter.NeedsInputPack
 - uid: Jbltx.Ugas.Editor.UgasSpecImporter.OnImportAsset(UnityEditor.AssetImporters.AssetImportContext)
   name: OnImportAsset(AssetImportContext)
   href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_OnImportAsset_UnityEditor_AssetImporters_AssetImportContext_
@@ -4513,6 +4726,12 @@ references:
   commentId: T:Jbltx.Ugas.Input.BindingKind
   fullName: Jbltx.Ugas.Input.BindingKind
   nameWithType: BindingKind
+- uid: Jbltx.Ugas.Input.BindingKind.Axis
+  name: Axis
+  href: api/Jbltx.Ugas.Input.BindingKind.html#Jbltx_Ugas_Input_BindingKind_Axis
+  commentId: F:Jbltx.Ugas.Input.BindingKind.Axis
+  fullName: Jbltx.Ugas.Input.BindingKind.Axis
+  nameWithType: BindingKind.Axis
 - uid: Jbltx.Ugas.Input.BindingKind.Chord
   name: Chord
   href: api/Jbltx.Ugas.Input.BindingKind.html#Jbltx_Ugas_Input_BindingKind_Chord
@@ -4643,6 +4862,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Input.DictionaryInputSource.Set
   nameWithType: DictionaryInputSource.Set
+- uid: Jbltx.Ugas.Input.DictionaryInputSource.SetVector(System.String,System.String,UnityEngine.Vector2)
+  name: SetVector(string, string, Vector2)
+  href: api/Jbltx.Ugas.Input.DictionaryInputSource.html#Jbltx_Ugas_Input_DictionaryInputSource_SetVector_System_String_System_String_UnityEngine_Vector2_
+  commentId: M:Jbltx.Ugas.Input.DictionaryInputSource.SetVector(System.String,System.String,UnityEngine.Vector2)
+  name.vb: SetVector(String, String, Vector2)
+  fullName: Jbltx.Ugas.Input.DictionaryInputSource.SetVector(string, string, UnityEngine.Vector2)
+  fullName.vb: Jbltx.Ugas.Input.DictionaryInputSource.SetVector(String, String, UnityEngine.Vector2)
+  nameWithType: DictionaryInputSource.SetVector(string, string, Vector2)
+  nameWithType.vb: DictionaryInputSource.SetVector(String, String, Vector2)
+- uid: Jbltx.Ugas.Input.DictionaryInputSource.SetVector*
+  name: SetVector
+  href: api/Jbltx.Ugas.Input.DictionaryInputSource.html#Jbltx_Ugas_Input_DictionaryInputSource_SetVector_
+  commentId: Overload:Jbltx.Ugas.Input.DictionaryInputSource.SetVector
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.DictionaryInputSource.SetVector
+  nameWithType: DictionaryInputSource.SetVector
 - uid: Jbltx.Ugas.Input.IInputMapper
   name: IInputMapper
   href: api/Jbltx.Ugas.Input.IInputMapper.html
@@ -4713,6 +4948,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Input.IInputSource.GetValue
   nameWithType: IInputSource.GetValue
+- uid: Jbltx.Ugas.Input.IInputSource.GetVector(Jbltx.Ugas.Input.DeviceInput)
+  name: GetVector(DeviceInput)
+  href: api/Jbltx.Ugas.Input.IInputSource.html#Jbltx_Ugas_Input_IInputSource_GetVector_Jbltx_Ugas_Input_DeviceInput_
+  commentId: M:Jbltx.Ugas.Input.IInputSource.GetVector(Jbltx.Ugas.Input.DeviceInput)
+  fullName: Jbltx.Ugas.Input.IInputSource.GetVector(Jbltx.Ugas.Input.DeviceInput)
+  nameWithType: IInputSource.GetVector(DeviceInput)
+- uid: Jbltx.Ugas.Input.IInputSource.GetVector*
+  name: GetVector
+  href: api/Jbltx.Ugas.Input.IInputSource.html#Jbltx_Ugas_Input_IInputSource_GetVector_
+  commentId: Overload:Jbltx.Ugas.Input.IInputSource.GetVector
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.IInputSource.GetVector
+  nameWithType: IInputSource.GetVector
 - uid: Jbltx.Ugas.Input.IInputStateSource
   name: IInputStateSource
   href: api/Jbltx.Ugas.Input.IInputStateSource.html
@@ -4765,6 +5013,12 @@ references:
   commentId: F:Jbltx.Ugas.Input.InputBinding.Forward
   fullName: Jbltx.Ugas.Input.InputBinding.Forward
   nameWithType: InputBinding.Forward
+- uid: Jbltx.Ugas.Input.InputBinding.HoldThreshold
+  name: HoldThreshold
+  href: api/Jbltx.Ugas.Input.InputBinding.html#Jbltx_Ugas_Input_InputBinding_HoldThreshold
+  commentId: F:Jbltx.Ugas.Input.InputBinding.HoldThreshold
+  fullName: Jbltx.Ugas.Input.InputBinding.HoldThreshold
+  nameWithType: InputBinding.HoldThreshold
 - uid: Jbltx.Ugas.Input.InputBinding.Inputs
   name: Inputs
   href: api/Jbltx.Ugas.Input.InputBinding.html#Jbltx_Ugas_Input_InputBinding_Inputs
@@ -4801,6 +5055,12 @@ references:
   commentId: F:Jbltx.Ugas.Input.InputBinding.Rebindable
   fullName: Jbltx.Ugas.Input.InputBinding.Rebindable
   nameWithType: InputBinding.Rebindable
+- uid: Jbltx.Ugas.Input.InputBinding.RequiredTags
+  name: RequiredTags
+  href: api/Jbltx.Ugas.Input.InputBinding.html#Jbltx_Ugas_Input_InputBinding_RequiredTags
+  commentId: F:Jbltx.Ugas.Input.InputBinding.RequiredTags
+  fullName: Jbltx.Ugas.Input.InputBinding.RequiredTags
+  nameWithType: InputBinding.RequiredTags
 - uid: Jbltx.Ugas.Input.InputBinding.Right
   name: Right
   href: api/Jbltx.Ugas.Input.InputBinding.html#Jbltx_Ugas_Input_InputBinding_Right
@@ -4923,6 +5183,18 @@ references:
   commentId: T:Jbltx.Ugas.Input.InputModifierDefinition
   fullName: Jbltx.Ugas.Input.InputModifierDefinition
   nameWithType: InputModifierDefinition
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.CalculatorClass
+  name: CalculatorClass
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_CalculatorClass
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.CalculatorClass
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.CalculatorClass
+  nameWithType: InputModifierDefinition.CalculatorClass
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.CurvePoints
+  name: CurvePoints
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_CurvePoints
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.CurvePoints
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.CurvePoints
+  nameWithType: InputModifierDefinition.CurvePoints
 - uid: Jbltx.Ugas.Input.InputModifierDefinition.CurveType
   name: CurveType
   href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_CurveType
@@ -4971,6 +5243,12 @@ references:
   commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.Max
   fullName: Jbltx.Ugas.Input.InputModifierDefinition.Max
   nameWithType: InputModifierDefinition.Max
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.MaxRadius
+  name: MaxRadius
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_MaxRadius
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.MaxRadius
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.MaxRadius
+  nameWithType: InputModifierDefinition.MaxRadius
 - uid: Jbltx.Ugas.Input.InputModifierDefinition.Min
   name: Min
   href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_Min
@@ -4983,24 +5261,78 @@ references:
   commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.Multiplier
   fullName: Jbltx.Ugas.Input.InputModifierDefinition.Multiplier
   nameWithType: InputModifierDefinition.Multiplier
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.MultiplierX
+  name: MultiplierX
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_MultiplierX
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.MultiplierX
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.MultiplierX
+  nameWithType: InputModifierDefinition.MultiplierX
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.MultiplierY
+  name: MultiplierY
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_MultiplierY
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.MultiplierY
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.MultiplierY
+  nameWithType: InputModifierDefinition.MultiplierY
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.Name
+  name: Name
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_Name
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.Name
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.Name
+  nameWithType: InputModifierDefinition.Name
 - uid: Jbltx.Ugas.Input.InputModifierDefinition.OuterThreshold
   name: OuterThreshold
   href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_OuterThreshold
   commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.OuterThreshold
   fullName: Jbltx.Ugas.Input.InputModifierDefinition.OuterThreshold
   nameWithType: InputModifierDefinition.OuterThreshold
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.PerAxisMultiplier
+  name: PerAxisMultiplier
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_PerAxisMultiplier
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.PerAxisMultiplier
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.PerAxisMultiplier
+  nameWithType: InputModifierDefinition.PerAxisMultiplier
 - uid: Jbltx.Ugas.Input.InputModifierDefinition.PressThreshold
   name: PressThreshold
   href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_PressThreshold
   commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.PressThreshold
   fullName: Jbltx.Ugas.Input.InputModifierDefinition.PressThreshold
   nameWithType: InputModifierDefinition.PressThreshold
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.ScaleX
+  name: ScaleX
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_ScaleX
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.ScaleX
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.ScaleX
+  nameWithType: InputModifierDefinition.ScaleX
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.ScaleY
+  name: ScaleY
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_ScaleY
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.ScaleY
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.ScaleY
+  nameWithType: InputModifierDefinition.ScaleY
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.ScaleZ
+  name: ScaleZ
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_ScaleZ
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.ScaleZ
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.ScaleZ
+  nameWithType: InputModifierDefinition.ScaleZ
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.SwizzleOrder
+  name: SwizzleOrder
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_SwizzleOrder
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.SwizzleOrder
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.SwizzleOrder
+  nameWithType: InputModifierDefinition.SwizzleOrder
 - uid: Jbltx.Ugas.Input.InputModifierDefinition.Type
   name: Type
   href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_Type
   commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.Type
   fullName: Jbltx.Ugas.Input.InputModifierDefinition.Type
   nameWithType: InputModifierDefinition.Type
+- uid: Jbltx.Ugas.Input.InputModifierDefinition.UserConfigurable
+  name: UserConfigurable
+  href: api/Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_UserConfigurable
+  commentId: F:Jbltx.Ugas.Input.InputModifierDefinition.UserConfigurable
+  fullName: Jbltx.Ugas.Input.InputModifierDefinition.UserConfigurable
+  nameWithType: InputModifierDefinition.UserConfigurable
 - uid: Jbltx.Ugas.Input.InputModifierType
   name: InputModifierType
   href: api/Jbltx.Ugas.Input.InputModifierType.html
@@ -5013,12 +5345,30 @@ references:
   commentId: F:Jbltx.Ugas.Input.InputModifierType.AxisInvert
   fullName: Jbltx.Ugas.Input.InputModifierType.AxisInvert
   nameWithType: InputModifierType.AxisInvert
+- uid: Jbltx.Ugas.Input.InputModifierType.AxisScale
+  name: AxisScale
+  href: api/Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_AxisScale
+  commentId: F:Jbltx.Ugas.Input.InputModifierType.AxisScale
+  fullName: Jbltx.Ugas.Input.InputModifierType.AxisScale
+  nameWithType: InputModifierType.AxisScale
+- uid: Jbltx.Ugas.Input.InputModifierType.AxisSwizzle
+  name: AxisSwizzle
+  href: api/Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_AxisSwizzle
+  commentId: F:Jbltx.Ugas.Input.InputModifierType.AxisSwizzle
+  fullName: Jbltx.Ugas.Input.InputModifierType.AxisSwizzle
+  nameWithType: InputModifierType.AxisSwizzle
 - uid: Jbltx.Ugas.Input.InputModifierType.Clamp
   name: Clamp
   href: api/Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_Clamp
   commentId: F:Jbltx.Ugas.Input.InputModifierType.Clamp
   fullName: Jbltx.Ugas.Input.InputModifierType.Clamp
   nameWithType: InputModifierType.Clamp
+- uid: Jbltx.Ugas.Input.InputModifierType.Custom
+  name: Custom
+  href: api/Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_Custom
+  commentId: F:Jbltx.Ugas.Input.InputModifierType.Custom
+  fullName: Jbltx.Ugas.Input.InputModifierType.Custom
+  nameWithType: InputModifierType.Custom
 - uid: Jbltx.Ugas.Input.InputModifierType.DeadZone
   name: DeadZone
   href: api/Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_DeadZone
@@ -5031,6 +5381,12 @@ references:
   commentId: F:Jbltx.Ugas.Input.InputModifierType.Normalize
   fullName: Jbltx.Ugas.Input.InputModifierType.Normalize
   nameWithType: InputModifierType.Normalize
+- uid: Jbltx.Ugas.Input.InputModifierType.RadialScaling
+  name: RadialScaling
+  href: api/Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_RadialScaling
+  commentId: F:Jbltx.Ugas.Input.InputModifierType.RadialScaling
+  fullName: Jbltx.Ugas.Input.InputModifierType.RadialScaling
+  nameWithType: InputModifierType.RadialScaling
 - uid: Jbltx.Ugas.Input.InputModifierType.ResponseCurve
   name: ResponseCurve
   href: api/Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_ResponseCurve
@@ -5080,6 +5436,15 @@ references:
   fullName.vb: Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList(Of Jbltx.Ugas.Input.InputModifierDefinition), UnityEngine.Vector3)
   nameWithType: InputModifiers.Process(IReadOnlyList<InputModifierDefinition>, Vector3)
   nameWithType.vb: InputModifiers.Process(IReadOnlyList(Of InputModifierDefinition), Vector3)
+- uid: Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Input.InputModifierDefinition},UnityEngine.Vector3,System.Boolean)
+  name: Process(IReadOnlyList<InputModifierDefinition>, Vector3, bool)
+  href: api/Jbltx.Ugas.Input.InputModifiers.html#Jbltx_Ugas_Input_InputModifiers_Process_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Input_InputModifierDefinition__UnityEngine_Vector3_System_Boolean_
+  commentId: M:Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Input.InputModifierDefinition},UnityEngine.Vector3,System.Boolean)
+  name.vb: Process(IReadOnlyList(Of InputModifierDefinition), Vector3, Boolean)
+  fullName: Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList<Jbltx.Ugas.Input.InputModifierDefinition>, UnityEngine.Vector3, bool)
+  fullName.vb: Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList(Of Jbltx.Ugas.Input.InputModifierDefinition), UnityEngine.Vector3, Boolean)
+  nameWithType: InputModifiers.Process(IReadOnlyList<InputModifierDefinition>, Vector3, bool)
+  nameWithType.vb: InputModifiers.Process(IReadOnlyList(Of InputModifierDefinition), Vector3, Boolean)
 - uid: Jbltx.Ugas.Input.InputModifiers.Process*
   name: Process
   href: api/Jbltx.Ugas.Input.InputModifiers.html#Jbltx_Ugas_Input_InputModifiers_Process_
@@ -5087,12 +5452,34 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Input.InputModifiers.Process
   nameWithType: InputModifiers.Process
+- uid: Jbltx.Ugas.Input.InputModifiers.RegisterCustom(System.String,System.Func{UnityEngine.Vector3,UnityEngine.Vector3})
+  name: RegisterCustom(string, Func<Vector3, Vector3>)
+  href: api/Jbltx.Ugas.Input.InputModifiers.html#Jbltx_Ugas_Input_InputModifiers_RegisterCustom_System_String_System_Func_UnityEngine_Vector3_UnityEngine_Vector3__
+  commentId: M:Jbltx.Ugas.Input.InputModifiers.RegisterCustom(System.String,System.Func{UnityEngine.Vector3,UnityEngine.Vector3})
+  name.vb: RegisterCustom(String, Func(Of Vector3, Vector3))
+  fullName: Jbltx.Ugas.Input.InputModifiers.RegisterCustom(string, System.Func<UnityEngine.Vector3, UnityEngine.Vector3>)
+  fullName.vb: Jbltx.Ugas.Input.InputModifiers.RegisterCustom(String, System.Func(Of UnityEngine.Vector3, UnityEngine.Vector3))
+  nameWithType: InputModifiers.RegisterCustom(string, Func<Vector3, Vector3>)
+  nameWithType.vb: InputModifiers.RegisterCustom(String, Func(Of Vector3, Vector3))
+- uid: Jbltx.Ugas.Input.InputModifiers.RegisterCustom*
+  name: RegisterCustom
+  href: api/Jbltx.Ugas.Input.InputModifiers.html#Jbltx_Ugas_Input_InputModifiers_RegisterCustom_
+  commentId: Overload:Jbltx.Ugas.Input.InputModifiers.RegisterCustom
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.InputModifiers.RegisterCustom
+  nameWithType: InputModifiers.RegisterCustom
 - uid: Jbltx.Ugas.Input.ResponseCurveType
   name: ResponseCurveType
   href: api/Jbltx.Ugas.Input.ResponseCurveType.html
   commentId: T:Jbltx.Ugas.Input.ResponseCurveType
   fullName: Jbltx.Ugas.Input.ResponseCurveType
   nameWithType: ResponseCurveType
+- uid: Jbltx.Ugas.Input.ResponseCurveType.Custom
+  name: Custom
+  href: api/Jbltx.Ugas.Input.ResponseCurveType.html#Jbltx_Ugas_Input_ResponseCurveType_Custom
+  commentId: F:Jbltx.Ugas.Input.ResponseCurveType.Custom
+  fullName: Jbltx.Ugas.Input.ResponseCurveType.Custom
+  nameWithType: ResponseCurveType.Custom
 - uid: Jbltx.Ugas.Input.ResponseCurveType.Exponential
   name: Exponential
   href: api/Jbltx.Ugas.Input.ResponseCurveType.html#Jbltx_Ugas_Input_ResponseCurveType_Exponential
@@ -5308,6 +5695,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Input.UgasInputRouter.Owner
   nameWithType: UgasInputRouter.Owner
+- uid: Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags(System.Collections.Generic.IReadOnlyList{System.String})
+  name: OwnerHasAllTags(IReadOnlyList<string>)
+  href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_OwnerHasAllTags_System_Collections_Generic_IReadOnlyList_System_String__
+  commentId: M:Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags(System.Collections.Generic.IReadOnlyList{System.String})
+  name.vb: OwnerHasAllTags(IReadOnlyList(Of String))
+  fullName: Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags(System.Collections.Generic.IReadOnlyList<string>)
+  fullName.vb: Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags(System.Collections.Generic.IReadOnlyList(Of String))
+  nameWithType: UgasInputRouter.OwnerHasAllTags(IReadOnlyList<string>)
+  nameWithType.vb: UgasInputRouter.OwnerHasAllTags(IReadOnlyList(Of String))
+- uid: Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags*
+  name: OwnerHasAllTags
+  href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_OwnerHasAllTags_
+  commentId: Overload:Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags
+  nameWithType: UgasInputRouter.OwnerHasAllTags
 - uid: Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex
   name: PlayerIndex
   href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_PlayerIndex
@@ -5400,6 +5803,22 @@ references:
   commentId: F:Jbltx.Ugas.Input.UgasInputSystem.DoubleTapWindow
   fullName: Jbltx.Ugas.Input.UgasInputSystem.DoubleTapWindow
   nameWithType: UgasInputSystem.DoubleTapWindow
+- uid: Jbltx.Ugas.Input.UgasInputSystem.GetActionValue(System.String)
+  name: GetActionValue(string)
+  href: api/Jbltx.Ugas.Input.UgasInputSystem.html#Jbltx_Ugas_Input_UgasInputSystem_GetActionValue_System_String_
+  commentId: M:Jbltx.Ugas.Input.UgasInputSystem.GetActionValue(System.String)
+  name.vb: GetActionValue(String)
+  fullName: Jbltx.Ugas.Input.UgasInputSystem.GetActionValue(string)
+  fullName.vb: Jbltx.Ugas.Input.UgasInputSystem.GetActionValue(String)
+  nameWithType: UgasInputSystem.GetActionValue(string)
+  nameWithType.vb: UgasInputSystem.GetActionValue(String)
+- uid: Jbltx.Ugas.Input.UgasInputSystem.GetActionValue*
+  name: GetActionValue
+  href: api/Jbltx.Ugas.Input.UgasInputSystem.html#Jbltx_Ugas_Input_UgasInputSystem_GetActionValue_
+  commentId: Overload:Jbltx.Ugas.Input.UgasInputSystem.GetActionValue
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.UgasInputSystem.GetActionValue
+  nameWithType: UgasInputSystem.GetActionValue
 - uid: Jbltx.Ugas.Input.UgasInputSystem.IsActionHeld(System.String)
   name: IsActionHeld(string)
   href: api/Jbltx.Ugas.Input.UgasInputSystem.html#Jbltx_Ugas_Input_UgasInputSystem_IsActionHeld_System_String_

@@ -21,3 +21,8 @@ All inputs must be active simultaneously (modifier chords, e.g. Shift+1).
 <a id="Jbltx_Ugas_Input_BindingKind_Composite"></a> `Composite = 2` 
 
 Directional slots compose into an axis vector (e.g. WASD → 2D movement).
+
+<a id="Jbltx_Ugas_Input_BindingKind_Axis"></a> `Axis = 3` 
+
+Axis binding (§11.5): [Inputs](Jbltx.Ugas.Input.InputBinding.md#Jbltx_Ugas_Input_InputBinding_Inputs) supply the X, Y, Z components in order,
+each read independently; a single entry is an input that reports a vector (e.g. <code>Gamepad.RightStick</code>).

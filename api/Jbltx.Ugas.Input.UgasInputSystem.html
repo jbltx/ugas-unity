@@ -172,7 +172,7 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem__ctor_Jbltx_Ugas_Input_UgasInputRouter_Jbltx_Ugas_Input_IInputSource_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.#ctor(Jbltx.Ugas.Input.UgasInputRouter,Jbltx.Ugas.Input.IInputSource)">
     <span dir="auto">UgasInputSystem(UgasInputRouter, IInputSource)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L62"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -208,7 +208,7 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem_Buffering" data-uid="Jbltx.Ugas.Input.UgasInputSystem.Buffering">
     <span dir="auto">Buffering</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Input buffering (§11.7); disabled by default. A fired action that can't activate is queued and retried.</p>
@@ -239,7 +239,7 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem_DoubleTapWindow" data-uid="Jbltx.Ugas.Input.UgasInputSystem.DoubleTapWindow">
     <span dir="auto">DoubleTapWindow</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L58"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Max seconds between taps for an OnDoubleTap (§11.2).</p>
@@ -270,7 +270,7 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem_TapThreshold" data-uid="Jbltx.Ugas.Input.UgasInputSystem.TapThreshold">
     <span dir="auto">TapThreshold</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L55"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L57"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Max seconds between press and release for an OnTap (§11.2).</p>
@@ -306,7 +306,7 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem_AddBinding_Jbltx_Ugas_Input_InputBinding_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.AddBinding(Jbltx.Ugas.Input.InputBinding)">
     <span dir="auto">AddBinding(InputBinding)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L84"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -333,11 +333,49 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
 
 
+  <a id="Jbltx_Ugas_Input_UgasInputSystem_GetActionValue_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.GetActionValue*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_UgasInputSystem_GetActionValue_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.GetActionValue(System.String)">
+    <span dir="auto">GetActionValue(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L143"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The action's value on the last <a class="xref" href="Jbltx.Ugas.Input.UgasInputSystem.html#Jbltx_Ugas_Input_UgasInputSystem_Update_System_Single_">Update(float)</a> (§11.5): the vector of its strongest binding,
+e.g. the 2D look vector of an Axis2D action; zero when no binding produced one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Vector3 GetActionValue(string action)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>action</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Input_UgasInputSystem_IsActionHeld_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.IsActionHeld*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem_IsActionHeld_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.IsActionHeld(System.String)">
     <span dir="auto">IsActionHeld(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L129"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L165"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§10.3/§11.2: true while the action resolved to a non-zero value on the last <a class="xref" href="Jbltx.Ugas.Input.UgasInputSystem.html#Jbltx_Ugas_Input_UgasInputSystem_Update_System_Single_">Update(float)</a> (held).</p>
@@ -374,7 +412,7 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem_SetTriggerBehavior_System_String_Jbltx_Ugas_Definitions_InputTriggerBehavior_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.SetTriggerBehavior(System.String,Jbltx.Ugas.Definitions.InputTriggerBehavior)">
     <span dir="auto">SetTriggerBehavior(string, InputTriggerBehavior)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L88"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L90"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets an action's trigger behavior (§11.2); defaults to OnPressed when unset.</p>
@@ -408,7 +446,7 @@ activates the bound ability. Closing the loop from a raw device event to an abil
 
   <h3 id="Jbltx_Ugas_Input_UgasInputSystem_Update_System_Single_" data-uid="Jbltx.Ugas.Input.UgasInputSystem.Update(System.Single)">
     <span dir="auto">Update(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputSystem.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resolves all bindings, evaluates each action's trigger, and routes fired actions to the router.

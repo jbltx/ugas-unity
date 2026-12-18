@@ -98,6 +98,21 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
+<h3 id="added">Added</h3>
+<ul>
+<li>§11.5: axis bindings. <code>BindingKind.Axis</code> reads <code>Inputs</code> as independent X/Y/Z components, or one 2D input
+(<code>Gamepad.LeftStick</code>, <code>Mouse.Axis</code>) as a vector through the new <code>IInputSource.GetVector</code>. The importer picks
+chord or axis from the Action's <code>ValueType</code> in the pack, or from the inputs when the pack does not declare it.
+<code>UgasInputSystem.GetActionValue</code> returns the action's vector.</li>
+<li>§11.5/§11.6: binding <code>Modifiers</code> are resolved by name from the pack's modifier files and applied. New modifier
+types <code>AxisScale</code>, <code>AxisSwizzle</code>, <code>RadialScaling</code>, <code>Custom</code> (via <code>InputModifiers.RegisterCustom</code>; passes through
+when nothing is registered), per-axis <code>Sensitivity</code> and <code>Custom</code> response curves. Omitted params take the spec
+main (draft.19) defaults, and one-component values follow its rules.</li>
+<li>§11.5: <code>HoldThreshold</code> (the binding turns on once its value after modifiers has stayed nonzero that long) and
+<code>Tags.RequiredTags</code> (the binding applies only while the controlled GC has every tag).</li>
+<li>The pack import menu copies modifier and action files as plain <code>.yaml</code> next to the mappings, which read them.
+All 15 vendored genre input mappings now import.</li>
+</ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
 <li>Scene load (§17.4, §18.2, §18.3): <code>ScenePlacement.HasPosition</code> marks a non-spatial placement, which is not
@@ -175,7 +190,7 @@ having left.</p>
 real shapes instead of bounding spheres. A point exactly on a region's surface is inside.</p>
 </li>
 </ul>
-<h3 id="added">Added</h3>
+<h3 id="added-1">Added</h3>
 <ul>
 <li><p>§11.9 / §18.2 player control: a <code>ScenePlacement</code> has a <code>PlayerIndex</code> (<code>-1</code> = none). <code>UgasLocalPlayers</code>
 holds the GC each local player controls (one GC per player, one player per GC); <code>SceneLoader.Load(scene, world, players)</code> assigns placed players and <code>LoadedScene.Unload</code> releases them. <code>new UgasInputRouter(players, playerIndex)</code> routes to whatever GC that player controls now, and routes nothing while it controls none.
@@ -405,7 +420,7 @@ version is rejected with <code>UgasException</code>.</li>
 <li><code>GameplayEffectsSystem.RestoreActive</code> takes the time to expiry and to the next execution, and the
 new <code>CaptureTiming</code> returns an instance's §14.3 timing.</li>
 </ul>
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 <ul>
 <li>Vendored the spec's behaviour corpus (<code>conformance/behavior</code>, 83 scenarios) and replay it in the
 EditMode <code>Conformance</code> category; <code>ci/conformance~/run.sh</code> checks the output with
@@ -444,7 +459,7 @@ re-homed from the validated 0.1.0 logic (still yields the worked <code>WeaponDam
 headless <code>dotnet</code> build/test path was removed.</li>
 <li><code>package.json</code>: <code>unity</code> → <code>6000.3</code> (+ <code>unityRelease</code>); removed the Newtonsoft hard dependency.</li>
 </ul>
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 <ul>
 <li><strong>DOTS/Burst-accelerated backend</strong> as an optional <strong>soft dependency</strong> (<code>Jbltx.Ugas.Dots</code>): ECS
 components + a Burst <code>ISystem</code>/<code>IJobEntity</code> that call the same shared kernel. The assembly is gated
@@ -455,7 +470,7 @@ by <code>versionDefines</code> (<code>com.unity.entities</code> → <code>UGAS_D
 <h2 id="010---2026-06-30"><a href="https://github.com/jbltx/ugas-unity/releases/tag/v0.1.0">0.1.0</a> - 2026-06-30</h2>
 <p>Initial scaffold of the UGAS Unity reference implementation (UPM package
 <code>com.jbltx.ugas</code>). Tracks the umbrella issue <a href="https://github.com/jbltx/ugas/issues/27">jbltx/ugas#27</a>.</p>
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 <ul>
 <li>UPM package layout: <code>package.json</code>, <code>Runtime/</code> and <code>Tests/</code> assembly definitions, CI.</li>
 <li><strong>Schema-loading layer</strong> (<code>Runtime/Schema/</code>) — C# data types mirroring the six

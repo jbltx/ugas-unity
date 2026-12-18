@@ -85,6 +85,23 @@ public void AddBinding(InputBinding binding)
 
 `binding` [InputBinding](Jbltx.Ugas.Input.InputBinding.md)
 
+### <a id="Jbltx_Ugas_Input_UgasInputSystem_GetActionValue_System_String_"></a> GetActionValue\(string\)
+
+The action's value on the last [Update(float)](Jbltx.Ugas.Input.UgasInputSystem.md#Jbltx_Ugas_Input_UgasInputSystem_Update_System_Single_) (§11.5): the vector of its strongest binding,
+e.g. the 2D look vector of an Axis2D action; zero when no binding produced one.
+
+```csharp
+public Vector3 GetActionValue(string action)
+```
+
+#### Parameters
+
+`action` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ Vector3
+
 ### <a id="Jbltx_Ugas_Input_UgasInputSystem_IsActionHeld_System_String_"></a> IsActionHeld\(string\)
 
 §10.3/§11.2: true while the action resolved to a non-zero value on the last [Update(float)](Jbltx.Ugas.Input.UgasInputSystem.md#Jbltx_Ugas_Input_UgasInputSystem_Update_System_Single_) (held).

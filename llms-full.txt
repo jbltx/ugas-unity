@@ -5303,6 +5303,16 @@ public static Entity CreateAttributeEntity(EntityManager entityManager, int attr
 The closed catalogue of device input names (SPEC §11.4) for the <code>Keyboard</code>, <code>Mouse</code>,
 <code>Gamepad</code> and <code>Gyro</code> devices. <code>Touch</code> and <code>Custom</code> inputs are not catalogued.
 
+ [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
+
+What an input mapping needs from the rest of its pack (§11.5, §11.6): the Input Modifiers its bindings
+reference by name, and the value type of each Action, which tells a chord from an axis binding. Built from
+the pack's other entity files (e.g. <code>input_modifiers.yaml</code>, <code>input_actions.yaml</code>).
+
+ [InputPackPostprocessor](api/Jbltx.Ugas.Editor.InputPackPostprocessor.md)
+
+Reimports the input mappings of a folder when one of its other pack files is added, deleted or moved.
+
  [SpecEntityMapper](api/Jbltx.Ugas.Editor.SpecEntityMapper.md)
 
 Editor-only conversion of parsed UGAS spec YAML into the runtime ScriptableObject definitions.
@@ -5501,6 +5511,268 @@ A 2D analog input read as a vector: a whole stick or the mouse delta (<code>Mous
 
 ---
 
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.InputPackContext.md -->
+
+# <a id="Jbltx_Ugas_Editor_InputPackContext"></a> Class InputPackContext
+
+Namespace: [Jbltx.Ugas.Editor](api/Jbltx.Ugas.Editor.md)  
+
+What an input mapping needs from the rest of its pack (§11.5, §11.6): the Input Modifiers its bindings
+reference by name, and the value type of each Action, which tells a chord from an axis binding. Built from
+the pack's other entity files (e.g. <code>input_modifiers.yaml</code>, <code>input_actions.yaml</code>).
+
+```csharp
+public sealed class InputPackContext
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_Empty"></a> Empty
+
+An empty context: no modifier resolves and no action value type is known.
+
+```csharp
+public static readonly InputPackContext Empty
+```
+
+#### Field Value
+
+ [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_SourceFiles"></a> SourceFiles
+
+The files the context depends on, for import dependencies. From [FromFiles(IEnumerable<(string path, string text)>)](api/Jbltx.Ugas.Editor.InputPackContext.md#Jbltx_Ugas_Editor_InputPackContext_FromFiles_System_Collections_Generic_IEnumerable_System_ValueTuple_System_String_System_String___): those that
+contributed a modifier or an action, plus those that failed to parse. From [FromDirectory(string, string)](api/Jbltx.Ugas.Editor.InputPackContext.md#Jbltx_Ugas_Editor_InputPackContext_FromDirectory_System_String_System_String_):
+every candidate file of the folder, since any of them (even an empty one) may gain a modifier or action.
+
+```csharp
+public readonly List<string> SourceFiles
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_UnreadableFiles"></a> UnreadableFiles
+
+The pack files that failed to parse, with their parse error.
+
+```csharp
+public readonly List<(string path, string error)> UnreadableFiles
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<\([string](https://learn.microsoft.com/dotnet/api/system.string) [path](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.string-.path), [string](https://learn.microsoft.com/dotnet/api/system.string) [error](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.string-.error)\)\>
+
+## Methods
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_FromDirectory_System_String_System_String_"></a> FromDirectory\(string, string\)
+
+Builds the context from every <code>*.yaml</code> and <code>*.ugasentity</code> file in <code class="paramref">directory</code>.
+
+```csharp
+public static InputPackContext FromDirectory(string directory, string exceptPath = null)
+```
+
+#### Parameters
+
+`directory` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`exceptPath` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_FromFiles_System_Collections_Generic_IEnumerable_System_ValueTuple_System_String_System_String___"></a> FromFiles\(IEnumerable<\(string path, string text\)\>\)
+
+Builds the context from (path, text) pairs. Files that do not parse contribute nothing, but stay in
+[SourceFiles](api/Jbltx.Ugas.Editor.InputPackContext.md#Jbltx_Ugas_Editor_InputPackContext_SourceFiles) and [UnreadableFiles](api/Jbltx.Ugas.Editor.InputPackContext.md#Jbltx_Ugas_Editor_InputPackContext_UnreadableFiles).
+
+```csharp
+public static InputPackContext FromFiles(IEnumerable<(string path, string text)> files)
+```
+
+#### Parameters
+
+`files` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<\([string](https://learn.microsoft.com/dotnet/api/system.string) [path](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.string-.path), [string](https://learn.microsoft.com/dotnet/api/system.string) [text](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.string-.text)\)\>
+
+#### Returns
+
+ [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_System_String_"></a> IsCandidateFile\(string\)
+
+Whether <code class="paramref">path</code> may hold pack entities: a <code>*.yaml</code> or <code>*.ugasentity</code> file.
+
+```csharp
+public static bool IsCandidateFile(string path)
+```
+
+#### Parameters
+
+`path` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_IsModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> IsModifier\(YamlMapping\)
+
+Whether a document is an Input Modifier (§11.6): a Type and only modifier fields.
+
+```csharp
+public static bool IsModifier(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_ParseModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Input_InputModifierDefinition__"></a> ParseModifier\(YamlMapping, out InputModifierDefinition\)
+
+Maps a modifier document; returns an error when it is invalid. Params the document omits take the
+defaults of §11.6 Parameter Defaults (spec main / draft.19): PressThreshold 0.5, MultiplierX/Y the value
+of Multiplier, SwizzleOrder XYZ, and otherwise a value that changes nothing.
+
+```csharp
+public static string ParseModifier(YamlMapping m, out InputModifierDefinition def)
+```
+
+#### Parameters
+
+`m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+`def` [InputModifierDefinition](api/Jbltx.Ugas.Input.InputModifierDefinition.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_TryGetActionValueType_System_String_Jbltx_Ugas_Definitions_InputValueType__"></a> TryGetActionValueType\(string, out InputValueType\)
+
+The value type of <code class="paramref">action</code>, if an action file of the pack declares it.
+
+```csharp
+public bool TryGetActionValueType(string action, out InputValueType valueType)
+```
+
+#### Parameters
+
+`action` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`valueType` [InputValueType](api/Jbltx.Ugas.Definitions.InputValueType.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_InputPackContext_TryGetModifier_System_String_Jbltx_Ugas_Input_InputModifierDefinition__System_String__"></a> TryGetModifier\(string, out InputModifierDefinition, out string\)
+
+Resolves a modifier by name; on failure <code class="paramref">error</code> says why.
+
+```csharp
+public bool TryGetModifier(string name, out InputModifierDefinition modifier, out string error)
+```
+
+#### Parameters
+
+`name` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`modifier` [InputModifierDefinition](api/Jbltx.Ugas.Input.InputModifierDefinition.md)
+
+`error` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.InputPackPostprocessor.md -->
+
+# <a id="Jbltx_Ugas_Editor_InputPackPostprocessor"></a> Class InputPackPostprocessor
+
+Namespace: [Jbltx.Ugas.Editor](api/Jbltx.Ugas.Editor.md)  
+
+Reimports the input mappings of a folder when one of its other pack files is added, deleted or moved.
+
+```csharp
+public sealed class InputPackPostprocessor : AssetPostprocessor
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[AssetPostprocessor](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetpostprocessor) ← 
+[InputPackPostprocessor](api/Jbltx.Ugas.Editor.InputPackPostprocessor.md)
+
+## Remarks
+
+<p>[UgasSpecImporter](api/Jbltx.Ugas.Editor.UgasSpecImporter.md) registers every existing candidate file of the folder as a source
+dependency, which covers edits. A file that did not exist at import time cannot be a dependency, so
+additions (and removals, moves) are caught here instead and the mappings reimported explicitly.</p>
+<p>Only changes to files that are not themselves input mappings trigger a reimport, so the
+reimported mappings do not trigger each other again.</p>
+
+## Methods
+
+### <a id="Jbltx_Ugas_Editor_InputPackPostprocessor_IsInputMappingFile_System_String_"></a> IsInputMappingFile\(string\)
+
+Whether the file at <code class="paramref">path</code> holds an input mapping entity.
+
+```csharp
+public static bool IsInputMappingFile(string path)
+```
+
+#### Parameters
+
+`path` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_InputPackPostprocessor_MappingsToReimport_System_Collections_Generic_IEnumerable_System_String__System_Collections_Generic_IEnumerable_System_String__System_Collections_Generic_IEnumerable_System_String__System_Collections_Generic_IEnumerable_System_String__System_Func_System_String_System_Collections_Generic_IEnumerable_System_String___System_Func_System_String_System_Boolean__"></a> MappingsToReimport\(IEnumerable<string\>, IEnumerable<string\>, IEnumerable<string\>, IEnumerable<string\>, Func<string, IEnumerable<string\>\>, Func<string, bool\>\)
+
+The input mapping files (<code>*.ugasentity</code>) to reimport after an asset change. A changed pack file
+(<code>*.yaml</code>/<code>*.ugasentity</code>) that is not an input mapping marks its folder; for moves both the old
+and new folders. Mappings imported in the same batch are left out: they already saw the new state.
+
+```csharp
+public static List<string> MappingsToReimport(IEnumerable<string> imported, IEnumerable<string> deleted, IEnumerable<string> moved, IEnumerable<string> movedFrom, Func<string, IEnumerable<string>> listFolder, Func<string, bool> isInputMapping)
+```
+
+#### Parameters
+
+`imported` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+`deleted` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+`moved` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+`movedFrom` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+`listFolder` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>\>
+
+`isInputMapping` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [bool](https://learn.microsoft.com/dotnet/api/system.boolean)\>
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+---
+
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.SpecEntityKind.md -->
 
 # <a id="Jbltx_Ugas_Editor_SpecEntityKind"></a> Enum SpecEntityKind
@@ -5553,21 +5825,6 @@ public static class SpecEntityMapper
 ## Remarks
 
 Public so editor tooling and tests can convert spec text to SOs without the AssetDatabase.
-
-## Fields
-
-### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields"></a> UnsupportedBindingFields
-
-Binding fields of the §11.5 schema that [InputBinding](api/Jbltx.Ugas.Input.InputBinding.md) has no runtime support for:
-<code>HoldThreshold</code> (hold-to-activate) and <code>Tags</code> (per-binding <code>RequiredTags</code>).
-
-```csharp
-public static readonly string[] UnsupportedBindingFields
-```
-
-#### Field Value
-
- [string](https://learn.microsoft.com/dotnet/api/system.string)\[\]
 
 ## Methods
 
@@ -5635,13 +5892,14 @@ public static void PopulateEffect(GameplayEffectDefinition so, YamlMapping m)
 
 `m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
-### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateInputMapping\(InputMappingDefinition, YamlMapping\)
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_"></a> PopulateInputMapping\(InputMappingDefinition, YamlMapping, InputPackContext\)
 
-Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
-not resolved here; validate the inputs first with [ValidateInputMapping(YamlMapping)](api/Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_).
+Fills an input mapping (§11.5). Binding <code>Modifiers</code> are resolved by name, and the binding kind
+(chord or axis) is chosen from the Action's value type, through <code class="paramref">pack</code>; validate first
+with [ValidateInputMapping(YamlMapping, InputPackContext)](api/Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_).
 
 ```csharp
-public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)
+public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m, InputPackContext pack = null)
 ```
 
 #### Parameters
@@ -5649,6 +5907,8 @@ public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m
 `so` [InputMappingDefinition](api/Jbltx.Ugas.Input.InputMappingDefinition.md)
 
 `m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+`pack` [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
 
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateTagRegistry\(GameplayTagRegistry, YamlMapping\)
 
@@ -5680,20 +5940,22 @@ public static string ValidateEffect(GameplayEffectDefinition effect)
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateInputMapping\(YamlMapping\)
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_"></a> ValidateInputMapping\(YamlMapping, InputPackContext\)
 
 The errors of an input mapping: a <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input
-must be a name of the closed catalogue ([DeviceInputCatalogue](api/Jbltx.Ugas.Editor.DeviceInputCatalogue.md)), and a binding must not use a
-field the runtime cannot honour yet ([UnsupportedBindingFields](api/Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields)), since importing it without
-that field would change the binding's behaviour. Empty when every binding is valid.
+must be a name of the closed catalogue ([DeviceInputCatalogue](api/Jbltx.Ugas.Editor.DeviceInputCatalogue.md)), an axis binding must have one
+entry per component or a single vector input (§11.5), and every <code>Modifiers</code> name must resolve to a
+valid Input Modifier of <code class="paramref">pack</code> (§11.6). Empty when every binding is valid.
 
 ```csharp
-public static List<string> ValidateInputMapping(YamlMapping m)
+public static List<string> ValidateInputMapping(YamlMapping m, InputPackContext pack = null)
 ```
 
 #### Parameters
 
 `m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+`pack` [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
 
 #### Returns
 
@@ -5730,6 +5992,48 @@ public static class SpecPackImportMenu
 public static void ImportSpecPack()
 ```
 
+### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_IsInputPackContext_System_String_System_String_"></a> IsInputPackContext\(string, string\)
+
+Whether an input-layer file the menu does not import holds Input Modifiers (§11.6) or Input Actions
+(§11.2): an input mapping in the same folder resolves its modifier names and its actions' value types
+from such files, so the menu copies them as plain <code>.yaml</code>.
+
+```csharp
+public static bool IsInputPackContext(string fileName, string text)
+```
+
+#### Parameters
+
+`fileName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`text` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_PlanCopy_System_String_System_String_System_String_"></a> PlanCopy\(string, string, string\)
+
+Destination path for copying <code class="paramref">sourcePath</code> into <code class="paramref">destDir</code> with
+<code class="paramref">extension</code>, or <code>null</code> when the destination is the source file itself
+(paths compared after normalization, case-insensitively on Windows and macOS).
+
+```csharp
+public static string PlanCopy(string sourcePath, string destDir, string extension)
+```
+
+#### Parameters
+
+`sourcePath` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`destDir` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`extension` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_System_String_System_String_"></a> ShouldImport\(string, string\)
 
 Whether a spec pack entity file is copied in. Input-layer files (<code>input_*</code>) are admitted
@@ -5762,7 +6066,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(4, "ugasentity")]
+[ScriptedImporter(7, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -5807,23 +6111,25 @@ changing it would break existing references to the asset.
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> Build\(YamlMapping\)
+### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_"></a> Build\(YamlMapping, InputPackContext\)
 
 Builds the definition for one entity document, or null if its kind is unknown.
 
 ```csharp
-public static Object Build(YamlMapping root)
+public static Object Build(YamlMapping root, InputPackContext pack = null)
 ```
 
 #### Parameters
 
 `root` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
+`pack` [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
+
 #### Returns
 
  Object
 
-### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___"></a> BuildAll\(string, string, out List<string\>\)
+### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___Jbltx_Ugas_Editor_InputPackContext_"></a> BuildAll\(string, string, out List<string\>, InputPackContext\)
 
 Builds one definition per entity in a spec entity file. A file may hold several entities as
 <code>---</code>-separated YAML documents; they come back in file order, the first being the
@@ -5831,7 +6137,7 @@ imported asset's main object. Documents that are not a known entity are reported
 <code class="paramref">errors</code> and skipped.
 
 ```csharp
-public static List<Object> BuildAll(string text, string fileName, out List<string> errors)
+public static List<Object> BuildAll(string text, string fileName, out List<string> errors, InputPackContext pack = null)
 ```
 
 #### Parameters
@@ -5841,6 +6147,8 @@ public static List<Object> BuildAll(string text, string fileName, out List<strin
 `fileName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `errors` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+`pack` [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
 
 #### Returns
 
@@ -5863,6 +6171,23 @@ public static List<string> ImportIdentifiers(IReadOnlyList<Object> entities)
 #### Returns
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_NeedsInputPack_System_String_"></a> NeedsInputPack\(string\)
+
+Whether a spec entity file's <code class="paramref">text</code> holds an input mapping, the only entity that reads
+its pack's neighbouring files. Unparseable text returns false.
+
+```csharp
+public static bool NeedsInputPack(string text)
+```
+
+#### Parameters
+
+`text` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_OnImportAsset_UnityEditor_AssetImporters_AssetImportContext_"></a> OnImportAsset\(AssetImportContext\)
 
@@ -6543,6 +6868,11 @@ All inputs must be active simultaneously (modifier chords, e.g. Shift+1).
 
 Directional slots compose into an axis vector (e.g. WASD → 2D movement).
 
+<a id="Jbltx_Ugas_Input_BindingKind_Axis"></a> `Axis = 3` 
+
+Axis binding (§11.5): [Inputs](api/Jbltx.Ugas.Input.InputBinding.md#Jbltx_Ugas_Input_InputBinding_Inputs) supply the X, Y, Z components in order,
+each read independently; a single entry is an input that reports a vector (e.g. <code>Gamepad.RightStick</code>).
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.DeadZoneShape.md -->
@@ -6688,6 +7018,22 @@ public void Set(DeviceInput input, float value)
 
 `value` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Input_DictionaryInputSource_SetVector_System_String_System_String_UnityEngine_Vector2_"></a> SetVector\(string, string, Vector2\)
+
+Sets a 2D input (e.g. <code>Gamepad.LeftStick</code>) through its <code>.X</code> and <code>.Y</code> components.
+
+```csharp
+public void SetVector(string device, string input, Vector2 value)
+```
+
+#### Parameters
+
+`device` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`input` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`value` Vector2
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.IInputMapper.md -->
@@ -6781,6 +7127,24 @@ float GetValue(DeviceInput input)
 #### Returns
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_IInputSource_GetVector_Jbltx_Ugas_Input_DeviceInput_"></a> GetVector\(DeviceInput\)
+
+The value of an input that reports a vector (§11.4 Axis, e.g. <code>Gamepad.LeftStick</code> or
+<code>Mouse.Axis</code>). By default it is read from the input's catalogued <code>.X</code> and <code>.Y</code>
+components; a source with native vector reads may override it.
+
+```csharp
+Vector3 GetVector(DeviceInput input)
+```
+
+#### Parameters
+
+`input` [DeviceInput](api/Jbltx.Ugas.Input.DeviceInput.md)
+
+#### Returns
+
+ Vector3
 
 ---
 
@@ -6879,6 +7243,17 @@ public DeviceInput Forward
 
  [DeviceInput](api/Jbltx.Ugas.Input.DeviceInput.md)
 
+### <a id="Jbltx_Ugas_Input_InputBinding_HoldThreshold"></a> HoldThreshold
+
+```csharp
+[Tooltip("Seconds the input must be held before the binding activates; 0 = immediately (§11.5).")]
+public float HoldThreshold
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Input_InputBinding_Inputs"></a> Inputs
 
 ```csharp
@@ -6941,6 +7316,17 @@ public bool Rebindable
 #### Field Value
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Input_InputBinding_RequiredTags"></a> RequiredTags
+
+```csharp
+[Tooltip("Tags the owning GC must all have for this binding to apply, beyond the action set's ActivationTags (§11.5).")]
+public List<string> RequiredTags
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ### <a id="Jbltx_Ugas_Input_InputBinding_Right"></a> Right
 
@@ -7147,6 +7533,28 @@ public struct InputModifierDefinition
 
 ## Fields
 
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_CalculatorClass"></a> CalculatorClass
+
+```csharp
+[Header("Custom")]
+public string CalculatorClass
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_CurvePoints"></a> CurvePoints
+
+```csharp
+[Tooltip("Custom curve: (In, Out) points on |value|, in increasing In order.")]
+public List<Vector2> CurvePoints
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<Vector2\>
+
 ### <a id="Jbltx_Ugas_Input_InputModifierDefinition_CurveType"></a> CurveType
 
 ```csharp
@@ -7230,6 +7638,17 @@ public float Max
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_MaxRadius"></a> MaxRadius
+
+```csharp
+[Header("RadialScaling")]
+public float MaxRadius
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Input_InputModifierDefinition_Min"></a> Min
 
 ```csharp
@@ -7244,13 +7663,44 @@ public float Min
 ### <a id="Jbltx_Ugas_Input_InputModifierDefinition_Multiplier"></a> Multiplier
 
 ```csharp
-[Header("Sensitivity / AxisScale")]
+[Header("Sensitivity")]
 public float Multiplier
 ```
 
 #### Field Value
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_MultiplierX"></a> MultiplierX
+
+```csharp
+public float MultiplierX
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_MultiplierY"></a> MultiplierY
+
+```csharp
+public float MultiplierY
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_Name"></a> Name
+
+```csharp
+[Tooltip("The modifier's Name, by which mappings reference it (§11.6).")]
+public string Name
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Input_InputModifierDefinition_OuterThreshold"></a> OuterThreshold
 
@@ -7261,6 +7711,17 @@ public float OuterThreshold
 #### Field Value
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_PerAxisMultiplier"></a> PerAxisMultiplier
+
+```csharp
+[Tooltip("When set, X and Y are scaled by MultiplierX and MultiplierY instead of Multiplier.")]
+public bool PerAxisMultiplier
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Input_InputModifierDefinition_PressThreshold"></a> PressThreshold
 
@@ -7273,6 +7734,49 @@ public float PressThreshold
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_ScaleX"></a> ScaleX
+
+```csharp
+[Header("AxisScale")]
+public float ScaleX
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_ScaleY"></a> ScaleY
+
+```csharp
+public float ScaleY
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_ScaleZ"></a> ScaleZ
+
+```csharp
+public float ScaleZ
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_SwizzleOrder"></a> SwizzleOrder
+
+```csharp
+[Header("AxisSwizzle")]
+[Tooltip("Axis order of the output, e.g. YXZ swaps X and Y.")]
+public string SwizzleOrder
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Input_InputModifierDefinition_Type"></a> Type
 
 ```csharp
@@ -7282,6 +7786,17 @@ public InputModifierType Type
 #### Field Value
 
  [InputModifierType](api/Jbltx.Ugas.Input.InputModifierType.md)
+
+### <a id="Jbltx_Ugas_Input_InputModifierDefinition_UserConfigurable"></a> UserConfigurable
+
+```csharp
+[Tooltip("Whether the player's settings screen should expose this modifier's params (§11.6).")]
+public bool UserConfigurable
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ---
 
@@ -7343,6 +7858,44 @@ public static Vector3 Process(IReadOnlyList<InputModifierDefinition> pipeline, V
 
  Vector3
 
+### <a id="Jbltx_Ugas_Input_InputModifiers_Process_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Input_InputModifierDefinition__UnityEngine_Vector3_System_Boolean_"></a> Process\(IReadOnlyList<InputModifierDefinition\>, Vector3, bool\)
+
+Applies each modifier in order. With <code class="paramref">oneComponent</code> (a Digital or Axis1D binding), the
+value lives on X and Y/Z stay zero after every step (spec main §11.6 One-Component Values: e.g. an
+AxisSwizzle not starting with X gives 0).
+
+```csharp
+public static Vector3 Process(IReadOnlyList<InputModifierDefinition> pipeline, Vector3 value, bool oneComponent)
+```
+
+#### Parameters
+
+`pipeline` [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[InputModifierDefinition](api/Jbltx.Ugas.Input.InputModifierDefinition.md)\>
+
+`value` Vector3
+
+`oneComponent` [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+#### Returns
+
+ Vector3
+
+### <a id="Jbltx_Ugas_Input_InputModifiers_RegisterCustom_System_String_System_Func_UnityEngine_Vector3_UnityEngine_Vector3__"></a> RegisterCustom\(string, Func<Vector3, Vector3\>\)
+
+Registers the engine code that runs a [Custom](api/Jbltx.Ugas.Input.InputModifierType.md#Jbltx_Ugas_Input_InputModifierType_Custom) modifier whose
+<code>CalculatorClass</code> is <code class="paramref">calculatorClass</code> (§11.6). Null unregisters it.
+A Custom modifier with no registered calculator passes its value through unchanged.
+
+```csharp
+public static void RegisterCustom(string calculatorClass, Func<Vector3, Vector3> calculator)
+```
+
+#### Parameters
+
+`calculatorClass` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`calculator` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<Vector3, Vector3\>
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputModifierType.md -->
@@ -7371,7 +7924,17 @@ public enum InputModifierType
 
 <a id="Jbltx_Ugas_Input_InputModifierType_Normalize"></a> `Normalize = 5` 
 
-<a id="Jbltx_Ugas_Input_InputModifierType_TriggerThreshold"></a> `TriggerThreshold = 6`
+<a id="Jbltx_Ugas_Input_InputModifierType_TriggerThreshold"></a> `TriggerThreshold = 6` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_AxisScale"></a> `AxisScale = 7` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_AxisSwizzle"></a> `AxisSwizzle = 8` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_RadialScaling"></a> `RadialScaling = 9` 
+
+<a id="Jbltx_Ugas_Input_InputModifierType_Custom"></a> `Custom = 10` 
+
+Engine-specific step, run by the calculator registered for [CalculatorClass](api/Jbltx.Ugas.Input.InputModifierDefinition.md#Jbltx_Ugas_Input_InputModifierDefinition_CalculatorClass).
 
 ---
 
@@ -7393,7 +7956,11 @@ public enum ResponseCurveType
 
 <a id="Jbltx_Ugas_Input_ResponseCurveType_Exponential"></a> `Exponential = 1` 
 
-<a id="Jbltx_Ugas_Input_ResponseCurveType_SCurve"></a> `SCurve = 2`
+<a id="Jbltx_Ugas_Input_ResponseCurveType_SCurve"></a> `SCurve = 2` 
+
+<a id="Jbltx_Ugas_Input_ResponseCurveType_Custom"></a> `Custom = 3` 
+
+Piecewise-linear through [CurvePoints](api/Jbltx.Ugas.Input.InputModifierDefinition.md#Jbltx_Ugas_Input_InputModifierDefinition_CurvePoints).
 
 ---
 
@@ -7690,6 +8257,24 @@ public bool IsActive(ActionSetDefinition set)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Input_UgasInputRouter_OwnerHasAllTags_System_Collections_Generic_IReadOnlyList_System_String__"></a> OwnerHasAllTags\(IReadOnlyList<string\>\)
+
+True when the current owner has every tag in <code class="paramref">tags</code>: a binding's
+<code>Tags.RequiredTags</code> (§11.5). An empty list passes; no owner, or a tag the owner's registry
+does not know, fails.
+
+```csharp
+public bool OwnerHasAllTags(IReadOnlyList<string> tags)
+```
+
+#### Parameters
+
+`tags` [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Input_UgasInputRouter_RegisterActionSet_Jbltx_Ugas_Definitions_ActionSetDefinition_"></a> RegisterActionSet\(ActionSetDefinition\)
 
 ```csharp
@@ -7807,6 +8392,23 @@ public void AddBinding(InputBinding binding)
 #### Parameters
 
 `binding` [InputBinding](api/Jbltx.Ugas.Input.InputBinding.md)
+
+### <a id="Jbltx_Ugas_Input_UgasInputSystem_GetActionValue_System_String_"></a> GetActionValue\(string\)
+
+The action's value on the last [Update(float)](api/Jbltx.Ugas.Input.UgasInputSystem.md#Jbltx_Ugas_Input_UgasInputSystem_Update_System_Single_) (§11.5): the vector of its strongest binding,
+e.g. the 2D look vector of an Axis2D action; zero when no binding produced one.
+
+```csharp
+public Vector3 GetActionValue(string action)
+```
+
+#### Parameters
+
+`action` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ Vector3
 
 ### <a id="Jbltx_Ugas_Input_UgasInputSystem_IsActionHeld_System_String_"></a> IsActionHeld\(string\)
 
@@ -16999,6 +17601,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- §11.5: axis bindings. `BindingKind.Axis` reads `Inputs` as independent X/Y/Z components, or one 2D input
+  (`Gamepad.LeftStick`, `Mouse.Axis`) as a vector through the new `IInputSource.GetVector`. The importer picks
+  chord or axis from the Action's `ValueType` in the pack, or from the inputs when the pack does not declare it.
+  `UgasInputSystem.GetActionValue` returns the action's vector.
+- §11.5/§11.6: binding `Modifiers` are resolved by name from the pack's modifier files and applied. New modifier
+  types `AxisScale`, `AxisSwizzle`, `RadialScaling`, `Custom` (via `InputModifiers.RegisterCustom`; passes through
+  when nothing is registered), per-axis `Sensitivity` and `Custom` response curves. Omitted params take the spec
+  main (draft.19) defaults, and one-component values follow its rules.
+- §11.5: `HoldThreshold` (the binding turns on once its value after modifiers has stayed nonzero that long) and
+  `Tags.RequiredTags` (the binding applies only while the controlled GC has every tag).
+- The pack import menu copies modifier and action files as plain `.yaml` next to the mappings, which read them.
+  All 15 vendored genre input mappings now import.
+
 ### Fixed
 
 - Scene load (§17.4, §18.2, §18.3): `ScenePlacement.HasPosition` marks a non-spatial placement, which is not
@@ -17128,6 +17745,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retire attempts in start order. `TryActivateAbility` is unchanged. The 25 async behaviour scenarios
   now pass.
 
+
 ### Fixed
 
 - `ci/conformance~/run.sh` no longer fails with `tol[@]: unbound variable` under macOS bash 3.2 when `--rel-tol` or `--abs-tol` is passed.
@@ -17193,6 +17811,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
   resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.
 
+
 ### Fixed
 
 - §8.3 cost check: new `UgasController.CanAfford(cost, level)` applies the cost's modifiers to
@@ -17210,11 +17829,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
   else by name through `RegisterEffect`. Generated effects are never captured in a snapshot, nor are their tags.
 
+
 ### Fixed
 
 - An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
   current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
   no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
+
 
 ### Fixed
 
@@ -17223,11 +17844,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ApplicationBlockedTags` (§9.1) is modelled: an application is rejected, changes nothing and raises
   `Rejected` while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.
 
+
 ### Fixed
 
 - §9.6 `MaxInstances`: `GameplayEffectDefinition.MaxInstances` (imported from spec packs) caps active + queued
   instances of an effect on one target. A further application is rejected, changes nothing and raises
   `Rejected`; `RunInMerge` ignores the cap.
+
 
 ### Fixed
 

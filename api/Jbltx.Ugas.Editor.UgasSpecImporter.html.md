@@ -6,7 +6,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(4, "ugasentity")]
+[ScriptedImporter(7, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -51,23 +51,25 @@ changing it would break existing references to the asset.
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> Build\(YamlMapping\)
+### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_"></a> Build\(YamlMapping, InputPackContext\)
 
 Builds the definition for one entity document, or null if its kind is unknown.
 
 ```csharp
-public static Object Build(YamlMapping root)
+public static Object Build(YamlMapping root, InputPackContext pack = null)
 ```
 
 #### Parameters
 
 `root` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
+`pack` [InputPackContext](Jbltx.Ugas.Editor.InputPackContext.md)
+
 #### Returns
 
  Object
 
-### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___"></a> BuildAll\(string, string, out List<string\>\)
+### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___Jbltx_Ugas_Editor_InputPackContext_"></a> BuildAll\(string, string, out List<string\>, InputPackContext\)
 
 Builds one definition per entity in a spec entity file. A file may hold several entities as
 <code>---</code>-separated YAML documents; they come back in file order, the first being the
@@ -75,7 +77,7 @@ imported asset's main object. Documents that are not a known entity are reported
 <code class="paramref">errors</code> and skipped.
 
 ```csharp
-public static List<Object> BuildAll(string text, string fileName, out List<string> errors)
+public static List<Object> BuildAll(string text, string fileName, out List<string> errors, InputPackContext pack = null)
 ```
 
 #### Parameters
@@ -85,6 +87,8 @@ public static List<Object> BuildAll(string text, string fileName, out List<strin
 `fileName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `errors` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+`pack` [InputPackContext](Jbltx.Ugas.Editor.InputPackContext.md)
 
 #### Returns
 
@@ -107,6 +111,23 @@ public static List<string> ImportIdentifiers(IReadOnlyList<Object> entities)
 #### Returns
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_NeedsInputPack_System_String_"></a> NeedsInputPack\(string\)
+
+Whether a spec entity file's <code class="paramref">text</code> holds an input mapping, the only entity that reads
+its pack's neighbouring files. Unparseable text returns false.
+
+```csharp
+public static bool NeedsInputPack(string text)
+```
+
+#### Parameters
+
+`text` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Editor_UgasSpecImporter_OnImportAsset_UnityEditor_AssetImporters_AssetImportContext_"></a> OnImportAsset\(AssetImportContext\)
 

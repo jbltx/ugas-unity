@@ -150,6 +150,24 @@ public bool IsActive(ActionSetDefinition set)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Input_UgasInputRouter_OwnerHasAllTags_System_Collections_Generic_IReadOnlyList_System_String__"></a> OwnerHasAllTags\(IReadOnlyList<string\>\)
+
+True when the current owner has every tag in <code class="paramref">tags</code>: a binding's
+<code>Tags.RequiredTags</code> (§11.5). An empty list passes; no owner, or a tag the owner's registry
+does not know, fails.
+
+```csharp
+public bool OwnerHasAllTags(IReadOnlyList<string> tags)
+```
+
+#### Parameters
+
+`tags` [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Input_UgasInputRouter_RegisterActionSet_Jbltx_Ugas_Definitions_ActionSetDefinition_"></a> RegisterActionSet\(ActionSetDefinition\)
 
 ```csharp

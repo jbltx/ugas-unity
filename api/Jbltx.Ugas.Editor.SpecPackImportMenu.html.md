@@ -25,6 +25,48 @@ public static class SpecPackImportMenu
 public static void ImportSpecPack()
 ```
 
+### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_IsInputPackContext_System_String_System_String_"></a> IsInputPackContext\(string, string\)
+
+Whether an input-layer file the menu does not import holds Input Modifiers (§11.6) or Input Actions
+(§11.2): an input mapping in the same folder resolves its modifier names and its actions' value types
+from such files, so the menu copies them as plain <code>.yaml</code>.
+
+```csharp
+public static bool IsInputPackContext(string fileName, string text)
+```
+
+#### Parameters
+
+`fileName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`text` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_PlanCopy_System_String_System_String_System_String_"></a> PlanCopy\(string, string, string\)
+
+Destination path for copying <code class="paramref">sourcePath</code> into <code class="paramref">destDir</code> with
+<code class="paramref">extension</code>, or <code>null</code> when the destination is the source file itself
+(paths compared after normalization, case-insensitively on Windows and macOS).
+
+```csharp
+public static string PlanCopy(string sourcePath, string destDir, string extension)
+```
+
+#### Parameters
+
+`sourcePath` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`destDir` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`extension` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_System_String_System_String_"></a> ShouldImport\(string, string\)
 
 Whether a spec pack entity file is copied in. Input-layer files (<code>input_*</code>) are admitted

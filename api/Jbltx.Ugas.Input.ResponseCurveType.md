@@ -14,4 +14,8 @@ public enum ResponseCurveType
 
 <a id="Jbltx_Ugas_Input_ResponseCurveType_Exponential"></a> `Exponential = 1` 
 
-<a id="Jbltx_Ugas_Input_ResponseCurveType_SCurve"></a> `SCurve = 2`
+<a id="Jbltx_Ugas_Input_ResponseCurveType_SCurve"></a> `SCurve = 2` 
+
+<a id="Jbltx_Ugas_Input_ResponseCurveType_Custom"></a> `Custom = 3` 
+
+Piecewise-linear through [CurvePoints](Jbltx.Ugas.Input.InputModifierDefinition.md#Jbltx_Ugas_Input_InputModifierDefinition_CurvePoints).

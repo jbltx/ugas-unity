@@ -108,6 +108,18 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Editor.InputPackContext.html">InputPackContext</a></dt>
+      <dd><p>What an input mapping needs from the rest of its pack (§11.5, §11.6): the Input Modifiers its bindings
+reference by name, and the value type of each Action, which tells a chord from an axis binding. Built from
+the pack's other entity files (e.g. <code>input_modifiers.yaml</code>, <code>input_actions.yaml</code>).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Editor.InputPackPostprocessor.html">InputPackPostprocessor</a></dt>
+      <dd><p>Reimports the input mappings of a folder when one of its other pack files is added, deleted or moved.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Editor.SpecEntityMapper.html">SpecEntityMapper</a></dt>
       <dd><p>Editor-only conversion of parsed UGAS spec YAML into the runtime ScriptableObject definitions.
 This is the re-homed deserialization logic (formerly a runtime layer): the runtime never parses

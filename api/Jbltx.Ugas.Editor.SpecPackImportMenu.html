@@ -191,11 +191,95 @@ public static void ImportSpecPack()</code></pre>
 
 
 
+  <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_IsInputPackContext_" data-uid="Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_SpecPackImportMenu_IsInputPackContext_System_String_System_String_" data-uid="Jbltx.Ugas.Editor.SpecPackImportMenu.IsInputPackContext(System.String,System.String)">
+    <span dir="auto">IsInputPackContext(string, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecPackImportMenu.cs/#L95"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether an input-layer file the menu does not import holds Input Modifiers (§11.6) or Input Actions
+(§11.2): an input mapping in the same folder resolves its modifier names and its actions' value types
+from such files, so the menu copies them as plain <code>.yaml</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool IsInputPackContext(string fileName, string text)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>fileName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_PlanCopy_" data-uid="Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_SpecPackImportMenu_PlanCopy_System_String_System_String_System_String_" data-uid="Jbltx.Ugas.Editor.SpecPackImportMenu.PlanCopy(System.String,System.String,System.String)">
+    <span dir="auto">PlanCopy(string, string, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecPackImportMenu.cs/#L113"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Destination path for copying <code class="paramref">sourcePath</code> into <code class="paramref">destDir</code> with
+<code class="paramref">extension</code>, or <code>null</code> when the destination is the source file itself
+(paths compared after normalization, case-insensitively on Windows and macOS).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static string PlanCopy(string sourcePath, string destDir, string extension)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>sourcePath</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>destDir</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>extension</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_" data-uid="Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_System_String_System_String_" data-uid="Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport(System.String,System.String)">
     <span dir="auto">ShouldImport(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecPackImportMenu.cs/#L56"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecPackImportMenu.cs/#L76"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether a spec pack entity file is copied in. Input-layer files (<code>input_*</code>) are admitted

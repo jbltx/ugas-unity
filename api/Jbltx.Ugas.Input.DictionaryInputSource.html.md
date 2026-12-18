@@ -64,3 +64,19 @@ public void Set(DeviceInput input, float value)
 `input` [DeviceInput](Jbltx.Ugas.Input.DeviceInput.md)
 
 `value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Input_DictionaryInputSource_SetVector_System_String_System_String_UnityEngine_Vector2_"></a> SetVector\(string, string, Vector2\)
+
+Sets a 2D input (e.g. <code>Gamepad.LeftStick</code>) through its <code>.X</code> and <code>.Y</code> components.
+
+```csharp
+public void SetVector(string device, string input, Vector2 value)
+```
+
+#### Parameters
+
+`device` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`input` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`value` Vector2

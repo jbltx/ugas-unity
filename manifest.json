@@ -927,6 +927,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.InputPackContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.InputPackContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.InputPackContext",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.InputPackContext.yml\" sourcestartlinenumber=\"1\">What an input mapping needs from the rest of its pack (§11.5, §11.6): the Input Modifiers its bindings\nreference by name, and the value type of each Action, which tells a chord from an axis binding. Built from\nthe pack's other entity files (e.g. <code>input_modifiers.yaml</code>, <code>input_actions.yaml</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.InputPackPostprocessor.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.InputPackPostprocessor.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.InputPackPostprocessor",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.InputPackPostprocessor.yml\" sourcestartlinenumber=\"1\">Reimports the input mappings of a folder when one of its other pack files is added, deleted or moved.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Editor.SpecEntityKind.yml",
       "output": {
         ".html": {

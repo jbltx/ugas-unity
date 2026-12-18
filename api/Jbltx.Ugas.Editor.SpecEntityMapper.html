@@ -162,42 +162,6 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 </div>
 
 
-  <h2 class="section" id="fields">Fields
-</h2>
-
-
-
-  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields">
-    <span dir="auto">UnsupportedBindingFields</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L406"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Binding fields of the §11.5 schema that <a class="xref" href="Jbltx.Ugas.Input.InputBinding.html">InputBinding</a> has no runtime support for:
-<code>HoldThreshold</code> (hold-to-activate) and <code>Tags</code> (per-binding <code>RequiredTags</code>).</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static readonly string[] UnsupportedBindingFields</code></pre>
-  </div>
-
-
-
-
-  <h4 class="section">Field Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>[]</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
   <h2 class="section" id="methods">Methods
 </h2>
 
@@ -309,7 +273,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateController_Jbltx_Ugas_Definitions_GameplayControllerConfig_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateController(Jbltx.Ugas.Definitions.GameplayControllerConfig,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateController(GameplayControllerConfig, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L484"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L576"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -373,18 +337,19 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
-    <span dir="auto">PopulateInputMapping(InputMappingDefinition, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L290"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)">
+    <span dir="auto">PopulateInputMapping(InputMappingDefinition, YamlMapping, InputPackContext)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L291"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
-not resolved here; validate the inputs first with <a class="xref" href="Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_">ValidateInputMapping(YamlMapping)</a>.</p>
+  <div class="markdown level1 summary"><p>Fills an input mapping (§11.5). Binding <code>Modifiers</code> are resolved by name, and the binding kind
+(chord or axis) is chosen from the Action's value type, through <code class="paramref">pack</code>; validate first
+with <a class="xref" href="Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_">ValidateInputMapping(YamlMapping, InputPackContext)</a>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)</code></pre>
+    <pre><code class="lang-csharp hljs">public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m, InputPackContext pack = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -392,6 +357,8 @@ not resolved here; validate the inputs first with <a class="xref" href="Jbltx.Ug
     <dt><code>so</code> <a class="xref" href="Jbltx.Ugas.Input.InputMappingDefinition.html">InputMappingDefinition</a></dt>
     <dd></dd>
     <dt><code>m</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlMapping.html">YamlMapping</a></dt>
+    <dd></dd>
+    <dt><code>pack</code> <a class="xref" href="Jbltx.Ugas.Editor.InputPackContext.html">InputPackContext</a></dt>
     <dd></dd>
   </dl>
 
@@ -480,25 +447,27 @@ checked when the effect is applied instead).</p>
 
   <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)">
-    <span dir="auto">ValidateInputMapping(YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L334"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)">
+    <span dir="auto">ValidateInputMapping(YamlMapping, InputPackContext)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L384"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The errors of an input mapping: a <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input
-must be a name of the closed catalogue (<a class="xref" href="Jbltx.Ugas.Editor.DeviceInputCatalogue.html">DeviceInputCatalogue</a>), and a binding must not use a
-field the runtime cannot honour yet (<a class="xref" href="Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields">UnsupportedBindingFields</a>), since importing it without
-that field would change the binding's behaviour. Empty when every binding is valid.</p>
+must be a name of the closed catalogue (<a class="xref" href="Jbltx.Ugas.Editor.DeviceInputCatalogue.html">DeviceInputCatalogue</a>), an axis binding must have one
+entry per component or a single vector input (§11.5), and every <code>Modifiers</code> name must resolve to a
+valid Input Modifier of <code class="paramref">pack</code> (§11.6). Empty when every binding is valid.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static List&lt;string&gt; ValidateInputMapping(YamlMapping m)</code></pre>
+    <pre><code class="lang-csharp hljs">public static List&lt;string&gt; ValidateInputMapping(YamlMapping m, InputPackContext pack = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>m</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlMapping.html">YamlMapping</a></dt>
+    <dd></dd>
+    <dt><code>pack</code> <a class="xref" href="Jbltx.Ugas.Editor.InputPackContext.html">InputPackContext</a></dt>
     <dd></dd>
   </dl>
 

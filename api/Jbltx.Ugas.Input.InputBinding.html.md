@@ -57,6 +57,17 @@ public DeviceInput Forward
 
  [DeviceInput](Jbltx.Ugas.Input.DeviceInput.md)
 
+### <a id="Jbltx_Ugas_Input_InputBinding_HoldThreshold"></a> HoldThreshold
+
+```csharp
+[Tooltip("Seconds the input must be held before the binding activates; 0 = immediately (§11.5).")]
+public float HoldThreshold
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Input_InputBinding_Inputs"></a> Inputs
 
 ```csharp
@@ -119,6 +130,17 @@ public bool Rebindable
 #### Field Value
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Input_InputBinding_RequiredTags"></a> RequiredTags
+
+```csharp
+[Tooltip("Tags the owning GC must all have for this binding to apply, beyond the action set's ActivationTags (§11.5).")]
+public List<string> RequiredTags
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ### <a id="Jbltx_Ugas_Input_InputBinding_Right"></a> Right
 

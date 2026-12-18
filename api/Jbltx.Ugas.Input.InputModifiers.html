@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Input_InputModifiers" data-uid="Jbltx.Ugas.Input.InputModifiers" class="text-break">
     <span dir="auto">Class InputModifiers</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L75"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L111"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -168,7 +168,7 @@ stick, or Sensitivity for mouse look).</p>
 
   <h3 id="Jbltx_Ugas_Input_InputModifiers_Apply_Jbltx_Ugas_Input_InputModifierDefinition__UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Input.InputModifiers.Apply(Jbltx.Ugas.Input.InputModifierDefinition@,UnityEngine.Vector3)">
     <span dir="auto">Apply(in InputModifierDefinition, Vector3)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L86"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L152"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies one modifier to a value.</p>
@@ -207,7 +207,7 @@ stick, or Sensitivity for mouse look).</p>
 
   <h3 id="Jbltx_Ugas_Input_InputModifiers_Process_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Input_InputModifierDefinition__UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Input.InputModifierDefinition},UnityEngine.Vector3)">
     <span dir="auto">Process(IReadOnlyList&lt;InputModifierDefinition&gt;, Vector3)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L78"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L128"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies each modifier in order to <code class="paramref">value</code> and returns the result.</p>
@@ -242,11 +242,90 @@ stick, or Sensitivity for mouse look).</p>
 
 
 
+  <a id="Jbltx_Ugas_Input_InputModifiers_Process_" data-uid="Jbltx.Ugas.Input.InputModifiers.Process*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_InputModifiers_Process_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Input_InputModifierDefinition__UnityEngine_Vector3_System_Boolean_" data-uid="Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Input.InputModifierDefinition},UnityEngine.Vector3,System.Boolean)">
+    <span dir="auto">Process(IReadOnlyList&lt;InputModifierDefinition&gt;, Vector3, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L136"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Applies each modifier in order. With <code class="paramref">oneComponent</code> (a Digital or Axis1D binding), the
+value lives on X and Y/Z stay zero after every step (spec main §11.6 One-Component Values: e.g. an
+AxisSwizzle not starting with X gives 0).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Vector3 Process(IReadOnlyList&lt;InputModifierDefinition&gt; pipeline, Vector3 value, bool oneComponent)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>pipeline</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Input.InputModifierDefinition.html">InputModifierDefinition</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>oneComponent</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Input_InputModifiers_RegisterCustom_" data-uid="Jbltx.Ugas.Input.InputModifiers.RegisterCustom*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_InputModifiers_RegisterCustom_System_String_System_Func_UnityEngine_Vector3_UnityEngine_Vector3__" data-uid="Jbltx.Ugas.Input.InputModifiers.RegisterCustom(System.String,System.Func{UnityEngine.Vector3,UnityEngine.Vector3})">
+    <span dir="auto">RegisterCustom(string, Func&lt;Vector3, Vector3&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L120"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers the engine code that runs a <a class="xref" href="Jbltx.Ugas.Input.InputModifierType.html#Jbltx_Ugas_Input_InputModifierType_Custom">Custom</a> modifier whose
+<code>CalculatorClass</code> is <code class="paramref">calculatorClass</code> (§11.6). Null unregisters it.
+A Custom modifier with no registered calculator passes its value through unchanged.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static void RegisterCustom(string calculatorClass, Func&lt;Vector3, Vector3&gt; calculator)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>calculatorClass</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>calculator</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a>, <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L75" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/InputModifiers.cs/#L111" class="edit-link">Edit this page</a>
         </div>
 
 
