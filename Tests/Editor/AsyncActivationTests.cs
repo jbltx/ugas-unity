@@ -766,6 +766,55 @@ namespace Jbltx.Ugas.Tests.Editor
             return calc;
         }
 
+        // Review PR 80: a commit made during a restore that merges into a restored record still waiting to
+        // capture, then rolls back, leaves the record waiting; the end of the restore captures it.
+        [Test]
+        public void Commit_RejectedAfterMergeIntoUncapturedRestore_StillCapturesAtRestoreEnd()
+        {
+            var anthem = Make<GameplayEffectDefinition>();
+            anthem.Populate("GE_Anthem", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInMerge, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition
+                    {
+                        Attribute = "Mana", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition
+                        {
+                            Type = MagnitudeType.AttributeBased, BackingAttribute = "Mana", Source = MagnitudeSource.Target,
+                            Coefficient = 0.5f, Snapshot = true,
+                        },
+                    },
+                }, new List<string> { "State.Anthem" }, null, null);
+            _gc.ApplyEffect(anthem, 1);
+            Assert.That(_gc.GetCurrentValue("Mana"), Is.EqualTo(150f).Within(1e-4f));
+            var snapshot = _gc.CaptureSnapshot();
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                r.CapturedMagnitudes = null;
+                snapshot.ActiveEffects[i] = r;
+            }
+
+            ArmRollback(gc => gc.ApplyEffect(anthem, 1));
+            bool once = false;
+            ActivationOutcome? outcome = null;
+            _gc.OwnedTags.OnTagChanged += (tag, added) =>
+            {
+                if (once || !added) return; // State.Anthem is the first tag the restore adds
+                once = true;
+                _gc.BeginActivation("A", "Spell");
+                outcome = _gc.ResolveActivation("A", true);
+            };
+            _gc.RestoreSnapshot(snapshot);
+
+            Assert.That(once, Is.True, "the subscriber ran during the restore");
+            Assert.That(outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(_gc.GetCurrentValue("Mana"), Is.EqualTo(150f).Within(1e-4f), "captured 0.5 x 100 at the restore end");
+            _gc.SetBaseValue("Mana", 200f);
+            _gc.RecalculateAttributes();
+            Assert.That(_gc.GetCurrentValue("Mana"), Is.EqualTo(250f).Within(1e-4f), "the capture stays fixed");
+        }
+
         // Finding 1: a synchronous activation from inside a commit is refused, so a rolled-back outer commit
         // cannot leave another ability Active without its committed resources.
         [Test]

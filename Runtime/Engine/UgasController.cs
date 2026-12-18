@@ -480,7 +480,8 @@ namespace Jbltx.Ugas.Runtime
             public int Events, Rejections, Deferred;
         }
 
-        // The fields a RunInMerge application changes in place on an existing record (§9.6).
+        // The fields a RunInMerge application changes in place on an existing record (§9.6), including the
+        // restore-time PendingCapture flag the merge clears.
         private struct RecordState
         {
             public int InstanceCount;
@@ -488,11 +489,13 @@ namespace Jbltx.Ugas.Runtime
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured;
+            public bool PendingCapture;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
                 InstanceCount = a.InstanceCount, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
+                PendingCapture = a.PendingCapture,
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -503,6 +506,7 @@ namespace Jbltx.Ugas.Runtime
                 a.Source = Source;
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
+                a.PendingCapture = PendingCapture;
             }
         }
 
