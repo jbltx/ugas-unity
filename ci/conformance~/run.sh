@@ -29,8 +29,11 @@ rm -f "$UGAS_OBSERVED_OUT" "$UGAS_BEHAVIOR_OUT"
 spec_root="${UGAS_SPEC_DIR:-$repo/ci/conformance~/spec}"
 engine_corpus="${UGAS_ENGINE_CORPUS:-$spec_root/conformance/engine}"
 if [ -n "${UGAS_ENGINE_CORPUS:-}" ]; then
-  export UGAS_ENGINE_CORPUS="$(cd "$UGAS_ENGINE_CORPUS" && pwd)"
-  engine_corpus="$UGAS_ENGINE_CORPUS"
+  if ! engine_corpus="$(cd "$UGAS_ENGINE_CORPUS" 2>/dev/null && pwd)"; then
+    echo "UGAS_ENGINE_CORPUS is not a readable directory: $UGAS_ENGINE_CORPUS" >&2
+    exit 1
+  fi
+  export UGAS_ENGINE_CORPUS="$engine_corpus"
 fi
 export UGAS_ENGINE_OUT="${UGAS_ENGINE_OUT:-$out_dir/engine-observed.json}"
 rm -f "$UGAS_ENGINE_OUT"
