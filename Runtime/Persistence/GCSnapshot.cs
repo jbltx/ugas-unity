@@ -109,6 +109,15 @@ namespace Jbltx.Ugas.Persistence
         public IReadOnlyDictionary<string, float> SetByCaller;
 
         /// <summary>
+        /// Magnitudes captured at application, by modifier index (§9.4.2, §14.3 <c>CapturedAttributes</c>): a
+        /// <c>Snapshot</c> AttributeBased magnitude, or a live one frozen when its source GC was destroyed.
+        /// NaN marks a modifier with no capture. Restore keeps these values instead of evaluating the
+        /// magnitude again. Null (a snapshot written before captures were saved) re-evaluates them.
+        /// This in-memory record stores the resolved magnitude, not the backing attribute's value.
+        /// </summary>
+        public float[] CapturedMagnitudes;
+
+        /// <summary>
         /// §14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
         /// queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instance.
         /// </summary>

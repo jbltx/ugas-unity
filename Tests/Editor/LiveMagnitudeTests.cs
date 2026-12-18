@@ -4,6 +4,7 @@ using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Jbltx.Ugas.Tests.Editor
 {
@@ -41,11 +42,14 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         private GameplayEffectDefinition Effect(string attribute, MagnitudeDefinition magnitude,
-            DurationPolicy policy = DurationPolicy.Infinite)
+            DurationPolicy policy = DurationPolicy.Infinite, ExecutionPolicy execution = ExecutionPolicy.RunInParallel,
+            float duration = 0f)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
-            e.Populate("GE_" + attribute, policy, default, default, ExecutionPolicy.RunInParallel, 0,
+            e.Populate("GE_" + attribute, policy,
+                policy == DurationPolicy.HasDuration ? MagnitudeDefinition.Scalable(duration) : default,
+                default, execution, 0,
                 new List<ModifierDefinition>
                 {
                     new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = magnitude },
@@ -138,6 +142,131 @@ namespace Jbltx.Ugas.Tests.Editor
 
             ally.ApplyEffect(AddCharisma(100f)); // forces a recompute on the ally (its own Charisma)
             Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(80f).Within(1e-4f));
+        }
+
+        [Test]
+        public void SnapshotCapture_RestoresTheCapturedValue_ActiveAndQueued()
+        {
+            var bard = Controller(10f, 0f);
+            var ally = Controller(0f, 50f);
+            var effect = Effect("Attack", FromCharisma(MagnitudeSource.Source, snapshot: true),
+                DurationPolicy.HasDuration, ExecutionPolicy.RunInSequence, 10f);
+            ally.ApplyEffect(effect, 1, bard, null); // running, captured at 20
+            bard.ApplyEffect(AddCharisma(5f));
+            ally.ApplyEffect(effect, 1, bard, null); // queued, captured at 30
+            bard.ApplyEffect(AddCharisma(5f));     // the bard is now at 20: a re-evaluation would give 40
+
+            var snapshot = ally.CaptureSnapshot();
+            ally.RestoreSnapshot(snapshot);
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(70f).Within(1e-4f), "running instance keeps 20");
+            ally.Tick(10.5f);
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(80f).Within(1e-4f), "queued instance keeps 30");
+        }
+
+        [Test]
+        public void SnapshotWithoutCaptures_StillLoads_AndReEvaluates()
+        {
+            var bard = Controller(10f, 0f);
+            var ally = Controller(0f, 50f);
+            ally.ApplyEffect(Effect("Attack", FromCharisma(MagnitudeSource.Source, snapshot: true)), 1, bard, null);
+            bard.ApplyEffect(AddCharisma(5f));
+            var snapshot = ally.CaptureSnapshot();
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                r.CapturedMagnitudes = null; // as written before captures were saved
+                snapshot.ActiveEffects[i] = r;
+            }
+            ally.RestoreSnapshot(snapshot);
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(80f).Within(1e-4f));
+        }
+
+        [Test]
+        public void Merge_ToANewSource_DropsTheFrozenValue_AndFollowsTheNewSource()
+        {
+            var bard = Controller(10f, 0f);
+            var minstrel = Controller(1f, 0f);
+            var ally = Controller(0f, 50f);
+            var anthem = Effect("Attack", FromCharisma(MagnitudeSource.Source), DurationPolicy.Infinite, ExecutionPolicy.RunInMerge);
+            ally.ApplyEffect(anthem, 1, bard, null);
+            Object.DestroyImmediate(bard.gameObject); // frozen at 20
+            ally.ApplyEffect(anthem, 1, minstrel, null);
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(52f).Within(1e-4f), "read from the new source");
+            minstrel.ApplyEffect(AddCharisma(4f));
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(60f).Within(1e-4f), "live on the new source");
+        }
+
+        [Test]
+        public void Merge_RecapturesSnapshot_FromTheLatestApplication()
+        {
+            var bard = Controller(10f, 0f);
+            var minstrel = Controller(1f, 0f);
+            var ally = Controller(0f, 50f);
+            var anthem = Effect("Attack", FromCharisma(MagnitudeSource.Source, snapshot: true), DurationPolicy.Infinite, ExecutionPolicy.RunInMerge);
+            ally.ApplyEffect(anthem, 1, bard, null);
+            ally.ApplyEffect(anthem, 1, minstrel, null);
+            minstrel.ApplyEffect(AddCharisma(4f));
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(52f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ReplacingTheSourceAttributeSet_NotifiesDependents()
+        {
+            var bard = Controller(10f, 0f);
+            var ally = Controller(0f, 50f);
+            ally.ApplyEffect(Effect("Attack", FromCharisma(MagnitudeSource.Source)), 1, bard, null);
+
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Charisma", DefaultBaseValue = 30f, Category = AttributeCategory.Statistic },
+                new AttributeDefinition { Name = "Attack", DefaultBaseValue = 0f, Category = AttributeCategory.Statistic },
+            });
+            bard.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(110f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ChangesBelowTheConvergenceTolerance_StillPropagate()
+        {
+            var bard = Controller(0f, 0f);
+            var ally = Controller(0f, 0f);
+            ally.ApplyEffect(Effect("Attack", FromCharisma(MagnitudeSource.Source)), 1, bard, null);
+            bard.ApplyEffect(AddCharisma(1e-6f));
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(2e-6f).Within(1e-9f));
+        }
+
+        [Test]
+        public void LongAcyclicChain_PropagatesToTheEnd()
+        {
+            const int length = 20;
+            var chain = new UgasController[length];
+            chain[0] = Controller(1f, 0f);
+            var link = Effect("Charisma", new MagnitudeDefinition
+            {
+                Type = MagnitudeType.AttributeBased, BackingAttribute = "Charisma", Source = MagnitudeSource.Source, Coefficient = 1f,
+            });
+            for (int i = 1; i < length; i++)
+            {
+                chain[i] = Controller(0f, 0f);
+                chain[i].ApplyEffect(link, 1, chain[i - 1], null);
+            }
+            Assert.That(chain[length - 1].GetCurrentValue("Charisma"), Is.EqualTo(1f).Within(1e-4f));
+            chain[0].ApplyEffect(AddCharisma(4f));
+            Assert.That(chain[length - 1].GetCurrentValue("Charisma"), Is.EqualTo(5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void LiveCycle_IsReported_AndStops()
+        {
+            var a = Controller(1f, 0f);
+            var b = Controller(1f, 0f);
+            var echo = Effect("Charisma", FromCharisma(MagnitudeSource.Source));
+            a.ApplyEffect(echo, 1, b, null);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("form a cycle"));
+            b.ApplyEffect(echo, 1, a, null);
+            Assert.That(float.IsNaN(a.GetCurrentValue("Charisma")), Is.False);
         }
 
         private sealed class CountingMMC : IMagnitudeCalculation

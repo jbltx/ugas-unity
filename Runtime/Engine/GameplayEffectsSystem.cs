@@ -291,6 +291,11 @@ namespace Jbltx.Ugas.Runtime
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
+                        // §9.6: magnitudes are re-evaluated from the latest application. A value frozen when
+                        // the previous source was destroyed belongs to that source, and a Snapshot is taken
+                        // when an application is made, so every capture is taken again from this one.
+                        existing.Captured = null;
+                        CaptureSnapshots(existing);
                         if (existing.HasDuration)
                         {
                             double duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
@@ -533,14 +538,15 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
+            float[] captured = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
             BeginOp();
             try
             {
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller);
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
                 a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
@@ -559,11 +565,13 @@ namespace Jbltx.Ugas.Runtime
         /// grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
         /// </summary>
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
+            float[] captured = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
             var a = NewRecord(effect, level, instigatorId, source, setByCaller);
+            RestoreCaptured(a, captured);
             if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
             _pending.Add(a);
         }
@@ -608,7 +616,8 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
-            int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller)
+            int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller,
+            float[] captured)
         {
             var a = Rent();
             a.Handle = _nextHandle++;
@@ -621,8 +630,19 @@ namespace Jbltx.Ugas.Runtime
             a.Source = source;          // rebind instigator/source so §9.4.2 source-scaled magnitudes re-derive correctly (§14.3.2)
             a.InstigatorId = instigatorId;
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
-            CaptureSnapshots(a);         // the captured value is not persisted yet: it is re-evaluated on restore
+            CaptureSnapshots(a);
+            RestoreCaptured(a, captured);
             return a;
+        }
+
+        // §14.3: the magnitudes captured at application come back as they were saved, not re-evaluated.
+        // A snapshot without them (written before they were persisted) keeps the re-evaluated captures.
+        private static void RestoreCaptured(ActiveGameplayEffect a, float[] captured)
+        {
+            if (captured == null) return;
+            int count = a.Definition.Modifiers.Count;
+            for (int i = 0; i < count && i < captured.Length; i++)
+                if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
         }
 
         private void FinishRestore(ActiveGameplayEffect a)
