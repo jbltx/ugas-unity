@@ -12,6 +12,22 @@ public struct ActiveEffectRecord
 
 ## Fields
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes"></a> CapturedMagnitudes
+
+Magnitudes captured at application, by modifier index (§9.4.2, §14.3 <code>CapturedAttributes</code>): a
+<code>Snapshot</code> AttributeBased magnitude, or a live one frozen when its source GC was destroyed.
+NaN marks a modifier with no capture. Restore keeps these values instead of evaluating the
+magnitude again. Null (a snapshot written before captures were saved) re-evaluates them.
+This in-memory record stores the resolved magnitude, not the backing attribute's value.
+
+```csharp
+public float[] CapturedMagnitudes
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect"></a> Effect
 
 ```csharp

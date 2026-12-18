@@ -192,6 +192,38 @@ controller (SPEC §9, §14). These records are pooled by <a class="xref" href="J
 
 
 
+  <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Captured" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Captured">
+    <span dir="auto">Captured</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L72"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Magnitudes captured at application, by modifier index (§9.4.2): a <code>Snapshot</code> AttributeBased
+magnitude, or a live one frozen when its source GC was destroyed. NaN = live. Null = none captured.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float[] Captured</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>[]</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Definition">
     <span dir="auto">Definition</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L14"><i class="bi bi-code-slash"></i></a>
@@ -498,6 +530,38 @@ folded into it. Informational only: modifiers and granted tags stay present once
 
 
 
+  <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PendingCapture" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.PendingCapture">
+    <span dir="auto">PendingCapture</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L78"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
+when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool PendingCapture</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Period" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Period">
     <span dir="auto">Period</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L25"><i class="bi bi-code-slash"></i></a>
@@ -629,7 +693,7 @@ folded into it. Informational only: modifiers and granted tags stay present once
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsInfinite" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.IsInfinite">
     <span dir="auto">IsInfinite</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L68"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L98"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -660,7 +724,7 @@ folded into it. Informational only: modifiers and granted tags stay present once
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsPeriodic" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.IsPeriodic">
     <span dir="auto">IsPeriodic</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L69"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -721,6 +785,42 @@ folded into it. Informational only: modifiers and granted tags stay present once
 
   <h2 class="section" id="methods">Methods
 </h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture(System.Int32,System.Int32,System.Single)">
+    <span dir="auto">Capture(int, int, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L88"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Captures <code class="paramref">value</code> as modifier <code class="paramref">index</code>'s magnitude.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Capture(int index, int modifierCount, float value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>modifierCount</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
 
 
   <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PeriodElapsedAt_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.PeriodElapsedAt*" data-overload></a>
@@ -801,7 +901,7 @@ folded into it. Informational only: modifiers and granted tags stay present once
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Reset" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Reset">
     <span dir="auto">Reset()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L72"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L102"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resets the record for reuse from the pool.</p>
@@ -813,6 +913,45 @@ folded into it. Informational only: modifiers and granted tags stay present once
   </div>
 
 
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_System_Int32_System_Single__" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(System.Int32,System.Single@)">
+    <span dir="auto">TryGetCaptured(int, out float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The captured magnitude of modifier <code class="paramref">index</code>, if it has one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool TryGetCaptured(int index, out float value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
 
 
 

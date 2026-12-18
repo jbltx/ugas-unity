@@ -187,7 +187,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\]\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -197,7 +197,7 @@ as <code class="paramref">timeToNextExecution</code>. Tags are re-granted, then 
 does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null)
 ```
 
 #### Parameters
@@ -222,14 +222,16 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>\)
+`captured` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\]\)
 
 Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
 has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
 grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
 
 ```csharp
-public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null)
 ```
 
 #### Parameters
@@ -246,9 +248,12 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
+`captured` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 
-Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
+against the restored Current Values, then starts the looping cues of every instance restored since
 [ClearForRestore()](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore), under its new handle. Nothing executes; no burst cue is replayed.
 An instance a cue subscriber removed before its turn is skipped.
 

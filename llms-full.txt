@@ -3667,6 +3667,17 @@ public float PreMultiplyAdditive
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Definitions_MagnitudeDefinition_Snapshot"></a> Snapshot
+
+```csharp
+[Tooltip("AttributeBased on a durational modifier: false (default) keeps the magnitude live, re-evaluated when the backing attribute's Current Value changes; true captures it once at application (§9.4.2).")]
+public bool Snapshot
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Definitions_MagnitudeDefinition_Source"></a> Source
 
 ```csharp
@@ -7326,6 +7337,22 @@ public struct ActiveEffectRecord
 
 ## Fields
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes"></a> CapturedMagnitudes
+
+Magnitudes captured at application, by modifier index (§9.4.2, §14.3 <code>CapturedAttributes</code>): a
+<code>Snapshot</code> AttributeBased magnitude, or a live one frozen when its source GC was destroyed.
+NaN marks a modifier with no capture. Restore keeps these values instead of evaluating the
+magnitude again. Null (a snapshot written before captures were saved) re-evaluates them.
+This in-memory record stores the resolved magnitude, not the backing attribute's value.
+
+```csharp
+public float[] CapturedMagnitudes
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect"></a> Effect
 
 ```csharp
@@ -9637,6 +9664,19 @@ public double ActivatedAt
 
  [double](https://learn.microsoft.com/dotnet/api/system.double)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Captured"></a> Captured
+
+Magnitudes captured at application, by modifier index (§9.4.2): a <code>Snapshot</code> AttributeBased
+magnitude, or a live one frozen when its source GC was destroyed. NaN = live. Null = none captured.
+
+```csharp
+public float[] Captured
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition"></a> Definition
 
 ```csharp
@@ -9747,6 +9787,19 @@ public int Level
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PendingCapture"></a> PendingCapture
+
+Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
+when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
+
+```csharp
+public bool PendingCapture
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Period"></a> Period
 
 The period in tick-time units, 0 when not periodic.
@@ -9831,6 +9884,22 @@ public double NextExecutionAt { get; }
 
 ## Methods
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_"></a> Capture\(int, int, float\)
+
+Captures <code class="paramref">value</code> as modifier <code class="paramref">index</code>'s magnitude.
+
+```csharp
+public void Capture(int index, int modifierCount, float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`modifierCount` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PeriodElapsedAt_System_Double_"></a> PeriodElapsedAt\(double\)
 
 Time since the last periodic execution (or activation) at <code class="paramref">now</code>.
@@ -9870,6 +9939,24 @@ Resets the record for reuse from the pool.
 ```csharp
 public void Reset()
 ```
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_System_Int32_System_Single__"></a> TryGetCaptured\(int, out float\)
+
+The captured magnitude of modifier <code class="paramref">index</code>, if it has one.
+
+```csharp
+public bool TryGetCaptured(int index, out float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ---
 
@@ -10780,7 +10867,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\]\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -10790,7 +10877,7 @@ as <code class="paramref">timeToNextExecution</code>. Tags are re-granted, then 
 does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null)
 ```
 
 #### Parameters
@@ -10815,14 +10902,16 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>\)
+`captured` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\]\)
 
 Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
 has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
 grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
 
 ```csharp
-public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null)
 ```
 
 #### Parameters
@@ -10839,9 +10928,12 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
+`captured` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 
-Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
+against the restored Current Values, then starts the looping cues of every instance restored since
 [ClearForRestore()](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore), under its new handle. Nothing executes; no burst cue is replayed.
 An instance a cue subscriber removed before its turn is skipped.
 
@@ -14939,6 +15031,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `MagnitudeDefinition.Snapshot`, imported from an AttributeBased magnitude's `Snapshot` (§9.4.2): the
+  magnitude is evaluated once at application and kept for the instance's lifetime.
 - `EngineEvals` EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
   imported and its checks are replayed on this runtime, from the references (19/19 pass) or from an agent
   run (`UGAS_EVAL_RUNS`), with a JSON report in the `run_authoring_evals.py` format (`UGAS_EVAL_OUT`).
@@ -14967,6 +15061,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A durational AttributeBased modifier backed by the source controller's attribute now follows it (§9.4.2):
+  the target subscribes to the source and recalculates when the source's Current Values change, and
+  unsubscribes when the effect goes. A destroyed source leaves the last value in place.
 - Importer: a controller's `AttributeSets[].Attributes` entry without `BaseValue` now keeps the
   attribute's `DefaultBaseValue` instead of starting at 0.
 - YAML import reads flow mappings and sequences (`{Type: ScalableFloat, Value: -30}`, `[A, B]`), nested and

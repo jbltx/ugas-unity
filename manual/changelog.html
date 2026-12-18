@@ -100,6 +100,8 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="added">Added</h3>
 <ul>
+<li><code>MagnitudeDefinition.Snapshot</code>, imported from an AttributeBased magnitude's <code>Snapshot</code> (§9.4.2): the
+magnitude is evaluated once at application and kept for the instance's lifetime.</li>
 <li><code>EngineEvals</code> EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
 imported and its checks are replayed on this runtime, from the references (19/19 pass) or from an agent
 run (<code>UGAS_EVAL_RUNS</code>), with a JSON report in the <code>run_authoring_evals.py</code> format (<code>UGAS_EVAL_OUT</code>).
@@ -128,6 +130,9 @@ now pass.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>A durational AttributeBased modifier backed by the source controller's attribute now follows it (§9.4.2):
+the target subscribes to the source and recalculates when the source's Current Values change, and
+unsubscribes when the effect goes. A destroyed source leaves the last value in place.</li>
 <li>Importer: a controller's <code>AttributeSets[].Attributes</code> entry without <code>BaseValue</code> now keeps the
 attribute's <code>DefaultBaseValue</code> instead of starting at 0.</li>
 <li>YAML import reads flow mappings and sequences (<code>{Type: ScalableFloat, Value: -30}</code>, <code>[A, B]</code>), nested and

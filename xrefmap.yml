@@ -2643,6 +2643,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.MagnitudeDefinition.ScalableCurved
   nameWithType: MagnitudeDefinition.ScalableCurved
+- uid: Jbltx.Ugas.Definitions.MagnitudeDefinition.Snapshot
+  name: Snapshot
+  href: api/Jbltx.Ugas.Definitions.MagnitudeDefinition.html#Jbltx_Ugas_Definitions_MagnitudeDefinition_Snapshot
+  commentId: F:Jbltx.Ugas.Definitions.MagnitudeDefinition.Snapshot
+  fullName: Jbltx.Ugas.Definitions.MagnitudeDefinition.Snapshot
+  nameWithType: MagnitudeDefinition.Snapshot
 - uid: Jbltx.Ugas.Definitions.MagnitudeDefinition.Source
   name: Source
   href: api/Jbltx.Ugas.Definitions.MagnitudeDefinition.html#Jbltx_Ugas_Definitions_MagnitudeDefinition_Source
@@ -4925,6 +4931,12 @@ references:
   commentId: T:Jbltx.Ugas.Persistence.ActiveEffectRecord
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord
   nameWithType: ActiveEffectRecord
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.CapturedMagnitudes
+  name: CapturedMagnitudes
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.CapturedMagnitudes
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.CapturedMagnitudes
+  nameWithType: ActiveEffectRecord.CapturedMagnitudes
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.Effect
   name: Effect
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect
@@ -6611,6 +6623,28 @@ references:
   commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.ActivatedAt
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.ActivatedAt
   nameWithType: ActiveGameplayEffect.ActivatedAt
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture(System.Int32,System.Int32,System.Single)
+  name: Capture(int, int, float)
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_
+  commentId: M:Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture(System.Int32,System.Int32,System.Single)
+  name.vb: Capture(Integer, Integer, Single)
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture(int, int, float)
+  fullName.vb: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture(Integer, Integer, Single)
+  nameWithType: ActiveGameplayEffect.Capture(int, int, float)
+  nameWithType.vb: ActiveGameplayEffect.Capture(Integer, Integer, Single)
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture*
+  name: Capture
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_
+  commentId: Overload:Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture
+  nameWithType: ActiveGameplayEffect.Capture
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Captured
+  name: Captured
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Captured
+  commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.Captured
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Captured
+  nameWithType: ActiveGameplayEffect.Captured
 - uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Definition
   name: Definition
   href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition
@@ -6710,6 +6744,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.NextExecutionAt
   nameWithType: ActiveGameplayEffect.NextExecutionAt
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.PendingCapture
+  name: PendingCapture
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_PendingCapture
+  commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.PendingCapture
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.PendingCapture
+  nameWithType: ActiveGameplayEffect.PendingCapture
 - uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Period
   name: Period
   href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Period
@@ -6779,6 +6819,22 @@ references:
   commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.Source
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Source
   nameWithType: ActiveGameplayEffect.Source
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(System.Int32,System.Single@)
+  name: TryGetCaptured(int, out float)
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_System_Int32_System_Single__
+  commentId: M:Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(System.Int32,System.Single@)
+  name.vb: TryGetCaptured(Integer, Single)
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(int, out float)
+  fullName.vb: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(Integer, Single)
+  nameWithType: ActiveGameplayEffect.TryGetCaptured(int, out float)
+  nameWithType.vb: ActiveGameplayEffect.TryGetCaptured(Integer, Single)
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured*
+  name: TryGetCaptured
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_
+  commentId: Overload:Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured
+  nameWithType: ActiveGameplayEffect.TryGetCaptured
 - uid: Jbltx.Ugas.Runtime.ChannelTable
   name: ChannelTable
   href: api/Jbltx.Ugas.Runtime.ChannelTable.html
@@ -7553,15 +7609,15 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RemoveEffect
   nameWithType: GameplayEffectsSystem.RemoveEffect
-- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
-  name: RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>)
-  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__
-  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
-  name.vb: RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single))
-  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, bool, double, double, int, int, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>)
-  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single))
-  nameWithType: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>)
-  nameWithType.vb: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single))
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])
+  name: RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[])
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___
+  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])
+  name.vb: RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single())
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, bool, double, double, int, int, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[])
+  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single())
+  nameWithType: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[])
+  nameWithType.vb: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single())
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive*
   name: RestoreActive
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_
@@ -7569,15 +7625,15 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive
   nameWithType: GameplayEffectsSystem.RestoreActive
-- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
-  name: RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>)
-  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__
-  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
-  name.vb: RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single))
-  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, double, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>)
-  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Double, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single))
-  nameWithType: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>)
-  nameWithType.vb: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single))
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])
+  name: RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[])
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___
+  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])
+  name.vb: RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single())
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, double, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[])
+  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Double, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single())
+  nameWithType: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[])
+  nameWithType.vb: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single())
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued*
   name: RestoreQueued
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_

@@ -97,6 +97,17 @@ public float PreMultiplyAdditive
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Definitions_MagnitudeDefinition_Snapshot"></a> Snapshot
+
+```csharp
+[Tooltip("AttributeBased on a durational modifier: false (default) keeps the magnitude live, re-evaluated when the backing attribute's Current Value changes; true captures it once at application (§9.4.2).")]
+public bool Snapshot
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Definitions_MagnitudeDefinition_Source"></a> Source
 
 ```csharp

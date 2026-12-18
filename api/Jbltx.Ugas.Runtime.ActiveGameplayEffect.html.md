@@ -29,6 +29,19 @@ public double ActivatedAt
 
  [double](https://learn.microsoft.com/dotnet/api/system.double)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Captured"></a> Captured
+
+Magnitudes captured at application, by modifier index (§9.4.2): a <code>Snapshot</code> AttributeBased
+magnitude, or a live one frozen when its source GC was destroyed. NaN = live. Null = none captured.
+
+```csharp
+public float[] Captured
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition"></a> Definition
 
 ```csharp
@@ -139,6 +152,19 @@ public int Level
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PendingCapture"></a> PendingCapture
+
+Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
+when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
+
+```csharp
+public bool PendingCapture
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Period"></a> Period
 
 The period in tick-time units, 0 when not periodic.
@@ -223,6 +249,22 @@ public double NextExecutionAt { get; }
 
 ## Methods
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_"></a> Capture\(int, int, float\)
+
+Captures <code class="paramref">value</code> as modifier <code class="paramref">index</code>'s magnitude.
+
+```csharp
+public void Capture(int index, int modifierCount, float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`modifierCount` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PeriodElapsedAt_System_Double_"></a> PeriodElapsedAt\(double\)
 
 Time since the last periodic execution (or activation) at <code class="paramref">now</code>.
@@ -262,3 +304,21 @@ Resets the record for reuse from the pool.
 ```csharp
 public void Reset()
 ```
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_System_Int32_System_Single__"></a> TryGetCaptured\(int, out float\)
+
+The captured magnitude of modifier <code class="paramref">index</code>, if it has one.
+
+```csharp
+public bool TryGetCaptured(int index, out float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
