@@ -58,7 +58,7 @@ public override string Type { get; }
 
 ### <a id="Jbltx_Ugas_Abilities_WaitInputReleaseTask_OnTick_System_Single_"></a> OnTick\(float\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Advances a polled task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
 
 ```csharp
 protected override void OnTick(float step)

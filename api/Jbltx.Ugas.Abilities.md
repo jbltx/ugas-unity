@@ -24,7 +24,8 @@ the Barbarian Whirlwind striking every enemy in range with its damage effect.
  [ApplyEffectToOwnerTask](Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.md)
 
 Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
-gather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>
+gather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes
+during its own activation (§10.7 rule 2). Resolves its <code>EffectClass</code>
 against the instigator's effect registry and applies it, with the owner as the source.
 
  [ApplyEffectToTargetTask](Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.md)
@@ -36,19 +37,19 @@ the payload of a directed verb like a shot, a bolt, or a single-target debuff. A
 
  [NoOpTask](Jbltx.Ugas.Abilities.NoOpTask.md)
 
-Completes on its first tick — fallback for task types not yet modeled (SPEC §10).
+Completes during its activation — fallback for task types not yet modeled (SPEC §10.7).
 
  [RemoveEffectFromOwnerTask](Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.md)
 
 Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
 Removes the first active effect whose definition name matches; a no-op if none is active.
+Instantaneous: it completes during its own activation (§10.7 rule 2).
 
  [WaitDelayTask](Jbltx.Ugas.Abilities.WaitDelayTask.md)
 
-A latent task that waits a fixed number of seconds, then completes (SPEC §10) — the canonical
-cast-time / wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Seconds</code>
-parameter.
+A latent task that waits a fixed duration, then completes (SPEC §10.8) — the canonical cast-time /
+wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Duration</code> parameter.
 
  [WaitInputReleaseTask](Jbltx.Ugas.Abilities.WaitInputReleaseTask.md)
 
@@ -60,9 +61,18 @@ is named, it completes immediately rather than hanging the ability.
 
  [WaitTagAddedTask](Jbltx.Ugas.Abilities.WaitTagAddedTask.md)
 
-Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
-<code>WaitTagAdded</code>) — e.g. "resume once <code>State.Reloaded</code> appears". Completes immediately if
-the tag is already present (§10.3). Matched by name against the owner's registry (§7).
+Waits until the owner has <code>Tag</code> (SPEC §10.8 <code>WaitTagAdded</code>), e.g. "resume once <code>State.Reloaded</code> appears".
+
+ [WaitTagRemovedTask](Jbltx.Ugas.Abilities.WaitTagRemovedTask.md)
+
+Waits until the owner no longer has <code>Tag</code> (SPEC §10.8 <code>WaitTagRemoved</code>).
+
+ [WaitTagTaskBase](Jbltx.Ugas.Abilities.WaitTagTaskBase.md)
+
+Latent task that pauses the ability until the owner's tag state meets a condition (SPEC §10.8
+<code>WaitTagAdded</code> / <code>WaitTagRemoved</code>). Completes during its activation if the condition already
+holds; otherwise right after the effect event that meets it, before the next event (§10.7 rule 9).
+A tag changed outside an effect event (a loose tag) is seen on the owner's next update.
 
 ### Structs
 

@@ -5,6 +5,7 @@ Namespace: [Jbltx.Ugas.Abilities](Jbltx.Ugas.Abilities.md)
 Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
 Removes the first active effect whose definition name matches; a no-op if none is active.
+Instantaneous: it completes during its own activation (§10.7 rule 2).
 
 ```csharp
 public sealed class RemoveEffectFromOwnerTask : AbilityTaskBase, IAbilityTask
@@ -54,14 +55,10 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)

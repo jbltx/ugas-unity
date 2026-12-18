@@ -113,6 +113,38 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.AbilityTaskBase.Complete
   nameWithType: AbilityTaskBase.Complete
+- uid: Jbltx.Ugas.Abilities.AbilityTaskBase.Completed
+  name: Completed
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed
+  commentId: E:Jbltx.Ugas.Abilities.AbilityTaskBase.Completed
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskBase.Completed
+  nameWithType: AbilityTaskBase.Completed
+- uid: Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate()
+  nameWithType: AbilityTaskBase.OnActivate()
+- uid: Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate
+  nameWithType: AbilityTaskBase.OnActivate
+- uid: Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel
+  name: OnCancel()
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_OnCancel
+  commentId: M:Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel()
+  nameWithType: AbilityTaskBase.OnCancel()
+- uid: Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel*
+  name: OnCancel
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_OnCancel_
+  commentId: Overload:Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel
+  nameWithType: AbilityTaskBase.OnCancel
 - uid: Jbltx.Ugas.Abilities.AbilityTaskBase.OnTick(System.Single)
   name: OnTick(float)
   href: api/Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_
@@ -345,22 +377,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.LastAffected
   nameWithType: ApplyEffectInRadiusTask.LastAffected
-- uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnTick(System.Single)
-  name: OnTick(float)
-  href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnTick_System_Single_
-  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnTick(System.Single)
-  name.vb: OnTick(Single)
-  fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnTick(float)
-  fullName.vb: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnTick(Single)
-  nameWithType: ApplyEffectInRadiusTask.OnTick(float)
-  nameWithType.vb: ApplyEffectInRadiusTask.OnTick(Single)
-- uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnTick*
-  name: OnTick
-  href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnTick_
-  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnTick
+- uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate()
+  nameWithType: ApplyEffectInRadiusTask.OnActivate()
+- uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate
   isSpec: "True"
-  fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnTick
-  nameWithType: ApplyEffectInRadiusTask.OnTick
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate
+  nameWithType: ApplyEffectInRadiusTask.OnActivate
 - uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_Type
@@ -399,22 +428,19 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.New
   nameWithType: ApplyEffectToOwnerTask.ApplyEffectToOwnerTask
   nameWithType.vb: ApplyEffectToOwnerTask.New
-- uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick(System.Single)
-  name: OnTick(float)
-  href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnTick_System_Single_
-  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick(System.Single)
-  name.vb: OnTick(Single)
-  fullName: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick(float)
-  fullName.vb: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick(Single)
-  nameWithType: ApplyEffectToOwnerTask.OnTick(float)
-  nameWithType.vb: ApplyEffectToOwnerTask.OnTick(Single)
-- uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick*
-  name: OnTick
-  href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnTick_
-  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate()
+  nameWithType: ApplyEffectToOwnerTask.OnActivate()
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate
   isSpec: "True"
-  fullName: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick
-  nameWithType: ApplyEffectToOwnerTask.OnTick
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate
+  nameWithType: ApplyEffectToOwnerTask.OnActivate
 - uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_Type
@@ -466,22 +492,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.LastTarget
   nameWithType: ApplyEffectToTargetTask.LastTarget
-- uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick(System.Single)
-  name: OnTick(float)
-  href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnTick_System_Single_
-  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick(System.Single)
-  name.vb: OnTick(Single)
-  fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick(float)
-  fullName.vb: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick(Single)
-  nameWithType: ApplyEffectToTargetTask.OnTick(float)
-  nameWithType.vb: ApplyEffectToTargetTask.OnTick(Single)
-- uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick*
-  name: OnTick
-  href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnTick_
-  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate()
+  nameWithType: ApplyEffectToTargetTask.OnActivate()
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate
   isSpec: "True"
-  fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick
-  nameWithType: ApplyEffectToTargetTask.OnTick
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate
+  nameWithType: ApplyEffectToTargetTask.OnActivate
 - uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_Type
@@ -620,22 +643,19 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.NoOpTask.New
   nameWithType: NoOpTask.NoOpTask
   nameWithType.vb: NoOpTask.New
-- uid: Jbltx.Ugas.Abilities.NoOpTask.OnTick(System.Single)
-  name: OnTick(float)
-  href: api/Jbltx.Ugas.Abilities.NoOpTask.html#Jbltx_Ugas_Abilities_NoOpTask_OnTick_System_Single_
-  commentId: M:Jbltx.Ugas.Abilities.NoOpTask.OnTick(System.Single)
-  name.vb: OnTick(Single)
-  fullName: Jbltx.Ugas.Abilities.NoOpTask.OnTick(float)
-  fullName.vb: Jbltx.Ugas.Abilities.NoOpTask.OnTick(Single)
-  nameWithType: NoOpTask.OnTick(float)
-  nameWithType.vb: NoOpTask.OnTick(Single)
-- uid: Jbltx.Ugas.Abilities.NoOpTask.OnTick*
-  name: OnTick
-  href: api/Jbltx.Ugas.Abilities.NoOpTask.html#Jbltx_Ugas_Abilities_NoOpTask_OnTick_
-  commentId: Overload:Jbltx.Ugas.Abilities.NoOpTask.OnTick
+- uid: Jbltx.Ugas.Abilities.NoOpTask.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.NoOpTask.html#Jbltx_Ugas_Abilities_NoOpTask_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.NoOpTask.OnActivate
+  fullName: Jbltx.Ugas.Abilities.NoOpTask.OnActivate()
+  nameWithType: NoOpTask.OnActivate()
+- uid: Jbltx.Ugas.Abilities.NoOpTask.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.NoOpTask.html#Jbltx_Ugas_Abilities_NoOpTask_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.NoOpTask.OnActivate
   isSpec: "True"
-  fullName: Jbltx.Ugas.Abilities.NoOpTask.OnTick
-  nameWithType: NoOpTask.OnTick
+  fullName: Jbltx.Ugas.Abilities.NoOpTask.OnActivate
+  nameWithType: NoOpTask.OnActivate
 - uid: Jbltx.Ugas.Abilities.NoOpTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.NoOpTask.html#Jbltx_Ugas_Abilities_NoOpTask_Type
@@ -674,22 +694,19 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.New
   nameWithType: RemoveEffectFromOwnerTask.RemoveEffectFromOwnerTask
   nameWithType.vb: RemoveEffectFromOwnerTask.New
-- uid: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick(System.Single)
-  name: OnTick(float)
-  href: api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html#Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnTick_System_Single_
-  commentId: M:Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick(System.Single)
-  name.vb: OnTick(Single)
-  fullName: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick(float)
-  fullName.vb: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick(Single)
-  nameWithType: RemoveEffectFromOwnerTask.OnTick(float)
-  nameWithType.vb: RemoveEffectFromOwnerTask.OnTick(Single)
-- uid: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick*
-  name: OnTick
-  href: api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html#Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnTick_
-  commentId: Overload:Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick
+- uid: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html#Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate
+  fullName: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate()
+  nameWithType: RemoveEffectFromOwnerTask.OnActivate()
+- uid: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html#Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate
   isSpec: "True"
-  fullName: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick
-  nameWithType: RemoveEffectFromOwnerTask.OnTick
+  fullName: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate
+  nameWithType: RemoveEffectFromOwnerTask.OnActivate
 - uid: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html#Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_Type
@@ -709,6 +726,15 @@ references:
   commentId: T:Jbltx.Ugas.Abilities.WaitDelayTask
   fullName: Jbltx.Ugas.Abilities.WaitDelayTask
   nameWithType: WaitDelayTask
+- uid: Jbltx.Ugas.Abilities.WaitDelayTask.#ctor(System.Single,Jbltx.Ugas.Runtime.GameplayEffectsSystem,System.Single,System.Int32)
+  name: WaitDelayTask(float, GameplayEffectsSystem, float, int)
+  href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html#Jbltx_Ugas_Abilities_WaitDelayTask__ctor_System_Single_Jbltx_Ugas_Runtime_GameplayEffectsSystem_System_Single_System_Int32_
+  commentId: M:Jbltx.Ugas.Abilities.WaitDelayTask.#ctor(System.Single,Jbltx.Ugas.Runtime.GameplayEffectsSystem,System.Single,System.Int32)
+  name.vb: New(Single, GameplayEffectsSystem, Single, Integer)
+  fullName: Jbltx.Ugas.Abilities.WaitDelayTask.WaitDelayTask(float, Jbltx.Ugas.Runtime.GameplayEffectsSystem, float, int)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitDelayTask.New(Single, Jbltx.Ugas.Runtime.GameplayEffectsSystem, Single, Integer)
+  nameWithType: WaitDelayTask.WaitDelayTask(float, GameplayEffectsSystem, float, int)
+  nameWithType.vb: WaitDelayTask.New(Single, GameplayEffectsSystem, Single, Integer)
 - uid: Jbltx.Ugas.Abilities.WaitDelayTask.#ctor(System.Single,System.Single,System.Int32)
   name: WaitDelayTask(float, float, int)
   href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html#Jbltx_Ugas_Abilities_WaitDelayTask__ctor_System_Single_System_Single_System_Int32_
@@ -728,6 +754,32 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.WaitDelayTask.New
   nameWithType: WaitDelayTask.WaitDelayTask
   nameWithType.vb: WaitDelayTask.New
+- uid: Jbltx.Ugas.Abilities.WaitDelayTask.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html#Jbltx_Ugas_Abilities_WaitDelayTask_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.WaitDelayTask.OnActivate
+  fullName: Jbltx.Ugas.Abilities.WaitDelayTask.OnActivate()
+  nameWithType: WaitDelayTask.OnActivate()
+- uid: Jbltx.Ugas.Abilities.WaitDelayTask.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html#Jbltx_Ugas_Abilities_WaitDelayTask_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitDelayTask.OnActivate
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitDelayTask.OnActivate
+  nameWithType: WaitDelayTask.OnActivate
+- uid: Jbltx.Ugas.Abilities.WaitDelayTask.OnCancel
+  name: OnCancel()
+  href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html#Jbltx_Ugas_Abilities_WaitDelayTask_OnCancel
+  commentId: M:Jbltx.Ugas.Abilities.WaitDelayTask.OnCancel
+  fullName: Jbltx.Ugas.Abilities.WaitDelayTask.OnCancel()
+  nameWithType: WaitDelayTask.OnCancel()
+- uid: Jbltx.Ugas.Abilities.WaitDelayTask.OnCancel*
+  name: OnCancel
+  href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html#Jbltx_Ugas_Abilities_WaitDelayTask_OnCancel_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitDelayTask.OnCancel
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitDelayTask.OnCancel
+  nameWithType: WaitDelayTask.OnCancel
 - uid: Jbltx.Ugas.Abilities.WaitDelayTask.OnTick(System.Single)
   name: OnTick(float)
   href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html#Jbltx_Ugas_Abilities_WaitDelayTask_OnTick_System_Single_
@@ -836,22 +888,22 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.WaitTagAddedTask.New
   nameWithType: WaitTagAddedTask.WaitTagAddedTask
   nameWithType.vb: WaitTagAddedTask.New
-- uid: Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick(System.Single)
-  name: OnTick(float)
-  href: api/Jbltx.Ugas.Abilities.WaitTagAddedTask.html#Jbltx_Ugas_Abilities_WaitTagAddedTask_OnTick_System_Single_
-  commentId: M:Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick(System.Single)
-  name.vb: OnTick(Single)
-  fullName: Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick(float)
-  fullName.vb: Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick(Single)
-  nameWithType: WaitTagAddedTask.OnTick(float)
-  nameWithType.vb: WaitTagAddedTask.OnTick(Single)
-- uid: Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick*
-  name: OnTick
-  href: api/Jbltx.Ugas.Abilities.WaitTagAddedTask.html#Jbltx_Ugas_Abilities_WaitTagAddedTask_OnTick_
-  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick
+- uid: Jbltx.Ugas.Abilities.WaitTagAddedTask.Met(System.Boolean)
+  name: Met(bool)
+  href: api/Jbltx.Ugas.Abilities.WaitTagAddedTask.html#Jbltx_Ugas_Abilities_WaitTagAddedTask_Met_System_Boolean_
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagAddedTask.Met(System.Boolean)
+  name.vb: Met(Boolean)
+  fullName: Jbltx.Ugas.Abilities.WaitTagAddedTask.Met(bool)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagAddedTask.Met(Boolean)
+  nameWithType: WaitTagAddedTask.Met(bool)
+  nameWithType.vb: WaitTagAddedTask.Met(Boolean)
+- uid: Jbltx.Ugas.Abilities.WaitTagAddedTask.Met*
+  name: Met
+  href: api/Jbltx.Ugas.Abilities.WaitTagAddedTask.html#Jbltx_Ugas_Abilities_WaitTagAddedTask_Met_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagAddedTask.Met
   isSpec: "True"
-  fullName: Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick
-  nameWithType: WaitTagAddedTask.OnTick
+  fullName: Jbltx.Ugas.Abilities.WaitTagAddedTask.Met
+  nameWithType: WaitTagAddedTask.Met
 - uid: Jbltx.Ugas.Abilities.WaitTagAddedTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.WaitTagAddedTask.html#Jbltx_Ugas_Abilities_WaitTagAddedTask_Type
@@ -865,6 +917,143 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.WaitTagAddedTask.Type
   nameWithType: WaitTagAddedTask.Type
+- uid: Jbltx.Ugas.Abilities.WaitTagRemovedTask
+  name: WaitTagRemovedTask
+  href: api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html
+  commentId: T:Jbltx.Ugas.Abilities.WaitTagRemovedTask
+  fullName: Jbltx.Ugas.Abilities.WaitTagRemovedTask
+  nameWithType: WaitTagRemovedTask
+- uid: Jbltx.Ugas.Abilities.WaitTagRemovedTask.#ctor(Jbltx.Ugas.Runtime.UgasController,System.String,System.Single,System.Int32)
+  name: WaitTagRemovedTask(UgasController, string, float, int)
+  href: api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html#Jbltx_Ugas_Abilities_WaitTagRemovedTask__ctor_Jbltx_Ugas_Runtime_UgasController_System_String_System_Single_System_Int32_
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagRemovedTask.#ctor(Jbltx.Ugas.Runtime.UgasController,System.String,System.Single,System.Int32)
+  name.vb: New(UgasController, String, Single, Integer)
+  fullName: Jbltx.Ugas.Abilities.WaitTagRemovedTask.WaitTagRemovedTask(Jbltx.Ugas.Runtime.UgasController, string, float, int)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagRemovedTask.New(Jbltx.Ugas.Runtime.UgasController, String, Single, Integer)
+  nameWithType: WaitTagRemovedTask.WaitTagRemovedTask(UgasController, string, float, int)
+  nameWithType.vb: WaitTagRemovedTask.New(UgasController, String, Single, Integer)
+- uid: Jbltx.Ugas.Abilities.WaitTagRemovedTask.#ctor*
+  name: WaitTagRemovedTask
+  href: api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html#Jbltx_Ugas_Abilities_WaitTagRemovedTask__ctor_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagRemovedTask.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Jbltx.Ugas.Abilities.WaitTagRemovedTask.WaitTagRemovedTask
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagRemovedTask.New
+  nameWithType: WaitTagRemovedTask.WaitTagRemovedTask
+  nameWithType.vb: WaitTagRemovedTask.New
+- uid: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Met(System.Boolean)
+  name: Met(bool)
+  href: api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html#Jbltx_Ugas_Abilities_WaitTagRemovedTask_Met_System_Boolean_
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagRemovedTask.Met(System.Boolean)
+  name.vb: Met(Boolean)
+  fullName: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Met(bool)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Met(Boolean)
+  nameWithType: WaitTagRemovedTask.Met(bool)
+  nameWithType.vb: WaitTagRemovedTask.Met(Boolean)
+- uid: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Met*
+  name: Met
+  href: api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html#Jbltx_Ugas_Abilities_WaitTagRemovedTask_Met_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagRemovedTask.Met
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Met
+  nameWithType: WaitTagRemovedTask.Met
+- uid: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Type
+  name: Type
+  href: api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html#Jbltx_Ugas_Abilities_WaitTagRemovedTask_Type
+  commentId: P:Jbltx.Ugas.Abilities.WaitTagRemovedTask.Type
+  fullName: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Type
+  nameWithType: WaitTagRemovedTask.Type
+- uid: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Type*
+  name: Type
+  href: api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html#Jbltx_Ugas_Abilities_WaitTagRemovedTask_Type_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagRemovedTask.Type
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitTagRemovedTask.Type
+  nameWithType: WaitTagRemovedTask.Type
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase
+  name: WaitTagTaskBase
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html
+  commentId: T:Jbltx.Ugas.Abilities.WaitTagTaskBase
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase
+  nameWithType: WaitTagTaskBase
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.#ctor(Jbltx.Ugas.Runtime.UgasController,System.String,System.Single,System.Int32)
+  name: WaitTagTaskBase(UgasController, string, float, int)
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase__ctor_Jbltx_Ugas_Runtime_UgasController_System_String_System_Single_System_Int32_
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagTaskBase.#ctor(Jbltx.Ugas.Runtime.UgasController,System.String,System.Single,System.Int32)
+  name.vb: New(UgasController, String, Single, Integer)
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.WaitTagTaskBase(Jbltx.Ugas.Runtime.UgasController, string, float, int)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagTaskBase.New(Jbltx.Ugas.Runtime.UgasController, String, Single, Integer)
+  nameWithType: WaitTagTaskBase.WaitTagTaskBase(UgasController, string, float, int)
+  nameWithType.vb: WaitTagTaskBase.New(UgasController, String, Single, Integer)
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.#ctor*
+  name: WaitTagTaskBase
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase__ctor_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagTaskBase.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.WaitTagTaskBase
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagTaskBase.New
+  nameWithType: WaitTagTaskBase.WaitTagTaskBase
+  nameWithType.vb: WaitTagTaskBase.New
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.Met(System.Boolean)
+  name: Met(bool)
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_Met_System_Boolean_
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagTaskBase.Met(System.Boolean)
+  name.vb: Met(Boolean)
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.Met(bool)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagTaskBase.Met(Boolean)
+  nameWithType: WaitTagTaskBase.Met(bool)
+  nameWithType.vb: WaitTagTaskBase.Met(Boolean)
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.Met*
+  name: Met
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_Met_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagTaskBase.Met
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.Met
+  nameWithType: WaitTagTaskBase.Met
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagTaskBase.OnActivate
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnActivate()
+  nameWithType: WaitTagTaskBase.OnActivate()
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagTaskBase.OnActivate
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnActivate
+  nameWithType: WaitTagTaskBase.OnActivate
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnCancel
+  name: OnCancel()
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_OnCancel
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagTaskBase.OnCancel
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnCancel()
+  nameWithType: WaitTagTaskBase.OnCancel()
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnCancel*
+  name: OnCancel
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_OnCancel_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagTaskBase.OnCancel
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnCancel
+  nameWithType: WaitTagTaskBase.OnCancel
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnTick(System.Single)
+  name: OnTick(float)
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_OnTick_System_Single_
+  commentId: M:Jbltx.Ugas.Abilities.WaitTagTaskBase.OnTick(System.Single)
+  name.vb: OnTick(Single)
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnTick(float)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnTick(Single)
+  nameWithType: WaitTagTaskBase.OnTick(float)
+  nameWithType.vb: WaitTagTaskBase.OnTick(Single)
+- uid: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnTick*
+  name: OnTick
+  href: api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html#Jbltx_Ugas_Abilities_WaitTagTaskBase_OnTick_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitTagTaskBase.OnTick
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitTagTaskBase.OnTick
+  nameWithType: WaitTagTaskBase.OnTick
 - uid: Jbltx.Ugas.Cues
   name: Jbltx.Ugas.Cues
   href: api/Jbltx.Ugas.Cues.html

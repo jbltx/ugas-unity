@@ -130,6 +130,14 @@ now pass.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>Ability tasks run on the effects timeline (§10.7 rules 2, 7, 8, 9). Instantaneous tasks complete during
+their own activation, so a chain of them runs within <code>TryActivateAbility</code>. A <code>WaitDelay</code> is due at its
+activation time plus <code>Duration</code> and completes then, whatever the update step; the tasks after it run at
+that time. At one instant, outside calls come first, then due waits in the order they began (each
+followed by its tasks up to the next wait), then periodic executions, then expiries.
+<code>WaitTagAdded</code> and the new <code>WaitTagRemoved</code> complete right after the effect event that meets them.
+Waits due exactly at the end of a <code>Tick</code> stay pending until the next <code>Tick</code> or <code>CloseInstant</code>, like
+executions and expiries.</li>
 <li>A durational AttributeBased modifier backed by the source controller's attribute now follows it (§9.4.2):
 the target subscribes to the source and recalculates when the source's Current Values change, and
 unsubscribes when the effect goes. A destroyed source leaves the last value in place.</li>

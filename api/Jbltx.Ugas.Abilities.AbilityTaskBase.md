@@ -24,11 +24,17 @@ public abstract class AbilityTaskBase : IAbilityTask
 [RemoveEffectFromOwnerTask](Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.md), 
 [WaitDelayTask](Jbltx.Ugas.Abilities.WaitDelayTask.md), 
 [WaitInputReleaseTask](Jbltx.Ugas.Abilities.WaitInputReleaseTask.md), 
-[WaitTagAddedTask](Jbltx.Ugas.Abilities.WaitTagAddedTask.md)
+[WaitTagTaskBase](Jbltx.Ugas.Abilities.WaitTagTaskBase.md)
 
 #### Implements
 
 [IAbilityTask](Jbltx.Ugas.Abilities.IAbilityTask.md)
+
+## Remarks
+
+An instantaneous task overrides [OnActivate()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate) and completes there (§10.7 rule 2). A task
+that completes outside a tick (a scheduled wait, a condition met by an event) reports it through
+[Completed](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed), so its ability advances at that moment.
 
 ## Constructors
 
@@ -118,12 +124,28 @@ public virtual void Cancel()
 protected void Complete()
 ```
 
-### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected abstract void OnTick(float step)
+protected virtual void OnActivate()
+```
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnCancel"></a> OnCancel\(\)
+
+Called once when cancelled: release subscriptions and scheduled waits.
+
+```csharp
+protected virtual void OnCancel()
+```
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_"></a> OnTick\(float\)
+
+Advances a polled task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+
+```csharp
+protected virtual void OnTick(float step)
 ```
 
 #### Parameters
@@ -141,3 +163,15 @@ public void Tick(float deltaSeconds)
 #### Parameters
 
 `deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_Completed"></a> Completed
+
+Raised once when the task completes. The owning ability resumes its sequence from it.
+
+```csharp
+public event Action<IAbilityTask> Completed
+```
+
+#### Event Type
+
+ [Action](https://learn.microsoft.com/dotnet/api/system.action-1)<[IAbilityTask](Jbltx.Ugas.Abilities.IAbilityTask.md)\>

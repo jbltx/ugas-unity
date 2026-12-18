@@ -2,18 +2,17 @@
 
 Namespace: [Jbltx.Ugas.Abilities](Jbltx.Ugas.Abilities.md)  
 
-Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
-<code>WaitTagAdded</code>) — e.g. "resume once <code>State.Reloaded</code> appears". Completes immediately if
-the tag is already present (§10.3). Matched by name against the owner's registry (§7).
+Waits until the owner has <code>Tag</code> (SPEC §10.8 <code>WaitTagAdded</code>), e.g. "resume once <code>State.Reloaded</code> appears".
 
 ```csharp
-public sealed class WaitTagAddedTask : AbilityTaskBase, IAbilityTask
+public sealed class WaitTagAddedTask : WaitTagTaskBase, IAbilityTask
 ```
 
 #### Inheritance
 
 [Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
 [AbilityTaskBase](Jbltx.Ugas.Abilities.AbilityTaskBase.md) ← 
+[WaitTagTaskBase](Jbltx.Ugas.Abilities.WaitTagTaskBase.md) ← 
 [WaitTagAddedTask](Jbltx.Ugas.Abilities.WaitTagAddedTask.md)
 
 #### Implements
@@ -54,14 +53,18 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_WaitTagAddedTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_WaitTagAddedTask_Met_System_Boolean_"></a> Met\(bool\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+True when the owner's tags meet the wait's condition.
 
 ```csharp
-protected override void OnTick(float step)
+protected override bool Met(bool ownerHasTag)
 ```
 
 #### Parameters
 
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
+`ownerHasTag` [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)

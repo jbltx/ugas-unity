@@ -111,7 +111,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.yml\" sourcestartlinenumber=\"1\">Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like\ngather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>\nagainst the instigator's effect registry and applies it, with the owner as the source.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.yml\" sourcestartlinenumber=\"1\">Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like\ngather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes\nduring its own activation (§10.7 rule 2). Resolves its <code>EffectClass</code>\nagainst the instigator's effect registry and applies it, with the owner as the source.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -153,7 +153,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.NoOpTask",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.NoOpTask.yml\" sourcestartlinenumber=\"1\">Completes on its first tick — fallback for task types not yet modeled (SPEC §10).</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.NoOpTask.yml\" sourcestartlinenumber=\"1\">Completes during its activation — fallback for task types not yet modeled (SPEC §10.7).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -167,7 +167,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.yml\" sourcestartlinenumber=\"1\">Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of\nverbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.\nRemoves the first active effect whose definition name matches; a no-op if none is active.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.yml\" sourcestartlinenumber=\"1\">Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of\nverbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.\nRemoves the first active effect whose definition name matches; a no-op if none is active.\nInstantaneous: it completes during its own activation (§10.7 rule 2).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -181,7 +181,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.WaitDelayTask",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitDelayTask.yml\" sourcestartlinenumber=\"1\">A latent task that waits a fixed number of seconds, then completes (SPEC §10) — the canonical\ncast-time / wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Seconds</code>\nparameter.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitDelayTask.yml\" sourcestartlinenumber=\"1\">A latent task that waits a fixed duration, then completes (SPEC §10.8) — the canonical cast-time /\nwind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Duration</code> parameter.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -209,7 +209,35 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.WaitTagAddedTask",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitTagAddedTask.yml\" sourcestartlinenumber=\"1\">Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /\n<code>WaitTagAdded</code>) — e.g. &quot;resume once <code>State.Reloaded</code> appears&quot;. Completes immediately if\nthe tag is already present (§10.3). Matched by name against the owner's registry (§7).</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitTagAddedTask.yml\" sourcestartlinenumber=\"1\">Waits until the owner has <code>Tag</code> (SPEC §10.8 <code>WaitTagAdded</code>), e.g. &quot;resume once <code>State.Reloaded</code> appears&quot;.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.WaitTagRemovedTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.yml\" sourcestartlinenumber=\"1\">Waits until the owner no longer has <code>Tag</code> (SPEC §10.8 <code>WaitTagRemoved</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.WaitTagTaskBase.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.WaitTagTaskBase",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitTagTaskBase.yml\" sourcestartlinenumber=\"1\">Latent task that pauses the ability until the owner's tag state meets a condition (SPEC §10.8\n<code>WaitTagAdded</code> / <code>WaitTagRemoved</code>). Completes during its activation if the condition already\nholds; otherwise right after the effect event that meets it, before the next event (§10.7 rule 9).\nA tag changed outside an effect event (a loose tag) is seen on the owner's next update.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1819,7 +1847,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Runtime.GameplayAbility",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.GameplayAbility.yml\" sourcestartlinenumber=\"1\">A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native\nruntime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with\nActivating → Granted on validation failure. Activation-tag checks use interned handles\nresolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task\nexecution (§10) remains a virtual stub.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.GameplayAbility.yml\" sourcestartlinenumber=\"1\">A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native\nruntime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with\nActivating → Granted on validation failure. Activation-tag checks use interned handles\nresolved once at grant time. Cost and cooldown are applied as GameplayEffects; the ability's\ntasks run as a §10.7 sequence on the effects timeline.</p>\n"
     },
     {
       "type": "ManagedReference",

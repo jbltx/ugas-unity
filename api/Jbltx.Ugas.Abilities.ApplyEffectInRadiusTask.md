@@ -81,14 +81,10 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)

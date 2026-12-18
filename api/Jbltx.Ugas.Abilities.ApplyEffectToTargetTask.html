@@ -149,6 +149,9 @@ the payload of a directed verb like a shot, a bolt, or a single-target debuff. A
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Priority">AbilityTaskBase.Priority</a>
     </div>
     <div>
+      <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed">AbilityTaskBase.Completed</a>
+    </div>
+    <div>
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Activate">AbilityTaskBase.Activate()</a>
     </div>
     <div>
@@ -312,26 +315,21 @@ its first evaluation whether or not a target was found, so the ability never han
 </h2>
 
 
-  <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnTick_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick*" data-overload></a>
+  <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnActivate_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnTick_System_Single_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnTick(System.Single)">
-    <span dir="auto">OnTick(float)</span>
+  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnActivate" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate">
+    <span dir="auto">OnActivate()</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L49"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Advances the task by one (interval-quantized) step; call <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete">Complete()</a> when done.</p>
+  <div class="markdown level1 summary"><p>Called once on Ready → Active. An instantaneous task does its work and completes here.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">protected override void OnTick(float step)</code></pre>
+    <pre><code class="lang-csharp hljs">protected override void OnActivate()</code></pre>
   </div>
 
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>step</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
-    <dd></dd>
-  </dl>
 
 
 

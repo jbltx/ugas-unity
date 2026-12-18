@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class WaitTagAddedTask | UGAS for Unity ">
       
-      <meta name="description" content="Latent task that pauses the ability until a tag is present on the owner (SPEC &#167;10.3 State-Based / WaitTagAdded) — e.g. &amp;quot;resume once State.Reloaded appears&amp;quot;. Completes immediately if the tag is already present (&#167;10.3). Matched by name against the owner&#39;s registry (&#167;7).">
+      <meta name="description" content="Waits until the owner has Tag (SPEC &#167;10.8 WaitTagAdded), e.g. &amp;quot;resume once State.Reloaded appears&amp;quot;.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Abilities_WaitTagAddedTask" data-uid="Jbltx.Ugas.Abilities.WaitTagAddedTask" class="text-break">
     <span dir="auto">Class WaitTagAddedTask</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L121"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -105,14 +105,12 @@
   
   </div>
 
-  <div class="markdown summary"><p>Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
-<code>WaitTagAdded</code>) — e.g. &quot;resume once <code>State.Reloaded</code> appears&quot;. Completes immediately if
-the tag is already present (§10.3). Matched by name against the owner's registry (§7).</p>
+  <div class="markdown summary"><p>Waits until the owner has <code>Tag</code> (SPEC §10.8 <code>WaitTagAdded</code>), e.g. &quot;resume once <code>State.Reloaded</code> appears&quot;.</p>
 </div>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class WaitTagAddedTask : AbilityTaskBase, IAbilityTask</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class WaitTagAddedTask : WaitTagTaskBase, IAbilityTask</code></pre>
   </div>
 
 
@@ -123,6 +121,7 @@ the tag is already present (§10.3). Matched by name against the owner's registr
     <dd>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
       <div><a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html">AbilityTaskBase</a></div>
+      <div><a class="xref" href="Jbltx.Ugas.Abilities.WaitTagTaskBase.html">WaitTagTaskBase</a></div>
       <div><span class="xref">WaitTagAddedTask</span></div>
     </dd>
   </dl>
@@ -146,6 +145,9 @@ the tag is already present (§10.3). Matched by name against the owner's registr
     </div>
     <div>
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Priority">AbilityTaskBase.Priority</a>
+    </div>
+    <div>
+      <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed">AbilityTaskBase.Completed</a>
     </div>
     <div>
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Activate">AbilityTaskBase.Activate()</a>
@@ -189,7 +191,7 @@ the tag is already present (§10.3). Matched by name against the owner's registr
 
   <h3 id="Jbltx_Ugas_Abilities_WaitTagAddedTask__ctor_Jbltx_Ugas_Runtime_UgasController_System_String_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.WaitTagAddedTask.#ctor(Jbltx.Ugas.Runtime.UgasController,System.String,System.Single,System.Int32)">
     <span dir="auto">WaitTagAddedTask(UgasController, string, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L125"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -230,7 +232,7 @@ the tag is already present (§10.3). Matched by name against the owner's registr
 
   <h3 id="Jbltx_Ugas_Abilities_WaitTagAddedTask_Type" data-uid="Jbltx.Ugas.Abilities.WaitTagAddedTask.Type">
     <span dir="auto">Type</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L79"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L123"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Task type identifier (matches the schema <code>Type</code>).</p>
@@ -262,27 +264,32 @@ the tag is already present (§10.3). Matched by name against the owner's registr
 </h2>
 
 
-  <a id="Jbltx_Ugas_Abilities_WaitTagAddedTask_OnTick_" data-uid="Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick*" data-overload></a>
+  <a id="Jbltx_Ugas_Abilities_WaitTagAddedTask_Met_" data-uid="Jbltx.Ugas.Abilities.WaitTagAddedTask.Met*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Abilities_WaitTagAddedTask_OnTick_System_Single_" data-uid="Jbltx.Ugas.Abilities.WaitTagAddedTask.OnTick(System.Single)">
-    <span dir="auto">OnTick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L88"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Abilities_WaitTagAddedTask_Met_System_Boolean_" data-uid="Jbltx.Ugas.Abilities.WaitTagAddedTask.Met(System.Boolean)">
+    <span dir="auto">Met(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L128"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Advances the task by one (interval-quantized) step; call <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete">Complete()</a> when done.</p>
+  <div class="markdown level1 summary"><p>True when the owner's tags meet the wait's condition.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">protected override void OnTick(float step)</code></pre>
+    <pre><code class="lang-csharp hljs">protected override bool Met(bool ownerHasTag)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
-    <dt><code>step</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dt><code>ownerHasTag</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd></dd>
   </dl>
 
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
 
 
 
@@ -298,7 +305,7 @@ the tag is already present (§10.3). Matched by name against the owner's registr
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L74" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L121" class="edit-link">Edit this page</a>
         </div>
 
 

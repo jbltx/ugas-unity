@@ -63,7 +63,7 @@ public double Now { get; }
 
 #### Remarks
 
-Executions and expiries due exactly at [Now](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now) are still pending after a Tick ends:
+Executions, expiries and ability-task waits (§10.7) due exactly at [Now](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now) are still pending after a Tick ends:
 they run at the start of the next Tick, or on [CloseInstant()](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant). This is what lets an
 application or removal made at an instant come before that instant's executions and expiries
 (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.

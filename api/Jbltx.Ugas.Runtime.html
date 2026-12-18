@@ -134,8 +134,8 @@ execution, so a predicted calc and its server replay agree.</p>
       <dd><p>A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
 runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
 Activating → Granted on validation failure. Activation-tag checks use interned handles
-resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
-execution (§10) remains a virtual stub.</p>
+resolved once at grant time. Cost and cooldown are applied as GameplayEffects; the ability's
+tasks run as a §10.7 sequence on the effects timeline.</p>
 </dd>
     </dl>
     <dl class="jumplist">

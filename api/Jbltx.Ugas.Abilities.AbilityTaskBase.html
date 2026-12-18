@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Abilities_AbilityTaskBase" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase" class="text-break">
     <span dir="auto">Class AbilityTaskBase</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L8"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -143,7 +143,7 @@
       <div><a class="xref" href="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html">RemoveEffectFromOwnerTask</a></div>
       <div><a class="xref" href="Jbltx.Ugas.Abilities.WaitDelayTask.html">WaitDelayTask</a></div>
       <div><a class="xref" href="Jbltx.Ugas.Abilities.WaitInputReleaseTask.html">WaitInputReleaseTask</a></div>
-      <div><a class="xref" href="Jbltx.Ugas.Abilities.WaitTagAddedTask.html">WaitTagAddedTask</a></div>
+      <div><a class="xref" href="Jbltx.Ugas.Abilities.WaitTagTaskBase.html">WaitTagTaskBase</a></div>
     </dd>
   </dl>
 
@@ -176,6 +176,11 @@
 
 
 
+  <h2 id="Jbltx_Ugas_Abilities_AbilityTaskBase_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>An instantaneous task overrides <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate">OnActivate()</a> and completes there (§10.7 rule 2). A task
+that completes outside a tick (a scheduled wait, a condition met by an event) reports it through
+<a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed">Completed</a>, so its ability advances at that moment.</p>
+</div>
 
 
   <h2 class="section" id="constructors">Constructors
@@ -186,7 +191,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase__ctor_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.#ctor(System.Single,System.Int32)">
     <span dir="auto">AbilityTaskBase(float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L17"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -223,7 +228,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_Priority" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.Priority">
     <span dir="auto">Priority</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L20"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Tick scheduling priority when the per-frame budget is exhausted; higher ticks first.</p>
@@ -255,7 +260,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_State" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.State">
     <span dir="auto">State</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L11"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current lifecycle state.</p>
@@ -287,7 +292,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_TickInterval" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.TickInterval">
     <span dir="auto">TickInterval</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L12"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Seconds between <a class="xref" href="Jbltx.Ugas.Abilities.IAbilityTask.html#Jbltx_Ugas_Abilities_IAbilityTask_Tick_System_Single_">Tick(float)</a> evaluations; 0 means every frame.</p>
@@ -319,7 +324,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_Type" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.Type">
     <span dir="auto">Type</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L10"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L17"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Task type identifier (matches the schema <code>Type</code>).</p>
@@ -355,7 +360,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_Activate" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.Activate">
     <span dir="auto">Activate()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Begins listening / executing (Ready → Active).</p>
@@ -382,7 +387,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_Cancel" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.Cancel">
     <span dir="auto">Cancel()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L47"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L59"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Aborts the task (→ Cancelled), releasing subscriptions and resources.</p>
@@ -409,7 +414,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_Complete" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.Complete">
     <span dir="auto">Complete()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L56"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -431,19 +436,73 @@
 
 
 
-  <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnTick*" data-overload></a>
+  <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnTick(System.Single)">
-    <span dir="auto">OnTick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnActivate">
+    <span dir="auto">OnActivate()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L67"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Advances the task by one (interval-quantized) step; call <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete">Complete()</a> when done.</p>
+  <div class="markdown level1 summary"><p>Called once on Ready → Active. An instantaneous task does its work and completes here.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">protected abstract void OnTick(float step)</code></pre>
+    <pre><code class="lang-csharp hljs">protected virtual void OnActivate()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnCancel_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnCancel" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnCancel">
+    <span dir="auto">OnCancel()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L70"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Called once when cancelled: release subscriptions and scheduled waits.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual void OnCancel()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnTick*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.OnTick(System.Single)">
+    <span dir="auto">OnTick(float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Advances a polled task by one (interval-quantized) step; call <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete">Complete()</a> when done.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual void OnTick(float step)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -467,7 +526,7 @@
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_Tick_System_Single_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.Tick(System.Single)">
     <span dir="auto">Tick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L29"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Advances the task. Implementations transition to Completed when their trigger fires.</p>
@@ -495,11 +554,46 @@
 
 
 
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskBase_Completed" data-uid="Jbltx.Ugas.Abilities.AbilityTaskBase.Completed">
+    <span dir="auto">Completed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L23"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised once when the task completes. The owning ability resumes its sequence from it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;IAbilityTask&gt; Completed</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Abilities.IAbilityTask.html">IAbilityTask</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L8" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskBase.cs/#L15" class="edit-link">Edit this page</a>
         </div>
 
 

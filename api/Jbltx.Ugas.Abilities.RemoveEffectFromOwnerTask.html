@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class RemoveEffectFromOwnerTask | UGAS for Unity ">
       
-      <meta name="description" content="Removes an active effect from the ability&#39;s owner by effect class (SPEC &#167;10.3): the payload of verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff. Removes the first active effect whose definition name matches; a no-op if none is active.">
+      <meta name="description" content="Removes an active effect from the ability&#39;s owner by effect class (SPEC &#167;10.3): the payload of verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff. Removes the first active effect whose definition name matches; a no-op if none is active. Instantaneous: it completes during its own activation (&#167;10.7 rule 2).">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask" data-uid="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask" class="text-break">
     <span dir="auto">Class RemoveEffectFromOwnerTask</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L39"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -107,7 +107,8 @@
 
   <div class="markdown summary"><p>Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
-Removes the first active effect whose definition name matches; a no-op if none is active.</p>
+Removes the first active effect whose definition name matches; a no-op if none is active.
+Instantaneous: it completes during its own activation (§10.7 rule 2).</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -146,6 +147,9 @@ Removes the first active effect whose definition name matches; a no-op if none i
     </div>
     <div>
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Priority">AbilityTaskBase.Priority</a>
+    </div>
+    <div>
+      <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed">AbilityTaskBase.Completed</a>
     </div>
     <div>
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Activate">AbilityTaskBase.Activate()</a>
@@ -189,7 +193,7 @@ Removes the first active effect whose definition name matches; a no-op if none i
 
   <h3 id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask__ctor_Jbltx_Ugas_Runtime_UgasController_System_String_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.#ctor(Jbltx.Ugas.Runtime.UgasController,System.String,System.Single,System.Int32)">
     <span dir="auto">RemoveEffectFromOwnerTask(UgasController, string, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -230,7 +234,7 @@ Removes the first active effect whose definition name matches; a no-op if none i
 
   <h3 id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_Type" data-uid="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.Type">
     <span dir="auto">Type</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Task type identifier (matches the schema <code>Type</code>).</p>
@@ -262,26 +266,21 @@ Removes the first active effect whose definition name matches; a no-op if none i
 </h2>
 
 
-  <a id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnTick_" data-uid="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick*" data-overload></a>
+  <a id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnActivate_" data-uid="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnTick_System_Single_" data-uid="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnTick(System.Single)">
-    <span dir="auto">OnTick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnActivate" data-uid="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.OnActivate">
+    <span dir="auto">OnActivate()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Advances the task by one (interval-quantized) step; call <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete">Complete()</a> when done.</p>
+  <div class="markdown level1 summary"><p>Called once on Ready → Active. An instantaneous task does its work and completes here.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">protected override void OnTick(float step)</code></pre>
+    <pre><code class="lang-csharp hljs">protected override void OnActivate()</code></pre>
   </div>
 
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>step</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
-    <dd></dd>
-  </dl>
 
 
 
@@ -298,7 +297,7 @@ Removes the first active effect whose definition name matches; a no-op if none i
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L39" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L41" class="edit-link">Edit this page</a>
         </div>
 
 

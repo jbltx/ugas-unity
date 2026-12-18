@@ -199,7 +199,8 @@ the Barbarian Whirlwind striking every enemy in range with its damage effect.
  [ApplyEffectToOwnerTask](api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.md)
 
 Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
-gather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>
+gather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes
+during its own activation (§10.7 rule 2). Resolves its <code>EffectClass</code>
 against the instigator's effect registry and applies it, with the owner as the source.
 
  [ApplyEffectToTargetTask](api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.md)
@@ -211,19 +212,19 @@ the payload of a directed verb like a shot, a bolt, or a single-target debuff. A
 
  [NoOpTask](api/Jbltx.Ugas.Abilities.NoOpTask.md)
 
-Completes on its first tick — fallback for task types not yet modeled (SPEC §10).
+Completes during its activation — fallback for task types not yet modeled (SPEC §10.7).
 
  [RemoveEffectFromOwnerTask](api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.md)
 
 Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
 Removes the first active effect whose definition name matches; a no-op if none is active.
+Instantaneous: it completes during its own activation (§10.7 rule 2).
 
  [WaitDelayTask](api/Jbltx.Ugas.Abilities.WaitDelayTask.md)
 
-A latent task that waits a fixed number of seconds, then completes (SPEC §10) — the canonical
-cast-time / wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Seconds</code>
-parameter.
+A latent task that waits a fixed duration, then completes (SPEC §10.8) — the canonical cast-time /
+wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Duration</code> parameter.
 
  [WaitInputReleaseTask](api/Jbltx.Ugas.Abilities.WaitInputReleaseTask.md)
 
@@ -235,9 +236,18 @@ is named, it completes immediately rather than hanging the ability.
 
  [WaitTagAddedTask](api/Jbltx.Ugas.Abilities.WaitTagAddedTask.md)
 
-Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
-<code>WaitTagAdded</code>) — e.g. "resume once <code>State.Reloaded</code> appears". Completes immediately if
-the tag is already present (§10.3). Matched by name against the owner's registry (§7).
+Waits until the owner has <code>Tag</code> (SPEC §10.8 <code>WaitTagAdded</code>), e.g. "resume once <code>State.Reloaded</code> appears".
+
+ [WaitTagRemovedTask](api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.md)
+
+Waits until the owner no longer has <code>Tag</code> (SPEC §10.8 <code>WaitTagRemoved</code>).
+
+ [WaitTagTaskBase](api/Jbltx.Ugas.Abilities.WaitTagTaskBase.md)
+
+Latent task that pauses the ability until the owner's tag state meets a condition (SPEC §10.8
+<code>WaitTagAdded</code> / <code>WaitTagRemoved</code>). Completes during its activation if the condition already
+holds; otherwise right after the effect event that meets it, before the next event (§10.7 rule 9).
+A tag changed outside an effect event (a loose tag) is seen on the owner's next update.
 
 ### Structs
 
@@ -340,11 +350,17 @@ public abstract class AbilityTaskBase : IAbilityTask
 [RemoveEffectFromOwnerTask](api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.md), 
 [WaitDelayTask](api/Jbltx.Ugas.Abilities.WaitDelayTask.md), 
 [WaitInputReleaseTask](api/Jbltx.Ugas.Abilities.WaitInputReleaseTask.md), 
-[WaitTagAddedTask](api/Jbltx.Ugas.Abilities.WaitTagAddedTask.md)
+[WaitTagTaskBase](api/Jbltx.Ugas.Abilities.WaitTagTaskBase.md)
 
 #### Implements
 
 [IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)
+
+## Remarks
+
+An instantaneous task overrides [OnActivate()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate) and completes there (§10.7 rule 2). A task
+that completes outside a tick (a scheduled wait, a condition met by an event) reports it through
+[Completed](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed), so its ability advances at that moment.
 
 ## Constructors
 
@@ -434,12 +450,28 @@ public virtual void Cancel()
 protected void Complete()
 ```
 
-### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected abstract void OnTick(float step)
+protected virtual void OnActivate()
+```
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnCancel"></a> OnCancel\(\)
+
+Called once when cancelled: release subscriptions and scheduled waits.
+
+```csharp
+protected virtual void OnCancel()
+```
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_"></a> OnTick\(float\)
+
+Advances a polled task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+
+```csharp
+protected virtual void OnTick(float step)
 ```
 
 #### Parameters
@@ -457,6 +489,18 @@ public void Tick(float deltaSeconds)
 #### Parameters
 
 `deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskBase_Completed"></a> Completed
+
+Raised once when the task completes. The owning ability resumes its sequence from it.
+
+```csharp
+public event Action<IAbilityTask> Completed
+```
+
+#### Event Type
+
+ [Action](https://learn.microsoft.com/dotnet/api/system.action-1)<[IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)\>
 
 ---
 
@@ -701,17 +745,13 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ---
 
@@ -722,7 +762,8 @@ protected override void OnTick(float step)
 Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
 
 Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
-gather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>
+gather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes
+during its own activation (§10.7 rule 2). Resolves its <code>EffectClass</code>
 against the instigator's effect registry and applies it, with the owner as the source.
 
 ```csharp
@@ -775,17 +816,13 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ---
 
@@ -878,17 +915,13 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ---
 
@@ -1001,7 +1034,7 @@ void Tick(float deltaSeconds)
 
 Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
 
-Completes on its first tick — fallback for task types not yet modeled (SPEC §10).
+Completes during its activation — fallback for task types not yet modeled (SPEC §10.7).
 
 ```csharp
 public sealed class NoOpTask : AbilityTaskBase, IAbilityTask
@@ -1049,17 +1082,13 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_NoOpTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_NoOpTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ---
 
@@ -1072,6 +1101,7 @@ Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)
 Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
 Removes the first active effect whose definition name matches; a no-op if none is active.
+Instantaneous: it completes during its own activation (§10.7 rule 2).
 
 ```csharp
 public sealed class RemoveEffectFromOwnerTask : AbilityTaskBase, IAbilityTask
@@ -1121,17 +1151,13 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_RemoveEffectFromOwnerTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ---
 
@@ -1141,9 +1167,8 @@ protected override void OnTick(float step)
 
 Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
 
-A latent task that waits a fixed number of seconds, then completes (SPEC §10) — the canonical
-cast-time / wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Seconds</code>
-parameter.
+A latent task that waits a fixed duration, then completes (SPEC §10.8) — the canonical cast-time /
+wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Duration</code> parameter.
 
 ```csharp
 public sealed class WaitDelayTask : AbilityTaskBase, IAbilityTask
@@ -1159,6 +1184,12 @@ public sealed class WaitDelayTask : AbilityTaskBase, IAbilityTask
 
 [IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)
 
+## Remarks
+
+With an effects timeline it is due at exactly its activation time plus the duration and completes at
+that time, in the instant's §10.7 rule 8 order, whatever the update step (rule 7). Without one (a
+task built with no owner) it counts the time passed to [Tick(float)](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Tick_System_Single_).
+
 ## Constructors
 
 ### <a id="Jbltx_Ugas_Abilities_WaitDelayTask__ctor_System_Single_System_Single_System_Int32_"></a> WaitDelayTask\(float, float, int\)
@@ -1170,6 +1201,22 @@ public WaitDelayTask(float seconds, float tickInterval = 0, int priority = 0)
 #### Parameters
 
 `seconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Abilities_WaitDelayTask__ctor_System_Single_Jbltx_Ugas_Runtime_GameplayEffectsSystem_System_Single_System_Int32_"></a> WaitDelayTask\(float, GameplayEffectsSystem, float, int\)
+
+```csharp
+public WaitDelayTask(float seconds, GameplayEffectsSystem timeline, float tickInterval = 0, int priority = 0)
+```
+
+#### Parameters
+
+`seconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`timeline` [GameplayEffectsSystem](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
 
 `tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
@@ -1191,9 +1238,25 @@ public override string Type { get; }
 
 ## Methods
 
+### <a id="Jbltx_Ugas_Abilities_WaitDelayTask_OnActivate"></a> OnActivate\(\)
+
+Called once on Ready → Active. An instantaneous task does its work and completes here.
+
+```csharp
+protected override void OnActivate()
+```
+
+### <a id="Jbltx_Ugas_Abilities_WaitDelayTask_OnCancel"></a> OnCancel\(\)
+
+Called once when cancelled: release subscriptions and scheduled waits.
+
+```csharp
+protected override void OnCancel()
+```
+
 ### <a id="Jbltx_Ugas_Abilities_WaitDelayTask_OnTick_System_Single_"></a> OnTick\(float\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Advances a polled task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
 
 ```csharp
 protected override void OnTick(float step)
@@ -1267,7 +1330,7 @@ public override string Type { get; }
 
 ### <a id="Jbltx_Ugas_Abilities_WaitInputReleaseTask_OnTick_System_Single_"></a> OnTick\(float\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Advances a polled task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
 
 ```csharp
 protected override void OnTick(float step)
@@ -1285,18 +1348,17 @@ protected override void OnTick(float step)
 
 Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
 
-Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
-<code>WaitTagAdded</code>) — e.g. "resume once <code>State.Reloaded</code> appears". Completes immediately if
-the tag is already present (§10.3). Matched by name against the owner's registry (§7).
+Waits until the owner has <code>Tag</code> (SPEC §10.8 <code>WaitTagAdded</code>), e.g. "resume once <code>State.Reloaded</code> appears".
 
 ```csharp
-public sealed class WaitTagAddedTask : AbilityTaskBase, IAbilityTask
+public sealed class WaitTagAddedTask : WaitTagTaskBase, IAbilityTask
 ```
 
 #### Inheritance
 
 [Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
 [AbilityTaskBase](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md) ← 
+[WaitTagTaskBase](api/Jbltx.Ugas.Abilities.WaitTagTaskBase.md) ← 
 [WaitTagAddedTask](api/Jbltx.Ugas.Abilities.WaitTagAddedTask.md)
 
 #### Implements
@@ -1337,9 +1399,184 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_WaitTagAddedTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_WaitTagAddedTask_Met_System_Boolean_"></a> Met\(bool\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+True when the owner's tags meet the wait's condition.
+
+```csharp
+protected override bool Met(bool ownerHasTag)
+```
+
+#### Parameters
+
+`ownerHasTag` [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.md -->
+
+# <a id="Jbltx_Ugas_Abilities_WaitTagRemovedTask"></a> Class WaitTagRemovedTask
+
+Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
+
+Waits until the owner no longer has <code>Tag</code> (SPEC §10.8 <code>WaitTagRemoved</code>).
+
+```csharp
+public sealed class WaitTagRemovedTask : WaitTagTaskBase, IAbilityTask
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[AbilityTaskBase](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md) ← 
+[WaitTagTaskBase](api/Jbltx.Ugas.Abilities.WaitTagTaskBase.md) ← 
+[WaitTagRemovedTask](api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.md)
+
+#### Implements
+
+[IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagRemovedTask__ctor_Jbltx_Ugas_Runtime_UgasController_System_String_System_Single_System_Int32_"></a> WaitTagRemovedTask\(UgasController, string, float, int\)
+
+```csharp
+public WaitTagRemovedTask(UgasController owner, string tagName, float tickInterval = 0, int priority = 0)
+```
+
+#### Parameters
+
+`owner` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`tagName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagRemovedTask_Type"></a> Type
+
+Task type identifier (matches the schema <code>Type</code>).
+
+```csharp
+public override string Type { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagRemovedTask_Met_System_Boolean_"></a> Met\(bool\)
+
+True when the owner's tags meet the wait's condition.
+
+```csharp
+protected override bool Met(bool ownerHasTag)
+```
+
+#### Parameters
+
+`ownerHasTag` [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitTagTaskBase.md -->
+
+# <a id="Jbltx_Ugas_Abilities_WaitTagTaskBase"></a> Class WaitTagTaskBase
+
+Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
+
+Latent task that pauses the ability until the owner's tag state meets a condition (SPEC §10.8
+<code>WaitTagAdded</code> / <code>WaitTagRemoved</code>). Completes during its activation if the condition already
+holds; otherwise right after the effect event that meets it, before the next event (§10.7 rule 9).
+A tag changed outside an effect event (a loose tag) is seen on the owner's next update.
+
+```csharp
+public abstract class WaitTagTaskBase : AbilityTaskBase, IAbilityTask
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[AbilityTaskBase](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md) ← 
+[WaitTagTaskBase](api/Jbltx.Ugas.Abilities.WaitTagTaskBase.md)
+
+#### Derived
+
+[WaitTagAddedTask](api/Jbltx.Ugas.Abilities.WaitTagAddedTask.md), 
+[WaitTagRemovedTask](api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.md)
+
+#### Implements
+
+[IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagTaskBase__ctor_Jbltx_Ugas_Runtime_UgasController_System_String_System_Single_System_Int32_"></a> WaitTagTaskBase\(UgasController, string, float, int\)
+
+```csharp
+protected WaitTagTaskBase(UgasController owner, string tagName, float tickInterval, int priority)
+```
+
+#### Parameters
+
+`owner` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`tagName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagTaskBase_Met_System_Boolean_"></a> Met\(bool\)
+
+True when the owner's tags meet the wait's condition.
+
+```csharp
+protected abstract bool Met(bool ownerHasTag)
+```
+
+#### Parameters
+
+`ownerHasTag` [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagTaskBase_OnActivate"></a> OnActivate\(\)
+
+Called once on Ready → Active. An instantaneous task does its work and completes here.
+
+```csharp
+protected override void OnActivate()
+```
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagTaskBase_OnCancel"></a> OnCancel\(\)
+
+Called once when cancelled: release subscriptions and scheduled waits.
+
+```csharp
+protected override void OnCancel()
+```
+
+### <a id="Jbltx_Ugas_Abilities_WaitTagTaskBase_OnTick_System_Single_"></a> OnTick\(float\)
+
+Advances a polled task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
 
 ```csharp
 protected override void OnTick(float step)
@@ -9295,8 +9532,8 @@ execution, so a predicted calc and its server replay agree.
 A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
 runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
 Activating → Granted on validation failure. Activation-tag checks use interned handles
-resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
-execution (§10) remains a virtual stub.
+resolved once at grant time. Cost and cooldown are applied as GameplayEffects; the ability's
+tasks run as a §10.7 sequence on the effects timeline.
 
  [GameplayEffectsSystem](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
 
@@ -10326,8 +10563,8 @@ Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)
 A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
 runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
 Activating → Granted on validation failure. Activation-tag checks use interned handles
-resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
-execution (§10) remains a virtual stub.
+resolved once at grant time. Cost and cooldown are applied as GameplayEffects; the ability's
+tasks run as a §10.7 sequence on the effects timeline.
 
 ```csharp
 public class GameplayAbility
@@ -10618,10 +10855,11 @@ protected bool MeetsActivationRequirements(IUgasRuntime runtime, IReadOnlyDictio
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_OnActivate_Jbltx_Ugas_Runtime_IUgasRuntime_"></a> OnActivate\(IUgasRuntime\)
 
-Called on entering Active: instantiates the ability's tasks (§10) and activates the FIRST one.
-Tasks run in declaration order — each pauses the ability until it completes, then the next is
-activated (§10.1/§10.2: a task "pauses ability execution … then resumes the owning ability").
-They are sequential, not concurrent: at most one task is Active at a time. See [TickTasks(float)](api/Jbltx.Ugas.Runtime.GameplayAbility.md#Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_System_Single_).
+Called on entering Active: instantiates the ability's tasks (§10) and runs the sequence (§10.7).
+Tasks run one at a time in declaration order; each activates when its predecessor completes, at
+that time. An instantaneous task completes during its activation, so the next one activates in
+the same step (rule 2); a wait resumes the sequence from the moment it completes: a WaitDelay
+at its due time on the effects timeline, a tag wait right after the event that meets it.
 
 ```csharp
 protected virtual void OnActivate(IUgasRuntime runtime)
@@ -10645,10 +10883,9 @@ protected virtual void OnEnd(bool cancelled)
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_System_Single_"></a> TickTasks\(float\)
 
-Advances this ability's task sequence one step, called by the controller each tick (§10.2):
-ticks the current (only) Active task, and when it completes, activates the next. When the last
-task completes the ability auto-ends (releasing its owned tags and returning to Granted so it can
-re-activate). A cancelled task cancels the ability.
+Ticks the current task when it is polled (§10.2): a task whose trigger has no event, such as
+<code>WaitInputRelease</code> or a custom task. Waits on the effects timeline complete on their own.
+A cancelled task cancels the ability.
 
 ```csharp
 public void TickTasks(float deltaSeconds)
@@ -10743,7 +10980,7 @@ public double Now { get; }
 
 #### Remarks
 
-Executions and expiries due exactly at [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now) are still pending after a Tick ends:
+Executions, expiries and ability-task waits (§10.7) due exactly at [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now) are still pending after a Tick ends:
 they run at the start of the next Tick, or on [CloseInstant()](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant). This is what lets an
 application or removal made at an instant come before that instant's executions and expiries
 (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.
@@ -15061,6 +15298,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ability tasks run on the effects timeline (§10.7 rules 2, 7, 8, 9). Instantaneous tasks complete during
+  their own activation, so a chain of them runs within `TryActivateAbility`. A `WaitDelay` is due at its
+  activation time plus `Duration` and completes then, whatever the update step; the tasks after it run at
+  that time. At one instant, outside calls come first, then due waits in the order they began (each
+  followed by its tasks up to the next wait), then periodic executions, then expiries.
+  `WaitTagAdded` and the new `WaitTagRemoved` complete right after the effect event that meets them.
+  Waits due exactly at the end of a `Tick` stay pending until the next `Tick` or `CloseInstant`, like
+  executions and expiries.
 - A durational AttributeBased modifier backed by the source controller's attribute now follows it (§9.4.2):
   the target subscribes to the source and recalculates when the source's Current Values change, and
   unsubscribes when the effect goes. A destroyed source leaves the last value in place.

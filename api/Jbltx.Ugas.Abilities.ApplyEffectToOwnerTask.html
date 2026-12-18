@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class ApplyEffectToOwnerTask | UGAS for Unity ">
       
-      <meta name="description" content="Applies an effect to the ability&#39;s owner (SPEC &#167;10.3): the payload of self-targeted verbs like gather (grant materials), consume (restore a need), or buff-self. Resolves its EffectClass against the instigator&#39;s effect registry and applies it, with the owner as the source.">
+      <meta name="description" content="Applies an effect to the ability&#39;s owner (SPEC &#167;10.3): the payload of self-targeted verbs like gather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes during its own activation (&#167;10.7 rule 2). Resolves its EffectClass against the instigator&#39;s effect registry and applies it, with the owner as the source.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask" class="text-break">
     <span dir="auto">Class ApplyEffectToOwnerTask</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L11"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L12"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -106,7 +106,8 @@
   </div>
 
   <div class="markdown summary"><p>Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
-gather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>
+gather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes
+during its own activation (§10.7 rule 2). Resolves its <code>EffectClass</code>
 against the instigator's effect registry and applies it, with the owner as the source.</p>
 </div>
   <div class="markdown conceptual"></div>
@@ -146,6 +147,9 @@ against the instigator's effect registry and applies it, with the owner as the s
     </div>
     <div>
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Priority">AbilityTaskBase.Priority</a>
+    </div>
+    <div>
+      <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Completed">AbilityTaskBase.Completed</a>
     </div>
     <div>
       <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Activate">AbilityTaskBase.Activate()</a>
@@ -189,7 +193,7 @@ against the instigator's effect registry and applies it, with the owner as the s
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Single,System.Int32)">
     <span dir="auto">ApplyEffectToOwnerTask(UgasController, GameplayEffectDefinition, int, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L19"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L20"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -232,7 +236,7 @@ against the instigator's effect registry and applies it, with the owner as the s
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_Type" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.Type">
     <span dir="auto">Type</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L17"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Task type identifier (matches the schema <code>Type</code>).</p>
@@ -264,26 +268,21 @@ against the instigator's effect registry and applies it, with the owner as the s
 </h2>
 
 
-  <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnTick_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick*" data-overload></a>
+  <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnActivate_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnTick_System_Single_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnTick(System.Single)">
-    <span dir="auto">OnTick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnActivate" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate">
+    <span dir="auto">OnActivate()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L28"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Advances the task by one (interval-quantized) step; call <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete">Complete()</a> when done.</p>
+  <div class="markdown level1 summary"><p>Called once on Ready → Active. An instantaneous task does its work and completes here.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">protected override void OnTick(float step)</code></pre>
+    <pre><code class="lang-csharp hljs">protected override void OnActivate()</code></pre>
   </div>
 
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>step</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
-    <dd></dd>
-  </dl>
 
 
 
@@ -300,7 +299,7 @@ against the instigator's effect registry and applies it, with the owner as the s
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L11" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/OwnerEffectTasks.cs/#L12" class="edit-link">Edit this page</a>
         </div>
 
 

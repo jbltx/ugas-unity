@@ -5,8 +5,8 @@ Namespace: [Jbltx.Ugas.Runtime](Jbltx.Ugas.Runtime.md)
 A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
 runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
 Activating → Granted on validation failure. Activation-tag checks use interned handles
-resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
-execution (§10) remains a virtual stub.
+resolved once at grant time. Cost and cooldown are applied as GameplayEffects; the ability's
+tasks run as a §10.7 sequence on the effects timeline.
 
 ```csharp
 public class GameplayAbility
@@ -297,10 +297,11 @@ protected bool MeetsActivationRequirements(IUgasRuntime runtime, IReadOnlyDictio
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_OnActivate_Jbltx_Ugas_Runtime_IUgasRuntime_"></a> OnActivate\(IUgasRuntime\)
 
-Called on entering Active: instantiates the ability's tasks (§10) and activates the FIRST one.
-Tasks run in declaration order — each pauses the ability until it completes, then the next is
-activated (§10.1/§10.2: a task "pauses ability execution … then resumes the owning ability").
-They are sequential, not concurrent: at most one task is Active at a time. See [TickTasks(float)](Jbltx.Ugas.Runtime.GameplayAbility.md#Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_System_Single_).
+Called on entering Active: instantiates the ability's tasks (§10) and runs the sequence (§10.7).
+Tasks run one at a time in declaration order; each activates when its predecessor completes, at
+that time. An instantaneous task completes during its activation, so the next one activates in
+the same step (rule 2); a wait resumes the sequence from the moment it completes: a WaitDelay
+at its due time on the effects timeline, a tag wait right after the event that meets it.
 
 ```csharp
 protected virtual void OnActivate(IUgasRuntime runtime)
@@ -324,10 +325,9 @@ protected virtual void OnEnd(bool cancelled)
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_System_Single_"></a> TickTasks\(float\)
 
-Advances this ability's task sequence one step, called by the controller each tick (§10.2):
-ticks the current (only) Active task, and when it completes, activates the next. When the last
-task completes the ability auto-ends (releasing its owned tags and returning to Granted so it can
-re-activate). A cancelled task cancels the ability.
+Ticks the current task when it is polled (§10.2): a task whose trigger has no event, such as
+<code>WaitInputRelease</code> or a custom task. Waits on the effects timeline complete on their own.
+A cancelled task cancels the ability.
 
 ```csharp
 public void TickTasks(float deltaSeconds)

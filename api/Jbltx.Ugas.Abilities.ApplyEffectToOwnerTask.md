@@ -3,7 +3,8 @@
 Namespace: [Jbltx.Ugas.Abilities](Jbltx.Ugas.Abilities.md)  
 
 Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
-gather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>
+gather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes
+during its own activation (§10.7 rule 2). Resolves its <code>EffectClass</code>
 against the instigator's effect registry and applies it, with the owner as the source.
 
 ```csharp
@@ -56,14 +57,10 @@ public override string Type { get; }
 
 ## Methods
 
-### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnTick_System_Single_"></a> OnTick\(float\)
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_OnActivate"></a> OnActivate\(\)
 
-Advances the task by one (interval-quantized) step; call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+Called once on Ready → Active. An instantaneous task does its work and completes here.
 
 ```csharp
-protected override void OnTick(float step)
+protected override void OnActivate()
 ```
-
-#### Parameters
-
-`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
