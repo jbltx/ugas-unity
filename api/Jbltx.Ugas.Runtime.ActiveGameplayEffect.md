@@ -1,0 +1,264 @@
+# <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect"></a> Class ActiveGameplayEffect
+
+Namespace: [Jbltx.Ugas.Runtime](Jbltx.Ugas.Runtime.md)  
+
+A live instance of a non-Instant [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md) applied to a
+controller (SPEC §9, §14). These records are pooled by [GameplayEffectsSystem](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
+(reset and reused) to avoid per-application GC allocations on the hot path.
+
+```csharp
+public sealed class ActiveGameplayEffect
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_ActivatedAt"></a> ActivatedAt
+
+When this instance became active (or, after a v1 snapshot migration, its schedule anchor).
+
+```csharp
+public double ActivatedAt
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition"></a> Definition
+
+```csharp
+public GameplayEffectDefinition Definition
+```
+
+#### Field Value
+
+ [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Duration"></a> Duration
+
+The duration resolved at application, used when a queued instance starts.
+
+```csharp
+public double Duration
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_ExecutionCount"></a> ExecutionCount
+
+```csharp
+public int ExecutionCount
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_ExpiresAt"></a> ExpiresAt
+
+When a HasDuration instance ends; +Infinity for Infinite or not-yet-active (queued) instances.
+
+```csharp
+public double ExpiresAt
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_FirstExecutionAt"></a> FirstExecutionAt
+
+When a restored instance's first scheduled execution is due (§14.3.3); NaN when the schedule
+runs from [ActivatedAt](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md#Jbltx_Ugas_Runtime_ActiveGameplayEffect_ActivatedAt). Execution j is then due at FirstExecutionAt + (j − 1) × Period.
+
+```csharp
+public double FirstExecutionAt
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Handle"></a> Handle
+
+```csharp
+public int Handle
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_HasDuration"></a> HasDuration
+
+```csharp
+public bool HasDuration
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_InstanceCount"></a> InstanceCount
+
+How many applications this instance stands for (§9.6): 1, plus one per RunInMerge re-application
+folded into it. Informational only: modifiers and granted tags stay present once, whatever the count.
+
+```csharp
+public int InstanceCount
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_InstigatorId"></a> InstigatorId
+
+```csharp
+public int InstigatorId
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Level"></a> Level
+
+```csharp
+public int Level
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Period"></a> Period
+
+The period in tick-time units, 0 when not periodic.
+
+```csharp
+public double Period
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_ScheduledExecutions"></a> ScheduledExecutions
+
+Scheduled periodic executions performed so far (excludes ExecuteOnApplication).
+
+```csharp
+public int ScheduledExecutions
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_SetByCaller"></a> SetByCaller
+
+Per-application SetByCaller magnitudes (§9.4.2), keyed by DataTag; set at ApplyEffect time. Null = none.
+
+```csharp
+public IReadOnlyDictionary<string, float> SetByCaller
+```
+
+#### Field Value
+
+ [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Source"></a> Source
+
+The source/instigator, for resolving Source-scaled magnitudes (§9.4.2/§9.9). Null = self.
+
+```csharp
+public IUgasRuntime Source
+```
+
+#### Field Value
+
+ [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsInfinite"></a> IsInfinite
+
+```csharp
+public bool IsInfinite { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsPeriodic"></a> IsPeriodic
+
+```csharp
+public bool IsPeriodic { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_NextExecutionAt"></a> NextExecutionAt
+
+When the next scheduled periodic execution is due; +Infinity when not periodic.
+
+```csharp
+public double NextExecutionAt { get; }
+```
+
+#### Property Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PeriodElapsedAt_System_Double_"></a> PeriodElapsedAt\(double\)
+
+Time since the last periodic execution (or activation) at <code class="paramref">now</code>.
+
+```csharp
+public double PeriodElapsedAt(double now)
+```
+
+#### Parameters
+
+`now` [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+#### Returns
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_RemainingAt_System_Double_"></a> RemainingAt\(double\)
+
+Time left at <code class="paramref">now</code> (HasDuration); negative means Infinite/none.
+
+```csharp
+public double RemainingAt(double now)
+```
+
+#### Parameters
+
+`now` [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+#### Returns
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Reset"></a> Reset\(\)
+
+Resets the record for reuse from the pool.
+
+```csharp
+public void Reset()
+```

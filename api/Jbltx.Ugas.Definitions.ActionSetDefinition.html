@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class ActionSetDefinition | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class ActionSetDefinition | UGAS for Unity ">
+      
+      <meta name="description" content="A context-based group of input actions that are active together (SPEC &#167;11.3): the tag-driven contexts that switch input schemes (e.g. OnFoot vs InVehicle). A set is active only while the owning GC&#39;s tags satisfy  (all present) and  (none present) — the same rules that gate abilities. Higher  wins when active sets share an action; an  set suppresses other non-exclusive sets at or below its priority.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Definitions_ActionSetDefinition.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Definitions.ActionSetDefinition%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Definitions.ActionSetDefinition.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition">
+
+
+
+  <h1 id="Jbltx_Ugas_Definitions_ActionSetDefinition" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition" class="text-break">
+    <span dir="auto">Class ActionSetDefinition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Definitions.html">Definitions</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>A context-based group of input actions that are active together (SPEC §11.3): the tag-driven
+contexts that switch input schemes (e.g. <code>OnFoot</code> vs <code>InVehicle</code>). A set is active
+only while the owning GC's tags satisfy <a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_RequiredTags">RequiredTags</a> (all present) and
+<a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_BlockedTags">BlockedTags</a> (none present) — the same rules that gate abilities. Higher
+<a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_Priority">Priority</a> wins when active sets share an action; an <a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_Exclusive">Exclusive</a> set
+suppresses other non-exclusive sets at or below its priority.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[CreateAssetMenu(menuName = &quot;UGAS/Action Set&quot;, fileName = &quot;ActionSetDefinition&quot;)]
+public sealed class ActionSetDefinition : ScriptableObject</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object">Object</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scriptableobject">ScriptableObject</a></div>
+      <div><span class="xref">ActionSetDefinition</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scriptableobject/setdirty">ScriptableObject.SetDirty()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">ScriptableObject.CreateInstance(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">ScriptableObject.CreateInstance(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scriptableobject/createinstance">ScriptableObject.CreateInstance&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/getinstanceid">Object.GetInstanceID()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/gethashcode">Object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">Object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Vector3, Quaternion)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Vector3, Quaternion, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.Instantiate(Object, Transform, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Vector3, Quaternion)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Vector3, Quaternion, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.Instantiate&lt;T&gt;(T, Transform, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">Object.Destroy(Object, float)</a>
+    </div>
+    <div>
+      <span class="xref">Object.Destroy(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.DestroyImmediate(Object, bool)</a>
+    </div>
+    <div>
+      <span class="xref">Object.DestroyImmediate(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfType(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/dontdestroyonload">Object.DontDestroyOnLoad(Object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">Object.DestroyObject(Object, float)</a>
+    </div>
+    <div>
+      <span class="xref">Object.DestroyObject(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindSceneObjectsOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfTypeIncludingAssets(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectsoftype">Object.FindObjectsOfType&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.FindObjectsOfType&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectoftype">Object.FindObjectOfType&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.FindObjectOfType&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfTypeAll(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectOfType(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/tostring">Object.ToString()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/name">Object.name</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/hideflags">Object.hideFlags</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Definitions_ActionSetDefinition_Actions_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Actions*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_ActionSetDefinition_Actions" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Actions">
+    <span dir="auto">Actions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;string&gt; Actions { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Definitions_ActionSetDefinition_BlockedTags_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.BlockedTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_ActionSetDefinition_BlockedTags" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.BlockedTags">
+    <span dir="auto">BlockedTags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;string&gt; BlockedTags { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Definitions_ActionSetDefinition_Exclusive_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Exclusive*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_ActionSetDefinition_Exclusive" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Exclusive">
+    <span dir="auto">Exclusive</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L32"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Exclusive { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Definitions_ActionSetDefinition_Priority_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Priority*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_ActionSetDefinition_Priority" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Priority">
+    <span dir="auto">Priority</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L29"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int Priority { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Definitions_ActionSetDefinition_RequiredTags_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.RequiredTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_ActionSetDefinition_RequiredTags" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.RequiredTags">
+    <span dir="auto">RequiredTags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;string&gt; RequiredTags { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Definitions_ActionSetDefinition_SetName_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.SetName*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_ActionSetDefinition_SetName" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.SetName">
+    <span dir="auto">SetName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string SetName { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Definitions_ActionSetDefinition_Populate_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Populate*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_ActionSetDefinition_Populate_System_String_System_Collections_Generic_List_System_String__System_Int32_System_Collections_Generic_List_System_String__System_Collections_Generic_List_System_String__System_Boolean_" data-uid="Jbltx.Ugas.Definitions.ActionSetDefinition.Populate(System.String,System.Collections.Generic.List{System.String},System.Int32,System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String},System.Boolean)">
+    <span dir="auto">Populate(string, List&lt;string&gt;, int, List&lt;string&gt;, List&lt;string&gt;, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Populates the asset (editor importer / authoring / tests).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Populate(string setName, List&lt;string&gt; actions, int priority, List&lt;string&gt; requiredTags, List&lt;string&gt; blockedTags, bool exclusive = false)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>setName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>actions</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>priority</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>requiredTags</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>blockedTags</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>exclusive</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/ActionSetDefinition.cs/#L14" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

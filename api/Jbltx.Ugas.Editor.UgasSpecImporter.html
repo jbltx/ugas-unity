@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class UgasSpecImporter | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class UgasSpecImporter | UGAS for Unity ">
+      
+      <meta name="description" content="A  that converts a UGAS spec entity file into the matching runtime ScriptableObject definition at import time (SPEC packs are an import source only).">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Editor_UgasSpecImporter.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Editor.UgasSpecImporter%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Editor.UgasSpecImporter.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Editor.UgasSpecImporter">
+
+
+
+  <h1 id="Jbltx_Ugas_Editor_UgasSpecImporter" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter" class="text-break">
+    <span dir="auto">Class UgasSpecImporter</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Editor.html">Editor</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>A <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporters/scriptedimporter">ScriptedImporter</a> that converts a UGAS spec entity file into the matching
+runtime ScriptableObject definition at import time (SPEC packs are an import source only).</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[ScriptedImporter(2, &quot;ugasentity&quot;)]
+public sealed class UgasSpecImporter : ScriptedImporter</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object">Object</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter">AssetImporter</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporters/scriptedimporter">ScriptedImporter</a></div>
+      <div><span class="xref">UgasSpecImporter</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">ScriptedImporter.SupportsRemappedAssetType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">AssetImporter.SetAssetBundleNameAndVariant(string, string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">AssetImporter.GetAtPath(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/saveandreimport">AssetImporter.SaveAndReimport()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/addremap">AssetImporter.AddRemap(AssetImporter.SourceAssetIdentifier, Object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/removeremap">AssetImporter.RemoveRemap(AssetImporter.SourceAssetIdentifier)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/getexternalobjectmap">AssetImporter.GetExternalObjectMap()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/assetpath">AssetImporter.assetPath</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/importsettingsmissing">AssetImporter.importSettingsMissing</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/assettimestamp">AssetImporter.assetTimeStamp</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/userdata">AssetImporter.userData</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/assetbundlename">AssetImporter.assetBundleName</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporter/assetbundlevariant">AssetImporter.assetBundleVariant</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/getinstanceid">Object.GetInstanceID()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/gethashcode">Object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">Object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Vector3, Quaternion)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Vector3, Quaternion, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.Instantiate(Object, Transform, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Vector3, Quaternion)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Vector3, Quaternion, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.Instantiate&lt;T&gt;(T, Transform, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">Object.Destroy(Object, float)</a>
+    </div>
+    <div>
+      <span class="xref">Object.Destroy(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.DestroyImmediate(Object, bool)</a>
+    </div>
+    <div>
+      <span class="xref">Object.DestroyImmediate(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfType(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/dontdestroyonload">Object.DontDestroyOnLoad(Object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">Object.DestroyObject(Object, float)</a>
+    </div>
+    <div>
+      <span class="xref">Object.DestroyObject(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindSceneObjectsOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfTypeIncludingAssets(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectsoftype">Object.FindObjectsOfType&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.FindObjectsOfType&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectoftype">Object.FindObjectOfType&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.FindObjectOfType&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfTypeAll(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectOfType(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/tostring">Object.ToString()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/name">Object.name</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/hideflags">Object.hideFlags</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Editor_UgasSpecImporter_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Bound to the <code>.ugasentity</code> extension. Because a ScriptedImporter claims an extension
+project-wide, we use a dedicated extension rather than hijacking all <code>.yaml</code> files: copy
+or rename a spec entity (e.g. <code>effect_regeneration.yaml</code>) to <code>*.ugasentity</code>, or use
+the <code>Assets ▸ UGAS ▸ Import Spec Pack…</code> menu which does the copy for a whole folder.</p>
+<p>A file may hold several entities as <code>---</code>-separated YAML documents (as some genre
+pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</p>
+<p>The file's entity kind (attribute set / effect / ability / tag registry / controller) is
+detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
+mapping live entirely in this editor assembly — the runtime never parses YAML.</p>
+</div>
+
+
+  <h2 class="section" id="fields">Fields
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_MainIdentifier" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.MainIdentifier">
+    <span dir="auto">MainIdentifier</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L47"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The identifier the first (main) entity is imported under.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public const string MainIdentifier = &quot;main&quot;</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+  <h4 class="section" id="Jbltx_Ugas_Editor_UgasSpecImporter_MainIdentifier_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Unchanged from single-document imports: Unity derives local file IDs from it, so
+changing it would break existing references to the asset.</p>
+</div>
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Editor_UgasSpecImporter_Build_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.Build*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping)">
+    <span dir="auto">Build(YamlMapping)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Builds the definition for one entity document, or null if its kind is unknown.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Object Build(YamlMapping root)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>root</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlMapping.html">YamlMapping</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object">Object</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(System.String,System.String,System.Collections.Generic.List{System.String}@)">
+    <span dir="auto">BuildAll(string, string, out List&lt;string&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Builds one definition per entity in a spec entity file. A file may hold several entities as
+<code>---</code>-separated YAML documents; they come back in file order, the first being the
+imported asset's main object. Documents that are not a known entity are reported in
+<code class="paramref">errors</code> and skipped.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static List&lt;Object&gt; BuildAll(string text, string fileName, out List&lt;string&gt; errors)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>fileName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>errors</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object">Object</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_UgasSpecImporter_ImportIdentifiers_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.ImportIdentifiers*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_ImportIdentifiers_System_Collections_Generic_IReadOnlyList_UnityEngine_Object__" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.ImportIdentifiers(System.Collections.Generic.IReadOnlyList{UnityEngine.Object})">
+    <span dir="auto">ImportIdentifiers(IReadOnlyList&lt;Object&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Stable import identifiers for <code class="paramref">entities</code>, in order. The first keeps
+<a class="xref" href="Jbltx.Ugas.Editor.UgasSpecImporter.html#Jbltx_Ugas_Editor_UgasSpecImporter_MainIdentifier">MainIdentifier</a>; the others use their name, suffixed when it repeats or
+collides with the main identifier.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static List&lt;string&gt; ImportIdentifiers(IReadOnlyList&lt;Object&gt; entities)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>entities</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object">Object</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_UgasSpecImporter_OnImportAsset_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.OnImportAsset*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_OnImportAsset_UnityEditor_AssetImporters_AssetImportContext_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.OnImportAsset(UnityEditor.AssetImporters.AssetImportContext)">
+    <span dir="auto">OnImportAsset(AssetImportContext)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override void OnImportAsset(AssetImportContext ctx)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>ctx</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/assetimporters/assetimportcontext">AssetImportContext</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L25" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

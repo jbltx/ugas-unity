@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class GameplayAbility | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class GameplayAbility | UGAS for Unity ">
+      
+      <meta name="description" content="A live gameplay ability and its &#167;8 lifecycle state machine, re-homed onto the Unity-native runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with Activating → Granted on validation failure. Activation-tag checks use interned handles resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task execution (&#167;10) remains a virtual stub.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Runtime_GameplayAbility.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Runtime.GameplayAbility%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Runtime.GameplayAbility.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Runtime.GameplayAbility">
+
+
+
+  <h1 id="Jbltx_Ugas_Runtime_GameplayAbility" data-uid="Jbltx.Ugas.Runtime.GameplayAbility" class="text-break">
+    <span dir="auto">Class GameplayAbility</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Runtime.html">Runtime</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
+runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
+Activating → Granted on validation failure. Activation-tag checks use interned handles
+resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
+execution (§10) remains a virtual stub.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public class GameplayAbility</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">GameplayAbility</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility__ctor_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility__ctor_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.#ctor(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,System.Int32)">
+    <span dir="auto">GameplayAbility(GameplayAbilityDefinition, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayAbility(GameplayAbilityDefinition definition, int level = 1)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>definition</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html">GameplayAbilityDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_AbilityTags_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.AbilityTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_AbilityTags" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.AbilityTags">
+    <span dir="auto">AbilityTags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>This ability's identity tags (§8.7 AbilityTags), resolved at grant time.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;GameplayTag&gt; AbilityTags { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_BlockAbilitiesWithTags_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.BlockAbilitiesWithTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_BlockAbilitiesWithTags" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.BlockAbilitiesWithTags">
+    <span dir="auto">BlockAbilitiesWithTags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ability-identity tags this ability blocks from activating while it is active (§8.7 BlockAbilitiesWithTags).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;GameplayTag&gt; BlockAbilitiesWithTags { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_CancelAbilitiesWithTags_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CancelAbilitiesWithTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CancelAbilitiesWithTags" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CancelAbilitiesWithTags">
+    <span dir="auto">CancelAbilitiesWithTags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ability-identity tags this ability cancels on activation (§8.6/§8.7 CancelAbilitiesWithTags).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;GameplayTag&gt; CancelAbilitiesWithTags { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_Definition_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Definition*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Definition" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Definition">
+    <span dir="auto">Definition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L18"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayAbilityDefinition Definition { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html">GameplayAbilityDefinition</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_Level_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Level*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Level" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Level">
+    <span dir="auto">Level</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int Level { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_RunningTasks_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.RunningTasks*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_RunningTasks" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.RunningTasks">
+    <span dir="auto">RunningTasks</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L43"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The ability's currently-instantiated tasks (§10), in declaration order.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;IAbilityTask&gt; RunningTasks { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Abilities.IAbilityTask.html">IAbilityTask</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_Runtime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Runtime*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Runtime" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Runtime">
+    <span dir="auto">Runtime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected IUgasRuntime Runtime { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_State_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.State*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_State" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.State">
+    <span dir="auto">State</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L19"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AbilityState State { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html">AbilityState</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_CanActivate_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CanActivate*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CanActivate_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CanActivate(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">CanActivate(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L78"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True if currently Granted and all §8 requirements are met.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool CanActivate(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_CancelAbility_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CancelAbility*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CancelAbility" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CancelAbility">
+    <span dir="auto">CancelAbility()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L188"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Active → Ending → Granted (cancellation).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void CancelAbility()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCooldown_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCooldown*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCooldown_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCooldown(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">CheckCooldown(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L224"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Validates the ability is not on cooldown (no cooldown-granted tag present, §8.5).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual bool CheckCooldown(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCost_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCost*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCost_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCost(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">CheckCost(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L213"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Validates the cost can be paid (§8.3): see <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html#Jbltx_Ugas_Runtime_IUgasRuntime_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_">CanAfford(GameplayEffectDefinition, int)</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual bool CheckCost(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCost_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCost*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_CheckCost_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.CheckCost(Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">CheckCost(IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L220"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Cost check with per-attempt SetByCaller values (§8.8). The default reads them through
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">CanAfford(GameplayEffectDefinition, int, IReadOnlyDictionary&lt;string, float&gt;)</a>;
+other runtimes fall back to <a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_CheckCost_Jbltx_Ugas_Runtime_IUgasRuntime_">CheckCost(IUgasRuntime)</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual bool CheckCost(IUgasRuntime runtime, IReadOnlyDictionary&lt;string, float&gt; setByCaller)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Commit*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Commit(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">Commit(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L228"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Commit phase (§8): apply Cost (Instant) + Cooldown (durational) effects, grant owned tags.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual void Commit(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Commit*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Commit(Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">Commit(IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L236"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Commit with per-attempt SetByCaller values (§8.8): the cost resolves against them.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual void Commit(IUgasRuntime runtime, IReadOnlyDictionary&lt;string, float&gt; setByCaller)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_EndAbility_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.EndAbility*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_EndAbility" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.EndAbility">
+    <span dir="auto">EndAbility()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L177"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Active → Ending → Granted.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void EndAbility()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_Grant_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Grant*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_Grant_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.Grant(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">Grant(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>NotGranted → Granted. Resolves activation-tag handles against the runtime registry.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Grant(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_HoldsActivationOwnedTags_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.HoldsActivationOwnedTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_HoldsActivationOwnedTags_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.HoldsActivationOwnedTags(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">HoldsActivationOwnedTags(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L245"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True while this ability holds every one of its ActivationOwnedTags (false when it has none).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HoldsActivationOwnedTags(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_MeetsActivationRequirements_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.MeetsActivationRequirements*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_MeetsActivationRequirements_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.MeetsActivationRequirements(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">MeetsActivationRequirements(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L85"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>State-independent §8 requirement checks (tags, cost, cooldown).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected bool MeetsActivationRequirements(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_MeetsActivationRequirements_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.MeetsActivationRequirements*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_MeetsActivationRequirements_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.MeetsActivationRequirements(Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">MeetsActivationRequirements(IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§8 requirement checks with per-attempt SetByCaller values for the cost (§8.8 attempts carry their payload).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected bool MeetsActivationRequirements(IUgasRuntime runtime, IReadOnlyDictionary&lt;string, float&gt; setByCaller)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_OnActivate_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.OnActivate*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_OnActivate_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.OnActivate(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">OnActivate(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L254"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Called on entering Active: instantiates the ability's tasks (§10) and activates the FIRST one.
+Tasks run in declaration order — each pauses the ability until it completes, then the next is
+activated (§10.1/§10.2: a task &quot;pauses ability execution … then resumes the owning ability&quot;).
+They are sequential, not concurrent: at most one task is Active at a time. See <a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_System_Single_">TickTasks(float)</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual void OnActivate(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_OnEnd_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.OnEnd*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_OnEnd_System_Boolean_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.OnEnd(System.Boolean)">
+    <span dir="auto">OnEnd(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L297"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Called when ending: cancels any in-flight tasks. <code class="paramref">cancelled</code> distinguishes cancel from normal end.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual void OnEnd(bool cancelled)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancelled</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.TickTasks*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_TickTasks_System_Single_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.TickTasks(System.Single)">
+    <span dir="auto">TickTasks(float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L274"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Advances this ability's task sequence one step, called by the controller each tick (§10.2):
+ticks the current (only) Active task, and when it completes, activates the next. When the last
+task completes the ability auto-ends (releasing its owned tags and returning to Granted so it can
+re-activate). A cancelled task cancels the ability.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void TickTasks(float deltaSeconds)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>deltaSeconds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayAbility_TryActivate_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.TryActivate*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayAbility_TryActivate_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayAbility.TryActivate(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">TryActivate(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L157"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Granted → Activating → Active on success; back to Granted on failure.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool TryActivate(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayAbility.cs/#L16" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class PredictionClient&lt;TState, TPayload&gt; | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class PredictionClient&lt;TState, TPayload&gt; | UGAS for Unity ">
+      
+      <meta name="description" content="The owning client of one GC in one connection epoch (SPEC &#167;13.4, &#167;13.5, &#167;13.8): allocates and checks prediction identities, predicts what it can and submits every input to authority exactly once, journals speculative work per simulated frame, and replays it on each accepted authoritative update.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Prediction_PredictionClient_2.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Prediction.PredictionClient%602%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Prediction.PredictionClient-2.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Prediction.PredictionClient`2">
+
+
+
+  <h1 id="Jbltx_Ugas_Prediction_PredictionClient_2" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2" class="text-break">
+    <span dir="auto">Class PredictionClient&lt;TState, TPayload&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Prediction.html">Prediction</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>The owning client of one GC in one connection epoch (SPEC §13.4, §13.5, §13.8): allocates and checks
+prediction identities, predicts what it can and submits every input to authority exactly once,
+journals speculative work per simulated frame, and replays it on each accepted authoritative update.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class PredictionClient&lt;TState, TPayload&gt; where TState : class, IPredictedState&lt;TState, TPayload&gt;</code></pre>
+  </div>
+
+
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TState</code></dt>
+    <dd></dd>
+    <dt><code>TPayload</code></dt>
+    <dd></dd>
+  </dl>
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">PredictionClient&lt;TState, TPayload&gt;</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Prediction_PredictionClient_2_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Transport-agnostic and single-threaded: <a class="xref" href="Jbltx.Ugas.Prediction.PredictionClient-2.html#Jbltx_Ugas_Prediction_PredictionClient_2_Sent">Sent</a> hands inputs to the caller, and time is
+injected through <a class="xref" href="Jbltx.Ugas.Prediction.PredictionClient-2.html#Jbltx_Ugas_Prediction_PredictionClient_2_Advance_System_Int64_System_Int64_System_Nullable_System_Int64__">Advance(long, long, long?)</a>. Every rejected operation throws
+<a class="xref" href="Jbltx.Ugas.Prediction.PredictionException.html">PredictionException</a> and leaves the client unchanged, except an invalid authoritative
+update, which also forces resynchronisation (§13.8.6).</p>
+</div>
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2__ctor_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2__ctor__0_Jbltx_Ugas_Prediction_PredictionLimits_System_Int64_System_String_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.#ctor(`0,Jbltx.Ugas.Prediction.PredictionLimits,System.Int64,System.String)">
+    <span dir="auto">PredictionClient(TState, PredictionLimits, long, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public PredictionClient(TState initial, PredictionLimits limits = null, long epoch = 1, string owner = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>initial</code> <span class="xref">TState</span></dt>
+    <dd></dd>
+    <dt><code>limits</code> <a class="xref" href="Jbltx.Ugas.Prediction.PredictionLimits.html">PredictionLimits</a></dt>
+    <dd></dd>
+    <dt><code>epoch</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+    <dt><code>owner</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Epoch_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Epoch*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Epoch" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Epoch">
+    <span dir="auto">Epoch</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long Epoch { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Frame_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Frame*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Frame" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Frame">
+    <span dir="auto">Frame</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L103"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long Frame { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_HistoryFrames_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.HistoryFrames*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_HistoryFrames" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.HistoryFrames">
+    <span dir="auto">HistoryFrames</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L135"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Simulated frames held for replay.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int HistoryFrames { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_JournalBases_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.JournalBases*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_JournalBases" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.JournalBases">
+    <span dir="auto">JournalBases</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L124"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Bases of journalled speculative inputs, in record order.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IEnumerable&lt;long&gt; JournalBases { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_NextBase_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.NextBase*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_NextBase" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.NextBase">
+    <span dir="auto">NextBase</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L112"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The next Base <a class="xref" href="Jbltx.Ugas.Prediction.PredictionClient-2.html#Jbltx_Ugas_Prediction_PredictionClient_2_Submit_Jbltx_Ugas_Prediction_PredictionRequest__1__">Submit(PredictionRequest&lt;TPayload&gt;)</a> accepts.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long NextBase { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Now_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Now*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Now" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Now">
+    <span dir="auto">Now</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L102"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long Now { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Overlays_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Overlays*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Overlays" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Overlays">
+    <span dir="auto">Overlays</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L115"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Presentation overlays on other GCs, in Base then Sub order.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IEnumerable&lt;PredictionKey&gt; Overlays { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="Jbltx.Ugas.Prediction.PredictionKey.html">PredictionKey</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Owner_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Owner*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Owner" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Owner">
+    <span dir="auto">Owner</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L105"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Owner { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Pending_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Pending*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Pending" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Pending">
+    <span dir="auto">Pending</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L118"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Held identities without a terminal outcome, ascending.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IEnumerable&lt;long&gt; Pending { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Ready_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Ready*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Ready" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Ready">
+    <span dir="auto">Ready</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L110"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>False while awaiting authority after a discard: nothing is predicted.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Ready { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Revision_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Revision*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Revision" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Revision">
+    <span dir="auto">Revision</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L106"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long Revision { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_State_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.State*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_State" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.State">
+    <span dir="auto">State</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L100"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The predicted state: the last authoritative baseline plus replayed speculation.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public TState State { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><span class="xref">TState</span></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Watermark_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Watermark*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Watermark" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Watermark">
+    <span dir="auto">Watermark</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L108"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Contiguous terminal watermark: Bases at or below it are retired.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long Watermark { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Advance_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Advance*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Advance_System_Int64_System_Int64_System_Nullable_System_Int64__" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Advance(System.Int64,System.Int64,System.Nullable{System.Int64})">
+    <span dir="auto">Advance(long, long, long?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L171"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Advances local monotonic time by <code class="paramref">milliseconds</code> over <code class="paramref">frames</code>
+simulated steps that simulate <code class="paramref">simulationMs</code> of game time (defaults to the wall
+time). Totals split so step i ends at floor(total * i / frames). With no frames only the clock moves
+and expiry is checked; per-frame action capacity is not reset.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Advance(long milliseconds, long frames = 1, long? simulationMs = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>milliseconds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+    <dt><code>frames</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+    <dt><code>simulationMs</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_ApplyUpdate_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.ApplyUpdate*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_ApplyUpdate_Jbltx_Ugas_Prediction_PredictionUpdate__0__" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.ApplyUpdate(Jbltx.Ugas.Prediction.PredictionUpdate{`0})">
+    <span dir="auto">ApplyUpdate(PredictionUpdate&lt;TState&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L223"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Applies an authoritative update (§13.8.6): ignored, unvalidated, when the epoch or owner differs or the
+revision is not newer. An invalid update discards speculation (resync) and throws. Otherwise the state becomes the new baseline, outcomes are recorded, identities at or below
+the watermark retire, and the journal suffix after the checkpoint replays on top, minus inputs the state
+already incorporates.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void ApplyUpdate(PredictionUpdate&lt;TState&gt; update)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>update</code> <a class="xref" href="Jbltx.Ugas.Prediction.PredictionUpdate-1.html">PredictionUpdate</a>&lt;TState&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Cancel_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Cancel*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Cancel_System_Int64_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Cancel(System.Int64)">
+    <span dir="auto">Cancel(long)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L205"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Local cancellation: retires the group's presentation. Authority still decides the outcome.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Cancel(long @base)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>base</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Receipt_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Receipt*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Receipt_System_Int64_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Receipt(System.Int64)">
+    <span dir="auto">Receipt(long)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L199"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Authority received <code class="paramref">base</code>. Resolves nothing and frees nothing.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Receipt(long @base)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>base</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Reconnect_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Reconnect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Reconnect_System_Int64_System_String_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Reconnect(System.Int64,System.String)">
+    <span dir="auto">Reconnect(long, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L289"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Starts connection epoch <code class="paramref">epoch</code> (§13.8.4): every held identity, outcome and
+presentation retirement is freed, revision, watermark and Base allocation restart, and speculation is
+discarded until the first update of the new epoch. The owner is kept unless <code class="paramref">owner</code> is given.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Reconnect(long epoch, string owner = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>epoch</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+    <dt><code>owner</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Submit_" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Submit*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Submit_Jbltx_Ugas_Prediction_PredictionRequest__1__" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Submit(Jbltx.Ugas.Prediction.PredictionRequest{`1})">
+    <span dir="auto">Submit(PredictionRequest&lt;TPayload&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L143"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Submits one independent input (§13.4). A Base at or below the watermark is retired and ignored;
+a known Base with the same identity is a retransmission and changes nothing. Otherwise the Base
+must be <a class="xref" href="Jbltx.Ugas.Prediction.PredictionClient-2.html#Jbltx_Ugas_Prediction_PredictionClient_2_NextBase">NextBase</a>, the request budget must have room, and the group must be shaped as
+a root at Sub 0 followed by dependents in increasing Sub order whose parents come before them.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Submit(PredictionRequest&lt;TPayload&gt; request)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>request</code> <a class="xref" href="Jbltx.Ugas.Prediction.PredictionRequest-1.html">PredictionRequest</a>&lt;TPayload&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Event" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Event">
+    <span dir="auto">Event</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Every client step in order: predictions, replays, sends, updates, discards.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;PredictionEvent&gt; Event</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Prediction.PredictionEvent.html">PredictionEvent</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h3 id="Jbltx_Ugas_Prediction_PredictionClient_2_Sent" data-uid="Jbltx.Ugas.Prediction.PredictionClient`2.Sent">
+    <span dir="auto">Sent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised once per newly allocated input, after any prediction. Retransmissions are the caller's.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;PredictionRequest&lt;TPayload&gt;&gt; Sent</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Prediction.PredictionRequest-1.html">PredictionRequest</a>&lt;TPayload&gt;&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L49" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

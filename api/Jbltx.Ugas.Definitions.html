@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace Jbltx.Ugas.Definitions | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace Jbltx.Ugas.Definitions | UGAS for Unity ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Definitions.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Definitions">
+
+  <h1 id="Jbltx_Ugas_Definitions" data-uid="Jbltx.Ugas.Definitions" class="text-break">Namespace Jbltx.Ugas.Definitions</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html">ActionSetDefinition</a></dt>
+      <dd><p>A context-based group of input actions that are active together (SPEC §11.3): the tag-driven
+contexts that switch input schemes (e.g. <code>OnFoot</code> vs <code>InVehicle</code>). A set is active
+only while the owning GC's tags satisfy <a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_RequiredTags">RequiredTags</a> (all present) and
+<a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_BlockedTags">BlockedTags</a> (none present) — the same rules that gate abilities. Higher
+<a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_Priority">Priority</a> wins when active sets share an action; an <a class="xref" href="Jbltx.Ugas.Definitions.ActionSetDefinition.html#Jbltx_Ugas_Definitions_ActionSetDefinition_Exclusive">Exclusive</a> set
+suppresses other non-exclusive sets at or below its priority.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AttributeSetDefinition.html">AttributeSetDefinition</a></dt>
+      <dd><p>A named set of related attributes, authored as a Unity asset (SPEC §6). Serialized to
+<code>.asset</code> YAML; imported from a spec <code>attribute_set.yaml</code> by the editor importer.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html">GameplayAbilityDefinition</a></dt>
+      <dd><p>A gameplay ability, authored as a Unity asset (SPEC §8). Serialized to <code>.asset</code> YAML;
+imported from a spec <code>gameplay_ability.yaml</code> by the editor importer. Cost and cooldown
+reference <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a> assets.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html">GameplayControllerConfig</a></dt>
+      <dd><p>Authoring config for a <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>, as a Unity asset
+(SPEC §4). Declares which attribute sets to register, abilities to grant, the tag registry to
+use, and the starting owned tags. Imported from a spec <code>gameplay_controller.yaml</code> by the
+editor importer (which also captures base values into <a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_StartingAttributeValues">StartingAttributeValues</a>).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+      <dd><p>A gameplay effect, authored as a Unity asset (SPEC §9). Serialized to <code>.asset</code> YAML;
+imported from a spec <code>gameplay_effect.yaml</code> by the editor importer. The runtime applies
+it via <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html">GameplayEffectsSystem</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayTagRegistry.html">GameplayTagRegistry</a></dt>
+      <dd><p>A declared gameplay-tag vocabulary, authored as a Unity asset (SPEC §7). Serialized to
+<code>.asset</code> YAML with a free inspector; imported from a spec <code>tag_registry.yaml</code> by the
+editor <code>GameplayTagRegistryImporter</code>. Call <a class="xref" href="Jbltx.Ugas.Definitions.GameplayTagRegistry.html#Jbltx_Ugas_Definitions_GameplayTagRegistry_BuildRuntime">BuildRuntime()</a> to intern the tags
+into a <a class="xref" href="Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.html">GameplayTagRegistryRuntime</a> for fast handle-based queries at runtime.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.InputActionDefinition.html">InputActionDefinition</a></dt>
+      <dd><p>A named, semantic input intent (SPEC §11.2) — the logical &quot;what&quot; (e.g. <code>Fire</code>), decoupled
+from any device's &quot;how&quot;. The <a class="xref" href="Jbltx.Ugas.Definitions.InputActionDefinition.html#Jbltx_Ugas_Definitions_InputActionDefinition_Name">Name</a> is what an ability's InputID resolves to (exact
+string match, §11.2), so gameplay binds to actions, never to hardware.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.PerceptionDefinition.html">PerceptionDefinition</a></dt>
+      <dd><p>Authored data for an observer's perception (SPEC §17.5): the sense volume (range + optional
+field-of-view), the line-of-sight requirement, the filter of who is sensed, and the awareness
+tags granted to the observer while it perceives a target. Composed as a §17.2 query by
+<a class="xref" href="Jbltx.Ugas.Spatial.Perception.html">Perception</a>. Awareness is always expressed as tags on the
+observer — never hidden state (§17.5) — so gameplay reacts through the tag (e.g. a
+<code>State.Perceiving</code> tag gates an aggro/chase ability).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.RegionDefinition.html">RegionDefinition</a></dt>
+      <dd><p>Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the
+GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to
+grant; the world placement (origin) is supplied at runtime by
+<a class="xref" href="Jbltx.Ugas.Spatial.SpatialRegion.html">SpatialRegion</a>. Gameplay reacts to the granted tags — a
+<code>Zone.Hazard.Fire</code> tag gates a burning effect, a <code>Biome.Snow</code> tag gates cold exposure
+(§16.2) — never to the region directly (§3.1: state flows through tags and effects).</p>
+</dd>
+    </dl>
+    <h3 id="structs">
+Structs
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AbilityTagSet.html">AbilityTagSet</a></dt>
+      <dd><p>Tag sets governing an ability's activation, blocking, and cancellation (SPEC §8).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AbilityTaskDefinition.html">AbilityTaskDefinition</a></dt>
+      <dd><p>A single ability-task entry (SPEC §10).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AreaDefinition.html">AreaDefinition</a></dt>
+      <dd><p>Area-of-effect application for an effect (SPEC §17.3): when <a class="xref" href="Jbltx.Ugas.Definitions.AreaDefinition.html#Jbltx_Ugas_Definitions_AreaDefinition_Enabled">Enabled</a>, the effect is
+applied to every spatial anchor matching the filter within the shape, resolved by a single §17.2
+query at application time (a snapshot). Authored alongside the effect; consumed by
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_ApplyAreaEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_UnityEngine_Vector3_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_">ApplyAreaEffect(GameplayEffectDefinition, Vector3, ISpatialQueryProvider, int)</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AttributeBound.html">AttributeBound</a></dt>
+      <dd><p>A clamp bound: either a literal value or a reference to another attribute by name.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AttributeDefinition.html">AttributeDefinition</a></dt>
+      <dd><p>An attribute declaration (SPEC §5). Serialized inline inside an attribute set asset.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.html">GameplayControllerConfig.StartingAttribute</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry.html">GameplayTagRegistry.Entry</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.GrantedAbilityConfig.html">GrantedAbilityConfig</a></dt>
+      <dd><p>An ability granted to a controller at startup.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.MagnitudeDefinition.html">MagnitudeDefinition</a></dt>
+      <dd><p>How a single numeric magnitude (a duration or a modifier amount) is resolved (SPEC §9).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.ModifierDefinition.html">ModifierDefinition</a></dt>
+      <dd><p>A single attribute modifier within an effect (SPEC §9).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.PeriodDefinition.html">PeriodDefinition</a></dt>
+      <dd><p>Periodic execution settings for a durational effect (SPEC §9).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.StartupEffectConfig.html">StartupEffectConfig</a></dt>
+      <dd><p>An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's
+<code>ActiveEffects</code>). <a class="xref" href="Jbltx.Ugas.Definitions.StartupEffectConfig.html#Jbltx_Ugas_Definitions_StartupEffectConfig_Effect">Effect</a> is the asset reference; when it is empty the effect is
+resolved by <a class="xref" href="Jbltx.Ugas.Definitions.StartupEffectConfig.html#Jbltx_Ugas_Definitions_StartupEffectConfig_EffectClass">EffectClass</a> through <code>UgasController.RegisterEffect</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.TaskParam.html">TaskParam</a></dt>
+      <dd><p>A serialized key/value parameter for an ability task.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AreaShape.html">AreaShape</a></dt>
+      <dd><p>The query shape used to resolve an area effect's target set (SPEC §17.2/§17.3).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AttributeCategory.html">AttributeCategory</a></dt>
+      <dd><p>Attribute category (SPEC §5).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.AttributeReplication.html">AttributeReplication</a></dt>
+      <dd><p>How an attribute replicates across the network (SPEC §5).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.ControllerReplication.html">ControllerReplication</a></dt>
+      <dd><p>GC replication strategy (SPEC §4).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.DurationPolicy.html">DurationPolicy</a></dt>
+      <dd><p>How long a gameplay effect lasts (SPEC §9).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.ExecutionPolicy.html">ExecutionPolicy</a></dt>
+      <dd><p>How concurrent applications of the same effect combine (SPEC §9).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.InputTriggerBehavior.html">InputTriggerBehavior</a></dt>
+      <dd><p>When an action fires from its underlying input (SPEC §11.2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.InputValueType.html">InputValueType</a></dt>
+      <dd><p>The value an input action carries (SPEC §11.2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.MagnitudeSource.html">MagnitudeSource</a></dt>
+      <dd><p>Which gameplay controller a backing attribute is read from (SPEC §9).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.MagnitudeType.html">MagnitudeType</a></dt>
+      <dd><p>How a modifier/duration magnitude is computed (SPEC §9).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.RegionShape.html">RegionShape</a></dt>
+      <dd><p>The volume shape of a region (SPEC §17.4).</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

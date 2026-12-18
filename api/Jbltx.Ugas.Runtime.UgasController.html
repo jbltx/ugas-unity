@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class UgasController | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class UgasController | UGAS for Unity ">
+      
+      <meta name="description" content="The reference Gameplay Controller (SPEC &#167;4) as a Unity : the authoritative container wiring the four pillars. It owns runtime attribute sets, the owned-tag container, granted abilities, and the effects system, and ticks them from Update.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Runtime_UgasController.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Runtime.UgasController%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Runtime.UgasController.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Runtime.UgasController">
+
+
+
+  <h1 id="Jbltx_Ugas_Runtime_UgasController" data-uid="Jbltx.Ugas.Runtime.UgasController" class="text-break">
+    <span dir="auto">Class UgasController</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Runtime.html">Runtime</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>The reference Gameplay Controller (SPEC §4) as a Unity <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour">MonoBehaviour</a>: the
+authoritative container wiring the four pillars. It owns runtime attribute sets, the owned-tag
+container, granted abilities, and the effects system, and ticks them from <code>Update</code>.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[AddComponentMenu(&quot;UGAS/UGAS Controller&quot;)]
+[DisallowMultipleComponent]
+public sealed class UgasController : MonoBehaviour, IUgasRuntime</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object">Object</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component">Component</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/behaviour">Behaviour</a></div>
+      <div><a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour">MonoBehaviour</a></div>
+      <div><span class="xref">UgasController</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/isinvoking">MonoBehaviour.IsInvoking()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/cancelinvoke">MonoBehaviour.CancelInvoke()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">MonoBehaviour.Invoke(string, float)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">MonoBehaviour.InvokeRepeating(string, float, float)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">MonoBehaviour.CancelInvoke(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">MonoBehaviour.IsInvoking(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">MonoBehaviour.StartCoroutine(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">MonoBehaviour.StartCoroutine(string, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.ienumerator">MonoBehaviour.StartCoroutine(IEnumerator)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.ienumerator">MonoBehaviour.StartCoroutine_Auto(IEnumerator)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.ienumerator">MonoBehaviour.StopCoroutine(IEnumerator)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/stopcoroutine">MonoBehaviour.StopCoroutine(Coroutine)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">MonoBehaviour.StopCoroutine(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/stopallcoroutines">MonoBehaviour.StopAllCoroutines()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">MonoBehaviour.print(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/useguilayout">MonoBehaviour.useGUILayout</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/runineditmode">MonoBehaviour.runInEditMode</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/behaviour/enabled">Behaviour.enabled</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/behaviour/isactiveandenabled">Behaviour.isActiveAndEnabled</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponent(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/getcomponent">Component.GetComponent&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.TryGetComponent(Type, out Component)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/trygetcomponent">Component.TryGetComponent&lt;T&gt;(out T)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.GetComponent(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponentInChildren(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponentInChildren(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Component.GetComponentInChildren&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <span class="xref">Component.GetComponentInChildren&lt;T&gt;()</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponentsInChildren(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponentsInChildren(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Component.GetComponentsInChildren&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Component.GetComponentsInChildren&lt;T&gt;(bool, List&lt;T&gt;)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/getcomponentsinchildren">Component.GetComponentsInChildren&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">Component.GetComponentsInChildren&lt;T&gt;(List&lt;T&gt;)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponentInParent(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/getcomponentinparent">Component.GetComponentInParent&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponentsInParent(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponentsInParent(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Component.GetComponentsInParent&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Component.GetComponentsInParent&lt;T&gt;(bool, List&lt;T&gt;)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/getcomponentsinparent">Component.GetComponentsInParent&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponents(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Component.GetComponents(Type, List&lt;Component&gt;)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">Component.GetComponents&lt;T&gt;(List&lt;T&gt;)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/getcomponents">Component.GetComponents&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.CompareTag(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessageUpwards(string, object, SendMessageOptions)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessageUpwards(string, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessageUpwards(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessageUpwards(string, SendMessageOptions)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessage(string, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessage(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessage(string, object, SendMessageOptions)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.SendMessage(string, SendMessageOptions)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.BroadcastMessage(string, object, SendMessageOptions)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.BroadcastMessage(string, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.BroadcastMessage(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Component.BroadcastMessage(string, SendMessageOptions)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/transform">Component.transform</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/gameobject">Component.gameObject</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/tag">Component.tag</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/getinstanceid">Object.GetInstanceID()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/gethashcode">Object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">Object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Vector3, Quaternion)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Vector3, Quaternion, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate(Object, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.Instantiate(Object, Transform, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Vector3, Quaternion)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Vector3, Quaternion, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate">Object.Instantiate&lt;T&gt;(T, Transform)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.Instantiate&lt;T&gt;(T, Transform, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">Object.Destroy(Object, float)</a>
+    </div>
+    <div>
+      <span class="xref">Object.Destroy(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.DestroyImmediate(Object, bool)</a>
+    </div>
+    <div>
+      <span class="xref">Object.DestroyImmediate(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfType(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/dontdestroyonload">Object.DontDestroyOnLoad(Object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">Object.DestroyObject(Object, float)</a>
+    </div>
+    <div>
+      <span class="xref">Object.DestroyObject(Object)</span>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindSceneObjectsOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfTypeIncludingAssets(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectsoftype">Object.FindObjectsOfType&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.FindObjectsOfType&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectoftype">Object.FindObjectOfType&lt;T&gt;()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">Object.FindObjectOfType&lt;T&gt;(bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectsOfTypeAll(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectOfType(Type)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Object.FindObjectOfType(Type, bool)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/tostring">Object.ToString()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/name">Object.name</a>
+    </div>
+    <div>
+      <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/hideflags">Object.hideFlags</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Runtime_UgasController_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Aggregation uses the shared <a class="xref" href="Jbltx.Ugas.Kernel.AttributeKernel.html">AttributeKernel</a> over reusable buffers, so the
+per-frame recompute is allocation-free on the managed path. When the package is compiled with
+<code>com.unity.entities</code> present, a DOTS-accelerated provider can take over batched
+evaluation (see <code>Jbltx.Ugas.Dots</code>); behaviour is identical, the path is faster.</p>
+<p>Assign a <a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html">GameplayControllerConfig</a> in the inspector (authored or imported
+from a spec pack) and the controller bootstraps itself in <code>Awake</code>.</p>
+</div>
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ActivationAttempts_" data-uid="Jbltx.Ugas.Runtime.UgasController.ActivationAttempts*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ActivationAttempts" data-uid="Jbltx.Ugas.Runtime.UgasController.ActivationAttempts">
+    <span dir="auto">ActivationAttempts</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L279"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Every attempt ID this controller knows, in start order.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;ActivationAttempt&gt; ActivationAttempts { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.ActivationAttempt.html">ActivationAttempt</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ActivationCommitHook_" data-uid="Jbltx.Ugas.Runtime.UgasController.ActivationCommitHook*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ActivationCommitHook" data-uid="Jbltx.Ugas.Runtime.UgasController.ActivationCommitHook">
+    <span dir="auto">ActivationCommitHook</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L273"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The adapter's commit step (§8.8.3), for instance an idempotent remote reserve/commit keyed by the
+attempt ID. Called inside the commit transaction after the recheck and before any mutation; returning
+false fails the commit, which rejects the attempt with nothing spent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Func&lt;ActivationAttempt, bool&gt; ActivationCommitHook { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.ActivationAttempt.html">ActivationAttempt</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_AttributeSets_" data-uid="Jbltx.Ugas.Runtime.UgasController.AttributeSets*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_AttributeSets" data-uid="Jbltx.Ugas.Runtime.UgasController.AttributeSets">
+    <span dir="auto">AttributeSets</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyDictionary&lt;string, RuntimeAttributeSet&gt; AttributeSets { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttributeSet.html">RuntimeAttributeSet</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_DefaultActivationTimeoutMs_" data-uid="Jbltx.Ugas.Runtime.UgasController.DefaultActivationTimeoutMs*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_DefaultActivationTimeoutMs" data-uid="Jbltx.Ugas.Runtime.UgasController.DefaultActivationTimeoutMs">
+    <span dir="auto">DefaultActivationTimeoutMs</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L251"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The documented default for an omitted timeout (§8.8.1): 5000 ms. Must be finite and positive.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public double DefaultActivationTimeoutMs { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_Effects_" data-uid="Jbltx.Ugas.Runtime.UgasController.Effects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_Effects" data-uid="Jbltx.Ugas.Runtime.UgasController.Effects">
+    <span dir="auto">Effects</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The effects system; created on first access, so EditMode callers can subscribe before Awake.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayEffectsSystem Effects { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html">GameplayEffectsSystem</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_InputState_" data-uid="Jbltx.Ugas.Runtime.UgasController.InputState*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_InputState" data-uid="Jbltx.Ugas.Runtime.UgasController.InputState">
+    <span dir="auto">InputState</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1002"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The current input-action state for latent input tasks (§10.3 WaitInputRelease). Auto-wired by
+<a class="xref" href="Jbltx.Ugas.Input.UgasInputSystem.html">UgasInputSystem</a> on construction (from the router's owner); may be
+set directly by the engine binding. Null when no input stack is attached — such tasks then
+complete immediately rather than hanging.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IInputStateSource InputState { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Input.IInputStateSource.html">IInputStateSource</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_MaxActivationRequests_" data-uid="Jbltx.Ugas.Runtime.UgasController.MaxActivationRequests*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_MaxActivationRequests" data-uid="Jbltx.Ugas.Runtime.UgasController.MaxActivationRequests">
+    <span dir="auto">MaxActivationRequests</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L266"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>How many attempt IDs this controller can know (default 64). Every new ID counts, whatever its outcome,
+until <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_ForgetEndedActivationAttempts">ForgetEndedActivationAttempts()</a>; a retransmission adds nothing.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int MaxActivationRequests { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_MonotonicClock_" data-uid="Jbltx.Ugas.Runtime.UgasController.MonotonicClock*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_MonotonicClock" data-uid="Jbltx.Ugas.Runtime.UgasController.MonotonicClock">
+    <span dir="auto">MonotonicClock</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L235"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The monotonic clock (milliseconds) that activation deadlines are measured on (§8.8.1). Elapsed
+real time, unaffected by pause or time scale. Defaults to a stopwatch started on first use;
+assign one to drive deadlines from a server clock or a test.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Func&lt;double&gt; MonotonicClock { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-1">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_MonotonicMillis_" data-uid="Jbltx.Ugas.Runtime.UgasController.MonotonicMillis*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_MonotonicMillis" data-uid="Jbltx.Ugas.Runtime.UgasController.MonotonicMillis">
+    <span dir="auto">MonotonicMillis</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L242"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Milliseconds on <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_MonotonicClock">MonotonicClock</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public double MonotonicMillis { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_OwnedTags_" data-uid="Jbltx.Ugas.Runtime.UgasController.OwnedTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_OwnedTags" data-uid="Jbltx.Ugas.Runtime.UgasController.OwnedTags">
+    <span dir="auto">OwnedTags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L56"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The owned-tag container (interned handles).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayTagContainer OwnedTags { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Tags.GameplayTagContainer.html">GameplayTagContainer</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RandomSeed_" data-uid="Jbltx.Ugas.Runtime.UgasController.RandomSeed*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RandomSeed" data-uid="Jbltx.Ugas.Runtime.UgasController.RandomSeed">
+    <span dir="auto">RandomSeed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1030"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Base seed for this controller's deterministic execution RNG (§13.8.1). Set it for reproducible
+prediction/tests; when 0 (the default) the process-local instance id is used.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ulong RandomSeed { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint64">ulong</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_SpatialProvider_" data-uid="Jbltx.Ugas.Runtime.UgasController.SpatialProvider*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_SpatialProvider" data-uid="Jbltx.Ugas.Runtime.UgasController.SpatialProvider">
+    <span dir="auto">SpatialProvider</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L994"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The spatial index this controller queries for area/perception gameplay (§17.2). Set by the
+engine binding (e.g. from a <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html">UgasSpatialWorld</a>); ability tasks
+that resolve actors in a radius read it from their instigator.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ISpatialQueryProvider SpatialProvider { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_TagRegistry_" data-uid="Jbltx.Ugas.Runtime.UgasController.TagRegistry*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_TagRegistry" data-uid="Jbltx.Ugas.Runtime.UgasController.TagRegistry">
+    <span dir="auto">TagRegistry</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayTagRegistryRuntime TagRegistry { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.html">GameplayTagRegistryRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_AddToBaseValue_" data-uid="Jbltx.Ugas.Runtime.UgasController.AddToBaseValue*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_AddToBaseValue_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.AddToBaseValue(System.String,System.Single)">
+    <span dir="auto">AddToBaseValue(string, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1374"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds <code class="paramref">delta</code> to the named attribute's base value (Instant effects).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void AddToBaseValue(string attributeName, float delta)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attributeName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>delta</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ApplyAreaEffect_" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyAreaEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ApplyAreaEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_UnityEngine_Vector3_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyAreaEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,UnityEngine.Vector3,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32)">
+    <span dir="auto">ApplyAreaEffect(GameplayEffectDefinition, Vector3, ISpatialQueryProvider, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L958"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Applies <code class="paramref">effect</code> over an area (SPEC §17.3): resolves the target set with a
+single §17.2 query about <code class="paramref">origin</code> at call time (a snapshot), then applies
+the effect to each matched controller — each honoring its own §9.6 execution policy exactly
+as a single-target application would. Returns the affected set, nearest-first.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;UgasController&gt; ApplyAreaEffect(GameplayEffectDefinition effect, Vector3 origin, ISpatialQueryProvider provider, int level = 1)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>origin</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>provider</code> <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Jbltx_Ugas_Runtime_UgasController_ApplyAreaEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_UnityEngine_Vector3_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The <code class="paramref">provider</code> is the spatial index the caller maintains — the engine
+binding owns it, keeping the controller free of global state. The radius resolves through
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_ResolveMagnitude_Jbltx_Ugas_Definitions_MagnitudeDefinition__System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">ResolveMagnitude(in MagnitudeDefinition, int, IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</a> against THIS controller (the instigator), so an AttributeBased
+radius scales with the caster's stat (§17.3). Tag filters are matched by name against each
+candidate's own registry (§7), so they are sound across registries (see SpatialFilter). A Cone area is
+swept about this controller's facing (<code>transform.forward</code>) via <code>OverlapCone</code>.</p>
+</div>
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ApplyEffect_" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32)">
+    <span dir="auto">ApplyEffect(GameplayEffectDefinition, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L863"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Applies a gameplay effect to this controller (e.g. an ability's cost/cooldown).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level = 1)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ApplyEffect_" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">ApplyEffect(GameplayEffectDefinition, int, IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L873"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Applies an effect from a given <code class="paramref">source</code> (the instigator), so Source-scaled
+magnitudes (§9.4.2) resolve against it — e.g. damage scaled by the attacker's WeaponDamage.
+A null source resolves everything against this controller. <code class="paramref">setByCaller</code> supplies
+per-application SetByCaller magnitudes (§9.4.2), keyed by DataTag — e.g. one shared damage effect
+whose base value each caller passes in.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source, IReadOnlyDictionary&lt;string, float&gt; setByCaller = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>source</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_" data-uid="Jbltx.Ugas.Runtime.UgasController.BeginActivation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String,System.String,System.Nullable{System.Double},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">BeginActivation(string, string, double?, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L297"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Starts an asynchronous activation (§8.8.1, §8.8.3) under the immutable <code class="paramref">attemptId</code>.
+The synchronous checks (granted, tags, cost, cooldown, another pending or active attempt) run first:
+failing any rejects the attempt at once. Otherwise the ability enters PendingConfirmation with a
+deadline of now + timeout on <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_MonotonicClock">MonotonicClock</a>, and nothing is committed until
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_ResolveActivation_System_String_System_Boolean_">ResolveActivation(string, bool)</a>. Repeating a known ID with the same payload is a retransmission and
+returns the existing attempt unchanged; a different payload throws.
+<code class="paramref">setByCaller</code> is part of the payload and feeds the cost magnitudes (§9.4.2).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ActivationAttempt BeginActivation(string attemptId, string abilityName, double? timeoutMs = null, IReadOnlyDictionary&lt;string, float&gt; setByCaller = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attemptId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>abilityName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>timeoutMs</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a>?</dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationAttempt.html">ActivationAttempt</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasActivationException.html">UgasActivationException</a></dt>
+    <dd><p>Invalid timeout, identity reused, or request budget exhausted.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_Bootstrap_" data-uid="Jbltx.Ugas.Runtime.UgasController.Bootstrap*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_" data-uid="Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig)">
+    <span dir="auto">Bootstrap(GameplayControllerConfig)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L114"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Bootstraps attribute sets, starting values, granted abilities, and starting tags.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Bootstrap(GameplayControllerConfig config)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>config</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html">GameplayControllerConfig</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_CanAfford_" data-uid="Jbltx.Ugas.Runtime.UgasController.CanAfford*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.CanAfford(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32)">
+    <span dir="auto">CanAfford(GameplayEffectDefinition, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1445"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The §8.3 cost check: true when applying <code class="paramref">cost</code>'s modifiers to each Base Value,
+in authored order and without clamping, leaves every modified attribute at or above its resolved
+<code>Min</code> (or 0 when it has none). A null cost is always affordable.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool CanAfford(GameplayEffectDefinition cost, int level = 1)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cost</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_CanAfford_" data-uid="Jbltx.Ugas.Runtime.UgasController.CanAfford*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.CanAfford(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">CanAfford(GameplayEffectDefinition, int, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1448"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§8.3 cost check with SetByCaller values for the cost's magnitudes (§9.4.2).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool CanAfford(GameplayEffectDefinition cost, int level, IReadOnlyDictionary&lt;string, float&gt; setByCaller)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cost</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_CancelActivation_" data-uid="Jbltx.Ugas.Runtime.UgasController.CancelActivation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_CancelActivation_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.CancelActivation(System.String)">
+    <span dir="auto">CancelActivation(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L547"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Cancels a pending attempt (Cancelled, nothing to reverse), or ends an active one (§8.6: its cost and
+cooldown stay, and its outcome stays Accepted). Ignored for unknown or ended attempts.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void CancelActivation(string attemptId)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attemptId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_CaptureSnapshot_" data-uid="Jbltx.Ugas.Runtime.UgasController.CaptureSnapshot*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_CaptureSnapshot" data-uid="Jbltx.Ugas.Runtime.UgasController.CaptureSnapshot">
+    <span dir="auto">CaptureSnapshot()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1080"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Captures this controller's persistable state (SPEC §14.2): attribute base values, active
+(non-Instant) effects with their resumable timers, and directly-granted abilities. Current
+values and owned tags are derived and are NOT captured as authoritative state.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GCSnapshot CaptureSnapshot()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Persistence.GCSnapshot.html">GCSnapshot</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_FindAttribute_" data-uid="Jbltx.Ugas.Runtime.UgasController.FindAttribute*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_FindAttribute_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.FindAttribute(System.String)">
+    <span dir="auto">FindAttribute(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L173"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public RuntimeAttribute FindAttribute(string attributeName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attributeName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttribute.html">RuntimeAttribute</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ForgetEndedActivationAttempts_" data-uid="Jbltx.Ugas.Runtime.UgasController.ForgetEndedActivationAttempts*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ForgetEndedActivationAttempts" data-uid="Jbltx.Ugas.Runtime.UgasController.ForgetEndedActivationAttempts">
+    <span dir="auto">ForgetEndedActivationAttempts()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L664"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Drops the identities of ended attempts (a new epoch, §8.8.1), freeing request budget. Their IDs are
+then unknown: a late message for one is ignored, and a start with one is a new attempt.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void ForgetEndedActivationAttempts()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_GetAbility_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetAbility*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_GetAbility_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetAbility(System.String)">
+    <span dir="auto">GetAbility(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L196"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayAbility GetAbility(string abilityName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>abilityName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbility.html">GameplayAbility</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_GetActivationAttempt_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetActivationAttempt*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_GetActivationAttempt_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetActivationAttempt(System.String)">
+    <span dir="auto">GetActivationAttempt(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L282"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The attempt with this ID, or null.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ActivationAttempt GetActivationAttempt(string attemptId)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attemptId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationAttempt.html">ActivationAttempt</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_GetBaseValue_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetBaseValue*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_GetBaseValue_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetBaseValue(System.String)">
+    <span dir="auto">GetBaseValue(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L181"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float GetBaseValue(string attributeName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attributeName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_GetCurrentValue_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetCurrentValue*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_GetCurrentValue_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetCurrentValue(System.String)">
+    <span dir="auto">GetCurrentValue(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L180"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads the named attribute's current (derived) value; 0 if absent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float GetCurrentValue(string attributeName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attributeName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_GrantAbility_" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantAbility*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,System.Int32)">
+    <span dir="auto">GrantAbility(GameplayAbilityDefinition, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L185"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayAbility GrantAbility(GameplayAbilityDefinition ability, int level = 1)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>ability</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html">GameplayAbilityDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbility.html">GameplayAbility</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_GrantTag_" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_GrantTag_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantTag(System.String)">
+    <span dir="auto">GrantTag(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1392"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Grants a tag (by name) for the lifetime of an active effect.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void GrantTag(string tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_MultiplyBaseValue_" data-uid="Jbltx.Ugas.Runtime.UgasController.MultiplyBaseValue*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_MultiplyBaseValue_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.MultiplyBaseValue(System.String,System.Single)">
+    <span dir="auto">MultiplyBaseValue(string, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1386"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Scales the named attribute's base value by <code>(1 + <code class="paramref">magnitude</code>)</code> — the
+§5.3 Multiply convention applied to the Base Value by an Instant effect (§5.2). e.g. magnitude
++1.0 doubles the base, -0.25 removes 25%.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void MultiplyBaseValue(string attributeName, float magnitude)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attributeName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>magnitude</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_NextExecutionRandom_" data-uid="Jbltx.Ugas.Runtime.UgasController.NextExecutionRandom*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_NextExecutionRandom" data-uid="Jbltx.Ugas.Runtime.UgasController.NextExecutionRandom">
+    <span dir="auto">NextExecutionRandom()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1048"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.
+Sub runs through 0..<a class="xref" href="Jbltx.Ugas.Prediction.UgasRandom.html#Jbltx_Ugas_Prediction_UgasRandom_MaxSub">MaxSub</a> (§9.5.1); once a seed group's Subs are exhausted the
+next group takes a new deterministically derived Seed, so no (Seed, Sub) stream is ever reused (§13.8.1).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public UgasRandom NextExecutionRandom()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Prediction.UgasRandom.html">UgasRandom</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ProcessActivationTimeouts_" data-uid="Jbltx.Ugas.Runtime.UgasController.ProcessActivationTimeouts*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ProcessActivationTimeouts" data-uid="Jbltx.Ugas.Runtime.UgasController.ProcessActivationTimeouts">
+    <span dir="auto">ProcessActivationTimeouts()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L582"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Rejects every pending attempt whose deadline is reached on <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_MonotonicClock">MonotonicClock</a>, in deadline
+order then start order. Runs from <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Tick_System_Single_">Tick(float)</a> and Update; call it after moving a custom clock.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void ProcessActivationTimeouts()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RecalculateAttributes_" data-uid="Jbltx.Ugas.Runtime.UgasController.RecalculateAttributes*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RecalculateAttributes" data-uid="Jbltx.Ugas.Runtime.UgasController.RecalculateAttributes">
+    <span dir="auto">RecalculateAttributes()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1400"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Recomputes every attribute's current value through the §5 kernel from the active-effect
+modifiers. Allocation-free: modifiers for each attribute are gathered into a reused buffer
+and aggregated via <a class="xref" href="Jbltx.Ugas.Kernel.AttributeKernel.html">AttributeKernel</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RecalculateAttributes()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RegisterAttributeSet_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterAttributeSet*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterAttributeSet_Jbltx_Ugas_Runtime_RuntimeAttributeSet_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterAttributeSet(Jbltx.Ugas.Runtime.RuntimeAttributeSet)">
+    <span dir="auto">RegisterAttributeSet(RuntimeAttributeSet)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L158"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RegisterAttributeSet(RuntimeAttributeSet set)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>set</code> <a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttributeSet.html">RuntimeAttributeSet</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RegisterCurve_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterCurve*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterCurve_System_String_System_Func_System_Single_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterCurve(System.String,System.Func{System.Single,System.Single})">
+    <span dir="auto">RegisterCurve(string, Func&lt;float, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1355"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers a named curve table (SPEC §9.4.2): a ScalableFloat magnitude whose <code>Curve</code> names
+this table resolves to <code>Value × curve(CurveInput)</code>. The curve data is content, so — like the
+§9.6 ExecutionCalculation — it is an adopter-supplied seam, not shipped by the runtime.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RegisterCurve(string name, Func&lt;float, float&gt; curve)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>curve</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RegisterEffect_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)">
+    <span dir="auto">RegisterEffect(GameplayEffectDefinition)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1007"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers an effect by its <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectName">EffectName</a> so tasks can resolve it by name (§10).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RegisterEffect(GameplayEffectDefinition effect)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RegisterExecution_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterExecution*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterExecution_System_String_Jbltx_Ugas_Runtime_IExecutionCalculation_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterExecution(System.String,Jbltx.Ugas.Runtime.IExecutionCalculation)">
+    <span dir="auto">RegisterExecution(string, IExecutionCalculation)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1033"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers an execution calculation by the name effects reference via <code>ExecutionClass</code> (§9.6).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RegisterExecution(string name, IExecutionCalculation calculation)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>calculation</code> <a class="xref" href="Jbltx.Ugas.Runtime.IExecutionCalculation.html">IExecutionCalculation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RegisterMagnitudeCalculation_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterMagnitudeCalculation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterMagnitudeCalculation_System_String_Jbltx_Ugas_Runtime_IMagnitudeCalculation_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterMagnitudeCalculation(System.String,Jbltx.Ugas.Runtime.IMagnitudeCalculation)">
+    <span dir="auto">RegisterMagnitudeCalculation(string, IMagnitudeCalculation)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1367"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers a Modifier Magnitude Calculator (MMC) by name (SPEC §9.4.2 CustomCalculation): a
+magnitude whose <code>CalculatorClass</code> names it resolves to <a class="xref" href="Jbltx.Ugas.Runtime.IMagnitudeCalculation.html#Jbltx_Ugas_Runtime_IMagnitudeCalculation_Calculate_Jbltx_Ugas_Runtime_MagnitudeCalculationContext_">Calculate(MagnitudeCalculationContext)</a>.
+Like the §9.6 ExecutionCalculation, the MMC is adopter-supplied and not shipped by the runtime.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RegisterMagnitudeCalculation(string name, IMagnitudeCalculation calculation)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>calculation</code> <a class="xref" href="Jbltx.Ugas.Runtime.IMagnitudeCalculation.html">IMagnitudeCalculation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RemoveEffect_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RemoveEffect_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveEffect(System.Int32)">
+    <span dir="auto">RemoveEffect(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L915"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RemoveEffect(int handle)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RemoveEffectByName_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveEffectByName*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RemoveEffectByName_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveEffectByName(System.String)">
+    <span dir="auto">RemoveEffectByName(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L926"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes the first active effect whose definition name matches (§10.3 RemoveEffectFromOwner
+payload). Returns false if no such effect is active.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RemoveEffectByName(string effectName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effectName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RemoveGrantedTag_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveGrantedTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RemoveGrantedTag_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveGrantedTag(System.String)">
+    <span dir="auto">RemoveGrantedTag(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1393"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes a previously granted tag (by name).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RemoveGrantedTag(string tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ResolveActivation_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveActivation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveActivation_System_String_System_Boolean_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveActivation(System.String,System.Boolean)">
+    <span dir="auto">ResolveActivation(string, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L356"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Delivers the validation result for a pending attempt (§8.8.3). Ignored unless that attempt is pending.
+Commits only when <code class="paramref">ok</code>, before the deadline (compared against the clock itself, so a
+timeout callback that has not run yet does not matter), the requirements still hold, and the commit
+step succeeds; recheck and commit run in one step. Otherwise the attempt is rejected with nothing spent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ActivationOutcome? ResolveActivation(string attemptId, bool ok)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attemptId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>ok</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationOutcome.html">ActivationOutcome</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ResolveEffect_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveEffect_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveEffect(System.String)">
+    <span dir="auto">ResolveEffect(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1014"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Resolves an effect registered via <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RegisterEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_">RegisterEffect(GameplayEffectDefinition)</a>; null if unknown.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayEffectDefinition ResolveEffect(string effectName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effectName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ResolveExecution_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveExecution*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveExecution_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveExecution(System.String)">
+    <span dir="auto">ResolveExecution(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1040"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Resolves a registered execution calculation; null if unknown.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IExecutionCalculation ResolveExecution(string name)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.IExecutionCalculation.html">IExecutionCalculation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_ResolveMagnitude_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveMagnitude*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveMagnitude_Jbltx_Ugas_Definitions_MagnitudeDefinition__System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveMagnitude(Jbltx.Ugas.Definitions.MagnitudeDefinition@,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">ResolveMagnitude(in MagnitudeDefinition, int, IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1299"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Resolves a magnitude definition to a concrete value. AttributeBased magnitudes read this
+controller's attributes unless <code class="paramref">source</code> is given and the magnitude's
+<code>Source</code> is <code>Source</code> (§9.4.2), in which case they read the source/instigator.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float ResolveMagnitude(in MagnitudeDefinition magnitude, int level, IUgasRuntime source = null, IReadOnlyDictionary&lt;string, float&gt; setByCaller = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>magnitude</code> <a class="xref" href="Jbltx.Ugas.Definitions.MagnitudeDefinition.html">MagnitudeDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>source</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_RestoreSnapshot_" data-uid="Jbltx.Ugas.Runtime.UgasController.RestoreSnapshot*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_RestoreSnapshot_Jbltx_Ugas_Persistence_GCSnapshot_" data-uid="Jbltx.Ugas.Runtime.UgasController.RestoreSnapshot(Jbltx.Ugas.Persistence.GCSnapshot)">
+    <span dir="auto">RestoreSnapshot(GCSnapshot)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1218"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Restores state from a snapshot (SPEC §14.4): base values first, then active effects with
+resumed timers, then non-effect abilities, then a single recompute — so current values and
+owned tags are rederived. Restore onto a controller with the same attribute sets registered; its
+non-generated active and queued effects are replaced by the snapshot's.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RestoreSnapshot(GCSnapshot snapshot)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>snapshot</code> <a class="xref" href="Jbltx.Ugas.Persistence.GCSnapshot.html">GCSnapshot</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_SetBaseValue_" data-uid="Jbltx.Ugas.Runtime.UgasController.SetBaseValue*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_SetBaseValue_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.SetBaseValue(System.String,System.Single)">
+    <span dir="auto">SetBaseValue(string, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1380"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Overrides the named attribute's base value (Instant Override).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void SetBaseValue(string attributeName, float value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attributeName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_Tick_" data-uid="Jbltx.Ugas.Runtime.UgasController.Tick*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_Tick_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.Tick(System.Single)">
+    <span dir="auto">Tick(float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1061"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Tick(float deltaSeconds)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>deltaSeconds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_" data-uid="Jbltx.Ugas.Runtime.UgasController.TryActivateAbility*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(System.String)">
+    <span dir="auto">TryActivateAbility(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L199"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool TryActivateAbility(string abilityName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>abilityName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_UngrantAbility_" data-uid="Jbltx.Ugas.Runtime.UgasController.UngrantAbility*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_UngrantAbility_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.UngrantAbility(System.String)">
+    <span dir="auto">UngrantAbility(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L618"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ungrants an ability: retires its attempts in start order (pending ones are Cancelled, an active one
+ends, keeping its cost and cooldown), then leaves it NotGranted. Returns false when it was not granted.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool UngrantAbility(string abilityName)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>abilityName</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasController_UngrantAllAbilities_" data-uid="Jbltx.Ugas.Runtime.UgasController.UngrantAllAbilities*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_UngrantAllAbilities" data-uid="Jbltx.Ugas.Runtime.UgasController.UngrantAllAbilities">
+    <span dir="auto">UngrantAllAbilities()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L641"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ungrants every ability, retiring all live attempts in the order they were started.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void UngrantAllAbilities()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_OnActivationAttempt" data-uid="Jbltx.Ugas.Runtime.UgasController.OnActivationAttempt">
+    <span dir="auto">OnActivationAttempt</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L276"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised after an attempt changes phase: once at start, once at its terminal outcome, once when it ends.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;ActivationAttempt, ActivationEvent&gt; OnActivationAttempt</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-2">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.ActivationAttempt.html">ActivationAttempt</a>, <a class="xref" href="Jbltx.Ugas.Runtime.ActivationEvent.html">ActivationEvent</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasController_OnGameplayCue" data-uid="Jbltx.Ugas.Runtime.UgasController.OnGameplayCue">
+    <span dir="auto">OnGameplayCue</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Fires for each GameplayCue notification this controller raises (SPEC §12); presentation subscribes.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;GameplayCueEvent&gt; OnGameplayCue</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Cues.GameplayCueEvent.html">GameplayCueEvent</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L28" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

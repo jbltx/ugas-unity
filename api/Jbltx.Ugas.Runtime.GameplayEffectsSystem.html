@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class GameplayEffectsSystem | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class GameplayEffectsSystem | UGAS for Unity ">
+      
+      <meta name="description" content="Manages a controller&#39;s gameplay effects (SPEC &#167;9). Instant effects mutate base values immediately; HasDuration / Infinite effects are tracked as pooled  records and advanced over time. Re-homes the validated Instant/periodic/expiry logic onto Unity-native types.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Runtime_GameplayEffectsSystem.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Runtime.GameplayEffectsSystem%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem">
+
+
+
+  <h1 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem" class="text-break">
+    <span dir="auto">Class GameplayEffectsSystem</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Runtime.html">Runtime</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>Manages a controller's gameplay effects (SPEC §9). Instant effects mutate base values
+immediately; HasDuration / Infinite effects are tracked as pooled
+<a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a> records and advanced over time. Re-homes the validated
+Instant/periodic/expiry logic onto Unity-native types.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class GameplayEffectsSystem</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">GameplayEffectsSystem</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Active-effect records are pooled to avoid per-application allocations. All three execution
+policies are wired: <a class="xref" href="Jbltx.Ugas.Definitions.ExecutionPolicy.html#Jbltx_Ugas_Definitions_ExecutionPolicy_RunInParallel">RunInParallel</a> (independent instances),
+<a class="xref" href="Jbltx.Ugas.Definitions.ExecutionPolicy.html#Jbltx_Ugas_Definitions_ExecutionPolicy_RunInMerge">RunInMerge</a> (fold into the existing instance: modifiers once, end at the later end),
+and <a class="xref" href="Jbltx.Ugas.Definitions.ExecutionPolicy.html#Jbltx_Ugas_Definitions_ExecutionPolicy_RunInSequence">RunInSequence</a> (queue behind the active instance, promoted on
+expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Execute).</p>
+</div>
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem__ctor_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem__ctor_Jbltx_Ugas_Runtime_IUgasRuntime_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.#ctor(Jbltx.Ugas.Runtime.IUgasRuntime)">
+    <span dir="auto">GameplayEffectsSystem(IUgasRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L207"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayEffectsSystem(IUgasRuntime runtime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>runtime</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ActiveEffects_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ActiveEffects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ActiveEffects" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ActiveEffects">
+    <span dir="auto">ActiveEffects</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L212"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;ActiveGameplayEffect&gt; ActiveEffects { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.Now*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.Now">
+    <span dir="auto">Now</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L116"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The effects clock: the sum of every <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_">Tick(float)</a> delta, in tick-time units (§9.2).
+Every instance is scheduled on it in absolute time (activation, next execution, expiry).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public double Now { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Executions and expiries due exactly at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a> are still pending after a Tick ends:
+they run at the start of the next Tick, or on <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant">CloseInstant()</a>. This is what lets an
+application or removal made at an instant come before that instant's executions and expiries
+(§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.</p>
+</div>
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_QueuedEffects_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.QueuedEffects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_QueuedEffects" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.QueuedEffects">
+    <span dir="auto">QueuedEffects</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L225"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>RunInSequence instances waiting behind a running one, in queue order (§9.6).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;ActiveGameplayEffect&gt; QueuedEffects { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ApplyEffect_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ApplyEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ApplyEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">ApplyEffect(GameplayEffectDefinition, int, int, IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L232"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Applies an effect. Instant effects mutate base values and return null; HasDuration /
+Infinite effects are tracked and the live (pooled) record is returned. Returns null when an
+<a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_OnEffectEvent">OnEffectEvent</a> subscriber removed the new instance before this call returned.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level = 1, int instigatorId = -1, IUgasRuntime source = null, IReadOnlyDictionary&lt;string, float&gt; setByCaller = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>instigatorId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>source</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CaptureTiming_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CaptureTiming*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CaptureTiming_Jbltx_Ugas_Runtime_ActiveGameplayEffect_System_Double__System_Double__" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CaptureTiming(Jbltx.Ugas.Runtime.ActiveGameplayEffect,System.Double@,System.Double@)">
+    <span dir="auto">CaptureTiming(ActiveGameplayEffect, out double, out double)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L562"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The §14.3 timing of an active instance at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a>: time left (HasDuration, else -1),
+time since the last scheduled execution (periodic, else 0). Call it after
+<a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant">CloseInstant()</a>, so nothing is due at Now: then 0 &lt; remaining and
+0 &lt;= periodElapsed &lt; Period. An expiry in the same instant as one of the instance's
+executions is written as exactly that execution's offset, so a restore keeps them together.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void CaptureTiming(ActiveGameplayEffect a, out double remainingDuration, out double periodElapsed)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>a</code> <a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a></dt>
+    <dd></dd>
+    <dt><code>remainingDuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+    <dt><code>periodElapsed</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ClearForRestore*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ClearForRestore">
+    <span dir="auto">ClearForRestore()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L441"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Clears the effect state a restore replaces (SPEC §14.4): every queued instance and every
+active instance that is not runtime-generated (§9.7). Their tags are released and looping cues
+stopped; nothing is promoted from a queue. The caller recomputes attributes afterwards.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void ClearForRestore()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CloseInstant*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CloseInstant">
+    <span dir="auto">CloseInstant()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L670"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Processes every execution and expiry due at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a> without advancing time. Call it
+once every application and removal of the current instant has been made, before reading state
+that must include that instant's executions and expiries. The controller's frame update does
+not call it; the next Tick does.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void CloseInstant()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_NotifyRejected_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.NotifyRejected*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_NotifyRejected_Jbltx_Ugas_Definitions_GameplayEffectDefinition_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.NotifyRejected(Jbltx.Ugas.Definitions.GameplayEffectDefinition)">
+    <span dir="auto">NotifyRejected(GameplayEffectDefinition)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L200"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Records an application that failed before reaching the system (e.g. a tag gate).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void NotifyRejected(GameplayEffectDefinition effect)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_PromoteHeadlessQueues_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.PromoteHeadlessQueues*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_PromoteHeadlessQueues" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.PromoteHeadlessQueues">
+    <span dir="auto">PromoteHeadlessQueues()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L830"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ends the queue staging of a restore (SPEC §14.3.4): a queue whose running instance a callback
+removed before its successors were re-queued has no head, so its first waiting instance is
+promoted now, as if its predecessor had just ended.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void PromoteHeadlessQueues()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RemoveEffect_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RemoveEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RemoveEffect_System_Int32_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RemoveEffect(System.Int32)">
+    <span dir="auto">RemoveEffect(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L382"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes an active effect by handle. Returns true if one was removed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RemoveEffect(int handle)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>handle</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L518"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
+§14.3 record fields: it expires <code class="paramref">remainingDuration</code> after <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a>, and
+its scheduled execution j (j = 1, 2, …) is due at Now + <code class="paramref">timeToNextExecution</code></p>
+<ul>
+<li>(j − 1) × Period, computed from that anchor and never accumulated. Pass Period − PeriodElapsed
+as <code class="paramref">timeToNextExecution</code>. Tags are re-granted, then attributes recompute. It
+does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).</li>
+</ul>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary&lt;string, float&gt; setByCaller = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>hasDuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>remainingDuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+    <dt><code>timeToNextExecution</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+    <dt><code>executionCount</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>instanceCount</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>source</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>instigatorId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
+    <span dir="auto">RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary&lt;string, float&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L545"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
+has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
+grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary&lt;string, float&gt; setByCaller = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>duration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+    <dt><code>source</code> <a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+    <dd></dd>
+    <dt><code>instigatorId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>setByCaller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2">IReadOnlyDictionary</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.StartRestoredCues*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.StartRestoredCues">
+    <span dir="auto">StartRestoredCues()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L487"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+<a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore">ClearForRestore()</a>, under its new handle. Nothing executes; no burst cue is replayed.
+An instance a cue subscriber removed before its turn is skipped.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void StartRestoredCues()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.Tick*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.Tick(System.Single)">
+    <span dir="auto">Tick(float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L628"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Advances the effects clock by <code class="paramref">deltaSeconds</code> (§9.3). First closes the current
+instant (anything still due at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a>), then processes every instant due strictly
+before the new time, in time order: at each instant, periodic executions in activation order,
+then expiries in activation order. Events due exactly at the new time stay pending until the
+next Tick or <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant">CloseInstant()</a>, so applications and removals made at that instant come
+first. The result does not depend on how time is split into ticks (§9.3 rules 3 and 4).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Tick(float deltaSeconds)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>deltaSeconds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OnCue" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.OnCue">
+    <span dir="auto">OnCue</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L98"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised for each of an effect's <code>GameplayCue.*</code> tags (SPEC §12): Execute on an instant /
+periodic execution (handle -1), Add when a durational effect activates, Remove when it ends
+(handle = the active-effect handle). Carries tags only — never presentation assets.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;string, CueNotifyType, int&gt; OnCue</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-3">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="Jbltx.Ugas.Cues.CueNotifyType.html">CueNotifyType</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OnEffectEvent" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.OnEffectEvent">
+    <span dir="auto">OnEffectEvent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised for every effect event: applied, executed, expired, removed, merged, queued, rejected.
+Each carries its due time on <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a>'s clock.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;EffectEvent&gt; OnEffectEvent</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.EffectEvent.html">EffectEvent</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OnEffectExecuted" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.OnEffectExecuted">
+    <span dir="auto">OnEffectExecuted</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L91"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised when an Instant effect executes or a periodic tick fires (effect, level).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;GameplayEffectDefinition, int&gt; OnEffectExecuted</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-2">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L22" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

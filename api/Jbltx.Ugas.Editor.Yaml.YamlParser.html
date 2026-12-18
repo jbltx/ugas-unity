@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class YamlParser | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class YamlParser | UGAS for Unity ">
+      
+      <meta name="description" content="A small, dependency-free parser for the regular YAML subset used by the UGAS genre-pack entity files. It supports: block mappings (key: value) with 2-space-style indentation,block sequences (- item), including - key: value maps inside sequences,scalar values (bare or single/double quoted), # comments, and blank lines. It deliberately rejects anchors, aliases, flow collections, multi-document streams, and block scalars (|/&amp;gt;) so unsupported input fails loudly rather than silently mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Editor_Yaml_YamlParser.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Editor.Yaml.YamlParser%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Editor.Yaml.YamlParser.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser">
+
+
+
+  <h1 id="Jbltx_Ugas_Editor_Yaml_YamlParser" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser" class="text-break">
+    <span dir="auto">Class YamlParser</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Editor.html">Editor</a>.<a class="xref" href="Jbltx.Ugas.Editor.Yaml.html">Yaml</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>A small, dependency-free parser for the regular YAML subset used by the UGAS genre-pack
+entity files. It supports:</p>
+<ul><li>block mappings (<code>key: value</code>) with 2-space-style indentation,</li><li>block sequences (<code>- item</code>), including <code>- key: value</code> maps inside sequences,</li><li>scalar values (bare or single/double quoted), <code>#</code> comments, and blank lines.</li></ul>
+<p>It deliberately rejects anchors, aliases, flow collections, multi-document streams, and
+block scalars (<code>|</code>/<code>&gt;</code>) so unsupported input fails loudly rather than silently
+mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static class YamlParser</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">YamlParser</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsBool_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsBool*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsBool_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Boolean_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsBool(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Boolean)">
+    <span dir="auto">AsBool(YamlNode, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L414"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Interprets a scalar node as a bool (<code>true</code>/<code>false</code>, case-insensitive).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool AsBool(YamlNode node, bool fallback = false)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+    <dt><code>fallback</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsDouble_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsDouble*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsDouble_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Double_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsDouble(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Double)">
+    <span dir="auto">AsDouble(YamlNode, double)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L392"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Interprets a scalar node as a double using invariant culture, without passing through float.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static double AsDouble(YamlNode node, double fallback = 0)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+    <dt><code>fallback</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsFloat_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsFloat*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsFloat_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Single_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsFloat(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Single)">
+    <span dir="auto">AsFloat(YamlNode, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L381"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Interprets a scalar node as a float using invariant culture.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static float AsFloat(YamlNode node, float fallback = 0)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+    <dt><code>fallback</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsInt_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsInt*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsInt_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Int32_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsInt(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Int32)">
+    <span dir="auto">AsInt(YamlNode, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L403"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Interprets a scalar node as an int using invariant culture.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static int AsInt(YamlNode node, int fallback = 0)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+    <dt><code>fallback</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsString_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsString*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsString_Jbltx_Ugas_Editor_Yaml_YamlNode_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsString(Jbltx.Ugas.Editor.Yaml.YamlNode)">
+    <span dir="auto">AsString(YamlNode)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L370"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Interprets a scalar node as a string (null/empty for the YAML null sentinels).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static string AsString(YamlNode node)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsStringList_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsStringList*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsStringList_Jbltx_Ugas_Editor_Yaml_YamlNode_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsStringList(Jbltx.Ugas.Editor.Yaml.YamlNode)">
+    <span dir="auto">AsStringList(YamlNode)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L425"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reads a sequence-of-scalars node into a string list (empty if absent).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static List&lt;string&gt; AsStringList(YamlNode node)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_Parse_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.Parse*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_Parse_System_String_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.Parse(System.String)">
+    <span dir="auto">Parse(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L39"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Parse a single YAML document into a <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a> tree. A stream holding several
+documents (separated by <code>---</code>) is an error here; use <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlParser.html#Jbltx_Ugas_Editor_Yaml_YamlParser_ParseAll_System_String_">ParseAll(string)</a> for it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static YamlNode Parse(string text)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_ParseAll_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.ParseAll*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_ParseAll_System_String_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.ParseAll(System.String)">
+    <span dir="auto">ParseAll(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Parse every document of a YAML stream, in order. Documents are separated by a <code>---</code>
+line (a UGAS pack entity file may hold several entities this way); empty documents, such as
+one before a leading <code>---</code>, are skipped.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static List&lt;YamlNode&gt; ParseAll(string text)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>text</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L26" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

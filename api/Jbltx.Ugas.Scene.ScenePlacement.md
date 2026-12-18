@@ -1,0 +1,104 @@
+# <a id="Jbltx_Ugas_Scene_ScenePlacement"></a> Class ScenePlacement
+
+Namespace: [Jbltx.Ugas.Scene](Jbltx.Ugas.Scene.md)  
+
+A Gameplay Controller instance placed into a scene (SPEC §18.2): a controller config instanced
+at a world pose with startup state.
+
+```csharp
+[Serializable]
+public sealed class ScenePlacement
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[ScenePlacement](Jbltx.Ugas.Scene.ScenePlacement.md)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_AttributeOverrides"></a> AttributeOverrides
+
+```csharp
+[Tooltip("Base-value overrides applied after the config defaults (§5).")]
+public List<AttributeOverride> AttributeOverrides
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AttributeOverride](Jbltx.Ugas.Scene.AttributeOverride.md)\>
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_Controller"></a> Controller
+
+```csharp
+[Tooltip("The GameplayControllerConfig to instantiate.")]
+public GameplayControllerConfig Controller
+```
+
+#### Field Value
+
+ [GameplayControllerConfig](Jbltx.Ugas.Definitions.GameplayControllerConfig.md)
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_Enabled"></a> Enabled
+
+```csharp
+[Tooltip("Whether the instance spawns active. Default true.")]
+public bool Enabled
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_EulerRotation"></a> EulerRotation
+
+```csharp
+public Vector3 EulerRotation
+```
+
+#### Field Value
+
+ Vector3
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_InstanceId"></a> InstanceId
+
+```csharp
+[Tooltip("Stable identity — the persistence key and the handle for lookups.")]
+public string InstanceId
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_Position"></a> Position
+
+```csharp
+public Vector3 Position
+```
+
+#### Field Value
+
+ Vector3
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupEffects"></a> StartupEffects
+
+```csharp
+[Tooltip("Effects applied to the instance on spawn (§9).")]
+public List<GameplayEffectDefinition> StartupEffects
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)\>
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupTags"></a> StartupTags
+
+```csharp
+[Tooltip("Tags granted to the instance on spawn (§7).")]
+public List<string> StartupTags
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>

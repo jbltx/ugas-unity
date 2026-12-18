@@ -1,0 +1,124 @@
+# <a id="Jbltx_Ugas_Persistence_GCSnapshot"></a> Class GCSnapshot
+
+Namespace: [Jbltx.Ugas.Persistence](Jbltx.Ugas.Persistence.md)  
+
+A snapshot of a controller's persistable state (SPEC §14.2): attribute base values, active
+(non-Instant) effects, and directly-granted abilities. Current values and owned tags are
+<i>derived</i> — recomputed on restore from the base values + re-applied effects — and are never
+the authoritative snapshot state (§14.2).
+
+```csharp
+public sealed class GCSnapshot
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[GCSnapshot](Jbltx.Ugas.Persistence.GCSnapshot.md)
+
+## Remarks
+
+This reference snapshot holds live [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md) /
+[GameplayAbilityDefinition](Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md) references for in-memory round-trips (save/load within a
+session, reconnection, replay). Disk serialization — writing effect/ability <i>class names</i>
+and resolving them through registries on load — is a follow-up that reuses
+<code>UgasController.ResolveEffect</code>.
+
+## Fields
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_ActiveEffects"></a> ActiveEffects
+
+```csharp
+public readonly List<ActiveEffectRecord> ActiveEffects
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[ActiveEffectRecord](Jbltx.Ugas.Persistence.ActiveEffectRecord.md)\>
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Attributes"></a> Attributes
+
+```csharp
+public readonly List<AttributeState> Attributes
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AttributeState](Jbltx.Ugas.Persistence.AttributeState.md)\>
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_CaptureTimestamp"></a> CaptureTimestamp
+
+Game/wall-clock time at capture; the reference point for offline advancement (§14.5).
+
+```csharp
+public double CaptureTimestamp
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_CurrentVersion"></a> CurrentVersion
+
+The snapshot format this runtime writes.
+
+```csharp
+public const int CurrentVersion = 2
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_GrantedAbilities"></a> GrantedAbilities
+
+```csharp
+public readonly List<AbilityGrant> GrantedAbilities
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AbilityGrant](Jbltx.Ugas.Persistence.AbilityGrant.md)\>
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_OwnedTags"></a> OwnedTags
+
+Tags owned by the controller that are NOT contributed by an active effect's <code>GrantedTags</code>
+(SPEC §14.2 / §7): loose/directly-granted tags — lifecycle (<code>State.Alive</code>), class, faction,
+quest flags, etc. Effect-granted tags are re-derived on restore from the re-applied effects, so
+they are deliberately excluded here to avoid double-granting a ref-counted tag.
+
+```csharp
+public readonly List<string> OwnedTags
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_OwnerActorId"></a> OwnerActorId
+
+The snapshotted controller's identity.
+
+```csharp
+public string OwnerActorId
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Version"></a> Version
+
+Monotonic snapshot version for forward-compatibility checks (§14.2). Both versions store effect
+timing relative to the capture instant (§14.3.1): no absolute deadline and nothing tied to the
+capturing clock. Version 2 holds it in double precision and is captured after the capture
+instant closes; version 1 held floats and reads the same way. A version above
+[CurrentVersion](Jbltx.Ugas.Persistence.GCSnapshot.md#Jbltx_Ugas_Persistence_GCSnapshot_CurrentVersion) is rejected.
+
+```csharp
+public int Version
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)

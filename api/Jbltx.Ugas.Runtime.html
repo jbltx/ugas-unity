@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace Jbltx.Ugas.Runtime | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace Jbltx.Ugas.Runtime | UGAS for Unity ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Runtime.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Runtime">
+
+  <h1 id="Jbltx_Ugas_Runtime" data-uid="Jbltx.Ugas.Runtime" class="text-break">Namespace Jbltx.Ugas.Runtime</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationAttempt.html">ActivationAttempt</a></dt>
+      <dd><p>One activation request under an immutable attempt ID (§8.8.1), distinct from the ability's grant.
+The controller owns it; callers only read it.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a></dt>
+      <dd><p>A live instance of a non-Instant <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a> applied to a
+controller (SPEC §9, §14). These records are pooled by <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html">GameplayEffectsSystem</a>
+(reset and reused) to avoid per-application GC allocations on the hot path.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ChannelTable.html">ChannelTable</a></dt>
+      <dd><p>Interns modifier-channel names to dense int ids for the <a class="xref" href="Jbltx.Ugas.Kernel.AttributeKernel.html">AttributeKernel</a>.
+The kernel addresses channels by index into a scratch buffer, so channel ids are kept compact
+(0..Count-1) and the controller can size one reusable scratch buffer of length <a class="xref" href="Jbltx.Ugas.Runtime.ChannelTable.html#Jbltx_Ugas_Runtime_ChannelTable_Count">Count</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ExecutionContext.html">ExecutionContext</a></dt>
+      <dd><p>The inputs an <a class="xref" href="Jbltx.Ugas.Runtime.IExecutionCalculation.html">IExecutionCalculation</a> reads and the surface it writes through (SPEC
+§9.6/§9.9). Carries the source (instigator) and target runtimes, the effect level, and the
+deterministic <a class="xref" href="Jbltx.Ugas.Runtime.ExecutionContext.html#Jbltx_Ugas_Runtime_ExecutionContext_Rng">Rng</a> (§9/§13.8.1) — draws advance its monotonic index within this
+execution, so a predicted calc and its server replay agree.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.GameplayAbility.html">GameplayAbility</a></dt>
+      <dd><p>A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
+runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
+Activating → Granted on validation failure. Activation-tag checks use interned handles
+resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
+execution (§10) remains a virtual stub.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html">GameplayEffectsSystem</a></dt>
+      <dd><p>Manages a controller's gameplay effects (SPEC §9). Instant effects mutate base values
+immediately; HasDuration / Infinite effects are tracked as pooled
+<a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html">ActiveGameplayEffect</a> records and advanced over time. Re-homes the validated
+Instant/periodic/expiry logic onto Unity-native types.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.MagnitudeCalculationContext.html">MagnitudeCalculationContext</a></dt>
+      <dd><p>Read-only inputs an <a class="xref" href="Jbltx.Ugas.Runtime.IMagnitudeCalculation.html">IMagnitudeCalculation</a> reads (SPEC §9.4.2). No write surface.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttribute.html">RuntimeAttribute</a></dt>
+      <dd><p>A live attribute instance implementing the dual-value Base/Current pattern (SPEC §5).
+<a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttribute.html#Jbltx_Ugas_Runtime_RuntimeAttribute_BaseValue">BaseValue</a> is permanent (changed by Instant effects, persisted);
+<a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttribute.html#Jbltx_Ugas_Runtime_RuntimeAttribute_CurrentValue">CurrentValue</a> is derived by the aggregation kernel from the base value plus all
+active modifiers and is not persisted.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttributeSet.html">RuntimeAttributeSet</a></dt>
+      <dd><p>A live attribute-set instance (SPEC §6): a named collection of <a class="xref" href="Jbltx.Ugas.Runtime.RuntimeAttribute.html">RuntimeAttribute</a>
+created from an <a class="xref" href="Jbltx.Ugas.Definitions.AttributeSetDefinition.html">AttributeSetDefinition</a>. Stores the attributes and resolves clamp
+bounds (including bounds that reference another attribute's current value, e.g. Health →
+MaxHealth). The actual aggregation is driven by <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a> via the shared
+kernel.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasActivationException.html">UgasActivationException</a></dt>
+      <dd><p>Thrown by <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">BeginActivation(string, string, double?, IReadOnlyDictionary&lt;string, float&gt;)</a>; the controller is left unchanged.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasBackend.html">UgasBackend</a></dt>
+      <dd><p>Reports the active aggregation backend. The DOTS path is selected automatically when the
+package is compiled with <code>com.unity.entities</code> present (which defines <code>UGAS_DOTS</code>);
+otherwise the managed path is used. Both call the same <a class="xref" href="Jbltx.Ugas.Kernel.AttributeKernel.html">AttributeKernel</a>,
+so behaviour is identical — only performance differs.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+      <dd><p>The reference Gameplay Controller (SPEC §4) as a Unity <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour">MonoBehaviour</a>: the
+authoritative container wiring the four pillars. It owns runtime attribute sets, the owned-tag
+container, granted abilities, and the effects system, and ticks them from <code>Update</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasDependencyException.html">UgasDependencyException</a></dt>
+      <dd><p>Thrown when an attribute set's declared dependencies are not satisfied (SPEC §6).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasException.html">UgasException</a></dt>
+      <dd><p>Base type for exceptions raised by the UGAS runtime.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasSpec.html">UgasSpec</a></dt>
+      <dd><p>The UGAS specification this package implements.</p>
+</dd>
+    </dl>
+    <h3 id="structs">
+Structs
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.EffectEvent.html">EffectEvent</a></dt>
+      <dd><p>One effect event. <a class="xref" href="Jbltx.Ugas.Runtime.EffectEvent.html#Jbltx_Ugas_Runtime_EffectEvent_DueTime">DueTime</a> is when the event was due on the effects system's clock
+(§9.3 rule 1: the schedule runs from the activation time), not the time of the tick that
+processed it.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.IExecutionCalculation.html">IExecutionCalculation</a></dt>
+      <dd><p>The stateful/branching math seam for effects (SPEC §9.6): an <code>ExecCalc_*</code> that reads source
+and target attributes and applies a computed result, for logic a static modifier can't express —
+damage mitigation, conditional bonuses, random rolls. Registered by name on a controller and
+invoked when an effect that names it executes.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.IMagnitudeCalculation.html">IMagnitudeCalculation</a></dt>
+      <dd><p>A Modifier Magnitude Calculator (MMC — SPEC §9.4.2 <code>CustomCalculation</code>): computes a single
+modifier magnitude from source/target attributes, the effect level, and SetByCaller data. Named by
+a magnitude's <code>CalculatorClass</code> and registered on a controller via
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RegisterMagnitudeCalculation_System_String_Jbltx_Ugas_Runtime_IMagnitudeCalculation_">RegisterMagnitudeCalculation(string, IMagnitudeCalculation)</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.IUgasRuntime.html">IUgasRuntime</a></dt>
+      <dd><p>The runtime surface that the Effects and Abilities systems use to act on their owning
+controller, decoupling those systems from the concrete <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>
+MonoBehaviour.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationError.html">ActivationError</a></dt>
+      <dd><p>Why <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">BeginActivation(string, string, double?, IReadOnlyDictionary&lt;string, float&gt;)</a> refused a request.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationEvent.html">ActivationEvent</a></dt>
+      <dd><p>What <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_OnActivationAttempt">OnActivationAttempt</a> reports.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationOutcome.html">ActivationOutcome</a></dt>
+      <dd><p>The terminal outcome of an activation request (§8.8.2). Set exactly once.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationPhase.html">ActivationPhase</a></dt>
+      <dd><p>Where an activation attempt is in its §8.8 life.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.EffectEventKind.html">EffectEventKind</a></dt>
+      <dd><p>What happened to a gameplay effect (SPEC §9.1, §9.3, §9.6).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasBackendKind.html">UgasBackendKind</a></dt>
+      <dd><p>Which aggregation backend is compiled into this build.</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

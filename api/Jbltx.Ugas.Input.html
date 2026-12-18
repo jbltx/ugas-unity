@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace Jbltx.Ugas.Input | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace Jbltx.Ugas.Input | UGAS for Unity ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Input.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Input">
+
+  <h1 id="Jbltx_Ugas_Input" data-uid="Jbltx.Ugas.Input" class="text-break">Namespace Jbltx.Ugas.Input</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.DictionaryInputSource.html">DictionaryInputSource</a></dt>
+      <dd><p>A dictionary-backed <a class="xref" href="Jbltx.Ugas.Input.IInputSource.html">IInputSource</a> — the engine binding pushes values in; tests set them directly.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.InputBinding.html">InputBinding</a></dt>
+      <dd><p>Binds device inputs to an action (SPEC §11.5). Simple/Chord use <a class="xref" href="Jbltx.Ugas.Input.InputBinding.html#Jbltx_Ugas_Input_InputBinding_Inputs">Inputs</a>; Composite
+uses the directional slots. The resolved value is passed through <a class="xref" href="Jbltx.Ugas.Input.InputBinding.html#Jbltx_Ugas_Input_InputBinding_Modifiers">Modifiers</a> (§11.6).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.InputMappingDefinition.html">InputMappingDefinition</a></dt>
+      <dd><p>Authored device→action bindings for one action set + platform (SPEC §11.5). The runtime resolves
+them each frame against an <a class="xref" href="Jbltx.Ugas.Input.IInputSource.html">IInputSource</a> via <a class="xref" href="Jbltx.Ugas.Input.InputMappingResolver.html">InputMappingResolver</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.InputMappingResolver.html">InputMappingResolver</a></dt>
+      <dd><p>Resolves a binding to its action value (SPEC §11.5): composes the device inputs by
+<a class="xref" href="Jbltx.Ugas.Input.BindingKind.html">BindingKind</a>, then runs the §11.6 modifier pipeline. The engine binding calls this
+each frame and feeds the resulting value/event to the <a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html">UgasInputRouter</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.InputModifiers.html">InputModifiers</a></dt>
+      <dd><p>The §11.6 modifier pipeline: pure, deterministic transforms applied to raw input values as they
+flow toward an action. <a class="xref" href="Jbltx.Ugas.Input.InputModifiers.html#Jbltx_Ugas_Input_InputModifiers_Process_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Input_InputModifierDefinition__UnityEngine_Vector3_">Process(IReadOnlyList&lt;InputModifierDefinition&gt;, Vector3)</a> runs a list of modifiers in order — the output of
+each feeds the next — matching the spec's ordered pipeline (e.g. DeadZone → RadialScaling for a
+stick, or Sensitivity for mouse look).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.TriggerBehaviorState.html">TriggerBehaviorState</a></dt>
+      <dd><p>Per-action trigger state (SPEC §11.2): turns a stream of input values + timestamps into discrete
+&quot;fire&quot; events according to a <a class="xref" href="Jbltx.Ugas.Definitions.InputTriggerBehavior.html">InputTriggerBehavior</a> — press/release edges, hold, tap,
+and double-tap. One instance per action; call <a class="xref" href="Jbltx.Ugas.Input.TriggerBehaviorState.html#Jbltx_Ugas_Input_TriggerBehaviorState_Evaluate_System_Single_System_Single_Jbltx_Ugas_Definitions_InputTriggerBehavior_System_Single_System_Single_">Evaluate(float, float, InputTriggerBehavior, float, float)</a> each update.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.UgasInputRemapper.html">UgasInputRemapper</a></dt>
+      <dd><p>The reference <a class="xref" href="Jbltx.Ugas.Input.IInputMapper.html">IInputMapper</a> over a live list of <a class="xref" href="Jbltx.Ugas.Input.InputBinding.html">InputBinding</a> (§11.8).
+Rebinding mutates the same bindings the <a class="xref" href="Jbltx.Ugas.Input.InputMappingResolver.html">InputMappingResolver</a> reads, so a remap takes
+effect immediately; the defaults captured at construction back <a class="xref" href="Jbltx.Ugas.Input.UgasInputRemapper.html#Jbltx_Ugas_Input_UgasInputRemapper_ResetToDefaults">ResetToDefaults()</a>.
+Conflicts are refused (an engine MAY instead offer to swap — a UI choice).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html">UgasInputRouter</a></dt>
+      <dd><p>Routes semantic input actions to ability activation through tag-driven action sets (SPEC §11).
+Register the action sets, bind each action's InputID to an ability, then feed input events with
+<a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_SendInput_System_String_">SendInput(string)</a>: an action fires only while a set that contains it is active per the
+owner's tags (§11.3), and the highest-priority active set wins for a shared action. This is the
+Command-pattern seam that lets input schemes switch by context (OnFoot vs InVehicle) without
+touching gameplay.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.UgasInputSystem.html">UgasInputSystem</a></dt>
+      <dd><p>The top of the §11 input stack: each <a class="xref" href="Jbltx.Ugas.Input.UgasInputSystem.html#Jbltx_Ugas_Input_UgasInputSystem_Update_System_Single_">Update(float)</a> it resolves every binding against the
+input source (device → value through the §11.6 modifier pipeline, §11.5), aggregates the strongest
+value per action, evaluates the action's trigger behavior (§11.2), and routes fired actions to the
+<a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html">UgasInputRouter</a> — which gates them by the active tag-driven action sets (§11.3) and
+activates the bound ability. Closing the loop from a raw device event to an ability activation.</p>
+</dd>
+    </dl>
+    <h3 id="structs">
+Structs
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.DeviceInput.html">DeviceInput</a></dt>
+      <dd><p>A canonical, engine-agnostic identifier for a physical input (SPEC §11.4): a device (e.g.
+<code>Keyboard</code>, <code>Gamepad</code>) plus a dot-notation input (e.g. <code>Key.Space</code>,
+<code>Gamepad.LeftStick.X</code>). The engine binding bridges its real events to these identifiers.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.InputBufferConfig.html">InputBufferConfig</a></dt>
+      <dd><p>Input buffering configuration (SPEC §11.7).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.InputModifierDefinition.html">InputModifierDefinition</a></dt>
+      <dd><p>A single reusable input-processing step (SPEC §11.6), authored as data. Only the fields relevant
+to <a class="xref" href="Jbltx.Ugas.Input.InputModifierDefinition.html#Jbltx_Ugas_Input_InputModifierDefinition_Type">Type</a> are read. Applied to an input value (Axis1D uses X; Axis2D uses X,Y; Axis3D
+uses X,Y,Z; a digital value is 0/1 on X) by <a class="xref" href="Jbltx.Ugas.Input.InputModifiers.html">InputModifiers</a>.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.IInputMapper.html">IInputMapper</a></dt>
+      <dd><p>Runtime rebinding of input bindings (SPEC §11.8): query an action's bindings, remap a device
+input, and reset to defaults. Implementations MUST respect <a class="xref" href="Jbltx.Ugas.Input.InputBinding.html#Jbltx_Ugas_Input_InputBinding_Rebindable">Rebindable</a>
+and detect conflicts (two bindings sharing a device input).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.IInputSource.html">IInputSource</a></dt>
+      <dd><p>Supplies the current value of a canonical <a class="xref" href="Jbltx.Ugas.Input.DeviceInput.html">DeviceInput</a> (engine binding at runtime).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.IInputStateSource.html">IInputStateSource</a></dt>
+      <dd><p>Read-only access to current input-action state for latent input tasks (SPEC §10.3 / §11.2): e.g.
+<code>WaitInputRelease</code> polls this to complete when its action is no longer held. Implemented by
+<a class="xref" href="Jbltx.Ugas.Input.UgasInputSystem.html">UgasInputSystem</a>; a controller exposes one via <code>UgasController.InputState</code>.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.BindingKind.html">BindingKind</a></dt>
+      <dd><p>How a binding combines its device inputs (SPEC §11.5).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.DeadZoneShape.html">DeadZoneShape</a></dt>
+      <dd><p>DeadZone shape: per-axis, or on the vector's magnitude (SPEC §11.6).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.InputModifierType.html">InputModifierType</a></dt>
+      <dd><p>The processing step a modifier performs on an input value (SPEC §11.6).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.ResponseCurveType.html">ResponseCurveType</a></dt>
+      <dd><p>Response-curve shape (SPEC §11.6).</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

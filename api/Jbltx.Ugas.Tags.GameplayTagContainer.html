@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class GameplayTagContainer | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class GameplayTagContainer | UGAS for Unity ">
+      
+      <meta name="description" content="A reference-counted hierarchical tag container over interned  handles (SPEC &#167;7). Re-homes the validated spec query semantics onto integer handles for fast, allocation-light queries.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Tags_GameplayTagContainer.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Tags.GameplayTagContainer%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Tags.GameplayTagContainer.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Tags.GameplayTagContainer">
+
+
+
+  <h1 id="Jbltx_Ugas_Tags_GameplayTagContainer" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer" class="text-break">
+    <span dir="auto">Class GameplayTagContainer</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Tags.html">Tags</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>A reference-counted hierarchical tag container over interned <a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>
+handles (SPEC §7). Re-homes the validated spec query semantics onto integer handles for fast,
+allocation-light queries.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class GameplayTagContainer</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">GameplayTagContainer</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Tags_GameplayTagContainer_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Two count maps are maintained (both keyed by interned id):</p>
+<ul><li><code>explicit</code> — grant counts for tags added directly;</li><li><code>all</code> — cumulative counts for each explicit tag <i>and</i> its registry-declared
+ancestors, so <a class="xref" href="Jbltx.Ugas.Tags.GameplayTagContainer.html#Jbltx_Ugas_Tags_GameplayTagContainer_HasTag_Jbltx_Ugas_Tags_GameplayTag_">HasTag(GameplayTag)</a> is O(1).</li></ul>
+<a class="xref" href="Jbltx.Ugas.Tags.GameplayTagContainer.html#Jbltx_Ugas_Tags_GameplayTagContainer_OnTagChanged">OnTagChanged</a> fires only on 0→1 and 1→0 transitions of an explicit tag.
+</div>
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer__ctor_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer__ctor_Jbltx_Ugas_Tags_GameplayTagRegistryRuntime_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.#ctor(Jbltx.Ugas.Tags.GameplayTagRegistryRuntime)">
+    <span dir="auto">GameplayTagContainer(GameplayTagRegistryRuntime)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayTagContainer(GameplayTagRegistryRuntime registry)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>registry</code> <a class="xref" href="Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.html">GameplayTagRegistryRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_Count_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.Count*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_Count" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.Count">
+    <span dir="auto">Count</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L68"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Number of distinct explicit tags currently present.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int Count { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_ExplicitTags_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.ExplicitTags*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_ExplicitTags" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.ExplicitTags">
+    <span dir="auto">ExplicitTags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>All explicit tags currently present.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IEnumerable&lt;GameplayTag&gt; ExplicitTags { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_IsEmpty_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.IsEmpty*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_IsEmpty" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.IsEmpty">
+    <span dir="auto">IsEmpty</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L71"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True when no explicit tags are present.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool IsEmpty { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_Registry_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.Registry*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_Registry" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.Registry">
+    <span dir="auto">Registry</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L65"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The registry whose handles this container uses.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public GameplayTagRegistryRuntime Registry { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.html">GameplayTagRegistryRuntime</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_AddTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.AddTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_AddTag_Jbltx_Ugas_Tags_GameplayTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.AddTag(Jbltx.Ugas.Tags.GameplayTag)">
+    <span dir="auto">AddTag(GameplayTag)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds one grant of <code class="paramref">tag</code>; increments self + ancestor &quot;all&quot; counts.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void AddTag(GameplayTag tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_AddTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.AddTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_AddTag_System_String_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.AddTag(System.String)">
+    <span dir="auto">AddTag(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L111"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Convenience: resolve <code class="paramref">name</code> against the registry and add it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void AddTag(string name)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_Clear_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.Clear*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_Clear" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.Clear">
+    <span dir="auto">Clear()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L117"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Resets all counts. Teardown only.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Clear()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_GetAllTagCount_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetAllTagCount*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_GetAllTagCount_Jbltx_Ugas_Tags_GameplayTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetAllTagCount(Jbltx.Ugas.Tags.GameplayTag)">
+    <span dir="auto">GetAllTagCount(GameplayTag)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L133"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Hierarchical count for <code class="paramref">tag</code>: its own grants plus every descendant's (§7.2
+AllTagCounts). 0 if absent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int GetAllTagCount(GameplayTag tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_GetAllTagCount_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetAllTagCount*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_GetAllTagCount_System_String_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetAllTagCount(System.String)">
+    <span dir="auto">GetAllTagCount(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L140"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Hierarchical count by name (0 if absent or unknown).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int GetAllTagCount(string name)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_GetTagCount_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetTagCount*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_GetTagCount_Jbltx_Ugas_Tags_GameplayTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetTagCount(Jbltx.Ugas.Tags.GameplayTag)">
+    <span dir="auto">GetTagCount(GameplayTag)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L126"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Explicit grant count for <code class="paramref">tag</code> (0 if absent).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int GetTagCount(GameplayTag tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_GetTagCount_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetTagCount*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_GetTagCount_System_String_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.GetTagCount(System.String)">
+    <span dir="auto">GetTagCount(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L137"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Explicit grant count by name (0 if absent or unknown).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int GetTagCount(string name)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAll_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAll*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAll_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Tags_GameplayTag__" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAll(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Tags.GameplayTag})">
+    <span dir="auto">HasAll(IReadOnlyList&lt;GameplayTag&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L164"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True if <i>every</i> tag is present (hierarchical).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasAll(IReadOnlyList&lt;GameplayTag&gt; tags)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tags</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAllNamed_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAllNamed*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAllNamed_System_Collections_Generic_IReadOnlyList_System_String__" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAllNamed(System.Collections.Generic.IReadOnlyList{System.String})">
+    <span dir="auto">HasAllNamed(IReadOnlyList&lt;string&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L187"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True if <i>every</i> named tag is present (hierarchical), resolved against this container's registry.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasAllNamed(IReadOnlyList&lt;string&gt; names)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>names</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAny_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAny*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAny_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Tags_GameplayTag__" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAny(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Tags.GameplayTag})">
+    <span dir="auto">HasAny(IReadOnlyList&lt;GameplayTag&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L156"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True if <i>any</i> tag is present (hierarchical).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasAny(IReadOnlyList&lt;GameplayTag&gt; tags)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tags</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAnyNamed_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAnyNamed*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasAnyNamed_System_Collections_Generic_IReadOnlyList_System_String__" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasAnyNamed(System.Collections.Generic.IReadOnlyList{System.String})">
+    <span dir="auto">HasAnyNamed(IReadOnlyList&lt;string&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L179"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True if <i>any</i> of the named tags is present (hierarchical). Each name is resolved against
+THIS container's own registry, so the check is sound regardless of which registry produced the
+list — unlike the handle overloads, whose ids are only meaningful within a single registry.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasAnyNamed(IReadOnlyList&lt;string&gt; names)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>names</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasNone_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasNone*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasNone_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Tags_GameplayTag__" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasNone(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Tags.GameplayTag})">
+    <span dir="auto">HasNone(IReadOnlyList&lt;GameplayTag&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L172"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True if <i>no</i> tag is present (hierarchical).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasNone(IReadOnlyList&lt;GameplayTag&gt; tags)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tags</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTag_Jbltx_Ugas_Tags_GameplayTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTag(Jbltx.Ugas.Tags.GameplayTag)">
+    <span dir="auto">HasTag(GameplayTag)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L143"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Hierarchical match: true if <code class="paramref">tag</code> or any descendant is present.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasTag(GameplayTag tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTag_System_String_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTag(System.String)">
+    <span dir="auto">HasTag(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L150"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Hierarchical match by name.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasTag(string name)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTagExact_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTagExact*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTagExact_Jbltx_Ugas_Tags_GameplayTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTagExact(Jbltx.Ugas.Tags.GameplayTag)">
+    <span dir="auto">HasTagExact(GameplayTag)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L147"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Exact match: true only if the exact <code class="paramref">tag</code> is explicitly present.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasTagExact(GameplayTag tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTagExact_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTagExact*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_HasTagExact_System_String_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.HasTagExact(System.String)">
+    <span dir="auto">HasTagExact(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L153"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Exact match by name.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasTagExact(string name)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_RemoveTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.RemoveTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_RemoveTag_Jbltx_Ugas_Tags_GameplayTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.RemoveTag(Jbltx.Ugas.Tags.GameplayTag)">
+    <span dir="auto">RemoveTag(GameplayTag)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes one grant of <code class="paramref">tag</code>; counts never go below zero.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RemoveTag(GameplayTag tag)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tag</code> <a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Tags_GameplayTagContainer_RemoveTag_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.RemoveTag*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_RemoveTag_System_String_" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.RemoveTag(System.String)">
+    <span dir="auto">RemoveTag(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L114"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Convenience: resolve <code class="paramref">name</code> against the registry and remove it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void RemoveTag(string name)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Tags_GameplayTagContainer_OnTagChanged" data-uid="Jbltx.Ugas.Tags.GameplayTagContainer.OnTagChanged">
+    <span dir="auto">OnTagChanged</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised when an explicit tag transitions present↔absent. (tag, isPresent).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;GameplayTag, bool&gt; OnTagChanged</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-2">Action</a>&lt;<a class="xref" href="Jbltx.Ugas.Tags.GameplayTag.html">GameplayTag</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Tags/GameplayTagContainer.cs/#L20" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

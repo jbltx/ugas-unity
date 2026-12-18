@@ -1,0 +1,60 @@
+# <a id="Jbltx_Ugas_Abilities_AbilityTaskContext"></a> Struct AbilityTaskContext
+
+Namespace: [Jbltx.Ugas.Abilities](Jbltx.Ugas.Abilities.md)  
+
+The execution context a task needs beyond its authored definition (SPEC §10): the instigating
+controller, the spatial provider it queries (§17), and the ability level. Supplied by
+<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.
+
+```csharp
+public readonly struct AbilityTaskContext
+```
+
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int\)
+
+```csharp
+public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level)
+```
+
+#### Parameters
+
+`instigator` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Instigator"></a> Instigator
+
+```csharp
+public readonly UgasController Instigator
+```
+
+#### Field Value
+
+ [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Level"></a> Level
+
+```csharp
+public readonly int Level
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Provider"></a> Provider
+
+```csharp
+public readonly ISpatialQueryProvider Provider
+```
+
+#### Field Value
+
+ [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Namespace Jbltx.Ugas.Abilities | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Namespace Jbltx.Ugas.Abilities | UGAS for Unity ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Abilities.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Abilities">
+
+  <h1 id="Jbltx_Ugas_Abilities" data-uid="Jbltx.Ugas.Abilities" class="text-break">Namespace Jbltx.Ugas.Abilities</h1>
+  <div class="markdown level0 summary"></div>
+  <div class="markdown level0 conceptual"></div>
+  <div class="markdown level0 remarks"></div>
+
+    <h3 id="classes">
+Classes
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html">AbilityTaskBase</a></dt>
+      <dd><p>Base class for latent ability tasks (SPEC §10). Handles the lifecycle state and
+<a class="xref" href="Jbltx.Ugas.Abilities.IAbilityTask.html#Jbltx_Ugas_Abilities_IAbilityTask_TickInterval">TickInterval</a> accumulation so concrete tasks only implement
+<a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_">OnTick(float)</a> and call <a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskBase.html#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete">Complete()</a> when their trigger fires.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskFactory.html">AbilityTaskFactory</a></dt>
+      <dd><p>Builds <a class="xref" href="Jbltx.Ugas.Abilities.IAbilityTask.html">IAbilityTask</a> instances from authored <a class="xref" href="Jbltx.Ugas.Definitions.AbilityTaskDefinition.html">AbilityTaskDefinition</a>
+data (SPEC §10). Unknown task types fall back to a <a class="xref" href="Jbltx.Ugas.Abilities.NoOpTask.html">NoOpTask</a> that completes
+immediately, so an ability never hangs on a type this reference implementation doesn't model yet.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html">ApplyEffectInRadiusTask</a></dt>
+      <dd><p>The spatial ability task (SPEC §10.3 / §17.3): on its first evaluation it applies an effect to
+every actor within a radius of the instigator, skipping anyone owning the ignore tag, then
+completes. This is the runtime behind an authored <code>ApplyEffectToActorsInRadius</code> task — e.g.
+the Barbarian Whirlwind striking every enemy in range with its damage effect.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html">ApplyEffectToOwnerTask</a></dt>
+      <dd><p>Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
+gather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>
+against the instigator's effect registry and applies it, with the owner as the source.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html">ApplyEffectToTargetTask</a></dt>
+      <dd><p>Applies an effect to a single acquired target (SPEC §10.3, the &quot;spatial / WaitForTarget&quot; family):
+the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
+<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter
+(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.NoOpTask.html">NoOpTask</a></dt>
+      <dd><p>Completes on its first tick — fallback for task types not yet modeled (SPEC §10).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html">RemoveEffectFromOwnerTask</a></dt>
+      <dd><p>Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
+verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
+Removes the first active effect whose definition name matches; a no-op if none is active.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.WaitDelayTask.html">WaitDelayTask</a></dt>
+      <dd><p>A latent task that waits a fixed number of seconds, then completes (SPEC §10) — the canonical
+cast-time / wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Seconds</code>
+parameter.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.WaitInputReleaseTask.html">WaitInputReleaseTask</a></dt>
+      <dd><p>Latent input task (SPEC §10.3 Input-Based / WaitInputRelease): pauses the ability until the
+triggering input action is released — the &quot;hold to aim / charge, release to fire&quot; shape. Polls the
+owner's <a class="xref" href="Jbltx.Ugas.Input.IInputStateSource.html">IInputStateSource</a> (auto-wired by the input system), completing
+once the action is no longer held. If no input state is attached (an unwired eval-sim) or no action
+is named, it completes immediately rather than hanging the ability.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.WaitTagAddedTask.html">WaitTagAddedTask</a></dt>
+      <dd><p>Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
+<code>WaitTagAdded</code>) — e.g. &quot;resume once <code>State.Reloaded</code> appears&quot;. Completes immediately if
+the tag is already present (§10.3). Matched by name against the owner's registry (§7).</p>
+</dd>
+    </dl>
+    <h3 id="structs">
+Structs
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskContext.html">AbilityTaskContext</a></dt>
+      <dd><p>The execution context a task needs beyond its authored definition (SPEC §10): the instigating
+controller, the spatial provider it queries (§17), and the ability level. Supplied by
+<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.</p>
+</dd>
+    </dl>
+    <h3 id="interfaces">
+Interfaces
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.IAbilityTask.html">IAbilityTask</a></dt>
+      <dd><p>A latent ability task (SPEC §10): an asynchronous node that pauses ability execution until a
+trigger condition (timer, gameplay event, input, tag change, overlap, animation notify) is
+met, then resumes the owning ability.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html">AbilityState</a></dt>
+      <dd><p>The gameplay-ability lifecycle states (SPEC §8). Legal transitions:</p>
+<ol><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_NotGranted">NotGranted</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Granted">Granted</a> (GrantAbility)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Granted">Granted</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Activating">Activating</a> (TryActivate)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Activating">Activating</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Granted">Granted</a> (activation fails validation)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Activating">Activating</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Active">Active</a> (Commit)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Active">Active</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Ending">Ending</a> (End or Cancel)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Ending">Ending</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Granted">Granted</a> (ability ends; re-activatable)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Granted">Granted</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_PendingConfirmation">PendingConfirmation</a> (BeginActivation passes the synchronous checks, §8.8.1)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_PendingConfirmation">PendingConfirmation</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Active">Active</a> (ResolveActivation succeeds, rechecks and commits)</li><li><a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_PendingConfirmation">PendingConfirmation</a> → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_Granted">Granted</a> (rejection, deadline, failed recheck or commit, cancel, §8.8.2)</li><li>any → <a class="xref" href="Jbltx.Ugas.Abilities.AbilityState.html#Jbltx_Ugas_Abilities_AbilityState_NotGranted">NotGranted</a> (UngrantAbility; retires pending attempts and ends an active one)</li></ol>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.AbilityTaskState.html">AbilityTaskState</a></dt>
+      <dd><p>Ability-task lifecycle states (SPEC §10).</p>
+</dd>
+    </dl>
+
+
+</article>
+
+        <div class="contribution d-print-none">
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

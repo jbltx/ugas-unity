@@ -1,0 +1,158 @@
+# <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord"></a> Struct ActiveEffectRecord
+
+Namespace: [Jbltx.Ugas.Persistence](Jbltx.Ugas.Persistence.md)  
+
+A non-Instant active effect's resumable state (SPEC §14.3). Instant effects leave no active
+state — they are captured implicitly through the attribute base values.
+
+```csharp
+public struct ActiveEffectRecord
+```
+
+
+## Fields
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect"></a> Effect
+
+```csharp
+public GameplayEffectDefinition Effect
+```
+
+#### Field Value
+
+ [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ExecutionCount"></a> ExecutionCount
+
+Total periodic executions fired so far (§14.3.3).
+
+```csharp
+public int ExecutionCount
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ExecutionPolicyState"></a> ExecutionPolicyState
+
+§14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
+queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instance.
+
+```csharp
+public ExecutionPolicyState? ExecutionPolicyState
+```
+
+#### Field Value
+
+ [ExecutionPolicyState](Jbltx.Ugas.Persistence.ExecutionPolicyState.md)?
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration"></a> HasDuration
+
+```csharp
+public bool HasDuration
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount"></a> InstanceCount
+
+v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and
+granted tags are present once regardless. A value below 1 restores as 1.
+
+```csharp
+public int InstanceCount
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorId"></a> InstigatorId
+
+The effect's instigator id (§14.3.2 provenance) and its live source runtime, so a source-scaled
+magnitude (§9.4.2) re-derives against the original instigator on restore instead of falling back
+to the restoring controller. [Source](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_Source) is the in-memory live reference (this snapshot
+holds live definition references); disk serialization would resolve [InstigatorId](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorId).
+
+```csharp
+public int InstigatorId
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Level"></a> Level
+
+```csharp
+public int Level
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_PeriodElapsed"></a> PeriodElapsed
+
+Tick time since the last periodic execution, or since application before the first (§14.3.3);
+0 &lt;= PeriodElapsed &lt; Period. The next execution is due Period − PeriodElapsed after restore.
+
+```csharp
+public double PeriodElapsed
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_RemainingDuration"></a> RemainingDuration
+
+Tick time left at capture (§14.3.1), &gt; 0. Only meaningful when [HasDuration](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration).
+Restore expires the instance this long after the restoring clock's current time.
+
+```csharp
+public double RemainingDuration
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SetByCaller"></a> SetByCaller
+
+Per-application SetByCaller magnitudes (§9.4.2), so a durational SetByCaller effect resolves
+to the same values after restore instead of falling back to the static magnitude.
+
+```csharp
+public IReadOnlyDictionary<string, float> SetByCaller
+```
+
+#### Field Value
+
+ [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Source"></a> Source
+
+```csharp
+public IUgasRuntime Source
+```
+
+#### Field Value
+
+ [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Stacks"></a> Stacks
+
+v1 only: the old stack count. Migrated on restore into [InstanceCount](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount); modifiers then
+count once, so a v1 snapshot with merged stacks restores to different (now correct) values.
+
+```csharp
+public int Stacks
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)

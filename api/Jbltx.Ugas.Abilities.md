@@ -1,0 +1,93 @@
+# <a id="Jbltx_Ugas_Abilities"></a> Namespace Jbltx.Ugas.Abilities
+
+### Classes
+
+ [AbilityTaskBase](Jbltx.Ugas.Abilities.AbilityTaskBase.md)
+
+Base class for latent ability tasks (SPEC §10). Handles the lifecycle state and
+[TickInterval](Jbltx.Ugas.Abilities.IAbilityTask.md#Jbltx_Ugas_Abilities_IAbilityTask_TickInterval) accumulation so concrete tasks only implement
+[OnTick(float)](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_OnTick_System_Single_) and call [Complete()](Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when their trigger fires.
+
+ [AbilityTaskFactory](Jbltx.Ugas.Abilities.AbilityTaskFactory.md)
+
+Builds [IAbilityTask](Jbltx.Ugas.Abilities.IAbilityTask.md) instances from authored [AbilityTaskDefinition](Jbltx.Ugas.Definitions.AbilityTaskDefinition.md)
+data (SPEC §10). Unknown task types fall back to a [NoOpTask](Jbltx.Ugas.Abilities.NoOpTask.md) that completes
+immediately, so an ability never hangs on a type this reference implementation doesn't model yet.
+
+ [ApplyEffectInRadiusTask](Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.md)
+
+The spatial ability task (SPEC §10.3 / §17.3): on its first evaluation it applies an effect to
+every actor within a radius of the instigator, skipping anyone owning the ignore tag, then
+completes. This is the runtime behind an authored <code>ApplyEffectToActorsInRadius</code> task — e.g.
+the Barbarian Whirlwind striking every enemy in range with its damage effect.
+
+ [ApplyEffectToOwnerTask](Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.md)
+
+Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
+gather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>
+against the instigator's effect registry and applies it, with the owner as the source.
+
+ [ApplyEffectToTargetTask](Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.md)
+
+Applies an effect to a single acquired target (SPEC §10.3, the "spatial / WaitForTarget" family):
+the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
+<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter
+(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.
+
+ [NoOpTask](Jbltx.Ugas.Abilities.NoOpTask.md)
+
+Completes on its first tick — fallback for task types not yet modeled (SPEC §10).
+
+ [RemoveEffectFromOwnerTask](Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.md)
+
+Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
+verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
+Removes the first active effect whose definition name matches; a no-op if none is active.
+
+ [WaitDelayTask](Jbltx.Ugas.Abilities.WaitDelayTask.md)
+
+A latent task that waits a fixed number of seconds, then completes (SPEC §10) — the canonical
+cast-time / wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Seconds</code>
+parameter.
+
+ [WaitInputReleaseTask](Jbltx.Ugas.Abilities.WaitInputReleaseTask.md)
+
+Latent input task (SPEC §10.3 Input-Based / WaitInputRelease): pauses the ability until the
+triggering input action is released — the "hold to aim / charge, release to fire" shape. Polls the
+owner's [IInputStateSource](Jbltx.Ugas.Input.IInputStateSource.md) (auto-wired by the input system), completing
+once the action is no longer held. If no input state is attached (an unwired eval-sim) or no action
+is named, it completes immediately rather than hanging the ability.
+
+ [WaitTagAddedTask](Jbltx.Ugas.Abilities.WaitTagAddedTask.md)
+
+Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /
+<code>WaitTagAdded</code>) — e.g. "resume once <code>State.Reloaded</code> appears". Completes immediately if
+the tag is already present (§10.3). Matched by name against the owner's registry (§7).
+
+### Structs
+
+ [AbilityTaskContext](Jbltx.Ugas.Abilities.AbilityTaskContext.md)
+
+The execution context a task needs beyond its authored definition (SPEC §10): the instigating
+controller, the spatial provider it queries (§17), and the ability level. Supplied by
+<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.
+
+### Interfaces
+
+ [IAbilityTask](Jbltx.Ugas.Abilities.IAbilityTask.md)
+
+A latent ability task (SPEC §10): an asynchronous node that pauses ability execution until a
+trigger condition (timer, gameplay event, input, tag change, overlap, animation notify) is
+met, then resumes the owning ability.
+
+### Enums
+
+ [AbilityState](Jbltx.Ugas.Abilities.AbilityState.md)
+
+The gameplay-ability lifecycle states (SPEC §8). Legal transitions:
+
+<ol><li>[NotGranted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_NotGranted) → [Granted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Granted) (GrantAbility)</li><li>[Granted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Granted) → [Activating](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Activating) (TryActivate)</li><li>[Activating](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Activating) → [Granted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Granted) (activation fails validation)</li><li>[Activating](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Activating) → [Active](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Active) (Commit)</li><li>[Active](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Active) → [Ending](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Ending) (End or Cancel)</li><li>[Ending](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Ending) → [Granted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Granted) (ability ends; re-activatable)</li><li>[Granted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Granted) → [PendingConfirmation](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_PendingConfirmation) (BeginActivation passes the synchronous checks, §8.8.1)</li><li>[PendingConfirmation](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_PendingConfirmation) → [Active](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Active) (ResolveActivation succeeds, rechecks and commits)</li><li>[PendingConfirmation](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_PendingConfirmation) → [Granted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_Granted) (rejection, deadline, failed recheck or commit, cancel, §8.8.2)</li><li>any → [NotGranted](Jbltx.Ugas.Abilities.AbilityState.md#Jbltx_Ugas_Abilities_AbilityState_NotGranted) (UngrantAbility; retires pending attempts and ends an active one)</li></ol>
+
+ [AbilityTaskState](Jbltx.Ugas.Abilities.AbilityTaskState.md)
+
+Ability-task lifecycle states (SPEC §10).

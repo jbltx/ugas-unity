@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Architecture | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Architecture | UGAS for Unity ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/blob/main/Documentation~/manual/architecture.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="architecture.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="architecture">Architecture</h1>
+
+<pre><code>Runtime/                         Jbltx.Ugas.Runtime (always compiled)
+├── Kernel/                      Shared, Burst-compatible §5 aggregation math (ModifierSample, AttributeKernel)
+├── Definitions/                 ScriptableObject definitions (the data model)
+│   ├── AttributeSetDefinition       §6
+│   ├── GameplayEffectDefinition     §9
+│   ├── GameplayAbilityDefinition    §8
+│   ├── GameplayTagRegistry          §7
+│   └── GameplayControllerConfig     §4
+├── Tags/                        Interned GameplayTag handles + hierarchical container (§7)
+├── Engine/                      Live instances + UgasController : MonoBehaviour (§4)
+│   ├── RuntimeAttribute / RuntimeAttributeSet
+│   ├── ActiveGameplayEffect (pooled) / GameplayEffectsSystem (§9)
+│   ├── GameplayAbility (lifecycle, §8)
+│   └── UgasController
+├── Abilities/                   AbilityState machine + IAbilityTask (§8/§10)
+└── Networking/                  Non-goal stub (§13)
+
+Dots/                            Jbltx.Ugas.Dots (compiled ONLY when com.unity.entities present)
+├── UgasDotsComponents.cs        IComponentData / IBufferElementData mirrors
+└── AttributeAggregationSystem   Burst ISystem + IJobEntity calling the SAME kernel
+
+Editor/                          Jbltx.Ugas.Editor (editor-only)
+└── Import/                      ScriptedImporter (.ugasentity) + spec→SO mapper + &quot;Import Spec Pack…&quot; menu
+</code></pre>
+<h3 id="why-this-shape">Why this shape</h3>
+<ul>
+<li><strong>Definitions are ScriptableObjects.</strong> Unity serializes them to <code>.asset</code> YAML and gives you
+inspectors for free, so there is no runtime YAML/JSON parser.</li>
+<li><strong>Spec packs are imported, not parsed at runtime.</strong> The editor <code>UgasSpecImporter</code> (a
+<code>ScriptedImporter</code> on the <code>.ugasentity</code> extension) converts a spec entity file into the matching SO.
+The YAML reader and the spec→SO mapping live entirely in the editor assembly.</li>
+<li><strong>The runtime uses engine idioms.</strong> <code>UgasController : MonoBehaviour</code> owns the live attribute/effect/
+ability instances and ticks them from <code>Update</code>. Tags are interned to <code>int</code> handles (no string
+compares); modifier aggregation is struct-based and allocation-free; active-effect records are
+pooled.</li>
+</ul>
+<h2 id="two-backends-managed--dots">Two backends (managed + DOTS)</h2>
+<p>Both backends call the <strong>same shared kernel</strong> (<code>AttributeKernel</code>), so results are identical — only
+performance differs.</p>
+<table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>When</th>
+<th>Packages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Managed</strong> (default)</td>
+<td>always available</td>
+<td>none</td>
+</tr>
+<tr>
+<td><strong>DOTS/Burst</strong></td>
+<td>auto-selected when compiled in</td>
+<td><code>com.unity.entities</code>, <code>com.unity.burst</code></td>
+</tr>
+</tbody>
+</table>
+<p>The DOTS path is a <strong>soft dependency</strong>. The mechanism:</p>
+<ul>
+<li><code>Jbltx.Ugas.Dots.asmdef</code> references <code>Unity.Entities</code>/<code>Unity.Burst</code>/<code>Unity.Collections</code>, declares
+<code>versionDefines</code> mapping <code>com.unity.entities</code> → <code>UGAS_DOTS</code> (and <code>com.unity.burst</code> → <code>UGAS_BURST</code>),
+and sets <code>&quot;defineConstraints&quot;: [&quot;UGAS_DOTS&quot;]</code>. Because version-defines are evaluated <strong>before</strong>
+define-constraints, the assembly compiles when Entities is present and is <strong>excluded entirely</strong> when
+it is absent — so its <code>Unity.Entities</code> references never cause errors in a project without DOTS.</li>
+<li>The main runtime guards any Burst-specific usage behind <code>#if UGAS_BURST</code> and exposes
+<code>UgasBackend.Active</code> to report which path is in effect.</li>
+<li><code>package.json</code> lists <strong>neither</strong> Entities nor Burst under <code>dependencies</code>.</li>
+</ul>
+<h2 id="the-modifier-aggregation-pipeline-5">The modifier-aggregation pipeline (§5)</h2>
+<p><code>AttributeKernel.Aggregate</code> implements the spec pipeline exactly:</p>
+<pre><code>CurrentValue = clamp( ( Base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost, Min, Max )
+</code></pre>
+<p>with <code>Override</code> (highest <code>Priority</code>; last-applied on tie) replacing the result before clamping.
+<strong>Same-channel <code>Multiply</code> bonuses sum</strong> (two +20% → ×1.40); <strong>different channels multiply</strong>
+(×1.40 and ×1.30 → ×1.82). Channels are interned to ints; the kernel is span-based and allocation-free
+so the identical code runs in the managed path and inside Burst jobs.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Documentation~/manual/architecture.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

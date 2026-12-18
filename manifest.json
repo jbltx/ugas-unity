@@ -1,0 +1,2409 @@
+{
+  "docfx_version": "2.82.0+313077c44426d596596696a799f0d672bf347920",
+  "sitemap": {
+    "baseUrl": "https://www.jbltx.com/ugas-unity/",
+    "changefreq": "weekly"
+  },
+  "source_base_path": "/home/runner/work/ugas-unity/ugas-unity/Documentation~",
+  "xrefmap": "xrefmap.yml",
+  "files": [
+    {
+      "type": "Resource",
+      "output": {
+        "resource": {
+          "relative_path": "index.json"
+        }
+      }
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.AbilityState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.AbilityState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.AbilityState",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.AbilityState.yml\" sourcestartlinenumber=\"1\">The gameplay-ability lifecycle states (SPEC §8). Legal transitions:</p>\n<ol><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.NotGranted\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Granted\" data-throw-if-not-resolved=\"false\"></xref> (GrantAbility)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.Granted\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Activating\" data-throw-if-not-resolved=\"false\"></xref> (TryActivate)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.Activating\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Granted\" data-throw-if-not-resolved=\"false\"></xref> (activation fails validation)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.Activating\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Active\" data-throw-if-not-resolved=\"false\"></xref> (Commit)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.Active\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Ending\" data-throw-if-not-resolved=\"false\"></xref> (End or Cancel)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.Ending\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Granted\" data-throw-if-not-resolved=\"false\"></xref> (ability ends; re-activatable)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.Granted\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.PendingConfirmation\" data-throw-if-not-resolved=\"false\"></xref> (BeginActivation passes the synchronous checks, §8.8.1)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.PendingConfirmation\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Active\" data-throw-if-not-resolved=\"false\"></xref> (ResolveActivation succeeds, rechecks and commits)</li><li><xref href=\"Jbltx.Ugas.Abilities.AbilityState.PendingConfirmation\" data-throw-if-not-resolved=\"false\"></xref> → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.Granted\" data-throw-if-not-resolved=\"false\"></xref> (rejection, deadline, failed recheck or commit, cancel, §8.8.2)</li><li>any → <xref href=\"Jbltx.Ugas.Abilities.AbilityState.NotGranted\" data-throw-if-not-resolved=\"false\"></xref> (UngrantAbility; retires pending attempts and ends an active one)</li></ol>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskBase.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskBase.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.AbilityTaskBase",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.AbilityTaskBase.yml\" sourcestartlinenumber=\"1\">Base class for latent ability tasks (SPEC §10). Handles the lifecycle state and\n<xref href=\"Jbltx.Ugas.Abilities.IAbilityTask.TickInterval\" data-throw-if-not-resolved=\"false\"></xref> accumulation so concrete tasks only implement\n<xref href=\"Jbltx.Ugas.Abilities.AbilityTaskBase.OnTick(System.Single)\" data-throw-if-not-resolved=\"false\"></xref> and call <xref href=\"Jbltx.Ugas.Abilities.AbilityTaskBase.Complete\" data-throw-if-not-resolved=\"false\"></xref> when their trigger fires.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.AbilityTaskContext",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.AbilityTaskContext.yml\" sourcestartlinenumber=\"1\">The execution context a task needs beyond its authored definition (SPEC §10): the instigating\ncontroller, the spatial provider it queries (§17), and the ability level. Supplied by\n<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.AbilityTaskFactory",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.AbilityTaskFactory.yml\" sourcestartlinenumber=\"1\">Builds <xref href=\"Jbltx.Ugas.Abilities.IAbilityTask\" data-throw-if-not-resolved=\"false\"></xref> instances from authored <xref href=\"Jbltx.Ugas.Definitions.AbilityTaskDefinition\" data-throw-if-not-resolved=\"false\"></xref>\ndata (SPEC §10). Unknown task types fall back to a <xref href=\"Jbltx.Ugas.Abilities.NoOpTask\" data-throw-if-not-resolved=\"false\"></xref> that completes\nimmediately, so an ability never hangs on a type this reference implementation doesn't model yet.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.AbilityTaskState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.AbilityTaskState",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.AbilityTaskState.yml\" sourcestartlinenumber=\"1\">Ability-task lifecycle states (SPEC §10).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.yml\" sourcestartlinenumber=\"1\">The spatial ability task (SPEC §10.3 / §17.3): on its first evaluation it applies an effect to\nevery actor within a radius of the instigator, skipping anyone owning the ignore tag, then\ncompletes. This is the runtime behind an authored <code>ApplyEffectToActorsInRadius</code> task — e.g.\nthe Barbarian Whirlwind striking every enemy in range with its damage effect.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.yml\" sourcestartlinenumber=\"1\">Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like\ngather (grant materials), consume (restore a need), or buff-self. Resolves its <code>EffectClass</code>\nagainst the instigator's effect registry and applies it, with the owner as the source.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.ApplyEffectToTargetTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.yml\" sourcestartlinenumber=\"1\">Applies an effect to a single acquired target (SPEC §10.3, the &quot;spatial / WaitForTarget&quot; family):\nthe payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the\n<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter\n(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.IAbilityTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.IAbilityTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.IAbilityTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.IAbilityTask.yml\" sourcestartlinenumber=\"1\">A latent ability task (SPEC §10): an asynchronous node that pauses ability execution until a\ntrigger condition (timer, gameplay event, input, tag change, overlap, animation notify) is\nmet, then resumes the owning ability.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.NoOpTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.NoOpTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.NoOpTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.NoOpTask.yml\" sourcestartlinenumber=\"1\">Completes on its first tick — fallback for task types not yet modeled (SPEC §10).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.yml\" sourcestartlinenumber=\"1\">Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of\nverbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.\nRemoves the first active effect whose definition name matches; a no-op if none is active.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.WaitDelayTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.WaitDelayTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.WaitDelayTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitDelayTask.yml\" sourcestartlinenumber=\"1\">A latent task that waits a fixed number of seconds, then completes (SPEC §10) — the canonical\ncast-time / wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Seconds</code>\nparameter.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.WaitInputReleaseTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.WaitInputReleaseTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.WaitInputReleaseTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitInputReleaseTask.yml\" sourcestartlinenumber=\"1\">Latent input task (SPEC §10.3 Input-Based / WaitInputRelease): pauses the ability until the\ntriggering input action is released — the &quot;hold to aim / charge, release to fire&quot; shape. Polls the\nowner's <xref href=\"Jbltx.Ugas.Input.IInputStateSource\" data-throw-if-not-resolved=\"false\"></xref> (auto-wired by the input system), completing\nonce the action is no longer held. If no input state is attached (an unwired eval-sim) or no action\nis named, it completes immediately rather than hanging the ability.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.WaitTagAddedTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.WaitTagAddedTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.WaitTagAddedTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitTagAddedTask.yml\" sourcestartlinenumber=\"1\">Latent task that pauses the ability until a tag is present on the owner (SPEC §10.3 State-Based /\n<code>WaitTagAdded</code>) — e.g. &quot;resume once <code>State.Reloaded</code> appears&quot;. Completes immediately if\nthe tag is already present (§10.3). Matched by name against the owner's registry (§7).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Cues.CueNotifyType.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Cues.CueNotifyType.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Cues.CueNotifyType",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Cues.CueNotifyType.yml\" sourcestartlinenumber=\"1\">How a gameplay cue was triggered (SPEC §12.3/§12.4).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Cues.GameplayCueEvent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Cues.GameplayCueEvent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Cues.GameplayCueEvent",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Cues.GameplayCueEvent.yml\" sourcestartlinenumber=\"1\">A gameplay cue notification (SPEC §12): a <code>GameplayCue.*</code> tag on an effect, communicated to\npresentation when the effect executes / is added / is removed. Carries only mechanical context\n(tag, kind, target, effect handle) — never visual/audio resources — so a headless server can\nraise cues without loading any presentation assets (§12.5).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Cues.UgasCueManager.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Cues.UgasCueManager.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Cues.UgasCueManager",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Cues.UgasCueManager.yml\" sourcestartlinenumber=\"1\">The client-side cue dispatcher (SPEC §12.4): matches <code>GameplayCue.*</code> tags to registered\nhandlers and routes Execute / Add / Remove notifications to them. Attach it to a controller's\n<xref href=\"Jbltx.Ugas.Runtime.UgasController.OnGameplayCue\" data-throw-if-not-resolved=\"false\"></xref> stream; a headless server (§12.5) simply never\ncreates one, so no presentation assets are touched while the cue tags still flow for replication.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Cues.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Cues.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Cues",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AbilityTagSet.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AbilityTagSet.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AbilityTagSet",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AbilityTagSet.yml\" sourcestartlinenumber=\"1\">Tag sets governing an ability's activation, blocking, and cancellation (SPEC §8).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AbilityTaskDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.yml\" sourcestartlinenumber=\"1\">A single ability-task entry (SPEC §10).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.ActionSetDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.ActionSetDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.ActionSetDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.ActionSetDefinition.yml\" sourcestartlinenumber=\"1\">A context-based group of input actions that are active together (SPEC §11.3): the tag-driven\ncontexts that switch input schemes (e.g. <code>OnFoot</code> vs <code>InVehicle</code>). A set is active\nonly while the owning GC's tags satisfy <xref href=\"Jbltx.Ugas.Definitions.ActionSetDefinition.RequiredTags\" data-throw-if-not-resolved=\"false\"></xref> (all present) and\n<xref href=\"Jbltx.Ugas.Definitions.ActionSetDefinition.BlockedTags\" data-throw-if-not-resolved=\"false\"></xref> (none present) — the same rules that gate abilities. Higher\n<xref href=\"Jbltx.Ugas.Definitions.ActionSetDefinition.Priority\" data-throw-if-not-resolved=\"false\"></xref> wins when active sets share an action; an <xref href=\"Jbltx.Ugas.Definitions.ActionSetDefinition.Exclusive\" data-throw-if-not-resolved=\"false\"></xref> set\nsuppresses other non-exclusive sets at or below its priority.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AreaDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AreaDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AreaDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AreaDefinition.yml\" sourcestartlinenumber=\"1\">Area-of-effect application for an effect (SPEC §17.3): when <xref href=\"Jbltx.Ugas.Definitions.AreaDefinition.Enabled\" data-throw-if-not-resolved=\"false\"></xref>, the effect is\napplied to every spatial anchor matching the filter within the shape, resolved by a single §17.2\nquery at application time (a snapshot). Authored alongside the effect; consumed by\n<xref href=\"Jbltx.Ugas.Runtime.UgasController.ApplyAreaEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition%2cUnityEngine.Vector3%2cJbltx.Ugas.Spatial.ISpatialQueryProvider%2cSystem.Int32)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AreaShape.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AreaShape.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AreaShape",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AreaShape.yml\" sourcestartlinenumber=\"1\">The query shape used to resolve an area effect's target set (SPEC §17.2/§17.3).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AttributeBound.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AttributeBound.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AttributeBound",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AttributeBound.yml\" sourcestartlinenumber=\"1\">A clamp bound: either a literal value or a reference to another attribute by name.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AttributeCategory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AttributeCategory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AttributeCategory",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AttributeCategory.yml\" sourcestartlinenumber=\"1\">Attribute category (SPEC §5).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AttributeDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AttributeDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AttributeDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AttributeDefinition.yml\" sourcestartlinenumber=\"1\">An attribute declaration (SPEC §5). Serialized inline inside an attribute set asset.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AttributeReplication.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AttributeReplication.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AttributeReplication",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AttributeReplication.yml\" sourcestartlinenumber=\"1\">How an attribute replicates across the network (SPEC §5).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.AttributeSetDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.AttributeSetDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.AttributeSetDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.AttributeSetDefinition.yml\" sourcestartlinenumber=\"1\">A named set of related attributes, authored as a Unity asset (SPEC §6). Serialized to\n<code>.asset</code> YAML; imported from a spec <code>attribute_set.yaml</code> by the editor importer.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.ControllerReplication.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.ControllerReplication.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.ControllerReplication",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.ControllerReplication.yml\" sourcestartlinenumber=\"1\">GC replication strategy (SPEC §4).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.DurationPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.DurationPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.DurationPolicy",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.DurationPolicy.yml\" sourcestartlinenumber=\"1\">How long a gameplay effect lasts (SPEC §9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.ExecutionPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.ExecutionPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.ExecutionPolicy",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.ExecutionPolicy.yml\" sourcestartlinenumber=\"1\">How concurrent applications of the same effect combine (SPEC §9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.GameplayAbilityDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.yml\" sourcestartlinenumber=\"1\">A gameplay ability, authored as a Unity asset (SPEC §8). Serialized to <code>.asset</code> YAML;\nimported from a spec <code>gameplay_ability.yaml</code> by the editor importer. Cost and cooldown\nreference <xref href=\"Jbltx.Ugas.Definitions.GameplayEffectDefinition\" data-throw-if-not-resolved=\"false\"></xref> assets.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.GameplayControllerConfig.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.GameplayControllerConfig",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.GameplayControllerConfig.yml\" sourcestartlinenumber=\"1\">Authoring config for a <xref href=\"Jbltx.Ugas.Runtime.UgasController\" data-throw-if-not-resolved=\"false\"></xref>, as a Unity asset\n(SPEC §4). Declares which attribute sets to register, abilities to grant, the tag registry to\nuse, and the starting owned tags. Imported from a spec <code>gameplay_controller.yaml</code> by the\neditor importer (which also captures base values into <xref href=\"Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttributeValues\" data-throw-if-not-resolved=\"false\"></xref>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.GameplayEffectDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.yml\" sourcestartlinenumber=\"1\">A gameplay effect, authored as a Unity asset (SPEC §9). Serialized to <code>.asset</code> YAML;\nimported from a spec <code>gameplay_effect.yaml</code> by the editor importer. The runtime applies\nit via <xref href=\"Jbltx.Ugas.Runtime.GameplayEffectsSystem\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.GameplayTagRegistry.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.GameplayTagRegistry.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.GameplayTagRegistry",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.GameplayTagRegistry.yml\" sourcestartlinenumber=\"1\">A declared gameplay-tag vocabulary, authored as a Unity asset (SPEC §7). Serialized to\n<code>.asset</code> YAML with a free inspector; imported from a spec <code>tag_registry.yaml</code> by the\neditor <code>GameplayTagRegistryImporter</code>. Call <xref href=\"Jbltx.Ugas.Definitions.GameplayTagRegistry.BuildRuntime\" data-throw-if-not-resolved=\"false\"></xref> to intern the tags\ninto a <xref href=\"Jbltx.Ugas.Tags.GameplayTagRegistryRuntime\" data-throw-if-not-resolved=\"false\"></xref> for fast handle-based queries at runtime.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.GrantedAbilityConfig.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.GrantedAbilityConfig.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.GrantedAbilityConfig",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.GrantedAbilityConfig.yml\" sourcestartlinenumber=\"1\">An ability granted to a controller at startup.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.InputActionDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.InputActionDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.InputActionDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.InputActionDefinition.yml\" sourcestartlinenumber=\"1\">A named, semantic input intent (SPEC §11.2) — the logical &quot;what&quot; (e.g. <code>Fire</code>), decoupled\nfrom any device's &quot;how&quot;. The <xref href=\"Jbltx.Ugas.Definitions.InputActionDefinition.Name\" data-throw-if-not-resolved=\"false\"></xref> is what an ability's InputID resolves to (exact\nstring match, §11.2), so gameplay binds to actions, never to hardware.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.InputTriggerBehavior.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.InputTriggerBehavior.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.InputTriggerBehavior",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.InputTriggerBehavior.yml\" sourcestartlinenumber=\"1\">When an action fires from its underlying input (SPEC §11.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.InputValueType.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.InputValueType.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.InputValueType",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.InputValueType.yml\" sourcestartlinenumber=\"1\">The value an input action carries (SPEC §11.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.MagnitudeDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.MagnitudeDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.MagnitudeDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.MagnitudeDefinition.yml\" sourcestartlinenumber=\"1\">How a single numeric magnitude (a duration or a modifier amount) is resolved (SPEC §9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.MagnitudeSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.MagnitudeSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.MagnitudeSource",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.MagnitudeSource.yml\" sourcestartlinenumber=\"1\">Which gameplay controller a backing attribute is read from (SPEC §9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.MagnitudeType.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.MagnitudeType.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.MagnitudeType",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.MagnitudeType.yml\" sourcestartlinenumber=\"1\">How a modifier/duration magnitude is computed (SPEC §9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.ModifierDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.ModifierDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.ModifierDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.ModifierDefinition.yml\" sourcestartlinenumber=\"1\">A single attribute modifier within an effect (SPEC §9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.PerceptionDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.PerceptionDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.PerceptionDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.PerceptionDefinition.yml\" sourcestartlinenumber=\"1\">Authored data for an observer's perception (SPEC §17.5): the sense volume (range + optional\nfield-of-view), the line-of-sight requirement, the filter of who is sensed, and the awareness\ntags granted to the observer while it perceives a target. Composed as a §17.2 query by\n<xref href=\"Jbltx.Ugas.Spatial.Perception\" data-throw-if-not-resolved=\"false\"></xref>. Awareness is always expressed as tags on the\nobserver — never hidden state (§17.5) — so gameplay reacts through the tag (e.g. a\n<code>State.Perceiving</code> tag gates an aggro/chase ability).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.PeriodDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.PeriodDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.PeriodDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.PeriodDefinition.yml\" sourcestartlinenumber=\"1\">Periodic execution settings for a durational effect (SPEC §9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.RegionDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.RegionDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.RegionDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.RegionDefinition.yml\" sourcestartlinenumber=\"1\">Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the\nGCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to\ngrant; the world placement (origin) is supplied at runtime by\n<xref href=\"Jbltx.Ugas.Spatial.SpatialRegion\" data-throw-if-not-resolved=\"false\"></xref>. Gameplay reacts to the granted tags — a\n<code>Zone.Hazard.Fire</code> tag gates a burning effect, a <code>Biome.Snow</code> tag gates cold exposure\n(§16.2) — never to the region directly (§3.1: state flows through tags and effects).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.RegionShape.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.RegionShape.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.RegionShape",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.RegionShape.yml\" sourcestartlinenumber=\"1\">The volume shape of a region (SPEC §17.4).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.StartupEffectConfig.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.StartupEffectConfig.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.StartupEffectConfig",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.StartupEffectConfig.yml\" sourcestartlinenumber=\"1\">An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's\n<code>ActiveEffects</code>). <xref href=\"Jbltx.Ugas.Definitions.StartupEffectConfig.Effect\" data-throw-if-not-resolved=\"false\"></xref> is the asset reference; when it is empty the effect is\nresolved by <xref href=\"Jbltx.Ugas.Definitions.StartupEffectConfig.EffectClass\" data-throw-if-not-resolved=\"false\"></xref> through <code>UgasController.RegisterEffect</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.TaskParam.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.TaskParam.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.TaskParam",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.TaskParam.yml\" sourcestartlinenumber=\"1\">A serialized key/value parameter for an ability task.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Dots.AttributeAggregationSystem.AggregateJob.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Dots.AttributeAggregationSystem.AggregateJob.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Dots.AttributeAggregationSystem.AggregateJob",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Dots.AttributeAggregationSystem.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Dots.AttributeAggregationSystem.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Dots.AttributeAggregationSystem",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Dots.AttributeAggregationSystem.yml\" sourcestartlinenumber=\"1\">DOTS-accelerated, Burst-compiled batched evaluation of the SPEC §5 aggregation pipeline. For\nevery attribute entity it repacks its modifier buffer and calls the <i>same</i>\n<xref href=\"Jbltx.Ugas.Kernel.AttributeKernel\" data-throw-if-not-resolved=\"false\"></xref> the managed <code>UgasController</code> uses, so results are identical\n— this path is just faster for large numbers of attributes/effects.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Dots.AttributeModifierElement.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Dots.AttributeModifierElement.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Dots.AttributeModifierElement",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Dots.AttributeModifierElement.yml\" sourcestartlinenumber=\"1\">A resolved modifier targeting an attribute, stored as a dynamic-buffer element on the\nattribute entity. This is the DOTS-side mirror of <xref href=\"Jbltx.Ugas.Kernel.ModifierSample\" data-throw-if-not-resolved=\"false\"></xref> — the Burst job\nrepacks these into a span and calls the shared kernel, so the math is identical to the managed\npath.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Dots.AttributeValue.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Dots.AttributeValue.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Dots.AttributeValue",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Dots.AttributeValue.yml\" sourcestartlinenumber=\"1\">ECS component holding one attribute's dual values (SPEC §5). Lives on an attribute entity in\nthe DOTS-accelerated backend. <xref href=\"Jbltx.Ugas.Dots.AttributeValue.BaseValue\" data-throw-if-not-resolved=\"false\"></xref> is authoritative; <xref href=\"Jbltx.Ugas.Dots.AttributeValue.CurrentValue\" data-throw-if-not-resolved=\"false\"></xref>\nis recomputed each evaluation by <xref href=\"Jbltx.Ugas.Dots.AttributeAggregationSystem\" data-throw-if-not-resolved=\"false\"></xref> via the shared\n<xref href=\"Jbltx.Ugas.Kernel.AttributeKernel\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Dots.DotsSpatialProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Dots.DotsSpatialProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Dots.DotsSpatialProvider",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Dots.DotsSpatialProvider.yml\" sourcestartlinenumber=\"1\">A Burst-accelerated <xref href=\"Jbltx.Ugas.Spatial.ISpatialQueryProvider\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §17.6): anchor positions are packed\ninto a native array at <xref href=\"Jbltx.Ugas.Dots.DotsSpatialProvider.Rebuild\" data-throw-if-not-resolved=\"false\"></xref>, and each overlap query runs a <code>[BurstCompile]</code>\njob that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then\napplies the §7 tag filter and orders results — nearest-first with the same registration-order\ntie-break as <xref href=\"Jbltx.Ugas.Spatial.SimpleSpatialProvider\" data-throw-if-not-resolved=\"false\"></xref>, so the two are interchangeable and parity-tested.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Dots.UgasDotsConversion.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Dots.UgasDotsConversion.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Dots.UgasDotsConversion",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Dots.UgasDotsConversion.yml\" sourcestartlinenumber=\"1\">Materializes UGAS attribute state into ECS entities for the DOTS-accelerated backend — the\n&quot;baking&quot; seed. It converts a base value plus already-resolved <xref href=\"Jbltx.Ugas.Kernel.ModifierSample\" data-throw-if-not-resolved=\"false\"></xref>s\n(the same values the managed runtime feeds the shared <xref href=\"Jbltx.Ugas.Kernel.AttributeKernel\" data-throw-if-not-resolved=\"false\"></xref>) into an\n<xref href=\"Jbltx.Ugas.Dots.AttributeValue\" data-throw-if-not-resolved=\"false\"></xref> component and an <xref href=\"Jbltx.Ugas.Dots.AttributeModifierElement\" data-throw-if-not-resolved=\"false\"></xref> buffer, so\n<xref href=\"Jbltx.Ugas.Dots.AttributeAggregationSystem\" data-throw-if-not-resolved=\"false\"></xref> recomputes <xref href=\"Jbltx.Ugas.Dots.AttributeValue.CurrentValue\" data-throw-if-not-resolved=\"false\"></xref>\nidentically to the managed path. Compiled only when <code>com.unity.entities</code> is installed.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Dots.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Dots.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Dots",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.SpecEntityKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.SpecEntityKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.SpecEntityKind",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.SpecEntityKind.yml\" sourcestartlinenumber=\"1\">The UGAS entity kind a spec YAML file describes, detected from its root keys.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.SpecEntityMapper.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.SpecEntityMapper.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.SpecEntityMapper",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.SpecEntityMapper.yml\" sourcestartlinenumber=\"1\">Editor-only conversion of parsed UGAS spec YAML into the runtime ScriptableObject definitions.\nThis is the re-homed deserialization logic (formerly a runtime layer): the runtime never parses\nYAML; it consumes the <code>.asset</code> definitions this mapper produces at import time.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.SpecPackImportMenu.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.SpecPackImportMenu.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.SpecPackImportMenu",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.SpecPackImportMenu.yml\" sourcestartlinenumber=\"1\">Editor menu helpers for bringing UGAS spec packs into a project. A spec pack ships its\nentities as plain <code>.yaml</code>; since the <xref href=\"Jbltx.Ugas.Editor.UgasSpecImporter\" data-throw-if-not-resolved=\"false\"></xref> binds the dedicated\n<code>.ugasentity</code> extension (to avoid hijacking all YAML), this command copies a chosen\nfolder's entity files into the project under that extension, where they import into SO assets.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.UgasSpecImporter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.UgasSpecImporter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.UgasSpecImporter",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.UgasSpecImporter.yml\" sourcestartlinenumber=\"1\">A <xref href=\"UnityEditor.AssetImporters.ScriptedImporter\" data-throw-if-not-resolved=\"false\"></xref> that converts a UGAS spec entity file into the matching\nruntime ScriptableObject definition at import time (SPEC packs are an import source only).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlMapping.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlMapping.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.Yaml.YamlMapping",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.Yaml.YamlMapping.yml\" sourcestartlinenumber=\"1\">An ordered mapping of string keys to child nodes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlNode.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlNode.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.Yaml.YamlNode",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.Yaml.YamlNode.yml\" sourcestartlinenumber=\"1\">A minimal parsed YAML value: either a scalar (string), a mapping (ordered key/value), or a\nsequence (list). The UGAS genre-pack entity files use a regular YAML subset, so this small\nmodel is sufficient and keeps the package dependency-free for entity loading.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlParseException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlParseException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.Yaml.YamlParseException",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.Yaml.YamlParseException.yml\" sourcestartlinenumber=\"1\">Thrown when YAML input uses a construct outside the supported subset.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlParser.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlParser.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.Yaml.YamlParser",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.Yaml.YamlParser.yml\" sourcestartlinenumber=\"1\">A small, dependency-free parser for the regular YAML subset used by the UGAS genre-pack\nentity files. It supports:</p>\n<ul><li>block mappings (<code>key: value</code>) with 2-space-style indentation,</li><li>block sequences (<code>- item</code>), including <code>- key: value</code> maps inside sequences,</li><li>scalar values (bare or single/double quoted), <code>#</code> comments, and blank lines.</li></ul>\n<p sourcefile=\"api/Jbltx.Ugas.Editor.Yaml.YamlParser.yml\" sourcestartlinenumber=\"6\">It deliberately rejects anchors, aliases, flow collections, multi-document streams, and\nblock scalars (<code>|</code>/<code>&gt;</code>) so unsupported input fails loudly rather than silently\nmis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlScalar.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlScalar.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.Yaml.YamlScalar",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.Yaml.YamlScalar.yml\" sourcestartlinenumber=\"1\">A leaf scalar value, retained as raw text plus a quoted flag for typing decisions.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlSequence.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.Yaml.YamlSequence.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.Yaml.YamlSequence",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.Yaml.YamlSequence.yml\" sourcestartlinenumber=\"1\">An ordered sequence of child nodes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.Yaml.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.Yaml.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.Yaml",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.BindingKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.BindingKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.BindingKind",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.BindingKind.yml\" sourcestartlinenumber=\"1\">How a binding combines its device inputs (SPEC §11.5).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.DeadZoneShape.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.DeadZoneShape.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.DeadZoneShape",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.DeadZoneShape.yml\" sourcestartlinenumber=\"1\">DeadZone shape: per-axis, or on the vector's magnitude (SPEC §11.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.DeviceInput.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.DeviceInput.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.DeviceInput",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.DeviceInput.yml\" sourcestartlinenumber=\"1\">A canonical, engine-agnostic identifier for a physical input (SPEC §11.4): a device (e.g.\n<code>Keyboard</code>, <code>Gamepad</code>) plus a dot-notation input (e.g. <code>Key.Space</code>,\n<code>Gamepad.LeftStick.X</code>). The engine binding bridges its real events to these identifiers.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.DictionaryInputSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.DictionaryInputSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.DictionaryInputSource",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.DictionaryInputSource.yml\" sourcestartlinenumber=\"1\">A dictionary-backed <xref href=\"Jbltx.Ugas.Input.IInputSource\" data-throw-if-not-resolved=\"false\"></xref> — the engine binding pushes values in; tests set them directly.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.IInputMapper.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.IInputMapper.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.IInputMapper",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.IInputMapper.yml\" sourcestartlinenumber=\"1\">Runtime rebinding of input bindings (SPEC §11.8): query an action's bindings, remap a device\ninput, and reset to defaults. Implementations MUST respect <xref href=\"Jbltx.Ugas.Input.InputBinding.Rebindable\" data-throw-if-not-resolved=\"false\"></xref>\nand detect conflicts (two bindings sharing a device input).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.IInputSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.IInputSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.IInputSource",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.IInputSource.yml\" sourcestartlinenumber=\"1\">Supplies the current value of a canonical <xref href=\"Jbltx.Ugas.Input.DeviceInput\" data-throw-if-not-resolved=\"false\"></xref> (engine binding at runtime).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.IInputStateSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.IInputStateSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.IInputStateSource",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.IInputStateSource.yml\" sourcestartlinenumber=\"1\">Read-only access to current input-action state for latent input tasks (SPEC §10.3 / §11.2): e.g.\n<code>WaitInputRelease</code> polls this to complete when its action is no longer held. Implemented by\n<xref href=\"Jbltx.Ugas.Input.UgasInputSystem\" data-throw-if-not-resolved=\"false\"></xref>; a controller exposes one via <code>UgasController.InputState</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.InputBinding.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.InputBinding.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.InputBinding",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.InputBinding.yml\" sourcestartlinenumber=\"1\">Binds device inputs to an action (SPEC §11.5). Simple/Chord use <xref href=\"Jbltx.Ugas.Input.InputBinding.Inputs\" data-throw-if-not-resolved=\"false\"></xref>; Composite\nuses the directional slots. The resolved value is passed through <xref href=\"Jbltx.Ugas.Input.InputBinding.Modifiers\" data-throw-if-not-resolved=\"false\"></xref> (§11.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.InputBufferConfig.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.InputBufferConfig.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.InputBufferConfig",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.InputBufferConfig.yml\" sourcestartlinenumber=\"1\">Input buffering configuration (SPEC §11.7).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.InputMappingDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.InputMappingDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.InputMappingDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.InputMappingDefinition.yml\" sourcestartlinenumber=\"1\">Authored device→action bindings for one action set + platform (SPEC §11.5). The runtime resolves\nthem each frame against an <xref href=\"Jbltx.Ugas.Input.IInputSource\" data-throw-if-not-resolved=\"false\"></xref> via <xref href=\"Jbltx.Ugas.Input.InputMappingResolver\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.InputMappingResolver.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.InputMappingResolver.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.InputMappingResolver",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.InputMappingResolver.yml\" sourcestartlinenumber=\"1\">Resolves a binding to its action value (SPEC §11.5): composes the device inputs by\n<xref href=\"Jbltx.Ugas.Input.BindingKind\" data-throw-if-not-resolved=\"false\"></xref>, then runs the §11.6 modifier pipeline. The engine binding calls this\neach frame and feeds the resulting value/event to the <xref href=\"Jbltx.Ugas.Input.UgasInputRouter\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.InputModifierDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.InputModifierDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.InputModifierDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.InputModifierDefinition.yml\" sourcestartlinenumber=\"1\">A single reusable input-processing step (SPEC §11.6), authored as data. Only the fields relevant\nto <xref href=\"Jbltx.Ugas.Input.InputModifierDefinition.Type\" data-throw-if-not-resolved=\"false\"></xref> are read. Applied to an input value (Axis1D uses X; Axis2D uses X,Y; Axis3D\nuses X,Y,Z; a digital value is 0/1 on X) by <xref href=\"Jbltx.Ugas.Input.InputModifiers\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.InputModifierType.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.InputModifierType.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.InputModifierType",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.InputModifierType.yml\" sourcestartlinenumber=\"1\">The processing step a modifier performs on an input value (SPEC §11.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.InputModifiers.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.InputModifiers.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.InputModifiers",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.InputModifiers.yml\" sourcestartlinenumber=\"1\">The §11.6 modifier pipeline: pure, deterministic transforms applied to raw input values as they\nflow toward an action. <xref href=\"Jbltx.Ugas.Input.InputModifiers.Process(System.Collections.Generic.IReadOnlyList%7bJbltx.Ugas.Input.InputModifierDefinition%7d%2cUnityEngine.Vector3)\" data-throw-if-not-resolved=\"false\"></xref> runs a list of modifiers in order — the output of\neach feeds the next — matching the spec's ordered pipeline (e.g. DeadZone → RadialScaling for a\nstick, or Sensitivity for mouse look).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.ResponseCurveType.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.ResponseCurveType.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.ResponseCurveType",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.ResponseCurveType.yml\" sourcestartlinenumber=\"1\">Response-curve shape (SPEC §11.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.TriggerBehaviorState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.TriggerBehaviorState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.TriggerBehaviorState",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.TriggerBehaviorState.yml\" sourcestartlinenumber=\"1\">Per-action trigger state (SPEC §11.2): turns a stream of input values + timestamps into discrete\n&quot;fire&quot; events according to a <xref href=\"Jbltx.Ugas.Definitions.InputTriggerBehavior\" data-throw-if-not-resolved=\"false\"></xref> — press/release edges, hold, tap,\nand double-tap. One instance per action; call <xref href=\"Jbltx.Ugas.Input.TriggerBehaviorState.Evaluate(System.Single%2cSystem.Single%2cJbltx.Ugas.Definitions.InputTriggerBehavior%2cSystem.Single%2cSystem.Single)\" data-throw-if-not-resolved=\"false\"></xref> each update.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.UgasInputRemapper.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.UgasInputRemapper.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.UgasInputRemapper",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.UgasInputRemapper.yml\" sourcestartlinenumber=\"1\">The reference <xref href=\"Jbltx.Ugas.Input.IInputMapper\" data-throw-if-not-resolved=\"false\"></xref> over a live list of <xref href=\"Jbltx.Ugas.Input.InputBinding\" data-throw-if-not-resolved=\"false\"></xref> (§11.8).\nRebinding mutates the same bindings the <xref href=\"Jbltx.Ugas.Input.InputMappingResolver\" data-throw-if-not-resolved=\"false\"></xref> reads, so a remap takes\neffect immediately; the defaults captured at construction back <xref href=\"Jbltx.Ugas.Input.UgasInputRemapper.ResetToDefaults\" data-throw-if-not-resolved=\"false\"></xref>.\nConflicts are refused (an engine MAY instead offer to swap — a UI choice).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.UgasInputRouter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.UgasInputRouter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.UgasInputRouter",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.UgasInputRouter.yml\" sourcestartlinenumber=\"1\">Routes semantic input actions to ability activation through tag-driven action sets (SPEC §11).\nRegister the action sets, bind each action's InputID to an ability, then feed input events with\n<xref href=\"Jbltx.Ugas.Input.UgasInputRouter.SendInput(System.String)\" data-throw-if-not-resolved=\"false\"></xref>: an action fires only while a set that contains it is active per the\nowner's tags (§11.3), and the highest-priority active set wins for a shared action. This is the\nCommand-pattern seam that lets input schemes switch by context (OnFoot vs InVehicle) without\ntouching gameplay.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.UgasInputSystem.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.UgasInputSystem.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input.UgasInputSystem",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Input.UgasInputSystem.yml\" sourcestartlinenumber=\"1\">The top of the §11 input stack: each <xref href=\"Jbltx.Ugas.Input.UgasInputSystem.Update(System.Single)\" data-throw-if-not-resolved=\"false\"></xref> it resolves every binding against the\ninput source (device → value through the §11.6 modifier pipeline, §11.5), aggregates the strongest\nvalue per action, evaluates the action's trigger behavior (§11.2), and routes fired actions to the\n<xref href=\"Jbltx.Ugas.Input.UgasInputRouter\" data-throw-if-not-resolved=\"false\"></xref> — which gates them by the active tag-driven action sets (§11.3) and\nactivates the bound ability. Closing the loop from a raw device event to an ability activation.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Input.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Input.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Input",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Kernel.AttributeKernel.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Kernel.AttributeKernel.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Kernel.AttributeKernel",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Kernel.AttributeKernel.yml\" sourcestartlinenumber=\"1\">The shared, hot-path aggregation kernel implementing the SPEC §5 modifier pipeline. These are\npure, allocation-free, UnityEngine-free static methods over blittable\n<xref href=\"Jbltx.Ugas.Kernel.ModifierSample\" data-throw-if-not-resolved=\"false\"></xref> values, so the <i>same</i> code is called by both the managed\nMonoBehaviour runtime and the Burst-compiled DOTS jobs. This is a shared kernel, not a\nportability layer.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Kernel.ModifierOp.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Kernel.ModifierOp.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Kernel.ModifierOp",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Kernel.ModifierOp.yml\" sourcestartlinenumber=\"1\">The arithmetic operation a modifier applies to its target attribute (SPEC §5/§9), expressed\nas a plain enum so it is usable from both the managed runtime and Burst-compiled jobs.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Kernel.ModifierSample.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Kernel.ModifierSample.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Kernel.ModifierSample",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Kernel.ModifierSample.yml\" sourcestartlinenumber=\"1\">A fully-resolved modifier ready for the aggregation kernel: an already-evaluated numeric\nmagnitude plus the metadata the §5 pipeline needs. This is a blittable value type containing\nno managed references, so it can be stored in a <code>NativeArray</code> and read inside a\nBurst-compiled job.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Kernel.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Kernel.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Kernel",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Networking.INetworkReplication.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Networking.INetworkReplication.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Networking.INetworkReplication",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Networking.INetworkReplication.yml\" sourcestartlinenumber=\"1\">Placeholder for the future networking pillar (SPEC §13): client prediction + server\nreconciliation. <b>Not implemented.</b> Blocked on jbltx/ugas#4, #5, #7.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Networking.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Networking.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Networking",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.AbilityGrant.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.AbilityGrant.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.AbilityGrant",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.AbilityGrant.yml\" sourcestartlinenumber=\"1\">A granted ability not sourced from an active effect (§14.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.ActiveEffectRecord.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.ActiveEffectRecord",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.ActiveEffectRecord.yml\" sourcestartlinenumber=\"1\">A non-Instant active effect's resumable state (SPEC §14.3). Instant effects leave no active\nstate — they are captured implicitly through the attribute base values.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.AttributeState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.AttributeState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.AttributeState",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.AttributeState.yml\" sourcestartlinenumber=\"1\">A restored attribute's authoritative base value (§14.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.ExecutionPolicyState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.ExecutionPolicyState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.ExecutionPolicyState",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.ExecutionPolicyState.yml\" sourcestartlinenumber=\"1\">A RunInSequence record's place in its queue (SPEC §14.3.4).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.GCSnapshot.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.GCSnapshot.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.GCSnapshot",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.GCSnapshot.yml\" sourcestartlinenumber=\"1\">A snapshot of a controller's persistable state (SPEC §14.2): attribute base values, active\n(non-Instant) effects, and directly-granted abilities. Current values and owned tags are\n<i>derived</i> — recomputed on restore from the base values + re-applied effects — and are never\nthe authoritative snapshot state (§14.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.IPredictedState-2.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.IPredictedState-2.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.IPredictedState<TState, TPayload>",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.IPredictedState-2.yml\" sourcestartlinenumber=\"1\">The predicted gameplay state of one owning GC, as a <xref href=\"Jbltx.Ugas.Prediction.PredictionClient%602\" data-throw-if-not-resolved=\"false\"></xref>\nsees it: something it can copy, apply nodes to, and advance in simulated time.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionClient-2.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionClient-2.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionClient<TState, TPayload>",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionClient-2.yml\" sourcestartlinenumber=\"1\">The owning client of one GC in one connection epoch (SPEC §13.4, §13.5, §13.8): allocates and checks\nprediction identities, predicts what it can and submits every input to authority exactly once,\njournals speculative work per simulated frame, and replays it on each accepted authoritative update.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionError.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionError.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionError",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionEvent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionEvent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionEvent",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionEventKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionEventKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionEventKind",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionEventKind.yml\" sourcestartlinenumber=\"1\">What a <xref href=\"Jbltx.Ugas.Prediction.PredictionClient%602\" data-throw-if-not-resolved=\"false\"></xref> did, in order.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionException",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionException.yml\" sourcestartlinenumber=\"1\">A rejected prediction operation. The client is left unchanged, except that a rejected update forces resync.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionKey.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionKey.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionKey",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionKey.yml\" sourcestartlinenumber=\"1\">A prediction identity (SPEC §13.4): the <code>Base</code> of one independent input and the <code>Sub</code> of one\nnode in its same-frame group. Keys order numerically by Base, then Sub, so <code>2:0</code> precedes <code>10:0</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionLimits.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionLimits.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionLimits",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionLimits.yml\" sourcestartlinenumber=\"1\">Limits of one <xref href=\"Jbltx.Ugas.Prediction.PredictionClient%602\" data-throw-if-not-resolved=\"false\"></xref> (§13.8.1, §13.8.2). All must be positive.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionNode-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionNode-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionNode<TPayload>",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionNode-1.yml\" sourcestartlinenumber=\"1\">One node of a prediction group: the root (Sub 0, no parent) or a same-frame dependent whose parent\nhas a lower Sub. <code class=\"typeparamref\">TPayload</code> is what <xref href=\"Jbltx.Ugas.Prediction.IPredictedState%602\" data-throw-if-not-resolved=\"false\"></xref>\napplies; it takes part in request identity through <xref href=\"System.Collections.Generic.EqualityComparer%601.Default\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionOutcome.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionOutcome.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionOutcome",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionOutcome.yml\" sourcestartlinenumber=\"1\">The server's complete result for one Base: one flag per node, in Sub order.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionRequest-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionRequest-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionRequest<TPayload>",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionRequest-1.yml\" sourcestartlinenumber=\"1\">One independent input submitted to authority (§13.4). <xref href=\"Jbltx.Ugas.Prediction.PredictionRequest%601.Predictable\" data-throw-if-not-resolved=\"false\"></xref> false stands for any\nfailed eligibility check; <xref href=\"Jbltx.Ugas.Prediction.PredictionRequest%601.LocalFailure\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"Jbltx.Ugas.Prediction.PredictionRequest%601.LateNonPredictable\" data-throw-if-not-resolved=\"false\"></xref> make prediction\nfail after partial work, which is unwound.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.PredictionUpdate-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.PredictionUpdate-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.PredictionUpdate<TState>",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.PredictionUpdate-1.yml\" sourcestartlinenumber=\"1\">An authoritative update for the owning GC (§13.8.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.UgasRandom.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.UgasRandom.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.UgasRandom",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.UgasRandom.yml\" sourcestartlinenumber=\"1\">The deterministic RNG profile <code>ugas-pcg32-v1</code> (SPEC §9.5.1): PCG XSH-RR 64/32 seeded from a\nserver group <code>Seed</code> and a stream selector <code>Sub</code>. Predicting peers that share the profile,\nseed and cursor draw identical values, and reconciliation replay (§13.5) re-draws them.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationAttempt.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActivationAttempt.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActivationAttempt",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationAttempt.yml\" sourcestartlinenumber=\"1\">One activation request under an immutable attempt ID (§8.8.1), distinct from the ability's grant.\nThe controller owns it; callers only read it.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationError.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActivationError.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActivationError",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationError.yml\" sourcestartlinenumber=\"1\">Why <xref href=\"Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String%2cSystem.String%2cSystem.Nullable%7bSystem.Double%7d%2cSystem.Collections.Generic.IReadOnlyDictionary%7bSystem.String%2cSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref> refused a request.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationEvent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActivationEvent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActivationEvent",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationEvent.yml\" sourcestartlinenumber=\"1\">What <xref href=\"Jbltx.Ugas.Runtime.UgasController.OnActivationAttempt\" data-throw-if-not-resolved=\"false\"></xref> reports.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationOutcome.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActivationOutcome.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActivationOutcome",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationOutcome.yml\" sourcestartlinenumber=\"1\">The terminal outcome of an activation request (§8.8.2). Set exactly once.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationPhase.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActivationPhase.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActivationPhase",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationPhase.yml\" sourcestartlinenumber=\"1\">Where an activation attempt is in its §8.8 life.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActiveGameplayEffect",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.yml\" sourcestartlinenumber=\"1\">A live instance of a non-Instant <xref href=\"Jbltx.Ugas.Definitions.GameplayEffectDefinition\" data-throw-if-not-resolved=\"false\"></xref> applied to a\ncontroller (SPEC §9, §14). These records are pooled by <xref href=\"Jbltx.Ugas.Runtime.GameplayEffectsSystem\" data-throw-if-not-resolved=\"false\"></xref>\n(reset and reused) to avoid per-application GC allocations on the hot path.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ChannelTable.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ChannelTable.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ChannelTable",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ChannelTable.yml\" sourcestartlinenumber=\"1\">Interns modifier-channel names to dense int ids for the <xref href=\"Jbltx.Ugas.Kernel.AttributeKernel\" data-throw-if-not-resolved=\"false\"></xref>.\nThe kernel addresses channels by index into a scratch buffer, so channel ids are kept compact\n(0..Count-1) and the controller can size one reusable scratch buffer of length <xref href=\"Jbltx.Ugas.Runtime.ChannelTable.Count\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.EffectEvent.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.EffectEvent.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.EffectEvent",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.EffectEvent.yml\" sourcestartlinenumber=\"1\">One effect event. <xref href=\"Jbltx.Ugas.Runtime.EffectEvent.DueTime\" data-throw-if-not-resolved=\"false\"></xref> is when the event was due on the effects system's clock\n(§9.3 rule 1: the schedule runs from the activation time), not the time of the tick that\nprocessed it.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.EffectEventKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.EffectEventKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.EffectEventKind",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.EffectEventKind.yml\" sourcestartlinenumber=\"1\">What happened to a gameplay effect (SPEC §9.1, §9.3, §9.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ExecutionContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ExecutionContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ExecutionContext",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ExecutionContext.yml\" sourcestartlinenumber=\"1\">The inputs an <xref href=\"Jbltx.Ugas.Runtime.IExecutionCalculation\" data-throw-if-not-resolved=\"false\"></xref> reads and the surface it writes through (SPEC\n§9.6/§9.9). Carries the source (instigator) and target runtimes, the effect level, and the\ndeterministic <xref href=\"Jbltx.Ugas.Runtime.ExecutionContext.Rng\" data-throw-if-not-resolved=\"false\"></xref> (§9/§13.8.1) — draws advance its monotonic index within this\nexecution, so a predicted calc and its server replay agree.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.GameplayAbility.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.GameplayAbility.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.GameplayAbility",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.GameplayAbility.yml\" sourcestartlinenumber=\"1\">A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native\nruntime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with\nActivating → Granted on validation failure. Activation-tag checks use interned handles\nresolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task\nexecution (§10) remains a virtual stub.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.GameplayEffectsSystem",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.yml\" sourcestartlinenumber=\"1\">Manages a controller's gameplay effects (SPEC §9). Instant effects mutate base values\nimmediately; HasDuration / Infinite effects are tracked as pooled\n<xref href=\"Jbltx.Ugas.Runtime.ActiveGameplayEffect\" data-throw-if-not-resolved=\"false\"></xref> records and advanced over time. Re-homes the validated\nInstant/periodic/expiry logic onto Unity-native types.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.IExecutionCalculation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.IExecutionCalculation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.IExecutionCalculation",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.IExecutionCalculation.yml\" sourcestartlinenumber=\"1\">The stateful/branching math seam for effects (SPEC §9.6): an <code>ExecCalc_*</code> that reads source\nand target attributes and applies a computed result, for logic a static modifier can't express —\ndamage mitigation, conditional bonuses, random rolls. Registered by name on a controller and\ninvoked when an effect that names it executes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.IMagnitudeCalculation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.IMagnitudeCalculation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.IMagnitudeCalculation",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.IMagnitudeCalculation.yml\" sourcestartlinenumber=\"1\">A Modifier Magnitude Calculator (MMC — SPEC §9.4.2 <code>CustomCalculation</code>): computes a single\nmodifier magnitude from source/target attributes, the effect level, and SetByCaller data. Named by\na magnitude's <code>CalculatorClass</code> and registered on a controller via\n<xref href=\"Jbltx.Ugas.Runtime.UgasController.RegisterMagnitudeCalculation(System.String%2cJbltx.Ugas.Runtime.IMagnitudeCalculation)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.IUgasRuntime.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.IUgasRuntime.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.IUgasRuntime",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.IUgasRuntime.yml\" sourcestartlinenumber=\"1\">The runtime surface that the Effects and Abilities systems use to act on their owning\ncontroller, decoupling those systems from the concrete <xref href=\"Jbltx.Ugas.Runtime.UgasController\" data-throw-if-not-resolved=\"false\"></xref>\nMonoBehaviour.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.MagnitudeCalculationContext.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.MagnitudeCalculationContext.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.MagnitudeCalculationContext",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.MagnitudeCalculationContext.yml\" sourcestartlinenumber=\"1\">Read-only inputs an <xref href=\"Jbltx.Ugas.Runtime.IMagnitudeCalculation\" data-throw-if-not-resolved=\"false\"></xref> reads (SPEC §9.4.2). No write surface.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.RuntimeAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.RuntimeAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.RuntimeAttribute",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.RuntimeAttribute.yml\" sourcestartlinenumber=\"1\">A live attribute instance implementing the dual-value Base/Current pattern (SPEC §5).\n<xref href=\"Jbltx.Ugas.Runtime.RuntimeAttribute.BaseValue\" data-throw-if-not-resolved=\"false\"></xref> is permanent (changed by Instant effects, persisted);\n<xref href=\"Jbltx.Ugas.Runtime.RuntimeAttribute.CurrentValue\" data-throw-if-not-resolved=\"false\"></xref> is derived by the aggregation kernel from the base value plus all\nactive modifiers and is not persisted.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.RuntimeAttributeSet.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.RuntimeAttributeSet.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.RuntimeAttributeSet",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.RuntimeAttributeSet.yml\" sourcestartlinenumber=\"1\">A live attribute-set instance (SPEC §6): a named collection of <xref href=\"Jbltx.Ugas.Runtime.RuntimeAttribute\" data-throw-if-not-resolved=\"false\"></xref>\ncreated from an <xref href=\"Jbltx.Ugas.Definitions.AttributeSetDefinition\" data-throw-if-not-resolved=\"false\"></xref>. Stores the attributes and resolves clamp\nbounds (including bounds that reference another attribute's current value, e.g. Health →\nMaxHealth). The actual aggregation is driven by <xref href=\"Jbltx.Ugas.Runtime.UgasController\" data-throw-if-not-resolved=\"false\"></xref> via the shared\nkernel.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasActivationException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasActivationException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasActivationException",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasActivationException.yml\" sourcestartlinenumber=\"1\">Thrown by <xref href=\"Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String%2cSystem.String%2cSystem.Nullable%7bSystem.Double%7d%2cSystem.Collections.Generic.IReadOnlyDictionary%7bSystem.String%2cSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref>; the controller is left unchanged.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasBackend.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasBackend.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasBackend",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasBackend.yml\" sourcestartlinenumber=\"1\">Reports the active aggregation backend. The DOTS path is selected automatically when the\npackage is compiled with <code>com.unity.entities</code> present (which defines <code>UGAS_DOTS</code>);\notherwise the managed path is used. Both call the same <xref href=\"Jbltx.Ugas.Kernel.AttributeKernel\" data-throw-if-not-resolved=\"false\"></xref>,\nso behaviour is identical — only performance differs.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasBackendKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasBackendKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasBackendKind",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasBackendKind.yml\" sourcestartlinenumber=\"1\">Which aggregation backend is compiled into this build.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasController.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasController.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasController",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasController.yml\" sourcestartlinenumber=\"1\">The reference Gameplay Controller (SPEC §4) as a Unity <xref href=\"UnityEngine.MonoBehaviour\" data-throw-if-not-resolved=\"false\"></xref>: the\nauthoritative container wiring the four pillars. It owns runtime attribute sets, the owned-tag\ncontainer, granted abilities, and the effects system, and ticks them from <code>Update</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasDependencyException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasDependencyException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasDependencyException",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasDependencyException.yml\" sourcestartlinenumber=\"1\">Thrown when an attribute set's declared dependencies are not satisfied (SPEC §6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasException",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasException.yml\" sourcestartlinenumber=\"1\">Base type for exceptions raised by the UGAS runtime.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasSpec.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasSpec.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasSpec",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasSpec.yml\" sourcestartlinenumber=\"1\">The UGAS specification this package implements.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.AttributeOverride.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.AttributeOverride.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene.AttributeOverride",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.AttributeOverride.yml\" sourcestartlinenumber=\"1\">A base-value override applied to a placed instance after its config defaults (§18.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.LoadedScene.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.LoadedScene.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene.LoadedScene",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.LoadedScene.yml\" sourcestartlinenumber=\"1\">A loaded scene instance (SPEC §18): the controllers, regions, and spawn points a\n<xref href=\"Jbltx.Ugas.Scene.SceneLoader\" data-throw-if-not-resolved=\"false\"></xref> produced, with lookups by instance id / spawn-point name and an\n<xref href=\"Jbltx.Ugas.Scene.LoadedScene.Unload\" data-throw-if-not-resolved=\"false\"></xref> that reverses the load.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.SceneDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.SceneDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene.SceneDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.SceneDefinition.yml\" sourcestartlinenumber=\"1\">Authored scene content (SPEC §18): the placements, regions, and spawn points a\n<xref href=\"Jbltx.Ugas.Scene.SceneLoader\" data-throw-if-not-resolved=\"false\"></xref> instantiates into a world. The gameplay overlay —\nwhich controllers exist, where, and in what starting state — not level geometry.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.SceneLoader.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.SceneLoader.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene.SceneLoader",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.SceneLoader.yml\" sourcestartlinenumber=\"1\">Instantiates a <xref href=\"Jbltx.Ugas.Scene.SceneDefinition\" data-throw-if-not-resolved=\"false\"></xref> into a <xref href=\"Jbltx.Ugas.Spatial.UgasSpatialWorld\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §18.3):\nregions first, then placements in declaration order (each applying startup state in the §18.2\norder — attribute overrides → tags → effects — and registering spatially), then spawn points.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.ScenePlacement.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.ScenePlacement.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene.ScenePlacement",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.ScenePlacement.yml\" sourcestartlinenumber=\"1\">A Gameplay Controller instance placed into a scene (SPEC §18.2): a controller config instanced\nat a world pose with startup state.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.SceneRegionPlacement.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.SceneRegionPlacement.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene.SceneRegionPlacement",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.SceneRegionPlacement.yml\" sourcestartlinenumber=\"1\">A §17.4 region placed at a world origin within the scene (§18.3).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.SceneSpawnPoint.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.SceneSpawnPoint.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene.SceneSpawnPoint",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Scene.SceneSpawnPoint.yml\" sourcestartlinenumber=\"1\">A named pose for dynamic spawning at runtime (SPEC §18.4).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Scene.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Scene.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Scene",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.GridSpatialProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.GridSpatialProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.GridSpatialProvider",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.GridSpatialProvider.yml\" sourcestartlinenumber=\"1\">A uniform-grid <xref href=\"Jbltx.Ugas.Spatial.ISpatialQueryProvider\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §17.6): anchors are bucketed by\n<code>floor(position / cellSize)</code> at <xref href=\"Jbltx.Ugas.Spatial.GridSpatialProvider.Rebuild\" data-throw-if-not-resolved=\"false\"></xref> time, so radius queries scan only the\ncells overlapping the query bounds rather than every anchor — the sub-linear acceleration §17.6\nrecommends, behind the same §17.2 interface as <xref href=\"Jbltx.Ugas.Spatial.SimpleSpatialProvider\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.ISpatialQueryProvider",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.yml\" sourcestartlinenumber=\"1\">The spatial query contract (SPEC §17.2): the engine seam that answers distance / overlap /\nnearest queries over the spatially-present controllers registered with it. UGAS defines this\ncontract; the implementation supplies the index. This package ships a baseline\n<xref href=\"Jbltx.Ugas.Spatial.SimpleSpatialProvider\" data-throw-if-not-resolved=\"false\"></xref>; a uniform-grid / DOTS-accelerated provider is the optional\nfollow-up (§17.6), swappable behind this interface.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.Perception.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.Perception.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.Perception",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.Perception.yml\" sourcestartlinenumber=\"1\">An observer's perception (SPEC §17.5): composes a §17.2 range query (narrowed to a cone when a\nfield-of-view is set) with an optional line-of-sight test to decide which GCs the observer\nsenses. Awareness is expressed as tags on the observer — the definition's <code>PerceivingTags</code>\nare granted while it perceives at least one target and removed when it perceives none — never as\nhidden state (§17.5). Perception is per-observer: A perceiving B does not imply B perceives A.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.SimpleSpatialProvider",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.yml\" sourcestartlinenumber=\"1\">The baseline <xref href=\"Jbltx.Ugas.Spatial.ISpatialQueryProvider\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §17.2): a correct O(n) linear scan over\nregistered controllers. Positions are read live from each controller's transform at query time,\nso it never holds stale coordinates. Results are ordered nearest-first with a deterministic\ntie-break by registration order — reproducible across runs, satisfying §17.7's stability\nrequirement for predicted target selection.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.SpatialFilter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.SpatialFilter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.SpatialFilter",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SpatialFilter.yml\" sourcestartlinenumber=\"1\">Restricts a spatial query's candidate set before distance tests are applied (SPEC §17.2). Tag\ntests use the hierarchical semantics of §7 via <xref href=\"Jbltx.Ugas.Tags.GameplayTagContainer\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.SpatialRegion.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.SpatialRegion.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.SpatialRegion",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SpatialRegion.yml\" sourcestartlinenumber=\"1\">A placed region (SPEC §17.4): binds a <xref href=\"Jbltx.Ugas.Definitions.RegionDefinition\" data-throw-if-not-resolved=\"false\"></xref> to a world origin and\ntracks occupancy. Each <xref href=\"Jbltx.Ugas.Spatial.SpatialRegion.Evaluate(Jbltx.Ugas.Spatial.ISpatialQueryProvider)\" data-throw-if-not-resolved=\"false\"></xref> is a standing §17.2 query — a GC that entered the\nvolume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2\nreference-counted container, so a GC inside two overlapping regions granting the same tag holds\nit once per region and keeps it until it leaves both.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.UgasSpatialWorld.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.UgasSpatialWorld.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.UgasSpatialWorld",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.UgasSpatialWorld.yml\" sourcestartlinenumber=\"1\">The engine binding for the World &amp; Spatial pillar (SPEC §17): a single turnkey object that\nowns a query provider, tracks the spatially-present controllers, and drives the standing spatial\nsystems (zones §17.4 and perception §17.5). Register controllers as they spawn, add regions and\nobservers as authored, then call <xref href=\"Jbltx.Ugas.Spatial.UgasSpatialWorld.Tick\" data-throw-if-not-resolved=\"false\"></xref> on the ambient §10.6 cadence to reconcile\noccupancy and awareness; query the <xref href=\"Jbltx.Ugas.Spatial.UgasSpatialWorld.Provider\" data-throw-if-not-resolved=\"false\"></xref> (or the AoE helper) for point-in-time\nspatial gameplay (§17.2/§17.3).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Tags.GameplayTag.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Tags.GameplayTag.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Tags.GameplayTag",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Tags.GameplayTag.yml\" sourcestartlinenumber=\"1\">An interned hierarchical gameplay tag handle (SPEC §7). Wraps a single <xref href=\"System.Int32\" data-throw-if-not-resolved=\"false\"></xref>\nindex into a <xref href=\"Jbltx.Ugas.Tags.GameplayTagRegistryRuntime\" data-throw-if-not-resolved=\"false\"></xref>, so tag comparisons are integer\ncompares rather than string compares, and the handle is a blittable value usable in DOTS\ncomponents.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Tags.GameplayTagContainer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Tags.GameplayTagContainer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Tags.GameplayTagContainer",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Tags.GameplayTagContainer.yml\" sourcestartlinenumber=\"1\">A reference-counted hierarchical tag container over interned <xref href=\"Jbltx.Ugas.Tags.GameplayTag\" data-throw-if-not-resolved=\"false\"></xref>\nhandles (SPEC §7). Re-homes the validated spec query semantics onto integer handles for fast,\nallocation-light queries.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Tags.GameplayTagRegistryRuntime",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.yml\" sourcestartlinenumber=\"1\">The runtime tag table that interns dot-notation tag strings to <xref href=\"Jbltx.Ugas.Tags.GameplayTag\" data-throw-if-not-resolved=\"false\"></xref>\nhandles and precomputes each tag's ancestor chain (SPEC §7). Built once from a\n<xref href=\"Jbltx.Ugas.Definitions.GameplayTagRegistry\" data-throw-if-not-resolved=\"false\"></xref> asset; thereafter all hierarchy\nqueries are integer operations.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Tags.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Tags.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Tags",
+      "Summary": null
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "api/toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/toc.html"
+        },
+        ".json": {
+          "relative_path": "api/toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "index.md",
+      "output": {
+        ".html": {
+          "relative_path": "index.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "manual/architecture.md",
+      "output": {
+        ".html": {
+          "relative_path": "manual/architecture.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "manual/changelog.md",
+      "output": {
+        ".html": {
+          "relative_path": "manual/changelog.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "manual/getting-started.md",
+      "output": {
+        ".html": {
+          "relative_path": "manual/getting-started.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "manual/timing-and-persistence.md",
+      "output": {
+        ".html": {
+          "relative_path": "manual/timing-and-persistence.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "manual/toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "manual/toc.html"
+        },
+        ".json": {
+          "relative_path": "manual/toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "toc.html"
+        },
+        ".json": {
+          "relative_path": "toc.json"
+        }
+      },
+      "version": ""
+    }
+  ],
+  "groups": [
+    {
+      "xrefmap": "xrefmap.yml"
+    }
+  ]
+}

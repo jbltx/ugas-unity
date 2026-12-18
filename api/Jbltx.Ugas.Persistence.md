@@ -1,0 +1,29 @@
+# <a id="Jbltx_Ugas_Persistence"></a> Namespace Jbltx.Ugas.Persistence
+
+### Classes
+
+ [GCSnapshot](Jbltx.Ugas.Persistence.GCSnapshot.md)
+
+A snapshot of a controller's persistable state (SPEC §14.2): attribute base values, active
+(non-Instant) effects, and directly-granted abilities. Current values and owned tags are
+<i>derived</i> — recomputed on restore from the base values + re-applied effects — and are never
+the authoritative snapshot state (§14.2).
+
+### Structs
+
+ [AbilityGrant](Jbltx.Ugas.Persistence.AbilityGrant.md)
+
+A granted ability not sourced from an active effect (§14.2).
+
+ [ActiveEffectRecord](Jbltx.Ugas.Persistence.ActiveEffectRecord.md)
+
+A non-Instant active effect's resumable state (SPEC §14.3). Instant effects leave no active
+state — they are captured implicitly through the attribute base values.
+
+ [AttributeState](Jbltx.Ugas.Persistence.AttributeState.md)
+
+A restored attribute's authoritative base value (§14.2).
+
+ [ExecutionPolicyState](Jbltx.Ugas.Persistence.ExecutionPolicyState.md)
+
+A RunInSequence record's place in its queue (SPEC §14.3.4).

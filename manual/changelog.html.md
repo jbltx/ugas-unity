@@ -1,0 +1,234 @@
+# Changelog
+
+All notable changes to this package are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `EngineEvals` EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
+  imported and its checks are replayed on this runtime, from the references (19/19 pass) or from an agent
+  run (`UGAS_EVAL_RUNS`), with a JSON report in the `run_authoring_evals.py` format (`UGAS_EVAL_OUT`).
+  `sync.sh` now vendors the eval tasks, and `run.sh` runs them with `UGAS_EVALS=1`.
+- `GameplayEffectDefinition.DisplayName` and `Description`, imported from an effect's `Metadata`
+  (spec `1.0.0-draft.16`, §9.1), the same way as an ability's. Presentation only: no behaviour change.
+- `PredictionClient.ApplyUpdate` validates authoritative updates (§13.8.6): watermark regressions and
+  overshoots, unknown, duplicate, partial or inconsistent outcome groups, changed terminal outcomes and a
+  watermark crossing pending input throw and force a resync. Stale, foreign-epoch and foreign-owner updates
+  are still ignored without validation. `PredictionClient.Reconnect` (§13.8.4) starts a new connection
+  epoch, frees every identity and rejects retired epochs. All 90 behaviour scenarios now pass.
+- `PredictionClient<TState, TPayload>` (§13.4, §13.5, §13.8) in `Jbltx.Ugas.Prediction`: the owning
+  client's side of prediction over any `IPredictedState`. It allocates `Base:Sub` identities and checks
+  group shape, retransmission identity, the request budget and the per-frame action bound, predicts or
+  falls back to authority (unwinding late failures), sends each input once, journals speculation per
+  simulated frame inside the prediction window, and replays it on accepted authoritative updates.
+  Update validation errors and reconnect epochs come later. 43 prediction behaviour scenarios now pass.
+- Asynchronous activation (§8.8): `UgasController.BeginActivation` starts an attempt under its own ID and
+  puts the ability in the new `AbilityState.PendingConfirmation` with a deadline on `MonotonicClock`.
+  `ResolveActivation` rechecks and commits cost, cooldown and ActivationOwnedTags in one step,
+  `CancelActivation` cancels or ends it, and `ProcessActivationTimeouts` rejects due attempts in deadline
+  then start order. Retransmissions, payload identity, a request budget (`MaxActivationRequests`), a
+  commit hook and `OnActivationAttempt` events are included. `UngrantAbility` and `UngrantAllAbilities`
+  retire attempts in start order. `TryActivateAbility` is unchanged. The 25 async behaviour scenarios
+  now pass.
+
+### Fixed
+
+- `UgasRandom` now implements the `ugas-pcg32-v1` profile (§9.5.1): PCG XSH-RR 64/32 with the spec's
+  two-step seeding and `(Sub << 1) | 1` increment. It exposes `State`, `Increment` and `Draws`
+  (rejected integer candidates included), restores with `FromState`, and `NextInt` uses rejection
+  sampling with a 128-word budget and throws on invalid bounds instead of returning `min`. Draws
+  change for every seed; `NextUInt64` and `DrawIndex` are replaced by `NextUInt32` and `Draws`.
+- A RunInSequence successor promoted when its predecessor ends now starts its looping gameplay
+  cues (§12) under its own handle. Restore still starts them once, in `StartRestoredCues`.
+- Snapshots now serialize waiting RunInSequence instances (§14.3.4): one record each, every queue
+  record carries an `ExecutionPolicyState` with `QueueIndex` 0 .. n−1, and waiting records hold their
+  full duration with no period progress. Restore rebuilds each queue in ascending `QueueIndex`
+  whatever the record order, and rejects a queue with gaps, duplicates or a missing state.
+
+### Changed
+
+- Re-pinned to spec `1.0.0-draft.16` (`UgasSpec.Version`) and re-vendored the corpora. Only the core
+  corpus README changed (startup `ActiveEffects` entries may carry fields beyond `EffectClass`); no
+  scenario changed.
+- Re-pinned to spec `1.0.0-draft.15` (`UgasSpec.Version`) and re-vendored the behaviour corpus (90
+  scenarios, adding A3-timeouts-in-deadline-order, A4-ungrant-retires-in-start-order,
+  A6-ids-in-code-point-order, A6-request-budget-counts-every-attempt,
+  N1-retransmit-with-explicit-defaults, N6-overlays-in-numeric-order and
+  N9-stale-update-is-not-validated, all listed as known failures). The core corpus is unchanged.
+- Re-pinned to spec `1.0.0-draft.14` (`UgasSpec.Version`) and re-vendored the core corpus (87
+  scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
+  resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.
+
+### Fixed
+
+- §8.3 cost check: new `UgasController.CanAfford(cost, level)` applies the cost's modifiers to
+  each Base Value in authored order without clamping and requires every result to stay at or above the
+  attribute's resolved `Min` (0 when it has none). `GameplayAbility.CheckCost` now uses it; it used to
+  read the Current Value, compare against 0, ignore non-Add modifiers and check each one alone.
+- Spec entity files holding several entities as `---`-separated YAML documents (23 of 256 pack files)
+  were merged into one. `YamlParser.ParseAll` returns each document; `YamlParser.Parse` now refuses a
+  multi-document stream instead of merging it. The `.ugasentity` importer (version 2) produces one
+  sub-asset per entity, the first being the main object, and `UgasSpecImporter.BuildAll` exposes that
+  conversion. The conformance driver now loads packs through the real parser (R13 workaround removed).
+- Controller initialisation follows §4.3 and §9.7: the configuration's `OwnedTags` are one grant from a
+  runtime-generated Infinite effect held for the controller's lifetime (no more raw tag adds), and the
+  configuration's startup `ActiveEffects` (new `GameplayControllerConfig.ActiveEffects`, imported from the
+  controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
+  else by name through `RegisterEffect`. Generated effects are never captured in a snapshot, nor are their tags.
+
+### Fixed
+
+- An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
+  current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
+  no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
+
+### Fixed
+
+- Clamping applies `Max` then `Min` (§5.4), so a resolved `Min` above a resolved `Max` wins. Both
+  the Current Value and the stored Base Value clamp through the shared `AttributeKernel.Clamp`.
+- `ApplicationBlockedTags` (§9.1) is modelled: an application is rejected, changes nothing and raises
+  `Rejected` while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.
+
+### Fixed
+
+- §9.6 `MaxInstances`: `GameplayEffectDefinition.MaxInstances` (imported from spec packs) caps active + queued
+  instances of an effect on one target. A further application is rejected, changes nothing and raises
+  `Rejected`; `RunInMerge` ignores the cap.
+
+### Fixed
+
+- RunInMerge follows §9.6: a re-application folds into the existing instance and returns its handle;
+  its modifiers and granted tags stay present once; it ends at the later of its current end and the
+  new application's end; its period schedule is kept, with no extra ExecuteOnApplication at the merge.
+  `ActiveGameplayEffect.Stacks` is replaced by `InstanceCount` (informational only), and the snapshot
+  record stores `InstanceCount`. A v1 snapshot's `Stacks` migrates to `InstanceCount`, so a restored
+  merged effect now counts its modifiers once: values that relied on stacking change.
+- A periodic effect's modifiers no longer also count as live Current-Value modifiers (§9.2/§9.3).
+  They act only through their executions on the Base Value, so periodic damage or regeneration counts
+  once and nothing returns at expiry.
+
+### Changed
+
+- **Effects run on an absolute clock (§9.3).** Each instance is scheduled from its activation time
+  (next execution, expiry) instead of per-tick accumulators. At each instant, executions run in
+  activation order, then expiries; results no longer depend on the tick size.
+- **Events due exactly at the end of a Tick stay pending** until the next Tick or
+  `GameplayEffectsSystem.CloseInstant()`, so an application or removal made at that instant comes
+  first (§9.3 rules 4 and 6). A read right after a Tick can show one instant still pending. The
+  frame update does not close the instant.
+- A RunInSequence instance that starts when its predecessor expires is scheduled from that expiry.
+- **Same-instant resolution is fixed per instance.** Two due times are the same instant when they
+  differ by at most `1e-9 × Period` (or `1e-9 × Duration` when not periodic) plus
+  `1e-12 × max(1, |t|)`. It no longer grows with the elapsed span or the clock's age.
+- **Instants are processed one at a time.** A Tick takes the earliest due time, processes only the
+  events of that instant, then moves on. An event within tolerance of the Tick's target stays
+  pending for the target instant even when an earlier instant is processed just before it.
+- **`PeriodDefinition.Period` is now a `double`** (code that reads it into a float now needs a
+  cast; existing assets upgrade losslessly). The YAML importer and the
+  conformance driver read it without passing through float, so a 1/60 period lands 60 executions
+  on a 1 s expiry.
+- Float-authored durations widen through their shortest round-trip decimal when an instance is
+  created, refreshed or restored (`0.1f` becomes exactly `0.1`).
+- **Snapshots carry relative effect timing (§14.3.1).** `CaptureSnapshot` closes the capture instant
+  first, then writes each effect's `RemainingDuration` (> 0), `PeriodElapsed` (< Period) and
+  `ExecutionCount`, in application order. They are `double` in format v2; no absolute time or
+  capture clock is stored. `RestoreSnapshot` keeps the restoring controller's clock: an effect
+  expires `RemainingDuration` from now, and its execution j is due at
+  `now + (Period − PeriodElapsed) + (j − 1) × Period`. An expiry in the same instant as an
+  execution is written so the restore keeps them together. v1 snapshots read the same way; a newer
+  version is rejected with `UgasException`.
+- `GameplayEffectsSystem.RestoreActive` takes the time to expiry and to the next execution, and the
+  new `CaptureTiming` returns an instance's §14.3 timing.
+
+### Added
+
+- Vendored the spec's behaviour corpus (`conformance/behavior`, 83 scenarios) and replay it in the
+  EditMode `Conformance` category; `ci/conformance~/run.sh` checks the output with
+  `run_behavior_conformance.py`. The `rng`, `async` and `prediction` adapters are stubs, so all 83
+  are known failures for now.
+- EditMode `CoreConformanceTests` replays the spec's core conformance corpus at three step sizes and
+  writes `observed.json` for the spec runner; `ci/conformance~/run.sh` runs both. Today's failures are
+  listed in `KnownFailures` with their causes.
+- `GameplayEffectsSystem.OnEffectEvent` raises every effect event (applied, executed, expired,
+  removed, merged, queued, rejected) with its due time on the new `Now` clock, not the tick time.
+- `GameplayTagContainer.GetAllTagCount` exposes §7.2 AllTagCounts, plus by-name count overloads.
+- `UgasController.Effects` now initializes on first access, so EditMode callers can subscribe before `Awake`.
+- `UgasSpec.Version` pins the targeted spec release (`1.0.0-draft.13`). The spec's core
+  conformance corpus is vendored from the same tag under `ci/conformance~/` by `sync.sh`, and a test
+  keeps the two in step.
+
+## [0.2.0] - 2026-06-30
+
+Reworked the package to be **Unity-native** (the 0.1.0 engine-agnostic / runtime-YAML approach was
+the wrong target). Minimum Unity version is now **6000.3 (Unity 6.3)**.
+
+### Changed
+
+- **Definitions are now ScriptableObjects** (`AttributeSetDefinition`, `GameplayEffectDefinition`,
+  `GameplayAbilityDefinition`, `GameplayTagRegistry`, `GameplayControllerConfig`) — Unity serializes
+  them to `.asset` with inspectors. The runtime data model and the runtime YAML parser were removed.
+- **Spec packs are imported, not parsed at runtime.** A new editor assembly `Jbltx.Ugas.Editor`
+  provides a `ScriptedImporter` (`.ugasentity`) and an "Import Spec Pack…" menu that convert spec
+  `entities/*.yaml` into the SO definitions. The validated YAML reader and the spec→SO mapping were
+  re-homed into this editor assembly; **the runtime never parses YAML**.
+- **Runtime uses engine idioms.** New `UgasController : MonoBehaviour` owns runtime attribute/effect/
+  ability instances and ticks them from `Update`. Gameplay tags are interned to `int` handles;
+  modifier aggregation is struct-based and allocation-free; active-effect records are pooled.
+- The §5 aggregation math was factored into a shared, Burst-compatible **kernel** (`AttributeKernel`)
+  re-homed from the validated 0.1.0 logic (still yields the worked `WeaponDamage == 18.0`).
+- Tests moved to the **Unity Test Framework** (EditMode + PlayMode); CI now uses
+  `game-ci/unity-test-runner` (Unity 6000.3.0f1) plus a license-free structure-validation job. The
+  headless `dotnet` build/test path was removed.
+- `package.json`: `unity` → `6000.3` (+ `unityRelease`); removed the Newtonsoft hard dependency.
+
+### Added
+
+- **DOTS/Burst-accelerated backend** as an optional **soft dependency** (`Jbltx.Ugas.Dots`): ECS
+  components + a Burst `ISystem`/`IJobEntity` that call the same shared kernel. The assembly is gated
+  by `versionDefines` (`com.unity.entities` → `UGAS_DOTS`, `com.unity.burst` → `UGAS_BURST`) and
+  `defineConstraints: ["UGAS_DOTS"]`, so the package compiles and runs with Entities/Burst absent.
+  `package.json` lists neither as a dependency; `UgasBackend.Active` reports the path in effect.
+
+## [0.1.0] - 2026-06-30
+
+Initial scaffold of the UGAS Unity reference implementation (UPM package
+`com.jbltx.ugas`). Tracks the umbrella issue [jbltx/ugas#27](https://github.com/jbltx/ugas/issues/27).
+
+### Added
+
+- UPM package layout: `package.json`, `Runtime/` and `Tests/` assembly definitions, CI.
+- **Schema-loading layer** (`Runtime/Schema/`) — C# data types mirroring the six
+  engine-agnostic core schemas (`attribute`, `attribute_set`, `gameplay_effect`,
+  `gameplay_ability`, `gameplay_tag`, `gameplay_controller`) plus a loader that
+  reads the genre-pack `entities/*.yaml` files. Fully working.
+- **Attributes pillar** — dual-value Base/Current model with the full ordered
+  modifier-aggregation pipeline (Add -> per-channel Multiply -> AddPost -> Override)
+  and clamping. Fully implemented.
+- **Gameplay Tags pillar** — hierarchical dot-notation tag container with
+  `HasTag` / `HasTagExact` / `HasAny` / `HasAll` query API. Fully implemented.
+- **Gameplay Effects pillar** — Instant / HasDuration / Infinite model and the
+  RunInParallel / RunInSequence / RunInMerge execution policies. Interfaces with
+  minimal Instant application; durational scheduling stubbed.
+- **Gameplay Abilities pillar** — lifecycle state machine interface with a
+  minimal default implementation; ability tasks stubbed.
+- **Gameplay Controller** — authoritative container wiring the pillars together,
+  with state-persistence (save/restore) scaffolding per SPEC §14.
+- **Conformance test scaffold** (`Tests/`) — NUnit fixtures that load the spec
+  case-study / genre entities and assert basic behaviour. Stubbed pillars use
+  `[Ignore]` placeholders so the harness compiles.
+
+### Not yet implemented
+
+- Networking & client prediction — explicit non-goal pending spec issues
+  [jbltx/ugas#4](https://github.com/jbltx/ugas/issues/4),
+  [#5](https://github.com/jbltx/ugas/issues/5),
+  [#7](https://github.com/jbltx/ugas/issues/7). Marked with `// TODO` in code.
+- Editor authoring tooling / custom inspectors.
+
+[Unreleased]: https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/jbltx/ugas-unity/releases/tag/v0.1.0
+

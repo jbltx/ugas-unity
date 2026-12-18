@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class UgasSpatialWorld | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class UgasSpatialWorld | UGAS for Unity ">
+      
+      <meta name="description" content="The engine binding for the World &amp;amp; Spatial pillar (SPEC &#167;17): a single turnkey object that owns a query provider, tracks the spatially-present controllers, and drives the standing spatial systems (zones &#167;17.4 and perception &#167;17.5). Register controllers as they spawn, add regions and observers as authored, then call  on the ambient &#167;10.6 cadence to reconcile occupancy and awareness; query the  (or the AoE helper) for point-in-time spatial gameplay (&#167;17.2/&#167;17.3).">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Spatial_UgasSpatialWorld.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Spatial.UgasSpatialWorld%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld">
+
+
+
+  <h1 id="Jbltx_Ugas_Spatial_UgasSpatialWorld" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld" class="text-break">
+    <span dir="auto">Class UgasSpatialWorld</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Spatial.html">Spatial</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>The engine binding for the World &amp; Spatial pillar (SPEC §17): a single turnkey object that
+owns a query provider, tracks the spatially-present controllers, and drives the standing spatial
+systems (zones §17.4 and perception §17.5). Register controllers as they spawn, add regions and
+observers as authored, then call <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick">Tick()</a> on the ambient §10.6 cadence to reconcile
+occupancy and awareness; query the <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html#Jbltx_Ugas_Spatial_UgasSpatialWorld_Provider">Provider</a> (or the AoE helper) for point-in-time
+spatial gameplay (§17.2/§17.3).</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class UgasSpatialWorld</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">UgasSpatialWorld</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>A plain driver, not a MonoBehaviour, so it is deterministic and testable (an engine binding may
+wrap it to tick from <code>Update</code>). The default provider is the managed
+<a class="xref" href="Jbltx.Ugas.Spatial.SimpleSpatialProvider.html">SimpleSpatialProvider</a>; pass a grid/DOTS-accelerated provider to the constructor to
+swap it behind the §17.2 interface without touching regions, perception, or gameplay code.</p>
+</div>
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld__ctor_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld__ctor_Jbltx_Ugas_Spatial_ISpatialQueryProvider_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.#ctor(Jbltx.Ugas.Spatial.ISpatialQueryProvider)">
+    <span dir="auto">UgasSpatialWorld(ISpatialQueryProvider)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public UgasSpatialWorld(ISpatialQueryProvider provider = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>provider</code> <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Perceptions_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Perceptions*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Perceptions" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Perceptions">
+    <span dir="auto">Perceptions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The observers this world evaluates each <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick">Tick()</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;Perception&gt; Perceptions { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Spatial.Perception.html">Perception</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Provider_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Provider*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Provider" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Provider">
+    <span dir="auto">Provider</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The query index backing this world (§17.2).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ISpatialQueryProvider Provider { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Regions_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Regions*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Regions" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Regions">
+    <span dir="auto">Regions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L37"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The regions this world evaluates each <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick">Tick()</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;SpatialRegion&gt; Regions { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Spatial.SpatialRegion.html">SpatialRegion</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_AddObserver_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.AddObserver*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_AddObserver_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Definitions_PerceptionDefinition_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.AddObserver(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Definitions.PerceptionDefinition)">
+    <span dir="auto">AddObserver(UgasController, PerceptionDefinition)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers an observer with a perception definition and starts evaluating it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Perception AddObserver(UgasController observer, PerceptionDefinition definition)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>observer</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+    <dt><code>definition</code> <a class="xref" href="Jbltx.Ugas.Definitions.PerceptionDefinition.html">PerceptionDefinition</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Spatial.Perception.html">Perception</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_AddRegion_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.AddRegion*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_AddRegion_Jbltx_Ugas_Definitions_RegionDefinition_UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.AddRegion(Jbltx.Ugas.Definitions.RegionDefinition,UnityEngine.Vector3)">
+    <span dir="auto">AddRegion(RegionDefinition, Vector3)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Places a region from a definition at <code class="paramref">origin</code> and starts evaluating it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public SpatialRegion AddRegion(RegionDefinition definition, Vector3 origin)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>definition</code> <a class="xref" href="Jbltx.Ugas.Definitions.RegionDefinition.html">RegionDefinition</a></dt>
+    <dd></dd>
+    <dt><code>origin</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Spatial.SpatialRegion.html">SpatialRegion</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_ApplyAreaEffect_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.ApplyAreaEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_ApplyAreaEffect_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Definitions_GameplayEffectDefinition_UnityEngine_Vector3_System_Int32_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.ApplyAreaEffect(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Definitions.GameplayEffectDefinition,UnityEngine.Vector3,System.Int32)">
+    <span dir="auto">ApplyAreaEffect(UgasController, GameplayEffectDefinition, Vector3, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L85"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Convenience for §17.3 area application through this world's provider: applies
+<code class="paramref">effect</code> around <code class="paramref">origin</code> to the matching anchors.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;UgasController&gt; ApplyAreaEffect(UgasController instigator, GameplayEffectDefinition effect, Vector3 origin, int level = 1)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>instigator</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>origin</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Register_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Register*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Register_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Register(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">Register(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L43"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Marks a controller as spatially present (a §17.1 anchor).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Register(UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveObserver_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.RemoveObserver*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveObserver_Jbltx_Ugas_Spatial_Perception_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.RemoveObserver(Jbltx.Ugas.Spatial.Perception)">
+    <span dir="auto">RemoveObserver(Perception)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L68"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Stops evaluating an observer's perception.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RemoveObserver(Perception perception)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>perception</code> <a class="xref" href="Jbltx.Ugas.Spatial.Perception.html">Perception</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveRegion_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.RemoveRegion*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveRegion_Jbltx_Ugas_Spatial_SpatialRegion_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.RemoveRegion(Jbltx.Ugas.Spatial.SpatialRegion)">
+    <span dir="auto">RemoveRegion(SpatialRegion)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Stops evaluating a region (does not retroactively remove its granted tags).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RemoveRegion(SpatialRegion region)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>region</code> <a class="xref" href="Jbltx.Ugas.Spatial.SpatialRegion.html">SpatialRegion</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Tick*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Tick">
+    <span dir="auto">Tick()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Re-evaluates every region (occupancy → tag grants) and every observer's perception
+(awareness) against the current world state. Call on the ambient §10.6 spatial cadence.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Tick()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Unregister_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Unregister*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Unregister_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Unregister(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">Unregister(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes a controller from the spatial index.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Unregister(UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L22" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

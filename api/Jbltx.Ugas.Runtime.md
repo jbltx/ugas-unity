@@ -1,0 +1,146 @@
+# <a id="Jbltx_Ugas_Runtime"></a> Namespace Jbltx.Ugas.Runtime
+
+### Classes
+
+ [ActivationAttempt](Jbltx.Ugas.Runtime.ActivationAttempt.md)
+
+One activation request under an immutable attempt ID (§8.8.1), distinct from the ability's grant.
+The controller owns it; callers only read it.
+
+ [ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
+
+A live instance of a non-Instant [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md) applied to a
+controller (SPEC §9, §14). These records are pooled by [GameplayEffectsSystem](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
+(reset and reused) to avoid per-application GC allocations on the hot path.
+
+ [ChannelTable](Jbltx.Ugas.Runtime.ChannelTable.md)
+
+Interns modifier-channel names to dense int ids for the [AttributeKernel](Jbltx.Ugas.Kernel.AttributeKernel.md).
+The kernel addresses channels by index into a scratch buffer, so channel ids are kept compact
+(0..Count-1) and the controller can size one reusable scratch buffer of length [Count](Jbltx.Ugas.Runtime.ChannelTable.md#Jbltx_Ugas_Runtime_ChannelTable_Count).
+
+ [ExecutionContext](Jbltx.Ugas.Runtime.ExecutionContext.md)
+
+The inputs an [IExecutionCalculation](Jbltx.Ugas.Runtime.IExecutionCalculation.md) reads and the surface it writes through (SPEC
+§9.6/§9.9). Carries the source (instigator) and target runtimes, the effect level, and the
+deterministic [Rng](Jbltx.Ugas.Runtime.ExecutionContext.md#Jbltx_Ugas_Runtime_ExecutionContext_Rng) (§9/§13.8.1) — draws advance its monotonic index within this
+execution, so a predicted calc and its server replay agree.
+
+ [GameplayAbility](Jbltx.Ugas.Runtime.GameplayAbility.md)
+
+A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
+runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
+Activating → Granted on validation failure. Activation-tag checks use interned handles
+resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
+execution (§10) remains a virtual stub.
+
+ [GameplayEffectsSystem](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
+
+Manages a controller's gameplay effects (SPEC §9). Instant effects mutate base values
+immediately; HasDuration / Infinite effects are tracked as pooled
+[ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md) records and advanced over time. Re-homes the validated
+Instant/periodic/expiry logic onto Unity-native types.
+
+ [MagnitudeCalculationContext](Jbltx.Ugas.Runtime.MagnitudeCalculationContext.md)
+
+Read-only inputs an [IMagnitudeCalculation](Jbltx.Ugas.Runtime.IMagnitudeCalculation.md) reads (SPEC §9.4.2). No write surface.
+
+ [RuntimeAttribute](Jbltx.Ugas.Runtime.RuntimeAttribute.md)
+
+A live attribute instance implementing the dual-value Base/Current pattern (SPEC §5).
+[BaseValue](Jbltx.Ugas.Runtime.RuntimeAttribute.md#Jbltx_Ugas_Runtime_RuntimeAttribute_BaseValue) is permanent (changed by Instant effects, persisted);
+[CurrentValue](Jbltx.Ugas.Runtime.RuntimeAttribute.md#Jbltx_Ugas_Runtime_RuntimeAttribute_CurrentValue) is derived by the aggregation kernel from the base value plus all
+active modifiers and is not persisted.
+
+ [RuntimeAttributeSet](Jbltx.Ugas.Runtime.RuntimeAttributeSet.md)
+
+A live attribute-set instance (SPEC §6): a named collection of [RuntimeAttribute](Jbltx.Ugas.Runtime.RuntimeAttribute.md)
+created from an [AttributeSetDefinition](Jbltx.Ugas.Definitions.AttributeSetDefinition.md). Stores the attributes and resolves clamp
+bounds (including bounds that reference another attribute's current value, e.g. Health →
+MaxHealth). The actual aggregation is driven by [UgasController](Jbltx.Ugas.Runtime.UgasController.md) via the shared
+kernel.
+
+ [UgasActivationException](Jbltx.Ugas.Runtime.UgasActivationException.md)
+
+Thrown by [BeginActivation(string, string, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__); the controller is left unchanged.
+
+ [UgasBackend](Jbltx.Ugas.Runtime.UgasBackend.md)
+
+Reports the active aggregation backend. The DOTS path is selected automatically when the
+package is compiled with <code>com.unity.entities</code> present (which defines <code>UGAS_DOTS</code>);
+otherwise the managed path is used. Both call the same [AttributeKernel](Jbltx.Ugas.Kernel.AttributeKernel.md),
+so behaviour is identical — only performance differs.
+
+ [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+The reference Gameplay Controller (SPEC §4) as a Unity [MonoBehaviour](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour): the
+authoritative container wiring the four pillars. It owns runtime attribute sets, the owned-tag
+container, granted abilities, and the effects system, and ticks them from <code>Update</code>.
+
+ [UgasDependencyException](Jbltx.Ugas.Runtime.UgasDependencyException.md)
+
+Thrown when an attribute set's declared dependencies are not satisfied (SPEC §6).
+
+ [UgasException](Jbltx.Ugas.Runtime.UgasException.md)
+
+Base type for exceptions raised by the UGAS runtime.
+
+ [UgasSpec](Jbltx.Ugas.Runtime.UgasSpec.md)
+
+The UGAS specification this package implements.
+
+### Structs
+
+ [EffectEvent](Jbltx.Ugas.Runtime.EffectEvent.md)
+
+One effect event. [DueTime](Jbltx.Ugas.Runtime.EffectEvent.md#Jbltx_Ugas_Runtime_EffectEvent_DueTime) is when the event was due on the effects system's clock
+(§9.3 rule 1: the schedule runs from the activation time), not the time of the tick that
+processed it.
+
+### Interfaces
+
+ [IExecutionCalculation](Jbltx.Ugas.Runtime.IExecutionCalculation.md)
+
+The stateful/branching math seam for effects (SPEC §9.6): an <code>ExecCalc_*</code> that reads source
+and target attributes and applies a computed result, for logic a static modifier can't express —
+damage mitigation, conditional bonuses, random rolls. Registered by name on a controller and
+invoked when an effect that names it executes.
+
+ [IMagnitudeCalculation](Jbltx.Ugas.Runtime.IMagnitudeCalculation.md)
+
+A Modifier Magnitude Calculator (MMC — SPEC §9.4.2 <code>CustomCalculation</code>): computes a single
+modifier magnitude from source/target attributes, the effect level, and SetByCaller data. Named by
+a magnitude's <code>CalculatorClass</code> and registered on a controller via
+[RegisterMagnitudeCalculation(string, IMagnitudeCalculation)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_RegisterMagnitudeCalculation_System_String_Jbltx_Ugas_Runtime_IMagnitudeCalculation_).
+
+ [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+The runtime surface that the Effects and Abilities systems use to act on their owning
+controller, decoupling those systems from the concrete [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+MonoBehaviour.
+
+### Enums
+
+ [ActivationError](Jbltx.Ugas.Runtime.ActivationError.md)
+
+Why [BeginActivation(string, string, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__) refused a request.
+
+ [ActivationEvent](Jbltx.Ugas.Runtime.ActivationEvent.md)
+
+What [OnActivationAttempt](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_OnActivationAttempt) reports.
+
+ [ActivationOutcome](Jbltx.Ugas.Runtime.ActivationOutcome.md)
+
+The terminal outcome of an activation request (§8.8.2). Set exactly once.
+
+ [ActivationPhase](Jbltx.Ugas.Runtime.ActivationPhase.md)
+
+Where an activation attempt is in its §8.8 life.
+
+ [EffectEventKind](Jbltx.Ugas.Runtime.EffectEventKind.md)
+
+What happened to a gameplay effect (SPEC §9.1, §9.3, §9.6).
+
+ [UgasBackendKind](Jbltx.Ugas.Runtime.UgasBackendKind.md)
+
+Which aggregation backend is compiled into this build.

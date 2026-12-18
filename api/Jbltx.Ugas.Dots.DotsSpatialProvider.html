@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class DotsSpatialProvider | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class DotsSpatialProvider | UGAS for Unity ">
+      
+      <meta name="description" content="A Burst-accelerated  (SPEC &#167;17.6): anchor positions are packed into a native array at , and each overlap query runs a [BurstCompile] job that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then applies the &#167;7 tag filter and orders results — nearest-first with the same registration-order tie-break as , so the two are interchangeable and parity-tested.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Dots_DotsSpatialProvider.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Dots.DotsSpatialProvider%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Dots.DotsSpatialProvider.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider">
+
+
+
+  <h1 id="Jbltx_Ugas_Dots_DotsSpatialProvider" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider" class="text-break">
+    <span dir="auto">Class DotsSpatialProvider</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Dots.html">Dots</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>A Burst-accelerated <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a> (SPEC §17.6): anchor positions are packed
+into a native array at <a class="xref" href="Jbltx.Ugas.Dots.DotsSpatialProvider.html#Jbltx_Ugas_Dots_DotsSpatialProvider_Rebuild">Rebuild()</a>, and each overlap query runs a <code>[BurstCompile]</code>
+job that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then
+applies the §7 tag filter and orders results — nearest-first with the same registration-order
+tie-break as <a class="xref" href="Jbltx.Ugas.Spatial.SimpleSpatialProvider.html">SimpleSpatialProvider</a>, so the two are interchangeable and parity-tested.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class DotsSpatialProvider : ISpatialQueryProvider, IDisposable</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">DotsSpatialProvider</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a></div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a></div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Dots_DotsSpatialProvider_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>The whole assembly compiles only when <code>com.unity.entities</code> is present (asmdef
+<code>defineConstraints: [&quot;UGAS_DOTS&quot;]</code>), so the managed grid/simple providers remain the default
+with no hard dependency. This provider owns a persistent <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unity/collections/nativearray1">NativeArray&lt;T&gt;</a>: dispose it
+(it implements <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a>) when done. Its win is at large anchor counts; below that
+the managed <a class="xref" href="Jbltx.Ugas.Spatial.GridSpatialProvider.html">GridSpatialProvider</a> is simpler and comparable.</p>
+</div>
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_Dispose_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Dispose*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_Dispose" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Dispose">
+    <span dir="auto">Dispose()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L147"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Dispose()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_Distance_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Distance*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_Distance_UnityEngine_Vector3_UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Distance(UnityEngine.Vector3,UnityEngine.Vector3)">
+    <span dir="auto">Distance(Vector3, Vector3)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Straight-line distance between two world points, in engine units.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float Distance(Vector3 a, Vector3 b)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>a</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>b</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_Nearest_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Nearest*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_Nearest_UnityEngine_Vector3_System_Int32_Jbltx_Ugas_Spatial_SpatialFilter__" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Nearest(UnityEngine.Vector3,System.Int32,Jbltx.Ugas.Spatial.SpatialFilter@)">
+    <span dir="auto">Nearest(Vector3, int, in SpatialFilter)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L89"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The <code class="paramref">count</code> nearest matching controllers to <code class="paramref">center</code>, nearest-first.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;UgasController&gt; Nearest(Vector3 center, int count, in SpatialFilter filter)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>center</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>count</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>filter</code> <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html">SpatialFilter</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_OverlapCone_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.OverlapCone*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_OverlapCone_UnityEngine_Vector3_UnityEngine_Vector3_System_Single_System_Single_Jbltx_Ugas_Spatial_SpatialFilter__" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.OverlapCone(UnityEngine.Vector3,UnityEngine.Vector3,System.Single,System.Single,Jbltx.Ugas.Spatial.SpatialFilter@)">
+    <span dir="auto">OverlapCone(Vector3, Vector3, float, float, in SpatialFilter)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registered controllers within a cone from <code class="paramref">origin</code> along
+<code class="paramref">direction</code> — inside <code class="paramref">radius</code> and within
+<code class="paramref">halfAngleDeg</code> of the axis — matching <code class="paramref">filter</code>, nearest-first.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;UgasController&gt; OverlapCone(Vector3 origin, Vector3 direction, float radius, float halfAngleDeg, in SpatialFilter filter)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>origin</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>direction</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>radius</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+    <dt><code>halfAngleDeg</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+    <dt><code>filter</code> <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html">SpatialFilter</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_OverlapSphere_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.OverlapSphere*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_OverlapSphere_UnityEngine_Vector3_System_Single_Jbltx_Ugas_Spatial_SpatialFilter__" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.OverlapSphere(UnityEngine.Vector3,System.Single,Jbltx.Ugas.Spatial.SpatialFilter@)">
+    <span dir="auto">OverlapSphere(Vector3, float, in SpatialFilter)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L75"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registered controllers whose position lies within <code class="paramref">radius</code> of
+<code class="paramref">center</code> and match <code class="paramref">filter</code>, nearest-first.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;UgasController&gt; OverlapSphere(Vector3 center, float radius, in SpatialFilter filter)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>center</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+    <dt><code>radius</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+    <dt><code>filter</code> <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html">SpatialFilter</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_Rebuild_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Rebuild*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_Rebuild" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Rebuild">
+    <span dir="auto">Rebuild()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Packs anchors' current positions into the native array (§17.6 refresh point).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Rebuild()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_Register_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Register*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_Register_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Register(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">Register(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L51"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers a controller as spatially present (an anchor, §17.1).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Register(UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Dots_DotsSpatialProvider_Unregister_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Unregister*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Dots_DotsSpatialProvider_Unregister_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Dots.DotsSpatialProvider.Unregister(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">Unregister(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L56"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes a controller from the spatial index.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Unregister(UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Dots/DotsSpatialProvider.cs/#L28" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
