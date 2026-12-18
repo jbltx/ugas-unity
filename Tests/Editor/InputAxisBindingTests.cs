@@ -368,6 +368,16 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(player.GetAbility("GA_Act").State, Is.EqualTo(AbilityState.Active));
         }
 
+        // §11.6 One-Component Values: Sensitivity uses Multiplier, not MultiplierX.
+        [Test]
+        public void Modifiers_OneComponentSensitivity_UsesMultiplier()
+        {
+            var sens = new List<InputModifierDefinition> { new InputModifierDefinition { Type = InputModifierType.Sensitivity, Multiplier = 2f, PerAxisMultiplier = true, MultiplierX = 5f, MultiplierY = 3f } };
+            Assert.That(InputModifiers.Process(sens, new Vector3(0.2f, 0f, 0f), true).x, Is.EqualTo(0.4f).Within(1e-5f));
+            Assert.That(InputModifiers.Process(sens, new Vector3(0.2f, 0f, 0f), false).x, Is.EqualTo(1f).Within(1e-5f));
+        }
+
+
         [Test]
         public void ActionValue_IsTheAxisVector()
         {

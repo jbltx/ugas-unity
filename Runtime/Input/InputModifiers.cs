@@ -136,9 +136,13 @@ namespace Jbltx.Ugas.Input
         public static Vector3 Process(IReadOnlyList<InputModifierDefinition> pipeline, Vector3 value, bool oneComponent)
         {
             if (pipeline == null) return value;
+            if (oneComponent) value = new Vector3(value.x, 0f, 0f);
             for (int i = 0; i < pipeline.Count; i++)
             {
-                value = Apply(pipeline[i], value);
+                // One-component Sensitivity uses Multiplier, never MultiplierX (§11.6 One-Component Values).
+                value = oneComponent && pipeline[i].Type == InputModifierType.Sensitivity
+                    ? new Vector3(value.x * pipeline[i].Multiplier, 0f, 0f)
+                    : Apply(pipeline[i], value);
                 if (oneComponent) value = new Vector3(value.x, 0f, 0f);
             }
             return value;
