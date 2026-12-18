@@ -90,6 +90,37 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(errors.Single(), Does.Contain("missing 'Input'"));
         }
 
+        private const string Head = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n";
+
+        [TestCase(Head + "    Inputs: [Key.Space]\n", "'Inputs[0]'", "{Device, Input}")]
+        [TestCase(Head + "    Inputs:\n      - Key.Space\n", "'Inputs[0]'", "{Device, Input}")]
+        [TestCase(Head + "    Inputs:\n      - [Keyboard, Key.Space]\n", "'Inputs[0]'", "{Device, Input}")]
+        [TestCase(Head + "    CompositeInputs:\n      Up: Key.W\n", "'CompositeInputs.Up'", "{Device, Input}")]
+        [TestCase(Head + "    CompositeInputs:\n      Up:\n", "'CompositeInputs.Up'", "{Device, Input}")]
+        [TestCase(Head + "    Inputs: Key.Space\n", "'Inputs' must be a non-empty sequence", "Move")]
+        [TestCase(Head + "    Inputs: []\n", "'Inputs' must be a non-empty sequence", "Move")]
+        [TestCase(Head + "    CompositeInputs: [Key.W]\n", "'CompositeInputs' must be a mapping", "Move")]
+        [TestCase(Head + "    CompositeInputs:\n      Jump:\n        Device: Keyboard\n        Input: Key.W\n", "unknown CompositeInputs slot 'Jump'", "Up, Down")]
+        [TestCase(Head + "    Priority: 1\n", "exactly one of 'Inputs' or 'CompositeInputs'", "Move")]
+        [TestCase(Head + "    Input: Key.W\n", "unknown field 'Input'", "Move")]
+        [TestCase(Head + "    Inputs:\n      - Device: Keyboard\n        Input: Key.W\n        Key: W\n", "unknown field 'Key'", "'Inputs[0]'")]
+        [TestCase("ActionSet: OnFoot\nBindings:\n  - Move\n", "binding #0", "expected a mapping")]
+        [TestCase("ActionSet: OnFoot\nBindings:\n  - Inputs:\n      - Device: Keyboard\n        Input: Key.W\n", "missing 'Action'", "binding #0")]
+        [TestCase("ActionSet: OnFoot\nBindings: []\n", "'Bindings'", "non-empty sequence")]
+        public void MalformedShape_IsImportError(string yaml, string expected, string alsoExpected)
+        {
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(built, Is.Empty);
+                Assert.That(errors, Has.Some.Contains(expected).And.Contains(alsoExpected), string.Join("\n", errors));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
         [Test]
         public void CompositeSlotOutsideCatalogue_IsImportError()
         {

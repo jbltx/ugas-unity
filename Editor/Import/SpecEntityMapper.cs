@@ -334,18 +334,42 @@ namespace Jbltx.Ugas.Editor
         public static List<string> ValidateInputMapping(YamlMapping m)
         {
             var errors = new List<string>();
-            if (!(m.Get("Bindings") is YamlSequence seq)) return errors;
-            foreach (var item in seq.Items)
+            if (!(m.Get("Bindings") is YamlSequence seq) || seq.Items.Count == 0)
             {
-                if (!(item is YamlMapping bm)) continue;
+                errors.Add("'Bindings' (§11.5) must be a non-empty sequence of bindings.");
+                return errors;
+            }
+            for (int index = 0; index < seq.Items.Count; index++)
+            {
+                if (!(seq.Items[index] is YamlMapping bm))
+                {
+                    errors.Add($"binding #{index}: expected a mapping with 'Action' and 'Inputs' or 'CompositeInputs' (§11.5).");
+                    continue;
+                }
                 string action = Str(bm.Get("Action"));
+                if (action == null)
+                {
+                    errors.Add($"binding #{index}: missing 'Action' (§11.5).");
+                    action = "#" + index;
+                }
+                foreach (var key in bm.Keys)
+                    if (Array.IndexOf(BindingFields, key) < 0)
+                        errors.Add($"binding '{action}': unknown field '{key}' (§11.5). Allowed fields: {string.Join(", ", BindingFields)}.");
+                bool hasInputs = bm.Has("Inputs"), hasComposite = bm.Has("CompositeInputs");
+                if (hasInputs == hasComposite)
+                    errors.Add($"binding '{action}': exactly one of 'Inputs' or 'CompositeInputs' is required (§11.5).");
+                if (hasInputs && !(bm.Get("Inputs") is YamlSequence s0 && s0.Items.Count > 0))
+                    errors.Add($"binding '{action}': 'Inputs' must be a non-empty sequence of {{Device, Input}} mappings (§11.5).");
+                if (hasComposite && !(bm.Get("CompositeInputs") is YamlMapping))
+                    errors.Add($"binding '{action}': 'CompositeInputs' must be a mapping of slots ({string.Join(", ", CompositeSlots)}) " +
+                               "to {Device, Input} mappings (§11.5).");
                 foreach (var field in UnsupportedBindingFields)
                     if (bm.Has(field))
                         errors.Add($"binding '{action}': '{field}' (§11.5) is not supported yet by the Unity runtime; " +
                                    "remove it or wait for runtime support rather than import a binding that behaves differently.");
                 if (bm.Get("Inputs") is YamlSequence inputs)
                 {
-                    foreach (var i in inputs.Items) CheckDeviceInput(i, action, errors);
+                    for (int k = 0; k < inputs.Items.Count; k++) CheckDeviceInput(inputs.Items[k], action, $"Inputs[{k}]", errors);
                     var unclassified = inputs.Items.Count > 1 ? inputs.Items.FirstOrDefault(i => Classify(i) == null) : null;
                     if (unclassified is YamlMapping um)
                         errors.Add($"binding '{action}': several 'Inputs' including '{Str(um.Get("Input"))}' ({Str(um.Get("Device"))}), " +
@@ -362,7 +386,14 @@ namespace Jbltx.Ugas.Editor
                                    "importing it would lose the second axis. Bind the X/Y components instead.");
                 }
                 if (bm.Get("CompositeInputs") is YamlMapping cm)
-                    foreach (var key in cm.Keys) CheckDeviceInput(cm.Get(key), action, errors);
+                    foreach (var key in cm.Keys)
+                    {
+                        if (Array.IndexOf(CompositeSlots, key) < 0)
+                            errors.Add($"binding '{action}': unknown CompositeInputs slot '{key}' (§11.5). " +
+                                       $"Allowed slots: {string.Join(", ", CompositeSlots)}.");
+                        else
+                            CheckDeviceInput(cm.Get(key), action, $"CompositeInputs.{key}", errors);
+                    }
             }
             return errors;
         }
@@ -372,6 +403,13 @@ namespace Jbltx.Ugas.Editor
         /// <c>HoldThreshold</c> (hold-to-activate) and <c>Tags</c> (per-binding <c>RequiredTags</c>).
         /// </summary>
         public static readonly string[] UnsupportedBindingFields = { "HoldThreshold", "Tags" };
+
+        private static readonly string[] BindingFields =
+            { "Action", "Inputs", "CompositeInputs", "Modifiers", "Priority", "HoldThreshold", "bIsRebindable", "Tags" };
+
+        private static readonly string[] CompositeSlots = { "Up", "Down", "Left", "Right", "Forward", "Backward" };
+
+        private static readonly string[] DeviceInputFields = { "Device", "Input", "CustomDeviceName" };
 
         /// <summary>
         /// Whether an input is in the §11.4 "Axis" class (stick, stick component, trigger, scroll, mouse motion, gyro).
@@ -384,22 +422,31 @@ namespace Jbltx.Ugas.Editor
         private static InputClass? Classify(YamlNode n)
             => n is YamlMapping m ? DeviceInputCatalogue.Classify(Str(m.Get("Device")), Str(m.Get("Input"))) : null;
 
-        private static void CheckDeviceInput(YamlNode n, string action, List<string> errors)
+        private static void CheckDeviceInput(YamlNode n, string action, string slot, List<string> errors)
         {
-            if (!(n is YamlMapping m)) return;
+            if (!(n is YamlMapping m))
+            {
+                errors.Add($"binding '{action}': '{slot}' must be a mapping of shape {{Device, Input}} (§11.5), " +
+                           $"e.g. {{Device: Keyboard, Input: Key.W}}; got {Describe(n)}.");
+                return;
+            }
+            foreach (var key in m.Keys)
+                if (Array.IndexOf(DeviceInputFields, key) < 0)
+                    errors.Add($"binding '{action}': '{slot}' has unknown field '{key}' (§11.5). " +
+                               $"Allowed fields: {string.Join(", ", DeviceInputFields)}.");
             if (m.Has("CustomDeviceName"))
                 errors.Add($"binding '{action}': 'CustomDeviceName' (§11.5) is not supported yet by the Unity runtime.");
             string device = Str(m.Get("Device"));
             string input = Str(m.Get("Input"));
             if (!DeviceInputCatalogue.IsKnownDevice(device))
             {
-                errors.Add($"binding '{action}': " + (device == null ? "missing 'Device'" : $"unknown Device '{device}'") +
+                errors.Add($"binding '{action}': '{slot}' " + (device == null ? "missing 'Device'" : $"unknown Device '{device}'") +
                            " (§11.5). Allowed devices (case-sensitive): " + string.Join(", ", DeviceInputCatalogue.Devices) + ".");
                 return;
             }
             if (input == null)
             {
-                errors.Add($"binding '{action}': missing 'Input' for Device '{device}' (§11.5).");
+                errors.Add($"binding '{action}': '{slot}' missing 'Input' for Device '{device}' (§11.5).");
                 return;
             }
             if (DeviceInputCatalogue.IsAllowed(device, input)) return;
@@ -408,6 +455,9 @@ namespace Jbltx.Ugas.Editor
                        string.Join(", ", DeviceInputCatalogue.NamesOf(device)) +
                        ". Use Device: Custom for other hardware or keys.");
         }
+
+        private static string Describe(YamlNode n)
+            => n == null ? "nothing" : n is YamlSequence ? "a sequence" : $"the scalar '{Str(n)}'";
 
         // ---- Gameplay controller config ----
 
