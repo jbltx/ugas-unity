@@ -87,9 +87,33 @@ if [ -d "$engine_corpus" ]; then
   engine_genres="$engine_spec/genres"
   [ -d "$engine_genres" ] || engine_genres="$spec_root/genres"
   if [ -f "$UGAS_ENGINE_OUT" ]; then
+    engine_log="$out_dir/engine-runner.log"
     "$python" "$engine_spec/scripts/run_core_conformance.py" --corpus "$engine_corpus" \
-      --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" "${tol[@]}" "$@"
-    engine_status=$?
+      --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" "${tol[@]}" "$@" | tee "$engine_log"
+    engine_status=${PIPESTATUS[0]}
+    if [ "$engine_status" -ne 0 ]; then
+      # Only observation mismatches of scenarios in EngineConformanceTests.KnownFailures may fail; a corpus,
+      # schema or results error (any other FAIL line) fails the run.
+      "$python" - "$repo/Tests/Editor/Conformance/EngineConformanceTests.cs" "$engine_log" <<'PY'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+block = re.search(r"KnownFailures\s*=\s*new[^{]*\{(.*?)\n\s*\};", src, re.S)
+known = set(re.findall(r'\["([^"]+)"\]\s*=', block.group(1))) if block else set()
+unexpected = []
+for line in open(sys.argv[2], encoding="utf-8"):
+    if not line.startswith("FAIL "):
+        continue
+    m = re.match(r"FAIL (\S+): expect\[\d+\] ", line)
+    if not (m and m.group(1) in known):
+        unexpected.append(line.rstrip())
+if unexpected:
+    print("Engine runner failures outside EngineConformanceTests.KnownFailures:", file=sys.stderr)
+    print("\n".join(unexpected), file=sys.stderr)
+    sys.exit(1)
+print("engine conformance: only known failures (%s)" % ", ".join(sorted(known)))
+PY
+      engine_status=$?
+    fi
   else
     echo "No engine-observed.json; see $out_dir/unity.log" >&2
     engine_status=2
@@ -112,8 +136,8 @@ if [ "$unity_status" -ne 0 ]; then
   exit 1
 fi
 [ "$runner_status" -ne 0 ] && exit "$runner_status"
-# Series E: the runner lists every failing scenario, known ones included. EngineConformanceTests.KnownFailures
-# (enforced by Unity's exit code above) decides which may fail, so only a missing report fails here.
-[ "$engine_status" -eq 2 ] && exit 2
+# Series E: the runner lists every failing scenario, known ones included; the check above lets through only
+# observation mismatches of EngineConformanceTests.KnownFailures.
+[ "$engine_status" -ne 0 ] && exit "$engine_status"
 [ "$eval_status" -ne 0 ] && exit "$eval_status"
 exit "$behavior_status"
