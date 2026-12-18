@@ -129,6 +129,25 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void MovingToAFreshWorld_KeepsTheFinalExecutionWithTheExpiry()
+        {
+            // On an old clock the expiry and the last execution are one instant only within its rounding;
+            // a rebase onto a fresh world must keep them together rather than re-judge them more strictly.
+            var gc = Controller("old");
+            gc.World.Tick(1_000_000f);
+            gc.Effects.CloseInstant();
+            int executions = 0;
+            gc.Effects.OnEffectExecuted += (_, __) => executions++;
+            gc.ApplyEffect(Effect("Fast", 0.1f, 1.0 / 60.0, "Health", MagnitudeDefinition.Scalable(1f)));
+            var world = new UgasWorld();
+            world.Add(gc);
+            world.Tick(0.2f);
+            world.CloseInstant();
+            Assert.That(executions, Is.EqualTo(6));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+        }
+
+        [Test]
         public void SeparateWorlds_KeepTheirOwnOrder()
         {
             // Without a shared world the bard, ticked first, expires Fanfare before the ally executes: the gap

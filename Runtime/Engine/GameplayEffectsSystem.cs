@@ -655,21 +655,27 @@ namespace Jbltx.Ugas.Runtime
             if (!a.HasDuration) return;
             double remaining = a.ExpiresAt - Now;
             if (!(remaining > 0)) throw new UgasException($"Effect '{a.Definition.name}' has its expiry due at capture; close the instant first.");
-            if (a.Period > 0)
-            {
-                // The execution nearest the expiry: if it is the same instant on this clock, write the
-                // expiry as exactly that execution's offset, so a restore keeps them in one instant. Only
-                // RemainingDuration moves; PeriodElapsed, and so every execution's deadline, stays as
-                // captured. The instant may move by up to its tolerance relative to other effects' events.
-                double n = Math.Round((a.ExpiresAt - a.NextExecutionAt) / a.Period);
-                if (n >= 0)
-                {
-                    double execAt = a.NextExecutionAt + n * a.Period;
-                    if (Math.Abs(execAt - a.ExpiresAt) <= InstantTolerance(a, a.ExpiresAt))
-                        remaining = toNext + n * a.Period;
-                }
-            }
+            // An expiry in the same instant as one of the executions is written as exactly that execution's
+            // offset, so a restore keeps them in one instant. Only RemainingDuration moves; PeriodElapsed, and
+            // so every execution's deadline, stays as captured.
+            double executions = ExpiryExecutionOffset(a);
+            if (!double.IsNaN(executions)) remaining = toNext + executions;
             remainingDuration = remaining;
+        }
+
+        // When a's expiry is in the same instant, on this clock, as one of its executions: that execution's
+        // offset from NextExecutionAt (n * Period, n >= 0). NaN otherwise. Moving the instance to another clock
+        // (snapshot restore, UgasWorld rebase) places the expiry at exactly that offset, so the two stay one
+        // instant whatever the new clock's tolerance. The instant may move by up to its tolerance relative to
+        // other effects' events.
+        private static double ExpiryExecutionOffset(ActiveGameplayEffect a)
+        {
+            if (!(a.Period > 0) || !a.HasDuration || double.IsInfinity(a.ExpiresAt)) return double.NaN;
+            double next = a.NextExecutionAt;
+            double n = Math.Round((a.ExpiresAt - next) / a.Period);
+            if (n < 0) return double.NaN;
+            double execAt = next + n * a.Period;
+            return Math.Abs(execAt - a.ExpiresAt) <= InstantTolerance(a, a.ExpiresAt) ? n * a.Period : double.NaN;
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
@@ -820,9 +826,12 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < _active.Count; i++)
             {
                 var a = _active[i];
+                // Measured on the old clock, before the shift: its rounding decides what is one instant.
+                double aligned = ExpiryExecutionOffset(a);
                 a.ActivatedAt += delta;
                 if (!double.IsNaN(a.FirstExecutionAt)) a.FirstExecutionAt += delta;
-                if (!double.IsInfinity(a.ExpiresAt)) a.ExpiresAt += delta;
+                if (!double.IsNaN(aligned)) a.ExpiresAt = a.NextExecutionAt + aligned;
+                else if (!double.IsInfinity(a.ExpiresAt)) a.ExpiresAt += delta;
                 a.ActivationOrder = world.NextActivationOrder();
             }
             RebaseWaits(delta, world);
