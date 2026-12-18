@@ -1514,6 +1514,7 @@ namespace Jbltx.Ugas.Runtime
             foreach (var src in _liveSources) if (!_liveSourcesNext.Contains(src)) src._liveDependents.Remove(this);
             foreach (var src in _liveSourcesNext) src._liveDependents.Add(this);
             (_liveSources, _liveSourcesNext) = (_liveSourcesNext, _liveSources);
+            _liveSourcesNext.Clear(); // drop references to former sources so they are not kept reachable
         }
 
         // A Current Value of this controller changed: every controller whose live magnitudes read it recalculates.

@@ -68,6 +68,24 @@ namespace Jbltx.Ugas.Tests.Editor
             Effect("Charisma", MagnitudeDefinition.Scalable(v), DurationPolicy.Instant);
 
         [Test]
+        public void RemovingLastSourceEffect_ReleasesSourceFromBothLiveSets()
+        {
+            var bard = Controller(10f, 0f);
+            var ally = Controller(0f, 50f);
+            var anthem = ally.ApplyEffect(Effect("Attack", FromCharisma(MagnitudeSource.Source)), 1, bard, null);
+            ally.ApplyEffect(AddCharisma(1f)); // a second sync so the swap leaves bard in the scratch set too
+            ally.RemoveEffect(anthem.Handle);
+
+            const System.Reflection.BindingFlags flags =
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            foreach (var name in new[] { "_liveSources", "_liveSourcesNext" })
+            {
+                var set = (HashSet<UgasController>)typeof(UgasController).GetField(name, flags).GetValue(ally);
+                Assert.That(set, Has.No.Member(bard), name + " still references the removed source");
+            }
+        }
+
+        [Test]
         public void CrossController_LiveMagnitude_FollowsSourceAttribute()
         {
             var bard = Controller(10f, 0f);
