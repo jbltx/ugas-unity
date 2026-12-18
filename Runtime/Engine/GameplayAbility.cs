@@ -174,11 +174,25 @@ namespace Jbltx.Ugas.Runtime
             }
 
             Runtime = runtime;
-            Commit(runtime);
-            afterCommit?.Invoke();
-            if (State != AbilityState.Activating) return true; // ungranted by a cancelled ability: never resurrect it
-            State = AbilityState.Active;
-            OnActivate(runtime);
+            // §10.7 rule 9: condition waits the commit meets complete once the commit is done, as on the
+            // controller's path. One that throws does not leave this ability in Activating or skip its tasks:
+            // the activation finishes and the first exception is rethrown at the end.
+            var effects = (runtime as UgasController)?.Effects;
+            effects?.HoldConditions();
+            try { Commit(runtime); }
+            finally { effects?.ReleaseConditions(false); }
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            try { effects?.CheckConditionWaits(); }
+            catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            try { afterCommit?.Invoke(); }
+            catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            if (State == AbilityState.Activating) // else ungranted by a cancelled ability: never resurrect it
+            {
+                State = AbilityState.Active;
+                try { OnActivate(runtime); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
             return true;
         }
 
@@ -321,26 +335,40 @@ namespace Jbltx.Ugas.Runtime
         {
             var tasks = _runningTasks;
             int run = _run;
+            // A task that completes and then throws (a condition continuation its effect met) does not stall
+            // the sequence: it goes on, and the first exception is rethrown once it stops.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             _advancingTasks = true;
             try
             {
                 while (State == AbilityState.Active && _run == run && _currentTaskIndex < tasks.Count)
                 {
                     var task = tasks[_currentTaskIndex];
-                    task.Activate();
-                    if (State != AbilityState.Active || _run != run || _currentTaskIndex >= tasks.Count || tasks[_currentTaskIndex] != task) return;
+                    try { task.Activate(); }
+                    catch (Exception e)
+                    {
+                        if (task.State != AbilityTaskState.Completed) throw;
+                        first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e);
+                    }
+                    if (State != AbilityState.Active || _run != run || _currentTaskIndex >= tasks.Count || tasks[_currentTaskIndex] != task) break;
                     if (task.State == AbilityTaskState.Completed) { _currentTaskIndex++; continue; }
                     if (task.State == AbilityTaskState.Cancelled)
                     {
                         _advancingTasks = false;
-                        CancelAbility();
+                        try { CancelAbility(); }
+                        catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                     }
+                    first?.Throw();
                     return; // waiting: resumed by its completion
                 }
             }
             finally { _advancingTasks = false; }
             if (State == AbilityState.Active && _run == run && tasks.Count > 0 && _currentTaskIndex >= tasks.Count)
-                EndAbility(); // all authored tasks done → the ability's latent work is complete (§10.7 rule 3)
+            {
+                try { EndAbility(); } // all authored tasks done → the ability's latent work is complete (§10.7 rule 3)
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         /// <summary>Called when ending: cancels any in-flight tasks. <paramref name="cancelled"/> distinguishes cancel from normal end.</summary>

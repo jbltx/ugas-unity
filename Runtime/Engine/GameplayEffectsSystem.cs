@@ -307,6 +307,8 @@ namespace Jbltx.Ugas.Runtime
                         // when an application is made, so every capture is taken again from this one.
                         existing.Captured = null;
                         CaptureSnapshots(existing);
+                        // A restore still waiting to capture must not overwrite this application's capture.
+                        existing.PendingCapture = false;
                         if (existing.HasDuration)
                         {
                             double duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
@@ -719,6 +721,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
+                if (_waitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
                 if (_advancing)
@@ -758,6 +761,9 @@ namespace Jbltx.Ugas.Runtime
         public void CloseInstant()
         {
             if (Gate != null && Gate.DeferWhileCommitting(CloseInstant)) return;
+            // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
+            // here would let later waits and executions overtake the rest of this wait's task chain.
+            if (_waitDepth > 0) return;
             // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
             // effect), so repeat, flushing each pass, until nothing is due at Now.
             for (int pass = 0; ; pass++)
@@ -869,10 +875,28 @@ namespace Jbltx.Ugas.Runtime
 
             Return(active);
 
-            // RunInSequence: promote the next queued instance of this definition, if any.
-            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence) PromoteNext(endedDef, at);
+            // RunInSequence: promote the next queued instance of this definition, if any. The removal is an
+            // event of its own (§10.7 rule 9): the condition waits it meets complete before the successor's
+            // application can undo the condition. A continuation that started another instance keeps the queue.
+            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence && HasQueued(endedDef))
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                _runtime.RecalculateAttributes();
+                try { AfterEvent(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (FindActive(endedDef) == null) PromoteNext(endedDef, at);
+                _runtime.RecalculateAttributes();
+                first?.Throw();
+                return;
+            }
 
             _runtime.RecalculateAttributes();
+        }
+
+        private bool HasQueued(GameplayEffectDefinition def)
+        {
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Definition == def) return true;
+            return false;
         }
 
         // Moves the first queued instance of a RunInSequence definition to active, starting at `at`.

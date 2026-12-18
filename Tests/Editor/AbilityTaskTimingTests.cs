@@ -397,6 +397,102 @@ namespace Jbltx.Ugas.Tests.Editor
             CollectionAssert.AreEqual(new[] { "Applied GE_P @0" }, log, "effect events still flush after the throw");
         }
 
+        // Review: a throwing continuation met by a synchronous cost application does not leave the ability in Activating.
+        [Test]
+        public void ThrowingConditionContinuation_DuringSyncCommit_StillActivates()
+        {
+            var gc = Owner();
+            var cost = Effect(gc, "GE_Cost", DurationPolicy.Infinite, grants: "State.Paid");
+            var wso = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(wso);
+            wso.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("State.Paid") }, null, null);
+            var waiter = new ThrowOnEnd(wso);
+            waiter.Grant(gc);
+            Assert.That(waiter.TryActivate(gc), Is.True);
+
+            var aso = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(aso);
+            aso.Populate("GA_A", default, new List<AbilityTaskDefinition> { Wait(1) }, "GE_Cost", null);
+            aso.BindEffects(cost, null);
+            var ability = new GameplayAbility(aso);
+            ability.Grant(gc);
+
+            Assert.Throws<InvalidOperationException>(() => ability.TryActivate(gc));
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Active), "the activation finished");
+            Run(gc, 1.0, "One");
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "its tasks ran");
+        }
+
+        // Review: an ApplyEffectToOwner task whose application meets a throwing continuation still completes.
+        [Test]
+        public void ThrowingConditionContinuation_DuringApplyTask_StillCompletesTheTask()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Go", DurationPolicy.Infinite, grants: "State.Go");
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("State.Go") }, null, null);
+            var waiter = new ThrowOnEnd(so);
+            waiter.Grant(gc);
+            Assert.That(waiter.TryActivate(gc), Is.True);
+            var go = Grant(gc, "GA_Go", Apply("GE_Go"));
+
+            Assert.Throws<InvalidOperationException>(() => gc.TryActivateAbility("GA_Go"));
+            Assert.That(go.State, Is.EqualTo(AbilityState.Granted), "the task completed and the ability ended");
+        }
+
+        // Review: a RunInSequence expiry meets a tag-removed wait before the queued successor re-grants the tag.
+        [Test]
+        public void WaitTagRemoved_CompletesAtTheExpiry_BeforeTheQueuedSuccessorStarts()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            var log = Record(gc);
+            Grant(gc, "GA_W", TagRemoved("State.X"), Apply("GE_P"));
+            Assert.That(gc.TryActivateAbility("GA_W"), Is.True);
+
+            Run(gc, 1.5, "One");
+
+            CollectionAssert.AreEqual(new[] { "Expired GE_X @1", "Applied GE_P @1", "Applied GE_X @1" }, log);
+        }
+
+
+        // Review: a CloseInstant from a callback inside one wait's chain does not run a later wait of the same instant first.
+        [Test]
+        public void CloseInstant_InsideAWaitChain_DoesNotLetALaterWaitOvertakeIt()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Plus", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var times = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(times);
+            times.Populate("GE_Times", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Materials", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(9f) } },
+                null, null, null);
+            gc.RegisterEffect(times);
+            Grant(gc, "GA_A", Wait(1), Apply("GE_Plus"), Apply("GE_Plus"));
+            Grant(gc, "GA_B", Wait(1), Apply("GE_Times"));
+            bool armed = true;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (!armed || e.EffectName != "GE_Plus") return;
+                armed = false;
+                gc.Effects.CloseInstant();
+            };
+            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+            Assert.That(gc.TryActivateAbility("GA_B"), Is.True);
+
+            Run(gc, 1.0, "One");
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(20f), "(0 + 1 + 1) x 10");
+        }
+
         private GameplayAbility GrantCanceller(UgasController gc, string name, string cancels, string cooldown, params AbilityTaskDefinition[] tasks)
         {
             var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
