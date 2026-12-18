@@ -93,17 +93,25 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
-        [TestCase("Gamepad", "Gamepad.LeftStick.X", "Gamepad.LeftStick.Y")]
-        [TestCase("Mouse", "Mouse.Axis.X", "Mouse.Axis.Y")]
-        public void MultiInputAxisComponents_AreNotImportedAsChord(string device, string x, string y)
+        [TestCase("Gamepad", "Gamepad.LeftStick.X", "Gamepad", "Gamepad.LeftStick.Y")]
+        [TestCase("Gamepad", "Gamepad.RightStick.X", "Gamepad", "Gamepad.RightStick.Y")]
+        [TestCase("Gamepad", "Gamepad.LeftStick", "Gamepad", "Gamepad.FaceBottom")]
+        [TestCase("Gamepad", "Gamepad.LeftTrigger", "Gamepad", "Gamepad.RightTrigger")]
+        [TestCase("Gamepad", "Gamepad.FaceBottom", "Gamepad", "Gamepad.RightTrigger")]
+        [TestCase("Mouse", "Mouse.Axis.X", "Mouse", "Mouse.Axis.Y")]
+        [TestCase("Mouse", "Mouse.Axis", "Keyboard", "Key.LeftShift")]
+        [TestCase("Keyboard", "Key.LeftCtrl", "Mouse", "Mouse.Scroll")]
+        [TestCase("Gyro", "Gyro.Pitch", "Gyro", "Gyro.Yaw")]
+        [TestCase("Gamepad", "Gamepad.LeftShoulder", "Gyro", "Gyro.Roll")]
+        public void MultiInputWithAnalogInput_IsNotImportedAsChord(string d1, string i1, string d2, string i2)
         {
             string yaml =
                 "ActionSet: OnFoot\n" +
                 "Bindings:\n" +
                 "  - Action: Move\n" +
                 "    Inputs:\n" +
-                $"      - Device: {device}\n        Input: {x}\n" +
-                $"      - Device: {device}\n        Input: {y}\n";
+                $"      - Device: {d1}\n        Input: {i1}\n" +
+                $"      - Device: {d2}\n        Input: {i2}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -116,16 +124,19 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
-        [Test]
-        public void KeyboardChord_StillImportsAsChord()
+        [TestCase("Keyboard", "Key.LeftShift", "Keyboard", "Key.1")]
+        [TestCase("Keyboard", "Key.X", "Keyboard", "Key.Y")]
+        [TestCase("Gamepad", "Gamepad.LeftShoulder", "Gamepad", "Gamepad.FaceBottom")]
+        [TestCase("Keyboard", "Key.LeftCtrl", "Mouse", "Mouse.LeftButton")]
+        public void ButtonChord_StillImportsAsChord(string d1, string i1, string d2, string i2)
         {
-            const string yaml =
+            string yaml =
                 "ActionSet: OnFoot\n" +
                 "Bindings:\n" +
                 "  - Action: AltSlot\n" +
                 "    Inputs:\n" +
-                "      - Device: Keyboard\n        Input: Key.LeftShift\n" +
-                "      - Device: Keyboard\n        Input: Key.1\n";
+                $"      - Device: {d1}\n        Input: {i1}\n" +
+                $"      - Device: {d2}\n        Input: {i2}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -137,6 +148,32 @@ namespace Jbltx.Ugas.Tests.Editor
                 foreach (var o in built) Object.DestroyImmediate(o);
             }
         }
+
+        [Test]
+        public void EveryCataloguedInput_HasAClass()
+        {
+            foreach (var device in new[] { "Keyboard", "Mouse", "Gamepad", "Gyro" })
+            {
+                Assert.That(DeviceInputCatalogue.NamesOf(device), Is.Not.Empty, device);
+                foreach (var input in DeviceInputCatalogue.NamesOf(device))
+                    Assert.That(DeviceInputCatalogue.Classify(device, input), Is.Not.Null, $"{device} {input}");
+            }
+            Assert.That(DeviceInputCatalogue.Classify("Custom", "Throttle"), Is.Null);
+            Assert.That(DeviceInputCatalogue.Classify("Gamepad", "Gamepad.A"), Is.Null);
+        }
+
+        // §11.4 table rows: names in the "Axis" rows are analog, the rest are buttons.
+        [TestCase("Mouse", "Mouse.Scroll", InputClass.Axis)]
+        [TestCase("Mouse", "Mouse.Axis", InputClass.Axis)]
+        [TestCase("Gamepad", "Gamepad.LeftTrigger", InputClass.Axis)]
+        [TestCase("Gamepad", "Gamepad.RightStick", InputClass.Axis)]
+        [TestCase("Gyro", "Gyro.Roll", InputClass.Axis)]
+        [TestCase("Keyboard", "Key.X", InputClass.Button)]
+        [TestCase("Gamepad", "Gamepad.LeftStickPress", InputClass.Button)]
+        [TestCase("Gamepad", "Gamepad.DPad.Up", InputClass.Button)]
+        [TestCase("Mouse", "Mouse.LeftButton", InputClass.Button)]
+        public void Classify_FollowsSpecTableRows(string device, string input, InputClass expected)
+            => Assert.That(DeviceInputCatalogue.Classify(device, input), Is.EqualTo(expected));
 
         private static IEnumerable<string> VendoredEntityFiles()
         {
@@ -170,7 +207,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 foreach (var o in built) Object.DestroyImmediate(o);
             }
             Assert.That(failures, Is.Empty);
-            Assert.That(mappings, Is.GreaterThanOrEqualTo(6), "the genre packs' input mappings without unsupported fields or axis bindings were imported (6 at draft.17)");
+            Assert.That(mappings, Is.EqualTo(6), "the genre packs' input mappings without unsupported fields or axis bindings were imported: exactly 6 at draft.17, unchanged by the §11.4 Axis classification");
         }
     }
 }
