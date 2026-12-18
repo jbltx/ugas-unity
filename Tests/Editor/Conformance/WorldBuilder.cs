@@ -16,8 +16,24 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
     /// </summary>
     internal sealed class World : IDisposable
     {
-        public GameplayControllerConfig Config;
+        /// <summary>One controller of the scenario. A single-controller scenario has one, with a null id.</summary>
+        internal sealed class ControllerSpec
+        {
+            public string Id;
+            public GameplayControllerConfig Config;
+            /// <summary>The §17.1 spatial anchor, or null for none.</summary>
+            public Vector3? Position;
+            /// <summary>Where the scenario's team model (§17.2) puts the controller; null is Neutral to everyone.</summary>
+            public string Team;
+            /// <summary>The configuration's GrantedAbilities, by ability name, with their Level.</summary>
+            public readonly List<KeyValuePair<string, int>> Abilities = new List<KeyValuePair<string, int>>();
+        }
+
+        public readonly List<ControllerSpec> Controllers = new List<ControllerSpec>();
+        /// <summary>The first (with one controller, the only) controller's configuration.</summary>
+        public GameplayControllerConfig Config => Controllers.Count > 0 ? Controllers[0].Config : null;
         public readonly Dictionary<string, GameplayEffectDefinition> Effects = new Dictionary<string, GameplayEffectDefinition>();
+        public readonly Dictionary<string, GameplayAbilityDefinition> Abilities = new Dictionary<string, GameplayAbilityDefinition>();
         /// <summary>Pack <c>base_values</c>: Base Values that differ from the shipped configuration.</summary>
         /// <summary>Scenario fields this runtime's definitions cannot express (they are dropped).</summary>
         public readonly List<string> Unsupported = new List<string>();
@@ -47,8 +63,31 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static World BuildInline(Scenario s)
         {
             var world = new World();
+            if (s.World.TryGetValue("controllers", out var cs))
+            {
+                // Engine part: several controllers, each with its own attributes and owned tags.
+                foreach (var o in (List<object>)cs)
+                {
+                    var c = (Dictionary<string, object>)o;
+                    string id = (string)c["id"];
+                    world.Controllers.Add(new World.ControllerSpec { Id = id, Config = InlineConfig(world, c, s.Id + "/" + id) });
+                }
+            }
+            else
+            {
+                world.Controllers.Add(new World.ControllerSpec { Config = InlineConfig(world, s.World, s.Id) });
+            }
+
+            if (s.World.TryGetValue("effects", out var effects))
+                foreach (var o in (List<object>)effects) AddInlineEffect(world, (Dictionary<string, object>)o);
+            return world;
+        }
+
+        // An inline controller: `attributes` and `owned_tags`, from the world itself or one `controllers` entry.
+        private static GameplayControllerConfig InlineConfig(World world, Dictionary<string, object> c, string displayName)
+        {
             var attrs = new List<AttributeDefinition>();
-            foreach (var o in (List<object>)s.World["attributes"])
+            foreach (var o in (List<object>)c["attributes"])
             {
                 var a = (Dictionary<string, object>)o;
                 var def = new AttributeDefinition
@@ -58,9 +97,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Min = AttributeBound.Off,
                     Max = AttributeBound.Off,
                 };
-                if (a.TryGetValue("Clamping", out var c))
+                if (a.TryGetValue("Clamping", out var clampObj))
                 {
-                    var clamp = (Dictionary<string, object>)c;
+                    var clamp = (Dictionary<string, object>)clampObj;
                     if (clamp.TryGetValue("Min", out var min)) def.Min = Bound(min);
                     if (clamp.TryGetValue("Max", out var max)) def.Max = Bound(max);
                 }
@@ -70,16 +109,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             set.Populate("ConformanceSet", null, attrs);
 
             var owned = new List<string>();
-            if (s.World.TryGetValue("owned_tags", out var ot))
+            if (c.TryGetValue("owned_tags", out var ot))
                 foreach (var t in (List<object>)ot) owned.Add((string)t);
 
-            world.Config = world.New<GameplayControllerConfig>();
-            world.Config.Populate(owned, null, ControllerReplication.Mixed, s.Id);
-            world.Config.SetAttributeSets(new List<AttributeSetDefinition> { set });
-
-            if (s.World.TryGetValue("effects", out var effects))
-                foreach (var o in (List<object>)effects) AddInlineEffect(world, (Dictionary<string, object>)o);
-            return world;
+            var config = world.New<GameplayControllerConfig>();
+            config.Populate(owned, null, ControllerReplication.Mixed, displayName);
+            config.SetAttributeSets(new List<AttributeSetDefinition> { set });
+            return config;
         }
 
         private static AttributeBound Bound(object v) =>
@@ -120,7 +156,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     {
                         Attribute = (string)m["Attribute"],
                         Operation = ParseOp((string)m["Operation"]),
-                        Magnitude = MagnitudeDefinition.Scalable((float)Scenario.Num(m["Magnitude"])),
+                        Magnitude = InlineMagnitude(world, name, m["Magnitude"]),
                         Channel = m.TryGetValue("Channel", out var ch) ? (string)ch : null,
                     });
                 }
@@ -132,6 +168,26 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
             so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
             world.Effects[name] = so;
+        }
+
+        // A number, or (engine part) an AttributeBased object with the entity schema's names and defaults (§9.4.2).
+        private static MagnitudeDefinition InlineMagnitude(World world, string effect, object v)
+        {
+            if (!(v is Dictionary<string, object> m)) return MagnitudeDefinition.Scalable((float)Scenario.Num(v));
+            if ((string)m["Type"] != "AttributeBased")
+                throw new InvalidOperationException($"{effect}: inline magnitude type '{m["Type"]}' is not in the format");
+            float F(string key, float fallback) => m.TryGetValue(key, out var x) ? (float)Scenario.Num(x) : fallback;
+            if (m.TryGetValue("Snapshot", out var snap) && (bool)snap)
+                world.Unsupported.Add($"{effect}: AttributeBased Snapshot: true (MagnitudeDefinition has no Snapshot; the magnitude stays live)");
+            return new MagnitudeDefinition
+            {
+                Type = MagnitudeType.AttributeBased,
+                BackingAttribute = (string)m["BackingAttribute"],
+                Source = m.TryGetValue("Source", out var src) && (string)src == "Target" ? MagnitudeSource.Target : MagnitudeSource.Source,
+                Coefficient = F("Coefficient", 1f),
+                PreMultiplyAdditive = F("PreMultiplyAdditive", 0f),
+                PostMultiplyAdditive = F("PostMultiplyAdditive", 0f),
+            };
         }
 
         private static ModifierOp ParseOp(string op) => op switch
@@ -156,17 +212,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         {
             var world = new World();
             string pack = (string)s.Pack["name"];
-            string controllerName = (string)s.Pack["controller"];
-            HashSet<string> scope = null;
-            if (s.Pack.TryGetValue("attributes", out var attrs))
-            {
-                scope = new HashSet<string>();
-                foreach (var a in (List<object>)attrs) scope.Add((string)a);
-            }
-            bool startup = !s.Pack.TryGetValue("startup_effects", out var su) || (bool)su;
+            // Engine part: `pack.controllers` lists several; otherwise the pack object is the one entry.
+            var entries = new List<Dictionary<string, object>>();
+            if (s.Pack.TryGetValue("controllers", out var pcs))
+                foreach (var o in (List<object>)pcs) entries.Add((Dictionary<string, object>)o);
+            else
+                entries.Add(s.Pack);
 
             var sets = new Dictionary<string, AttributeSetDefinition>();
-            YamlMapping controller = null;
+            var controllers = new Dictionary<string, YamlMapping>();
             foreach (var file in Directory.GetFiles(
                          packRoot != null ? Path.Combine(packRoot, pack, "entities") : CorpusPaths.PackEntitiesDir(pack), "*.yaml"))
             foreach (var document in YamlParser.ParseAll(File.ReadAllText(file)))
@@ -188,15 +242,71 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         world.Effects[effect.EffectName] = effect;
                         break;
                     }
+                    case SpecEntityKind.GameplayAbility:
+                    {
+                        var ability = world.New<GameplayAbilityDefinition>();
+                        SpecEntityMapper.PopulateAbility(ability, m);
+                        world.Abilities[ability.AbilityName] = ability;
+                        break;
+                    }
                     case SpecEntityKind.GameplayController:
-                        if (YamlParser.AsString(m.Get("Name")) == controllerName) controller = m;
+                        controllers[YamlParser.AsString(m.Get("Name"))] = m;
                         break;
                 }
             }
-            if (controller == null) throw new InvalidOperationException($"{s.Id}: no controller '{controllerName}' in pack '{pack}'");
 
-            world.Config = world.New<GameplayControllerConfig>();
-            SpecEntityMapper.PopulateController(world.Config, controller);
+            // Cost and Cooldown are effect names; bind them as the importer does.
+            foreach (var ability in world.Abilities.Values)
+                ability.BindEffects(EffectOrNull(world, ability.CostRef), EffectOrNull(world, ability.CooldownRef));
+
+            foreach (var entry in entries)
+            {
+                string controllerName = (string)entry["controller"];
+                if (!controllers.TryGetValue(controllerName, out var controller))
+                    throw new InvalidOperationException($"{s.Id}: no controller '{controllerName}' in pack '{pack}'");
+                var spec = new World.ControllerSpec
+                {
+                    Id = entry.TryGetValue("id", out var id) ? (string)id : null,
+                    Config = PackConfig(s, world, pack, entry, controller, sets),
+                    Team = entry.TryGetValue("team", out var team) ? (string)team : null,
+                };
+                if (entry.TryGetValue("position", out var pos))
+                {
+                    var p = (List<object>)pos;
+                    spec.Position = new Vector3((float)Scenario.Num(p[0]), (float)Scenario.Num(p[1]), (float)Scenario.Num(p[2]));
+                }
+                if (controller.Get("GrantedAbilities") is YamlSequence grants)
+                {
+                    foreach (var item in grants.Items)
+                    {
+                        if (!(item is YamlMapping g)) continue;
+                        string abilityName = YamlParser.AsString(g.Get("AbilityClass"));
+                        if (string.IsNullOrEmpty(abilityName)) continue;
+                        spec.Abilities.Add(new KeyValuePair<string, int>(abilityName, Mathf.Max(1, YamlParser.AsInt(g.Get("Level"), 1))));
+                    }
+                }
+                world.Controllers.Add(spec);
+            }
+            return world;
+        }
+
+        private static GameplayEffectDefinition EffectOrNull(World world, string name) =>
+            !string.IsNullOrEmpty(name) && world.Effects.TryGetValue(name, out var e) ? e : null;
+
+        // One pack controller: its configuration with the entry's `attributes`, `base_values` and `startup_effects`.
+        private static GameplayControllerConfig PackConfig(Scenario s, World world, string pack, Dictionary<string, object> entry,
+            YamlMapping controller, Dictionary<string, AttributeSetDefinition> sets)
+        {
+            HashSet<string> scope = null;
+            if (entry.TryGetValue("attributes", out var attrs))
+            {
+                scope = new HashSet<string>();
+                foreach (var a in (List<object>)attrs) scope.Add((string)a);
+            }
+            bool startup = !entry.TryGetValue("startup_effects", out var su) || (bool)su;
+
+            var config = world.New<GameplayControllerConfig>();
+            SpecEntityMapper.PopulateController(config, controller);
 
             // The controller registers its sets by name; the config asset holds references, as the importer does.
             var registered = new List<AttributeSetDefinition>();
@@ -210,20 +320,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     registered.Add(scope == null ? set : Restrict(world, set, scope));
                 }
             }
-            world.Config.SetAttributeSets(OrderByDependencies(registered));
+            config.SetAttributeSets(OrderByDependencies(registered));
 
             if (scope != null)
                 foreach (var effect in world.Effects.Values) DropOutOfScopeModifiers(effect, scope);
 
             // The scenario's base_values are Base Values the controller starts with: write them into the
             // config's starting values, as a differently-authored configuration would.
-            if (s.Pack.TryGetValue("base_values", out var bv))
+            if (entry.TryGetValue("base_values", out var bv))
             {
-                var values = new List<GameplayControllerConfig.StartingAttribute>(world.Config.StartingAttributeValues);
+                var values = new List<GameplayControllerConfig.StartingAttribute>(config.StartingAttributeValues);
                 foreach (var kv in (Dictionary<string, object>)bv)
                 {
                     string setName = null;
-                    foreach (var set in world.Config.AttributeSets)
+                    foreach (var set in config.AttributeSets)
                         foreach (var a in set.Attributes)
                             if (a.Name == kv.Key) setName = set.SetName;
                     if (setName == null) throw new InvalidOperationException($"{s.Id}: base_values names '{kv.Key}', which no registered set holds");
@@ -231,12 +341,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     values.Add(new GameplayControllerConfig.StartingAttribute
                         { SetName = setName, AttributeName = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
                 }
-                world.Config.SetStartingAttributeValues(values);
+                config.SetStartingAttributeValues(values);
             }
 
             // startup_effects: false is a configuration without ActiveEffects.
-            if (!startup) world.Config.SetActiveEffects(null);
-            return world;
+            if (!startup) config.SetActiveEffects(null);
+            return config;
         }
 
         // The corpus's `attributes` restriction: keep only in-scope attributes. A restricted set no

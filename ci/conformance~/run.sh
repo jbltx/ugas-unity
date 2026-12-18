@@ -12,6 +12,9 @@
 #   UGAS_BEHAVIOR_OUT  where behavior-observed.json goes (default: next to observed.json)
 #   UGAS_EVALS=1       also replay the spec's authoring evals (EngineEvals category); the report goes to
 #                      UGAS_EVAL_OUT (default: engine-evals.json next to observed.json)
+#   UGAS_ENGINE_CORPUS also replay an engine corpus (series E, <spec>/conformance/engine, not vendored);
+#                      checked with <corpus>/../../scripts when present, else UGAS_SPEC_REPO. Observations
+#                      go to UGAS_ENGINE_OUT (default: engine-observed.json next to observed.json)
 #   UGAS_EVAL_RUNS     with UGAS_EVALS=1, replay an agent run (<dir>/<task id>/ugas/...) instead of the references
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -23,6 +26,12 @@ export UGAS_BEHAVIOR_OUT="${UGAS_BEHAVIOR_OUT:-$out_dir/behavior-observed.json}"
 mkdir -p "$out_dir" "$(dirname "$UGAS_BEHAVIOR_OUT")"
 rm -f "$UGAS_OBSERVED_OUT" "$UGAS_BEHAVIOR_OUT"
 categories="Conformance"
+if [ -n "${UGAS_ENGINE_CORPUS:-}" ]; then
+  export UGAS_ENGINE_CORPUS="$(cd "$UGAS_ENGINE_CORPUS" && pwd)"
+  export UGAS_ENGINE_OUT="${UGAS_ENGINE_OUT:-$out_dir/engine-observed.json}"
+  rm -f "$UGAS_ENGINE_OUT"
+  categories="$categories;EngineConformance"
+fi
 if [ "${UGAS_EVALS:-0}" = 1 ]; then
   export UGAS_EVAL_OUT="${UGAS_EVAL_OUT:-$out_dir/engine-evals.json}"
   rm -f "$UGAS_EVAL_OUT"
@@ -69,6 +78,22 @@ else
   behavior_status=2
 fi
 
+engine_status=0
+if [ -n "${UGAS_ENGINE_CORPUS:-}" ]; then
+  engine_spec="$(cd "$UGAS_ENGINE_CORPUS/../.." && pwd)"
+  [ -f "$engine_spec/scripts/run_core_conformance.py" ] || engine_spec="$spec_repo"
+  engine_genres="$engine_spec/genres"
+  [ -d "$engine_genres" ] || engine_genres="$spec_root/genres"
+  if [ -f "$UGAS_ENGINE_OUT" ]; then
+    "$python" "$engine_spec/scripts/run_core_conformance.py" --corpus "$UGAS_ENGINE_CORPUS" \
+      --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" "${tol[@]}" "$@"
+    engine_status=$?
+  else
+    echo "No engine-observed.json; see $out_dir/unity.log" >&2
+    engine_status=2
+  fi
+fi
+
 eval_status=0
 if [ "${UGAS_EVALS:-0}" = 1 ]; then
   if [ -f "$UGAS_EVAL_OUT" ]; then
@@ -85,5 +110,6 @@ if [ "$unity_status" -ne 0 ]; then
   exit 1
 fi
 [ "$runner_status" -ne 0 ] && exit "$runner_status"
+[ "$engine_status" -ne 0 ] && exit "$engine_status"
 [ "$eval_status" -ne 0 ] && exit "$eval_status"
 exit "$behavior_status"

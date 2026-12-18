@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Spatial;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -26,52 +28,123 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
     {
         private const double TimeEps = 1e-9;
 
+        /// <summary>One live controller of the run and the effect events it raised.</summary>
+        private sealed class Live
+        {
+            public string Id;
+            public UgasController Gc;
+            public readonly List<EffectEvent> Events = new List<EffectEvent>();
+        }
+
         public static List<object> Run(Scenario s, World world, StepMode mode)
         {
             var observations = new object[s.Expect.Count];
-            var events = new List<EffectEvent>();
-            var go = new GameObject("UGAS Conformance " + s.Id);
+            var live = new List<Live>();
+            var byId = new Dictionary<string, Live>();
+            var objects = new List<GameObject>();
             try
             {
-                var gc = go.AddComponent<UgasController>();
-                gc.Effects.OnEffectEvent += e => events.Add(e);
+                // Engine part: the team model (§17.2) a consumer installs for a scenario, and the spatial index
+                // of the controllers' anchors (§17.1). With one controller both are inert.
+                var spatial = new SimpleSpatialProvider();
+                var teams = new Dictionary<UgasController, string>();
 
-                // t = 0 through the controller's own initialisation (§4.3): starting values (the scenario's
-                // base_values are written into the config), owned tags, then the config's startup effects.
-                foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
-                gc.Bootstrap(world.Config);
+                // Controllers are created in declared order, each one completely (§4.3: starting values, owned
+                // tags, then its startup effects) before the next, all at t = 0.
+                foreach (var spec in world.Controllers)
+                {
+                    var go = new GameObject("UGAS Conformance " + s.Id + (spec.Id != null ? "/" + spec.Id : ""));
+                    objects.Add(go);
+                    if (spec.Position is Vector3 position) go.transform.position = position;
+                    var gc = go.AddComponent<UgasController>();
+                    var l = new Live { Id = spec.Id, Gc = gc };
+                    gc.Effects.OnEffectEvent += e => l.Events.Add(e);
+                    foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
+                    gc.Bootstrap(spec.Config);
+                    // GrantedAbilities by name (the config asset holds references, which the importer resolves).
+                    foreach (var grant in spec.Abilities)
+                    {
+                        if (!world.Abilities.TryGetValue(grant.Key, out var ability))
+                            throw new InvalidOperationException($"{s.Id}: no ability named '{grant.Key}'");
+                        gc.GrantAbility(ability, grant.Value);
+                    }
+                    if (spec.Position.HasValue)
+                    {
+                        spatial.Register(gc);
+                        gc.SpatialProvider = spatial;
+                    }
+                    if (spec.Team != null) teams[gc] = spec.Team;
+                    live.Add(l);
+                    if (spec.Id != null) byId[spec.Id] = l;
+                }
+                // UgasController has no team-model seam (SpatialFilter defers Affiliation, §17.2), so `teams`
+                // has nowhere to go: ApplyEffectToTarget ignores its Affiliation parameter. Kept to show the gap.
+                _ = teams;
+
+                Live Of(string id) => id == null ? live[0] : byId.TryGetValue(id, out var x) ? x
+                    : throw new InvalidOperationException($"{s.Id}: no controller '{id}'");
+                Live Observed(Dictionary<string, object> x) => Of(x.TryGetValue("controller", out var c) ? (string)c : null);
 
                 var handles = new Dictionary<int, int?>();
+                var activated = new Dictionary<int, GameplayAbility>();
                 double now = 0;
                 foreach (double t in Stops(s, mode))
                 {
-                    Advance(gc, ref now, t, mode);
+                    Advance(live, ref now, t, mode);
 
-                    // Applications in timeline order, then explicit removals in timeline order (§9.3 rule 6).
+                    // Timeline entries in file order, applications and activations alike; then explicit removals
+                    // and cancellations in timeline order (§9.3 rule 6).
                     foreach (var entry in s.Timeline)
                     {
                         if (!Same(entry.At, t)) continue;
-                        Observe(s, gc, observations, x => Is(x, "before", entry.Id));
-                        int first = events.Count;
-                        var instance = gc.ApplyEffect(Effect(world, s, entry.Apply));
-                        handles[entry.Index] = instance != null ? instance.Handle : (int?)null;
-                        RecordOutcome(s, observations, entry, events, first);
-                        Observe(s, gc, observations, x => Is(x, "after", entry.Id));
+                        Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
+                        var actor = Of(entry.Actor);
+                        if (entry.Activate != null)
+                        {
+                            // TryActivateAbility takes no target: the entry's `target` cannot be supplied (§10.8).
+                            bool ok = actor.Gc.TryActivateAbility(entry.Activate);
+                            if (ok) activated[entry.Index] = actor.Gc.GetAbility(entry.Activate);
+                            RecordActivation(s, observations, entry, ok);
+                        }
+                        else
+                        {
+                            int first = actor.Events.Count;
+                            var source = entry.Source != null ? Of(entry.Source).Gc : null;
+                            var instance = source != null
+                                ? actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), 1, source)
+                                : actor.Gc.ApplyEffect(Effect(world, s, entry.Apply));
+                            handles[entry.Index] = instance != null ? instance.Handle : (int?)null;
+                            RecordOutcome(s, observations, entry, actor.Events, first);
+                        }
+                        Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
                     }
                     foreach (var entry in s.Timeline)
                     {
                         if (entry.RemoveAt is double r && Same(r, t) && handles.TryGetValue(entry.Index, out var h) && h.HasValue)
-                            gc.RemoveEffect(h.Value);
+                            Of(entry.Actor).Gc.RemoveEffect(h.Value);
+                        if (entry.CancelAt is double c && Same(c, t) && activated.TryGetValue(entry.Index, out var a)
+                            && a.State == AbilityState.Active)
+                            a.CancelAbility();
                     }
 
                     // Every application and removal of this instant is made: let the runtime run what is due at it.
-                    gc.Effects.CloseInstant();
-                    Observe(s, gc, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t));
+                    foreach (var l in live) l.Gc.Effects.CloseInstant();
+                    Observe(s, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t), Observed);
                     for (int i = 0; i < s.Expect.Count; i++)
                     {
                         var x = s.Expect[i];
-                        if ((string)x["check"] == "affordable" && Same(Scenario.Num(x["at"]), t))
-                            observations[i] = new Dictionary<string, object> { ["affordable"] = gc.CanAfford(Effect(world, s, (string)x["cost"])) };
+                        if (!x.TryGetValue("at", out var at) || !Same(Scenario.Num(at), t)) continue;
+                        var gc = Observed(x).Gc;
+                        switch ((string)x["check"])
+                        {
+                            case "affordable":
+                                observations[i] = new Dictionary<string, object> { ["affordable"] = gc.CanAfford(Effect(world, s, (string)x["cost"])) };
+                                break;
+                            case "active":
+                                var ability = gc.GetAbility((string)x["ability"]);
+                                observations[i] = new Dictionary<string, object> { ["active"] = ability != null && ability.State == AbilityState.Active };
+                                break;
+                        }
                     }
                 }
 
@@ -81,18 +154,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     switch ((string)x["check"])
                     {
                         case "executions":
-                            observations[i] = ObserveExecutions(x, events);
+                            observations[i] = ObserveExecutions(x, Observed(x).Events);
                             break;
                         case "events":
-                            observations[i] = ObserveEvents(x, events);
+                            observations[i] = ObserveEvents(x, Observed(x).Events);
                             break;
-                        // `affordable` is observed at its instant through UgasController.CanAfford (§8.3).
+                        // `affordable` and `active` are observed at their instant.
                     }
                 }
             }
             finally
             {
-                Object.DestroyImmediate(go);
+                foreach (var go in objects) Object.DestroyImmediate(go);
             }
             return new List<object>(observations);
         }
@@ -112,6 +185,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 set.Add(e.At);
                 if (e.RemoveAt is double r) set.Add(r);
+                if (e.CancelAt is double c) set.Add(c);
             }
             foreach (var x in s.Expect)
             {
@@ -124,13 +198,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             return stops;
         }
 
-        private static void Advance(UgasController gc, ref double now, double target, StepMode mode)
+        // Every controller gets the same update, in declared order.
+        private static void Advance(List<Live> live, ref double now, double target, StepMode mode)
         {
             while (target - now > TimeEps)
             {
                 double dt = target - now;
                 if (mode == StepMode.Fixed && dt > 0.1 + TimeEps) dt = 0.1;
-                gc.Tick((float)dt);
+                foreach (var l in live) l.Gc.Tick((float)dt);
                 now += dt;
             }
             now = target;
@@ -141,10 +216,22 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static bool Is(Dictionary<string, object> x, string key, string id) =>
             id != null && (string)x["check"] == "state" && x.TryGetValue(key, out var v) && (string)v == id;
 
-        private static void Observe(Scenario s, UgasController gc, object[] observations, Func<Dictionary<string, object>, bool> match)
+        private static void Observe(Scenario s, object[] observations, Func<Dictionary<string, object>, bool> match,
+            Func<Dictionary<string, object>, Live> controllerOf)
         {
             for (int i = 0; i < s.Expect.Count; i++)
-                if (match(s.Expect[i])) observations[i] = ObserveState(gc, s.Expect[i]);
+                if (match(s.Expect[i])) observations[i] = ObserveState(controllerOf(s.Expect[i]).Gc, s.Expect[i]);
+        }
+
+        private static void RecordActivation(Scenario s, object[] observations, TimelineEntry entry, bool ok)
+        {
+            if (entry.Id == null) return;
+            for (int i = 0; i < s.Expect.Count; i++)
+            {
+                var x = s.Expect[i];
+                if ((string)x["check"] == "activation" && (string)x["id"] == entry.Id)
+                    observations[i] = new Dictionary<string, object> { ["outcome"] = ok ? "activated" : "rejected" };
+            }
         }
 
         private static Dictionary<string, object> ObserveState(UgasController gc, Dictionary<string, object> x)
