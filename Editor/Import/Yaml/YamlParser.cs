@@ -108,11 +108,16 @@ namespace Jbltx.Ugas.Editor.Yaml
                 // A flow collection left open on this line continues on the following ones. Quote
                 // state carries across lines, so a quoted scalar may span them.
                 int startLine = i + 1;
+                bool commentCut = cut >= 0;
                 int flowStart = FlowStart(content);
                 if (flowStart >= 0)
                 {
                     state = new ScanState();
                     Scan(content, flowStart, ref state, true, flowStart);
+                    // Set when a plain scalar in progress is followed by a blank line or a comment:
+                    // YAML folds the former into a newline and the latter ends the scalar, which
+                    // this subset does not model, so such a scalar may not continue.
+                    bool broken = commentCut && PlainInProgress(content);
                     while (state.Depth > 0 || state.InSingle || state.InDouble)
                     {
                         bool inQuote = state.InSingle || state.InDouble;
@@ -122,23 +127,41 @@ namespace Jbltx.Ugas.Editor.Yaml
                             throw new YamlParseException($"Escaped line break in a quoted scalar is not supported (line {i + 1}).");
                         if (++i >= rawLines.Length || IsDocumentMarker(rawLines[i]))
                             throw new YamlParseException($"Unterminated flow collection starting at line {startLine}.");
+                        if (rawLines[i].IndexOf('\t') >= 0)
+                            throw new YamlParseException($"Tab indentation is not supported (line {i + 1}).");
                         string next = rawLines[i].Trim();
                         if (inQuote && next.Length == 0)
                             throw new YamlParseException($"Blank line in a quoted scalar is not supported (line {i + 1}).");
-                        if (!inQuote && next.StartsWith("#")) continue;
-                        if (next.Length == 0) continue;
+                        if (!inQuote && (next.Length == 0 || next.StartsWith("#")))
+                        {
+                            if (PlainInProgress(content)) broken = true;
+                            continue;
+                        }
+                        if (broken && next[0] != ',' && next[0] != ']' && next[0] != '}')
+                            throw new YamlParseException(
+                                $"A plain scalar continued after a blank or comment line is not supported (line {i + 1}).");
+                        broken = false;
                         // Scan the continuation joined to what came before, so a plain scalar in
                         // progress (an apostrophe in "The\n  '80s") is not mistaken for a quote.
                         string joined = content + " " + next;
                         int nextCut = Scan(joined, content.Length + 1, ref state, true, flowStart);
                         if (nextCut >= 0) joined = joined.Substring(0, nextCut);
                         content = joined.TrimEnd();
+                        if (nextCut >= 0 && !state.InSingle && !state.InDouble && PlainInProgress(content)) broken = true;
                     }
                 }
 
                 result.Add(new Line { Indent = indent, Content = content, Number = startLine });
             }
             return documents;
+        }
+
+        // True when the text ends inside a plain scalar, so a following line would continue it.
+        private static bool PlainInProgress(string content)
+        {
+            if (content.Length == 0) return false;
+            char last = content[content.Length - 1];
+            return "[{,:]}\"'".IndexOf(last) < 0;
         }
 
         private static bool EndsWithEscape(string s)

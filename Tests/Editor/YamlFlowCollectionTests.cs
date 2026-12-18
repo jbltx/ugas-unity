@@ -176,5 +176,49 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(so.StartingAttributeValues[0].BaseValue, Is.EqualTo(25f));
             Object.DestroyImmediate(so);
         }
+
+        [Test]
+        public void TabInFlowContinuationLine_IsRejected()
+        {
+            Assert.Throws<YamlParseException>(() =>
+                YamlParser.Parse("Magnitude: {\n Type:\tScalableFloat,\n Value:\t-30\n}\n"));
+        }
+
+        [Test]
+        public void PlainScalarAcrossBlankLine_IsRejected()
+        {
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Description: first\n\n second}\n"));
+        }
+
+        [Test]
+        public void PlainScalarAfterComment_IsRejected()
+        {
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: [A # note\n B]\n"));
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: [\n A\n # note\n B]\n"));
+        }
+
+        [Test]
+        public void BlankAndCommentLinesBetweenFlowEntries_AreAccepted()
+        {
+            var m = Map("X: [A, # note\n\n # more\n B\n # c\n , C]\n");
+            var items = m.Get("X").AsSequence.Items;
+            Assert.That(items, Has.Count.EqualTo(3));
+            Assert.That(YamlParser.AsString(items[1]), Is.EqualTo("B"));
+        }
+
+        [Test]
+        public void PlainScalarAcrossLines_FoldsWithSpace()
+        {
+            var m = Map("X: {Description: first\n second}\n");
+            Assert.That(YamlParser.AsString(m.Get("X").AsMapping.Get("Description")), Is.EqualTo("first second"));
+        }
+
+        [Test]
+        public void KeyColonDirectlyFollowedByFlowCollection_IsRejected()
+        {
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Tags:[A, B]}\n"));
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Magnitude:{Type: ScalableFloat, Value: -30}}\n"));
+        
+        }
     }
 }
