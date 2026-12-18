@@ -118,14 +118,19 @@ namespace Jbltx.Ugas.Runtime
             AfterEvent();
         }
 
-        private void RebaseWaits(double delta, UgasWorld world)
+        private void CollectWaitDeadlines(List<RebasedDeadline> into)
         {
             for (int i = 0; i < _waits.Count; i++)
             {
                 var w = _waits[i];
-                if (!double.IsInfinity(w.Due)) w.Due += delta;
-                w.Order = world.NextWaitOrder();
+                if (double.IsInfinity(w.Due)) continue;
+                into.Add(new RebasedDeadline(w.Due, 1e-9 * w.Scale + 1e-15 * Math.Max(1.0, Math.Abs(w.Due)), null, w, RebasedKind.Wait));
             }
+        }
+
+        private void RebaseWaitOrder(UgasWorld world)
+        {
+            for (int i = 0; i < _waits.Count; i++) _waits[i].Order = world.NextWaitOrder();
         }
 
         // Rule 9: called after each event. Captures every condition wait met right now (in the order they began

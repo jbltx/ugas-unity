@@ -148,6 +148,24 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void MovingToAFreshWorld_KeepsAnExpiryWithAnotherEffectsSameInstantExecution()
+        {
+            // At 1e6 a 0.016 buff and a 0.016 period are one instant within the old clock's rounding; on a fresh
+            // clock they must stay one, so the execution still reads the buff (executions precede expiries).
+            var gc = Controller("old");
+            gc.World.Tick(1_000_000f);
+            gc.Effects.CloseInstant();
+            gc.ApplyEffect(Effect("Buff", 0.016f, 0, "Charisma", MagnitudeDefinition.Scalable(10f)));
+            gc.ApplyEffect(Effect("Song", 0.02f, 0.016, "Health", SourceCharisma), 1, gc, null);
+            var world = new UgasWorld();
+            world.Add(gc);
+            world.Tick(0.03f);
+            world.CloseInstant();
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(120f), "the execution at 0.016 reads the buff expiring then");
+            Assert.That(gc.GetCurrentValue("Charisma"), Is.EqualTo(10f));
+        }
+
+        [Test]
         public void RemovingTheLoneMember_MovesItOut_SoALaterJoinerDoesNotAdvanceIt()
         {
             var a = Controller("a");

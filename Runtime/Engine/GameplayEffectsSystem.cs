@@ -832,22 +832,93 @@ namespace Jbltx.Ugas.Runtime
             AfterEvent();
         }
 
-        // Moves this system's schedule onto another world's clock (UgasWorld.Add): every absolute time shifts
-        // by `delta`, and the activation order and wait order are restamped from that world, in their current order.
+        // Moves this system's schedule onto another world's clock (UgasWorld.Add): every deadline (expiry,
+        // next execution, timed wait) keeps its offset from the clock (old deadline - old Now, added to the new
+        // Now), and deadlines that were one instant under the old clock's tolerance are snapped to one value on
+        // the new clock, so no pair is re-judged more strictly there. A periodic schedule restarts at its next
+        // execution (FirstExecutionAt, ScheduledExecutions = 0), so that deadline is exactly the snapped value.
+        // The activation order and wait order are restamped from that world, in their current order.
         internal void Rebase(double delta, UgasWorld world)
         {
+            var deadlines = new List<RebasedDeadline>();
             for (int i = 0; i < _active.Count; i++)
             {
                 var a = _active[i];
-                // Measured on the old clock, before the shift: its rounding decides what is one instant.
-                double aligned = ExpiryExecutionOffset(a);
+                if (a.Period > 0)
+                {
+                    double next = a.NextExecutionAt;
+                    deadlines.Add(new RebasedDeadline(next, InstantTolerance(a, next), a, null, RebasedKind.Execution));
+                }
+                if (a.HasDuration && !double.IsInfinity(a.ExpiresAt))
+                {
+                    // An expiry in the same instant as a later execution of its own keeps exactly that offset.
+                    double aligned = ExpiryExecutionOffset(a);
+                    if (double.IsNaN(aligned) || aligned == 0.0)
+                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, InstantTolerance(a, a.ExpiresAt), a, null, RebasedKind.Expiry));
+                    else
+                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, InstantTolerance(a, a.ExpiresAt), a, null, RebasedKind.AlignedExpiry, aligned));
+                }
+            }
+            CollectWaitDeadlines(deadlines);
+            deadlines.Sort((x, y) => x.Old.CompareTo(y.Old));
+
+            for (int start = 0; start < deadlines.Count;)
+            {
+                // A group: each deadline one instant (old tolerance) with the one before it.
+                int end = start + 1;
+                while (end < deadlines.Count
+                       && deadlines[end].Old - deadlines[end - 1].Old <= Math.Max(deadlines[end].Tolerance, deadlines[end - 1].Tolerance))
+                    end++;
+                // The group's value on the new clock: the earliest deadline shifted.
+                double value = deadlines[start].Old + delta;
+                for (int i = start; i < end; i++)
+                {
+                    var d = deadlines[i];
+                    switch (d.Kind)
+                    {
+                        case RebasedKind.Execution:
+                            d.Effect.FirstExecutionAt = value;
+                            d.Effect.ScheduledExecutions = 0;
+                            break;
+                        case RebasedKind.Expiry:
+                            d.Effect.ExpiresAt = value;
+                            break;
+                        case RebasedKind.Wait:
+                            d.Wait.Due = value;
+                            break;
+                    }
+                }
+                start = end;
+            }
+
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
                 a.ActivatedAt += delta;
-                if (!double.IsNaN(a.FirstExecutionAt)) a.FirstExecutionAt += delta;
-                if (!double.IsNaN(aligned)) a.ExpiresAt = a.NextExecutionAt + aligned;
-                else if (!double.IsInfinity(a.ExpiresAt)) a.ExpiresAt += delta;
                 a.ActivationOrder = world.NextActivationOrder();
             }
-            RebaseWaits(delta, world);
+            // After the executions are placed: an aligned expiry sits exactly n periods after its next execution.
+            for (int i = 0; i < deadlines.Count; i++)
+                if (deadlines[i].Kind == RebasedKind.AlignedExpiry)
+                    deadlines[i].Effect.ExpiresAt = deadlines[i].Effect.NextExecutionAt + deadlines[i].Offset;
+            RebaseWaitOrder(world);
+        }
+
+        private enum RebasedKind { Execution, Expiry, AlignedExpiry, Wait }
+
+        private readonly struct RebasedDeadline
+        {
+            public readonly double Old;
+            public readonly double Tolerance;
+            public readonly ActiveGameplayEffect Effect;
+            public readonly Wait Wait;
+            public readonly RebasedKind Kind;
+            public readonly double Offset;
+
+            public RebasedDeadline(double old, double tolerance, ActiveGameplayEffect effect, Wait wait, RebasedKind kind, double offset = 0.0)
+            {
+                Old = old; Tolerance = tolerance; Effect = effect; Wait = wait; Kind = kind; Offset = offset;
+            }
         }
 
         private void RemoveAt(int idx, double at)
