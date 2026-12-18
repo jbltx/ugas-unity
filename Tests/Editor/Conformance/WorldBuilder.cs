@@ -177,8 +177,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if ((string)m["Type"] != "AttributeBased")
                 throw new InvalidOperationException($"{effect}: inline magnitude type '{m["Type"]}' is not in the format");
             float F(string key, float fallback) => m.TryGetValue(key, out var x) ? (float)Scenario.Num(x) : fallback;
-            if (m.TryGetValue("Snapshot", out var snap) && (bool)snap)
-                world.Unsupported.Add($"{effect}: AttributeBased Snapshot: true (MagnitudeDefinition has no Snapshot; the magnitude stays live)");
             return new MagnitudeDefinition
             {
                 Type = MagnitudeType.AttributeBased,
@@ -187,6 +185,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 Coefficient = F("Coefficient", 1f),
                 PreMultiplyAdditive = F("PreMultiplyAdditive", 0f),
                 PostMultiplyAdditive = F("PostMultiplyAdditive", 0f),
+                Snapshot = m.TryGetValue("Snapshot", out var snap) && (bool)snap,
             };
         }
 

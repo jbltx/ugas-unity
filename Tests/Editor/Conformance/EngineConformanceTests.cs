@@ -8,8 +8,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 {
     /// <summary>
     /// The engine conformance scenarios (series E: several controllers, AttributeBased magnitudes read
-    /// from another controller, ability activation), replayed from <c>UGAS_ENGINE_CORPUS</c>. The corpus is
-    /// not vendored while its format is under review, so without the variable this fixture has no cases.
+    /// from another controller, ability activation), replayed from the vendored corpus
+    /// (<c>ci/conformance~/spec/conformance/engine</c>) or from <c>UGAS_ENGINE_CORPUS</c>. Each scenario runs with
+    /// landing steps, then with small fixed steps and one large jump, which must observe the same.
     /// Observations go to <c>engine-observed.json</c> for the spec's <c>run_core_conformance.py --results</c>.
     /// </summary>
     [TestFixture]
@@ -21,12 +22,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            ["E02-live-magnitude-follows-its-source"] =
-                "§9.4.2: a live AttributeBased modifier is not re-evaluated when the source's attribute changes, and MagnitudeDefinition has no Snapshot",
-            ["E03-activation-pays-the-cost-and-starts-the-cooldown"] =
-                "§10.7 rule 2: tasks run only in a later Tick, one per update, so ApplyEffectToOwner does not run during the activation",
             ["E04-ability-hits-the-target-it-was-given"] =
-                "§10.7 rule 2 (one task per update); §10.8: no supplied target, no Affiliation, and the nearest-target query hits the instigator itself",
+                "§4.5/§10.8: TryActivateAbility takes no target, so the supplied target cannot be the only candidate; " +
+                "§17.2: no team model (Team, Allied/Hostile/Neutral), so ApplyEffectToTarget ignores Affiliation and its " +
+                "nearest-in-range query can return the instigator; the rival is never hit",
+            ["E07-executions-of-every-controller-precede-expiries"] =
+                "§9.3 rule 4 (draft.17): each UgasController ticks its own effects, so an expiry on one controller is " +
+                "processed before a periodic execution due at the same instant on another, which then misses the buff",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

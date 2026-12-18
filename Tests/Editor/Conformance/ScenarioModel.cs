@@ -37,15 +37,17 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile), "..", "..", ".."));
 
         /// <summary>
-        /// The engine corpus (series E: several controllers, activation), from <c>UGAS_ENGINE_CORPUS</c>.
-        /// Null when unset: it is not vendored while its format is still under review.
+        /// The engine corpus (series E: several controllers, activation): <c>UGAS_ENGINE_CORPUS</c>, else the
+        /// vendored <c>conformance/engine</c> of <see cref="SpecRoot"/>.
         /// </summary>
         public static string EngineDir
         {
             get
             {
                 string env = Environment.GetEnvironmentVariable("UGAS_ENGINE_CORPUS");
-                return string.IsNullOrEmpty(env) ? null : Path.GetFullPath(env);
+                if (!string.IsNullOrEmpty(env)) return Path.GetFullPath(env);
+                string dir = Path.Combine(SpecRoot, "conformance", "engine");
+                return Directory.Exists(dir) ? dir : null;
             }
         }
 
@@ -56,7 +58,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 if (EngineDir == null) return null;
                 string genres = Path.GetFullPath(Path.Combine(EngineDir, "..", "..", "genres"));
-                return Directory.Exists(genres) ? genres : null;
+                return Directory.Exists(genres) ? genres : Path.Combine(SpecRoot, "genres");
             }
         }
 

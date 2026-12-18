@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vendors the UGAS core and behaviour conformance corpora (and the genre pack entities its G series loads),
+# Vendors the UGAS core, behaviour and engine (series E) conformance corpora (and the genre pack entities its G series loads),
 # plus the authoring eval tasks (evals/authoring/tasks, replayed by the EngineEvals tests), from a tag of the spec repo into ci/conformance~/spec, and records the tag in SPEC_VERSION.
 # The folder ends in "~" so Unity does not import it into the package.
 # Usage: ci/conformance~/sync.sh <path-to-ugas-spec-repo> <tag>
@@ -12,7 +12,7 @@ dest="$here/spec"
 commit="$(git -C "$spec_repo" rev-parse "${tag}^{commit}")"
 rm -rf "$dest"
 mkdir -p "$dest"
-git -C "$spec_repo" archive "$commit" conformance/core conformance/behavior genres | tar -x -C "$dest"
+git -C "$spec_repo" archive "$commit" conformance/core conformance/behavior conformance/engine genres | tar -x -C "$dest"
 # Authoring eval tasks: task.json, prompt.md, checks/ and reference/ of each task, under spec/evals.
 mkdir -p "$dest/evals"
 git -C "$spec_repo" archive "$commit" evals/authoring/tasks | tar -x -C "$dest/evals" --strip-components=2

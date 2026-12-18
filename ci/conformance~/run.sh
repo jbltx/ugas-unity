@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the core and behaviour conformance corpora on this runtime, then checks the observations with
+# Runs the core, behaviour and engine (series E) conformance corpora on this runtime, then checks the observations with
 # the spec's runners.
 #
 # Usage: ci/conformance~/run.sh [runner args...]      tolerance defaults to --rel-tol 1e-06 --abs-tol 1e-06
@@ -12,9 +12,9 @@
 #   UGAS_BEHAVIOR_OUT  where behavior-observed.json goes (default: next to observed.json)
 #   UGAS_EVALS=1       also replay the spec's authoring evals (EngineEvals category); the report goes to
 #                      UGAS_EVAL_OUT (default: engine-evals.json next to observed.json)
-#   UGAS_ENGINE_CORPUS also replay an engine corpus (series E, <spec>/conformance/engine, not vendored);
-#                      checked with <corpus>/../../scripts when present, else UGAS_SPEC_REPO. Observations
-#                      go to UGAS_ENGINE_OUT (default: engine-observed.json next to observed.json)
+#   UGAS_ENGINE_CORPUS engine corpus (series E) to replay instead of <corpus>/conformance/engine; checked with
+#                      <corpus>/../../scripts when present, else UGAS_SPEC_REPO. Observations go to
+#                      UGAS_ENGINE_OUT (default: engine-observed.json next to observed.json)
 #   UGAS_EVAL_RUNS     with UGAS_EVALS=1, replay an agent run (<dir>/<task id>/ugas/...) instead of the references
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -25,17 +25,20 @@ out_dir="$(dirname "$UGAS_OBSERVED_OUT")"
 export UGAS_BEHAVIOR_OUT="${UGAS_BEHAVIOR_OUT:-$out_dir/behavior-observed.json}"
 mkdir -p "$out_dir" "$(dirname "$UGAS_BEHAVIOR_OUT")"
 rm -f "$UGAS_OBSERVED_OUT" "$UGAS_BEHAVIOR_OUT"
-categories="Conformance"
+# The engine corpus: UGAS_ENGINE_CORPUS, else the one of the replayed spec (vendored or UGAS_SPEC_DIR).
+spec_root="${UGAS_SPEC_DIR:-$repo/ci/conformance~/spec}"
+engine_corpus="${UGAS_ENGINE_CORPUS:-$spec_root/conformance/engine}"
 if [ -n "${UGAS_ENGINE_CORPUS:-}" ]; then
   export UGAS_ENGINE_CORPUS="$(cd "$UGAS_ENGINE_CORPUS" && pwd)"
-  export UGAS_ENGINE_OUT="${UGAS_ENGINE_OUT:-$out_dir/engine-observed.json}"
-  rm -f "$UGAS_ENGINE_OUT"
-  categories="$categories;EngineConformance"
+  engine_corpus="$UGAS_ENGINE_CORPUS"
 fi
+export UGAS_ENGINE_OUT="${UGAS_ENGINE_OUT:-$out_dir/engine-observed.json}"
+rm -f "$UGAS_ENGINE_OUT"
+categories="Conformance;EngineConformance"
 if [ "${UGAS_EVALS:-0}" = 1 ]; then
   export UGAS_EVAL_OUT="${UGAS_EVAL_OUT:-$out_dir/engine-evals.json}"
   rm -f "$UGAS_EVAL_OUT"
-  categories="Conformance;EngineEvals"
+  categories="$categories;EngineEvals"
 fi
 
 cd "$repo"
@@ -61,7 +64,6 @@ tol=(--rel-tol 1e-06 --abs-tol 1e-06)
 case " $* " in *" --rel-tol"*|*" --abs-tol"*) tol=() ;; esac
 
 # Check against the corpus that was replayed: the vendored copy, or UGAS_SPEC_DIR.
-spec_root="${UGAS_SPEC_DIR:-$repo/ci/conformance~/spec}"
 python="$spec_repo/.venv/bin/python"
 [ -x "$python" ] || python=python3
 "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
@@ -79,13 +81,13 @@ else
 fi
 
 engine_status=0
-if [ -n "${UGAS_ENGINE_CORPUS:-}" ]; then
-  engine_spec="$(cd "$UGAS_ENGINE_CORPUS/../.." && pwd)"
+if [ -d "$engine_corpus" ]; then
+  engine_spec="$(cd "$engine_corpus/../.." && pwd)"
   [ -f "$engine_spec/scripts/run_core_conformance.py" ] || engine_spec="$spec_repo"
   engine_genres="$engine_spec/genres"
   [ -d "$engine_genres" ] || engine_genres="$spec_root/genres"
   if [ -f "$UGAS_ENGINE_OUT" ]; then
-    "$python" "$engine_spec/scripts/run_core_conformance.py" --corpus "$UGAS_ENGINE_CORPUS" \
+    "$python" "$engine_spec/scripts/run_core_conformance.py" --corpus "$engine_corpus" \
       --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" "${tol[@]}" "$@"
     engine_status=$?
   else
@@ -110,6 +112,8 @@ if [ "$unity_status" -ne 0 ]; then
   exit 1
 fi
 [ "$runner_status" -ne 0 ] && exit "$runner_status"
-[ "$engine_status" -ne 0 ] && exit "$engine_status"
+# Series E: the runner lists every failing scenario, known ones included. EngineConformanceTests.KnownFailures
+# (enforced by Unity's exit code above) decides which may fail, so only a missing report fails here.
+[ "$engine_status" -eq 2 ] && exit 2
 [ "$eval_status" -ne 0 ] && exit "$eval_status"
 exit "$behavior_status"
