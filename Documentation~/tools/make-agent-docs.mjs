@@ -117,8 +117,10 @@ function apiTwin(sitePath) {
   md = relinkTypeLists(resolveXrefs(md, sitePath), sitePath);
   // Inherited Unity/System members are long and add nothing an agent needs; the base types are listed.
   md = md.replace(/#### Inherited Members\n[\s\S]*?(?=\n#{1,4} |\n?$)/g, '');
-  // Anchors DocFX puts in headings: keep the heading text only.
-  md = md.replace(/<a id="[^"]*"><\/a> ?/g, '');
+  // Enum fields have no anchor in the markdown output; add the one DocFX uses in HTML (Type_Uid_Field).
+  const typeId = md.match(/^# <a id="([^"]+)"><\/a>/m)?.[1];
+  if (typeId) md = md.replace(/^`(\w+) = [^`\n]*`/gm, (line, f) => `<a id="${typeId}_${f}"></a> ${line}`);
+  // DocFX puts member anchors in headings (<a id="Uid_Member"></a>); member links use them, so they stay.
   // Unescape link destinations (DocFX writes Foo\-1.md for generic types).
   md = md.replace(/\]\(([^)\s]+)\)/g, (_, dest) => `](${dest.replace(/\\(.)/g, '$1')})`);
   return md.replace(/\n{3,}/g, '\n\n').trim() + '\n';
@@ -164,10 +166,15 @@ function walk(dir) {
     const twin = p.replace(/\.html$/, '.md');
     if (!fs.existsSync(twin)) { missing.push(toPosix(path.relative(site, p))); continue; }
     const html = read(p);
-    if (!html.includes('type="text/markdown"')) {
+    let out = html;
+    if (!out.includes('type="text/markdown"')) {
       const link = `<link rel="alternate" type="text/markdown" href="${path.basename(twin)}">`;
-      fs.writeFileSync(p, html.replace('</head>', `  ${link}\n  </head>`));
+      out = out.replace('</head>', `  ${link}\n  </head>`);
     }
+    // The footer links llms.txt at the site root; make it relative to this page (works in version folders too).
+    const toRoot = toPosix(path.relative(path.dirname(p), site));
+    out = out.replace(/href="llms\.txt"/g, `href="${toRoot ? toRoot + '/' : ''}llms.txt"`);
+    if (out !== html) fs.writeFileSync(p, out);
   }
 }
 walk(site);
@@ -229,8 +236,65 @@ if (rest.length) {
   console.error(`Pages missing from llms ordering: ${rest.map((p) => p.sitePath).join(', ')}`);
   process.exit(1);
 }
+// llms-full.txt sits at the site root: rebase each page's relative links (and same-page fragments) onto it.
+const isLocal = (d) => !/^([a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(d);
+function rebase(md, sitePath) {
+  return md.replace(/\]\(([^)\s]+)\)/g, (all, dest) => {
+    if (!isLocal(dest)) return all;
+    const [file, hash] = dest.split('#');
+    const target = file ? path.posix.normalize(path.posix.join(path.posix.dirname(sitePath), file)) : sitePath;
+    return `](${target}${hash !== undefined ? '#' + hash : ''})`;
+  });
+}
 const full = `# ${pkg.displayName} (${pkg.name} ${pkg.version})\n\n> ${pkg.description}\n\n`
-  + ordered.map((p) => `<!-- Source: ${url(p.sitePath)} -->\n\n${p.md.trim()}\n`).join('\n---\n\n');
+  + ordered.map((p) => `<!-- Source: ${url(p.sitePath)} -->\n\n${rebase(p.md, p.sitePath).trim()}\n`).join('\n---\n\n');
 fs.writeFileSync(path.join(site, 'llms-full.txt'), full);
+
+// --- Link check: every local link and fragment in the twins and llms-full.txt must resolve -----------------
+
+const slug = (t) => t.trim().toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+const anchorCache = new Map();
+function anchorsOf(file) {
+  if (!anchorCache.has(file)) {
+    const text = read(file).replace(/```[\s\S]*?```/g, '');
+    const ids = new Set();
+    for (const m of text.matchAll(/<a (?:id|name)="([^"]+)"/g)) ids.add(m[1]);
+    const counts = new Map();
+    for (const m of text.matchAll(/^#{1,6} (.+)$/gm)) {
+      const s = slug(m[1]); const n = counts.get(s) || 0; counts.set(s, n + 1);
+      ids.add(n ? `${s}-${n}` : s);
+    }
+    anchorCache.set(file, ids);
+  }
+  return anchorCache.get(file);
+}
+const broken = [];
+function checkLinks(file, base) {
+  const text = read(file).replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+  for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    const dest = m[1];
+    if (!isLocal(dest)) continue;
+    const [f, hash] = dest.split('#');
+    const target = f ? path.join(site, path.posix.dirname(base), decodeURIComponent(f)) : file;
+    const where = toPosix(path.relative(site, file));
+    if (!fs.existsSync(target)) { broken.push(`${where}: ${dest}`); continue; }
+    if (hash && target.endsWith('.md') && !anchorsOf(target).has(decodeURIComponent(hash))) broken.push(`${where}: ${dest} (no anchor)`);
+  }
+}
+for (const p of pages) checkLinks(path.join(site, p.sitePath), p.sitePath);
+checkLinks(path.join(site, 'llms-full.txt'), 'llms-full.txt');
+(function checkFooter(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { if (e.name !== 'public') checkFooter(p); continue; }
+    if (!e.name.endsWith('.html')) continue;
+    for (const m of read(p).matchAll(/href="([^"]*llms\.txt)"/g))
+      if (!fs.existsSync(path.join(path.dirname(p), m[1]))) broken.push(`${toPosix(path.relative(site, p))}: ${m[1]}`);
+  }
+})(site);
+if (broken.length) {
+  console.error(`${broken.length} broken local links:\n  ${broken.slice(0, 50).join('\n  ')}`);
+  process.exit(1);
+}
 
 console.log(`Wrote ${pages.length} Markdown twins, llms.txt (${llms.length} B), llms-full.txt (${full.length} B).`);
