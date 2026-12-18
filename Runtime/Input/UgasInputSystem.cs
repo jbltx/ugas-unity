@@ -116,7 +116,12 @@ namespace Jbltx.Ugas.Input
             {
                 var behavior = _behaviors.TryGetValue(pair.Key, out var b) ? b : InputTriggerBehavior.OnPressed;
                 if (!GetState(pair.Key).Evaluate(pair.Value, time, behavior, TapThreshold, DoubleTapWindow)) continue;
-                if (!_router.SendInput(pair.Key) && Buffering.Enabled) Enqueue(pair.Key, time);
+                // A dispatch can transfer control (a tag or cue callback calling SetControlled), so re-wire
+                // before each one: the action must reach a controller that already sees this system's state.
+                WireInputState();
+                bool sent = _router.SendInput(pair.Key);
+                WireInputState();
+                if (!sent && Buffering.Enabled) Enqueue(pair.Key, time);
             }
         }
 
@@ -132,7 +137,12 @@ namespace Jbltx.Ugas.Input
                 if (now - _buffer[i].time > Buffering.BufferWindow) _buffer.RemoveAt(i);
 
             for (int i = 0; i < _buffer.Count; i++)
-                if (_router.SendInput(_buffer[i].action)) { _buffer.RemoveAt(i); break; }
+            {
+                WireInputState();
+                bool sent = _router.SendInput(_buffer[i].action);
+                WireInputState();
+                if (sent) { _buffer.RemoveAt(i); break; }
+            }
         }
 
         private void Enqueue(string action, float time)

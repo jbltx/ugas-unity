@@ -138,5 +138,51 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(owner.OwnedTags.HasTag("State.Aiming"), Is.False, "releasing the button drops ADS");
             Assert.That(owner.GetAbility("GA_Aim").State, Is.EqualTo(AbilityState.Granted), "ability ends after release");
         }
+    
+
+        [Test]
+        public void WaitInputRelease_ControlTransferredMidUpdate_NewControllerSeesHeldInput()
+        {
+            // Player 0 starts on A; pressing Swap activates GA_Swap on A, whose owned tag callback hands control
+            // to B in the middle of the Update. The Aim press in the same Update then reaches B.
+            var a = Controller("A");
+            var b = Controller("B");
+            var swap = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(swap);
+            swap.Populate("GA_Swap", new AbilityTagSet { ActivationOwnedTags = new List<string> { "State.Swapping" } },
+                new List<AbilityTaskDefinition>(), null, null);
+            a.GrantAbility(swap);
+            b.RegisterEffect(AdsEffect());
+            b.GrantAbility(AimAbility());
+            a.GrantTag("State.Alive");
+            b.GrantTag("State.Alive");
+
+            var players = new UgasLocalPlayers();
+            players.SetControlled(0, a);
+            a.OwnedTags.OnTagChanged += (tag, present) => { if (present) players.SetControlled(0, b); };
+
+            var router = new UgasInputRouter(players, 0);
+            router.RegisterActionSet(Set("OnFoot", new List<string> { "Swap", "Aim" }, 0, new List<string> { "State.Alive" }, null));
+            router.BindAction("Swap", "GA_Swap");
+            router.BindAction("Aim", "GA_Aim");
+
+            var source = new DictionaryInputSource();
+            var system = new UgasInputSystem(router, source);
+            system.AddBinding(new InputBinding { Action = "Swap", Kind = BindingKind.Simple, Inputs = new List<DeviceInput> { new DeviceInput("Kb", "Kb.Tab") } });
+            system.AddBinding(new InputBinding { Action = "Aim", Kind = BindingKind.Simple, Inputs = new List<DeviceInput> { new DeviceInput("Mouse", "Mouse.RightButton") } });
+
+            source.Set("Kb", "Kb.Tab", 1f);
+            source.Set("Mouse", "Mouse.RightButton", 1f);
+            system.Update(0.1f);
+
+            Assert.That(players.GetControlled(0), Is.SameAs(b), "Swap transferred control during the Update");
+            Assert.That(b.GetAbility("GA_Aim").State, Is.EqualTo(AbilityState.Active), "Aim reached the new controller");
+            Assert.That(b.InputState, Is.SameAs(system), "the new controller is wired before Aim is dispatched to it");
+            Assert.That(a.InputState, Is.Null, "the old controller is detached");
+
+            b.Tick(0.05f); // applies ADS
+            b.Tick(0.05f); // WaitInputRelease must keep waiting: the button is still held
+            Assert.That(b.OwnedTags.HasTag("State.Aiming"), Is.True, "ADS holds while the button is still down");
+        }
     }
 }
