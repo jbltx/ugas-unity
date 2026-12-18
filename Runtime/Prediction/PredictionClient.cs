@@ -20,6 +20,15 @@ namespace Jbltx.Ugas.Prediction
 
         /// <summary>Advances simulated time (periodic effects) by <paramref name="milliseconds"/>.</summary>
         void Tick(long milliseconds);
+
+        /// <summary>
+        /// Ends the activation of the node applied under <paramref name="key"/> after a local cancel (§13.4, §8.6):
+        /// removes the tag that node owns and keeps its cost and cooldown. No-op when the state holds none.
+        /// </summary>
+        void EndActivation(PredictionKey key) { }
+
+        /// <summary>True while this state still holds the node under <paramref name="key"/> active (owns its tag).</summary>
+        bool HoldsActivation(PredictionKey key) => false;
     }
 
     /// <summary>Limits of one <see cref="PredictionClient{TState,TPayload}"/> (§13.8.1, §13.8.2). All must be positive.</summary>
@@ -74,7 +83,7 @@ namespace Jbltx.Ugas.Prediction
         private List<JournalRecord> _journal = new List<JournalRecord>();
         private readonly SortedSet<PredictionKey> _overlays = new SortedSet<PredictionKey>();
         private readonly HashSet<long> _retiredEpochs = new HashSet<long>();
-        private readonly HashSet<PredictionKey> _presentationRetired = new HashSet<PredictionKey>();
+        private readonly HashSet<PredictionKey> _cancelled = new HashSet<PredictionKey>(); // locally cancelled nodes
         private TState _baseline;
         private int _frameActions;
 
@@ -201,15 +210,20 @@ namespace Jbltx.Ugas.Prediction
             if (!_requests.ContainsKey(@base)) throw new PredictionException(PredictionError.UnknownRequest);
         }
 
-        /// <summary>Local cancellation: retires the group's presentation. Authority still decides the outcome.</summary>
+        /// <summary>
+        /// Local cancellation (§13.4): ends the group's local activation. Its nodes lose their owned tags and
+        /// presentation now, on every replay, and in later authoritative states, until the request is past the
+        /// watermark and a state no longer holds it active. Cost and cooldown stay; authority still decides the outcome.
+        /// </summary>
         public void Cancel(long @base)
         {
             if (!_requests.TryGetValue(@base, out var pending)) return;
             foreach (var n in pending.Request.Nodes)
             {
                 var key = new PredictionKey(@base, n.Sub);
-                _presentationRetired.Add(key);
+                _cancelled.Add(key);
                 _overlays.Remove(key);
+                State.EndActivation(key);
             }
             Emit(PredictionEventKind.Cancel, @base);
         }
@@ -231,8 +245,6 @@ namespace Jbltx.Ugas.Prediction
             Revision = update.Revision;
             Watermark = update.ResolvedThrough;
             _baseline = update.State.Clone();
-            State = update.State.Clone();
-            _overlays.Clear();
             var incorporated = new HashSet<long>(update.Included ?? Array.Empty<long>());
             foreach (var kv in resolved)
             {
@@ -243,11 +255,13 @@ namespace Jbltx.Ugas.Prediction
             foreach (var b in _requests.Keys) if (b <= Watermark) retire.Add(b);
             foreach (var b in retire)
             {
-                var retired = _requests[b];
                 _requests.Remove(b);
                 _terminal.Remove(b);
-                foreach (var n in retired.Request.Nodes) _presentationRetired.Remove(new PredictionKey(b, n.Sub));
             }
+            // A cancel record is kept until its request is past the watermark and the state no longer holds the
+            // attempt active; until then the attempt is ended again locally.
+            _cancelled.RemoveWhere(k => k.Base <= Watermark && !update.State.HoldsActivation(k));
+            ShowBaseline();
             if (!update.CompleteHistory)
             {
                 Discard(PredictionEventKind.Resync);
@@ -295,7 +309,7 @@ namespace Jbltx.Ugas.Prediction
             if (owner != null) Owner = owner;
             _requests.Clear();
             _terminal.Clear();
-            _presentationRetired.Clear();
+            _cancelled.Clear();
             Revision = Watermark = 0;
             NextBase = 1;
             Discard(PredictionEventKind.Reconnect);
@@ -397,7 +411,12 @@ namespace Jbltx.Ugas.Prediction
                     continue;
                 }
                 applied.Add(node.Sub);
-                if (!string.IsNullOrEmpty(node.Target) && !node.AuthorityOnly && !_presentationRetired.Contains(key))
+                if (_cancelled.Contains(key))
+                {
+                    State.EndActivation(key); // ended locally: cost and cooldown stay, no owned tag, no presentation
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(node.Target) && !node.AuthorityOnly)
                     _overlays.Add(key);
             }
             if (applied.Count > 0) Emit(replay ? PredictionEventKind.Replay : PredictionEventKind.Predict, request.Base);
@@ -423,10 +442,17 @@ namespace Jbltx.Ugas.Prediction
             return Now - sinceTime >= _limits.MaxMillis || Frame - sinceFrame >= _limits.MaxFrames;
         }
 
-        private void Discard(PredictionEventKind reason)
+        /// <summary>The baseline as shown locally: an attempt cancelled here is not shown active.</summary>
+        private void ShowBaseline()
         {
             State = _baseline.Clone();
+            foreach (var key in _cancelled) State.EndActivation(key);
             _overlays.Clear();
+        }
+
+        private void Discard(PredictionEventKind reason)
+        {
+            ShowBaseline();
             _journal.Clear();
             Ready = false;
             Emit(reason, 0);

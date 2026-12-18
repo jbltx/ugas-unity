@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `StartupEffects` or region `AppliedEffects`, unregistered override, zero Box orientation) fail the load before
   anything is created. Regions are evaluated once at load. Region orientation is normalised. E17, E18, E20 and
   E21 now pass.
+- §13.4: `PredictionClient.Cancel` now ends the local activation, not only its presentation. The cancelled
+  nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
+  later authoritative states until the request is past the watermark and a state no longer holds it active.
+  `Reconnect` drops these records. `IPredictedState` gains `EndActivation` and `HoldsActivation` (default
+  no-ops). Fixes behaviour scenarios N5-reconnect-clears-identities, N6-cancel-ends-local-activation and N6-cancel-wins.
 
 ### Changed
 
