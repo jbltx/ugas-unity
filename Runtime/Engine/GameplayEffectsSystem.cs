@@ -260,9 +260,10 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller = null)
             => ApplyEffect(effect, level, instigatorId, source, setByCaller, out _);
 
-        // As ApplyEffect, but `handle` is the committed instance's handle (0 for none) and is assigned before
-        // queued effect events are delivered, so a caller that must track the instance still gets it when a
-        // subscriber throws during that delivery.
+        // As ApplyEffect, but `handle` is the committed instance's handle (0 for none): a new or queued
+        // instance's own handle, or for a RunInMerge the existing instance it folded into. It is assigned as
+        // soon as the instance is inserted (or merged), before any tag, cue, attribute or effect-event callback
+        // runs, so a caller that must track the instance still gets it when one of those callbacks throws.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
             IReadOnlyDictionary<string, float> setByCaller, out int handle)
         {
@@ -272,8 +273,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller);
-                handle = result != null ? result.Handle : 0;
+                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref handle);
                 AfterEvent();
             }
             finally { EndOp(); }
@@ -292,7 +292,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
-            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller)
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref int handle)
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
@@ -344,6 +344,7 @@ namespace Jbltx.Ugas.Runtime
                         // once (no stacks, only InstanceCount); it ends at the later of its current end and
                         // this application's end; its period schedule is kept, so a merge neither restarts the
                         // period nor fires ExecuteOnApplication again. The existing handle is the result.
+                        handle = existing.Handle;
                         existing.InstanceCount++;
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
@@ -371,6 +372,7 @@ namespace Jbltx.Ugas.Runtime
                         // Queue behind the active instance; promoted when it ends (see RemoveAt).
                         var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
+                        handle = queued.Handle;
                         Emit(EffectEventKind.Queued, effect, queued.Handle, Now);
                         return queued;
 
@@ -378,7 +380,7 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
 
-            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration);
+            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref handle);
         }
 
         private ActiveGameplayEffect FindActive(GameplayEffectDefinition effect)
@@ -454,12 +456,14 @@ namespace Jbltx.Ugas.Runtime
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
         private ActiveGameplayEffect ActivateNew(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, double duration)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, ref int handle)
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Now);
             active.ActivationOrder = World.NextActivationOrder();
             _active.Add(active);
+            // Report the handle now: the tag, execution and cue callbacks below may throw or pool the record.
+            handle = active.Handle;
             Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
             var granted = effect.GrantedTags;

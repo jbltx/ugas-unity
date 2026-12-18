@@ -348,6 +348,31 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Enter_TagChangedHandlerThrows_GrantedTagsInstanceStillTrackedAndRemovedOnExit()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition>(), "Zone.Mud"), Vector3.zero);
+            _ = gc.Effects; // initializes OwnedTags
+            bool throwing = true;
+            gc.OwnedTags.OnTagChanged += (tag, added) =>
+            {
+                if (throwing && added) throw new System.InvalidOperationException("boom");
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => world.Tick());
+            Assert.That(ActiveNames(gc), Is.EqualTo(new[] { "GE_Generated_RegionGrantedTags" }));
+
+            throwing = false;
+            gc.transform.position = new Vector3(100f, 0f, 0f);
+            world.Tick();
+
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "the instance inserted before the throw is removed on exit");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
+        }
+
+        [Test]
         public void Exit_HandlerThrows_RemovesEveryInstanceThenRethrows()
         {
             var gc = Actor("A", Vector3.zero);
