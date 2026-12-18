@@ -346,7 +346,13 @@ namespace Jbltx.Ugas.Editor
                 if (bm.Get("Inputs") is YamlSequence inputs)
                 {
                     foreach (var i in inputs.Items) CheckDeviceInput(i, action, errors);
-                    if (inputs.Items.Count > 1 && inputs.Items.Any(IsAnalog))
+                    var unclassified = inputs.Items.Count > 1 ? inputs.Items.FirstOrDefault(i => Classify(i) == null) : null;
+                    if (unclassified is YamlMapping um)
+                        errors.Add($"binding '{action}': several 'Inputs' including '{Str(um.Get("Input"))}' ({Str(um.Get("Device"))}), " +
+                                   "an input outside the closed catalogue, is not supported yet by the Unity runtime: a chord needs " +
+                                   "every input to be a catalogued button, and this one may be analog (e.g. a touch axis). " +
+                                   "Bind it alone, or use catalogued buttons for the chord.");
+                    else if (inputs.Items.Count > 1 && inputs.Items.Any(IsAnalog))
                         errors.Add($"binding '{action}': several 'Inputs' including an analog (§11.4 Axis) input form an axis binding " +
                                    "(§11.5), which is not supported yet by the Unity runtime; " +
                                    "importing it as a chord would lose direction and magnitude.");

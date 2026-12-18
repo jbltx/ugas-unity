@@ -189,6 +189,47 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
+        [TestCase("Touch", "Touch.Region.Left.X", "Touch", "Touch.Region.Left.Y", "Touch.Region.Left.X")]
+        [TestCase("Keyboard", "Key.LeftShift", "Custom", "Throttle", "Throttle")]
+        public void MultiInputWithUncataloguedInput_IsRejected(string d1, string i1, string d2, string i2, string named)
+        {
+            string yaml =
+                "ActionSet: OnFoot\n" +
+                "Bindings:\n" +
+                "  - Action: Move\n" +
+                "    Inputs:\n" +
+                $"      - Device: {d1}\n        Input: {i1}\n" +
+                $"      - Device: {d2}\n        Input: {i2}\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(built.OfType<InputMappingDefinition>(), Is.Empty);
+                Assert.That(errors, Has.Some.Contains("not supported yet").And.Contains(named));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        [TestCase("Touch", "Touch.Region.Left.X")]
+        [TestCase("Custom", "Throttle")]
+        public void SingleUncataloguedInput_ImportsAsSimple(string device, string input)
+        {
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Throttle\n    Inputs:\n" +
+                          $"      - Device: {device}\n        Input: {input}\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(errors, Is.Empty);
+                Assert.That(((InputMappingDefinition)built.Single()).Bindings[0].Kind, Is.EqualTo(BindingKind.Simple));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
         [Test]
         public void EveryCataloguedInput_HasAClass()
         {
