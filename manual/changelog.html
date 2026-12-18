@@ -100,11 +100,17 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed">Changed</h3>
 <ul>
-<li>Re-pinned to spec <code>1.0.0-draft.17</code> (<code>UgasSpec.Version</code>) and re-vendored the corpora. The new core
-scenarios (<code>B15</code>, <code>B16</code>, <code>X20</code>, <code>X21</code>) pass.</li>
-<li>§8.3 (draft.17): <code>CanAfford</code> answers <code>false</code>, without an error, when a cost magnitude cannot be
+<li><p>CI: <code>ci/conformance~/sync.sh</code> also vendors the spec's conformance runners at the pinned tag, and <code>run.sh</code>
+uses them by default, so a spec checkout past the tag no longer breaks the check. <code>UGAS_SPEC_REPO</code> still
+selects a checkout's runners.</p>
+</li>
+<li><p>Re-pinned to spec <code>1.0.0-draft.17</code> (<code>UgasSpec.Version</code>) and re-vendored the corpora. The new core
+scenarios (<code>B15</code>, <code>B16</code>, <code>X20</code>, <code>X21</code>) pass.</p>
+</li>
+<li><p>§8.3 (draft.17): <code>CanAfford</code> answers <code>false</code>, without an error, when a cost magnitude cannot be
 evaluated: a <code>SetByCaller</code> magnitude whose key was not supplied, or an <code>AttributeBased</code> one whose backing
-attribute the owner does not register.</li>
+attribute the owner does not register.</p>
+</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
