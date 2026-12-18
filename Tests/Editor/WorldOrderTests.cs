@@ -148,6 +148,45 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void RemovingTheLoneMember_MovesItOut_SoALaterJoinerDoesNotAdvanceIt()
+        {
+            var a = Controller("a");
+            var b = Controller("b");
+            var old = a.World;
+            old.Remove(a.Effects);
+            Assert.That(a.World, Is.Not.SameAs(old));
+            Assert.That(old.Members, Is.Empty);
+            CollectionAssert.AreEqual(new[] { a.Effects }, a.World.Members);
+            old.Add(b);
+            b.Tick(1f);
+            Assert.That(a.Effects.Now, Is.EqualTo(0.0));
+            Assert.That(b.Effects.Now, Is.EqualTo(1.0).Within(1e-12));
+        }
+
+        [Test]
+        public void EveryLiveSystem_BelongsToExactlyOneWorld()
+        {
+            var a = Controller("a");
+            var b = Controller("b");
+            var c = Controller("c");
+            var world = new UgasWorld();
+            world.Add(a);
+            world.Add(b);
+            world.Add(c);
+            world.Remove(b.Effects);
+            world.Remove(a.Effects);
+            world.Remove(c.Effects);
+            foreach (var g in new[] { a, b, c })
+            {
+                CollectionAssert.Contains(g.World.Members, g.Effects);
+                foreach (var other in new[] { a, b, c })
+                    if (other != g) CollectionAssert.DoesNotContain(other.World.Members, g.Effects);
+                CollectionAssert.DoesNotContain(world.Members, g.Effects);
+            }
+            Assert.That(world.Members, Is.Empty);
+        }
+
+        [Test]
         public void SeparateWorlds_KeepTheirOwnOrder()
         {
             // Without a shared world the bard, ticked first, expires Fanfare before the ally executes: the gap

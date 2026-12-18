@@ -109,6 +109,7 @@ namespace Jbltx.Ugas.Runtime
             if (system == null) throw new ArgumentNullException(nameof(system));
             var from = system.World;
             if (from == this) return;
+            if (system.Departed) throw new InvalidOperationException("A destroyed controller cannot join a world.");
             if (OperationInProgress || InWaitContinuation || from.OperationInProgress || from.InWaitContinuation)
                 throw new InvalidOperationException("A controller cannot change worlds while an effects operation is in progress.");
             from._members.Remove(system);
@@ -124,7 +125,8 @@ namespace Jbltx.Ugas.Runtime
         public void Remove(GameplayEffectsSystem system)
         {
             if (system == null || system.World != this) return;
-            if (_members.Count == 1) return; // already alone
+            // Even a lone member moves to a fresh world: the one it leaves may still be shared later
+            // (Add on it), and a removed system must never be advanced by that world again.
             if (OperationInProgress || InWaitContinuation)
                 throw new InvalidOperationException("A controller cannot leave its world while an effects operation is in progress.");
             _members.Remove(system);
