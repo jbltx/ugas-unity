@@ -1002,14 +1002,21 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
+            => ApplyEffect(effect, level, source, setByCaller, out _);
+
+        // As ApplyEffect, but `handle` gets the committed instance's handle (0 for none) even when an
+        // OnEffectEvent subscriber throws while the application's events are delivered.
+        internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out int handle)
         {
+            handle = 0;
             EnsureInitialized();
             if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out handle);
         }
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag

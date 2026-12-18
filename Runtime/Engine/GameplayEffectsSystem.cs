@@ -258,10 +258,17 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level = 1, int instigatorId = -1, IUgasRuntime source = null,
             IReadOnlyDictionary<string, float> setByCaller = null)
+            => ApplyEffect(effect, level, instigatorId, source, setByCaller, out _);
+
+        // As ApplyEffect, but `handle` is the committed instance's handle (0 for none) and is assigned before
+        // queued effect events are delivered, so a caller that must track the instance still gets it when a
+        // subscriber throws during that delivery.
+        internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
+            IReadOnlyDictionary<string, float> setByCaller, out int handle)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
-            int handle;
+            handle = 0;
             BeginOp();
             try
             {

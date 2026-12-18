@@ -321,6 +321,33 @@ namespace Jbltx.Ugas.Tests.Editor
         }
     
         [Test]
+        public void Enter_AppliedHandlerThrows_InstanceStillTrackedAndRemovedOnExit()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite);
+            var b = Effect("GE_B", DurationPolicy.Infinite);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { a, b }, "Zone.Mud"), Vector3.zero);
+            bool throwing = true;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (throwing && e.Kind == EffectEventKind.Applied) throw new System.InvalidOperationException("boom");
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => world.Tick());
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(3), "every entry effect applied despite the throws");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.True);
+
+            throwing = false;
+            gc.transform.position = new Vector3(100f, 0f, 0f);
+            world.Tick();
+
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "every instance applied on entry is removed on exit");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
+        }
+
+        [Test]
         public void Exit_HandlerThrows_RemovesEveryInstanceThenRethrows()
         {
             var gc = Actor("A", Vector3.zero);

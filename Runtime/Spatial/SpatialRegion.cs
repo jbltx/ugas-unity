@@ -134,7 +134,7 @@ namespace Jbltx.Ugas.Spatial
                 catch (Exception e)
                 {
                     // A handler threw: keep applying the rest so the GC still gets every effect; the
-                    // instance (if any) of the throwing application is not tracked.
+                    // throwing application's instance was already tracked by Apply.
                     first ??= ExceptionDispatchInfo.Capture(e);
                     more = !_released && _applied.TryGetValue(gc, out var cur) && ReferenceEquals(cur, handles);
                 }
@@ -149,10 +149,21 @@ namespace Jbltx.Ugas.Spatial
         private bool Apply(UgasController gc, GameplayEffectDefinition effect, List<int> handles)
         {
             if (effect == null) return true;
-            var instance = gc.ApplyEffect(effect, 1, null);
+            // The handle is assigned before effect events are delivered, so an instance whose Applied handler
+            // throws is still tracked (and removed on exit) before the exception propagates.
             // An Instant effect has nothing to remove on exit; a failed application is not retried (§17.4 rule 3).
-            // Store the handle now: the record object may be recycled once the instance ends.
-            int handle = instance != null && effect.DurationPolicy != DurationPolicy.Instant ? instance.Handle : 0;
+            int handle = 0;
+            ExceptionDispatchInfo thrown = null;
+            try { gc.ApplyEffect(effect, 1, null, null, out handle); }
+            catch (Exception e) { thrown = ExceptionDispatchInfo.Capture(e); }
+            if (effect.DurationPolicy == DurationPolicy.Instant) handle = 0;
+            bool more = Track(gc, handle, handles);
+            thrown?.Throw();
+            return more;
+        }
+
+        private bool Track(UgasController gc, int handle, List<int> handles)
+        {
             bool tracked = !_released && _applied.TryGetValue(gc, out var current) && ReferenceEquals(current, handles);
             if (!tracked)
             {
