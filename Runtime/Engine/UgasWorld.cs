@@ -174,6 +174,17 @@ namespace Jbltx.Ugas.Runtime
             return t + _clockComp;
         }
 
+        // Checked before building a deferral delegate, so the common (not committing) path allocates nothing.
+        private bool AnyCommitting()
+        {
+            for (int i = 0; i < _members.Count; i++)
+            {
+                var gate = _members[i].Gate;
+                if (gate != null && gate.Committing) return true;
+            }
+            return false;
+        }
+
         // Defers `retry` past a member controller's in-flight commit (see UgasController.DeferWhileCommitting).
         private bool DeferWhileCommitting(Action retry)
         {
@@ -192,7 +203,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void Tick(float deltaSeconds)
         {
-            if (DeferWhileCommitting(() => Tick(deltaSeconds))) return;
+            if (AnyCommitting() && DeferWhileCommitting(() => Tick(deltaSeconds))) return;
             AdvanceEffects(deltaSeconds);
             var members = _memberArray;
             for (int i = 0; i < members.Length; i++)
@@ -219,7 +230,7 @@ namespace Jbltx.Ugas.Runtime
         /// is in progress (see <see cref="GameplayEffectsSystem.Tick"/>).</exception>
         public void AdvanceEffects(float deltaSeconds)
         {
-            if (DeferWhileCommitting(() => AdvanceEffects(deltaSeconds))) return;
+            if (AnyCommitting() && DeferWhileCommitting(() => AdvanceEffects(deltaSeconds))) return;
             DrainDeparting();
             if (deltaSeconds > 0f && OperationInProgress)
                 throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
@@ -261,7 +272,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void CloseInstant()
         {
-            if (DeferWhileCommitting(CloseInstant)) return;
+            if (AnyCommitting() && DeferWhileCommitting(CloseInstant)) return;
             // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
             // here would let later waits and executions overtake the rest of this wait's task chain.
             if (WaitDepth > 0) return;
@@ -300,19 +311,32 @@ namespace Jbltx.Ugas.Runtime
         // Closes every member's operation first, then flushes their held events in member order, so a post-commit
         // subscriber sees the same committed world whichever member it listens on. A throwing subscriber does not
         // stop the other members' flushes; the first failure is rethrown once all ran.
-        private static void EndAll(GameplayEffectsSystem[] members)
+        private void EndAll(GameplayEffectsSystem[] members)
         {
-            var flush = new bool[members.Length];
-            for (int i = 0; i < members.Length; i++) flush[i] = members[i].CloseOp();
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
-            for (int i = 0; i < members.Length; i++)
+            if (members.Length == 1)
             {
-                if (!flush[i]) continue;
-                try { members[i].FlushHeld(); }
-                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (members[0].CloseOp()) members[0].FlushHeld();
+                return;
             }
-            first?.Throw();
+            // Reused across passes; a nested pass from a flush callback finds it taken and uses its own.
+            var flush = _flushScratch != null && _flushScratch.Length >= members.Length ? _flushScratch : new bool[members.Length];
+            _flushScratch = null;
+            try
+            {
+                for (int i = 0; i < members.Length; i++) flush[i] = members[i].CloseOp();
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                for (int i = 0; i < members.Length; i++)
+                {
+                    if (!flush[i]) continue;
+                    try { members[i].FlushHeld(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+                first?.Throw();
+            }
+            finally { _flushScratch = flush; }
         }
+
+        private bool[] _flushScratch;
 
         private bool AnyDueAt(double t)
         {

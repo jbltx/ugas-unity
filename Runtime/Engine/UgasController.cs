@@ -616,7 +616,7 @@ namespace Jbltx.Ugas.Runtime
         public void ProcessActivationTimeouts()
         {
             // A sweep mid-commit would terminalize attempts whose notifications a rollback then drops.
-            if (DeferWhileCommitting(ProcessActivationTimeouts)) return;
+            if (_committing) { _afterCommit.Add(ProcessActivationTimeouts); return; }
             if (_attemptsInStartOrder.Count == 0) return;
             double now = MonotonicMillis;
             _dueScratch.Clear();
@@ -778,6 +778,8 @@ namespace Jbltx.Ugas.Runtime
         //  - throws InvalidOperationException (the caller needs a result now, which a deferral cannot give):
         //    TryActivateAbility, BeginActivation, GrantAbility, GameplayAbility.TryActivate, RestoreSnapshot
         //    and the effects system's restore primitives.
+        internal bool Committing => _committing;
+
         internal bool DeferWhileCommitting(Action request)
         {
             if (!_committing) return false;
@@ -1110,12 +1112,21 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // The per-controller part of a world Tick: ability tasks, then activation timeouts.
+        private List<GameplayAbility> _tickScratch;
+
         internal void TickTasks(float deltaSeconds)
         {
             // Snapshot: an end callback may grant or ungrant abilities mid-tick.
-            var ticking = new GameplayAbility[_abilities.Count];
-            _abilities.Values.CopyTo(ticking, 0);
-            for (int i = 0; i < ticking.Length; i++) ticking[i].TickTasks(deltaSeconds);
+            // Reused across ticks; a nested tick from a callback finds it taken and uses its own.
+            var ticking = _tickScratch ?? new List<GameplayAbility>();
+            _tickScratch = null;
+            try
+            {
+                ticking.Clear();
+                ticking.AddRange(_abilities.Values);
+                for (int i = 0; i < ticking.Count; i++) ticking[i].TickTasks(deltaSeconds);
+            }
+            finally { ticking.Clear(); _tickScratch = ticking; }
             ProcessActivationTimeouts();
         }
 

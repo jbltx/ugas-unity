@@ -364,5 +364,28 @@ namespace Jbltx.Ugas.Tests.Editor
             world.CloseInstant();
             CollectionAssert.AreEquivalent(new[] { "a False", "b False" }, seen);
         }
+
+        [Test]
+        public void IdleTick_DoesNotAllocate()
+        {
+            var solo = Controller("Solo");
+            var a = Controller("A");
+            var b = Controller("B");
+            var world = new UgasWorld();
+            world.Add(a);
+            world.Add(b);
+            for (int i = 0; i < 100; i++) { solo.World.Tick(0.016f); world.Tick(0.016f); world.CloseInstant(); }
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) solo.World.Tick(0.016f);
+            long singleton = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) { world.Tick(0.016f); world.CloseInstant(); }
+            long shared = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.That(singleton, Is.EqualTo(0), "singleton world");
+            Assert.That(shared, Is.EqualTo(0), "two-member world");
+        }
     }
 }
