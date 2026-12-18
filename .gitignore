@@ -43,3 +43,7 @@ artifacts/
 
 # Conformance run output
 ci/conformance~/out/
+
+# Python bytecode
+__pycache__/
+*.pyc
