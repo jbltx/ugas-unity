@@ -78,7 +78,10 @@ namespace Jbltx.Ugas.Definitions
                 if (x <= pts[i].In)
                 {
                     var a = pts[i - 1]; var b = pts[i];
-                    return a.Out + (b.Out - a.Out) * (x - a.In) / (b.In - a.In);
+                    // In double: with finite float points the differences cannot overflow, and the result lies
+                    // between Out0 and Out1, so it converts back to a finite float (§9.4.2 rule 5).
+                    double t = ((double)x - a.In) / ((double)b.In - a.In);
+                    return (float)(a.Out + ((double)b.Out - a.Out) * t);
                 }
             return pts[pts.Count - 1].Out;
         }

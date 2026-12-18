@@ -175,6 +175,16 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void CurveDefinition_InterpolatesLargeFinitePointsWithoutOverflow()
+        {
+            var c = Curve("Big", 0, 0, 1e20f, 1e20f);
+            Assert.That(c.Validate(), Is.Null);
+            Assert.That(c.Evaluate(5e19f), Is.EqualTo(5e19f).Within(1e13f));
+            var wide = Curve("Wide", -3e38f, -3e38f, 3e38f, 3e38f);
+            Assert.That(wide.Evaluate(1e38f), Is.EqualTo(1e38f).Within(1e32f));
+        }
+
+        [Test]
         public void Importer_ReadsTheCurveEntity()
         {
             const string yaml = "Name: DamageCurve\nPoints:\n  - { In: 1, Out: 25 }\n  - { In: 5, Out: 60 }\nMetadata:\n  DisplayName: Damage\n";
