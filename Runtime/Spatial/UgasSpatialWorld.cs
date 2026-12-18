@@ -71,10 +71,18 @@ namespace Jbltx.Ugas.Spatial
         /// Re-evaluates every region (occupancy → tag grants) and every observer's perception
         /// (awareness) against the current world state. Call on the ambient §10.6 spatial cadence.
         /// </summary>
+        /// <remarks>
+        /// §17.4: every region entry is processed before any exit. Entries go region by region in the
+        /// order regions were added (scene declaration order), and within a region GC by GC in creation
+        /// order; exits follow in the same order. A region's filter therefore sees tags another region
+        /// granted earlier in this tick, and a GC stepping between two regions that grant the same tag
+        /// keeps it throughout.
+        /// </remarks>
         public void Tick()
         {
             _provider.Rebuild(); // refresh the spatial index from current positions (§17.6); no-op for live providers
-            for (int i = 0; i < _regions.Count; i++) _regions[i].Evaluate(_provider);
+            for (int i = 0; i < _regions.Count; i++) _regions[i].ProcessEntries(_provider);
+            for (int i = 0; i < _regions.Count; i++) _regions[i].ProcessExits();
             for (int i = 0; i < _perceptions.Count; i++) _perceptions[i].Evaluate(_provider);
         }
 
