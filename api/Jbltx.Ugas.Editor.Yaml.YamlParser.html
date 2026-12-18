@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class YamlParser | UGAS for Unity ">
       
-      <meta name="description" content="A small, dependency-free parser for the regular YAML subset used by the UGAS genre-pack entity files. It supports: block mappings (key: value) with 2-space-style indentation,block sequences (- item), including - key: value maps inside sequences,scalar values (bare or single/double quoted), # comments, and blank lines. It deliberately rejects anchors, aliases, flow collections, multi-document streams, and block scalars (|/&amp;gt;) so unsupported input fails loudly rather than silently mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.">
+      <meta name="description" content="A small, dependency-free parser for the regular YAML subset used by the UGAS genre-pack entity files. It supports: block mappings (key: value) with 2-space-style indentation,block sequences (- item), including - key: value maps inside sequences,scalar values (bare or single/double quoted), # comments, and blank lines,flow mappings ({a: 1, b: 2}) and flow sequences ([a, b]), nested, and spanning several lines,several documents separated by --- (see ). It rejects anchors, aliases, tags, and block scalars (|/&amp;gt;) with a  so unsupported input fails loudly rather than silently mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Editor_Yaml_YamlParser" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser" class="text-break">
     <span dir="auto">Class YamlParser</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -107,9 +107,10 @@
 
   <div class="markdown summary"><p>A small, dependency-free parser for the regular YAML subset used by the UGAS genre-pack
 entity files. It supports:</p>
-<ul><li>block mappings (<code>key: value</code>) with 2-space-style indentation,</li><li>block sequences (<code>- item</code>), including <code>- key: value</code> maps inside sequences,</li><li>scalar values (bare or single/double quoted), <code>#</code> comments, and blank lines.</li></ul>
-<p>It deliberately rejects anchors, aliases, flow collections, multi-document streams, and
-block scalars (<code>|</code>/<code>&gt;</code>) so unsupported input fails loudly rather than silently
+<ul><li>block mappings (<code>key: value</code>) with 2-space-style indentation,</li><li>block sequences (<code>- item</code>), including <code>- key: value</code> maps inside sequences,</li><li>scalar values (bare or single/double quoted), <code>#</code> comments, and blank lines,</li><li>flow mappings (<code>{a: 1, b: 2}</code>) and flow sequences (<code>[a, b]</code>), nested, and
+spanning several lines,</li><li>several documents separated by <code>---</code> (see <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlParser.html#Jbltx_Ugas_Editor_Yaml_YamlParser_ParseAll_System_String_">ParseAll(string)</a>).</li></ul>
+<p>It rejects anchors, aliases, tags, and block scalars (<code>|</code>/<code>&gt;</code>) with a
+<a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlParseException.html">YamlParseException</a> so unsupported input fails loudly rather than silently
 mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.</p>
 </div>
   <div class="markdown conceptual"></div>
@@ -170,7 +171,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsBool_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Boolean_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsBool(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Boolean)">
     <span dir="auto">AsBool(YamlNode, bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L414"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L649"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Interprets a scalar node as a bool (<code>true</code>/<code>false</code>, case-insensitive).</p>
@@ -209,7 +210,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsDouble_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Double_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsDouble(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Double)">
     <span dir="auto">AsDouble(YamlNode, double)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L392"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L627"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Interprets a scalar node as a double using invariant culture, without passing through float.</p>
@@ -248,7 +249,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsFloat_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Single_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsFloat(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Single)">
     <span dir="auto">AsFloat(YamlNode, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L381"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L616"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Interprets a scalar node as a float using invariant culture.</p>
@@ -287,7 +288,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsInt_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Int32_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsInt(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Int32)">
     <span dir="auto">AsInt(YamlNode, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L403"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L638"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Interprets a scalar node as an int using invariant culture.</p>
@@ -326,7 +327,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsString_Jbltx_Ugas_Editor_Yaml_YamlNode_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsString(Jbltx.Ugas.Editor.Yaml.YamlNode)">
     <span dir="auto">AsString(YamlNode)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L370"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L605"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Interprets a scalar node as a string (null/empty for the YAML null sentinels).</p>
@@ -363,7 +364,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsStringList_Jbltx_Ugas_Editor_Yaml_YamlNode_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsStringList(Jbltx.Ugas.Editor.Yaml.YamlNode)">
     <span dir="auto">AsStringList(YamlNode)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L425"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L660"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reads a sequence-of-scalars node into a string list (empty if absent).</p>
@@ -400,7 +401,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_Parse_System_String_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.Parse(System.String)">
     <span dir="auto">Parse(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L39"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L42"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Parse a single YAML document into a <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a> tree. A stream holding several
@@ -438,7 +439,7 @@ documents (separated by <code>---</code>) is an error here; use <a class="xref" 
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_ParseAll_System_String_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.ParseAll(System.String)">
     <span dir="auto">ParseAll(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Parse every document of a YAML stream, in order. Documents are separated by a <code>---</code>
@@ -477,7 +478,7 @@ one before a leading <code>---</code>, are skipped.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L26" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L29" class="edit-link">Edit this page</a>
         </div>
 
 

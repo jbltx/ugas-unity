@@ -21,10 +21,11 @@ Thrown when YAML input uses a construct outside the supported subset.
 A small, dependency-free parser for the regular YAML subset used by the UGAS genre-pack
 entity files. It supports:
 
-<ul><li>block mappings (<code>key: value</code>) with 2-space-style indentation,</li><li>block sequences (<code>- item</code>), including <code>- key: value</code> maps inside sequences,</li><li>scalar values (bare or single/double quoted), <code>#</code> comments, and blank lines.</li></ul>
+<ul><li>block mappings (<code>key: value</code>) with 2-space-style indentation,</li><li>block sequences (<code>- item</code>), including <code>- key: value</code> maps inside sequences,</li><li>scalar values (bare or single/double quoted), <code>#</code> comments, and blank lines,</li><li>flow mappings (<code>{a: 1, b: 2}</code>) and flow sequences (<code>[a, b]</code>), nested, and
+spanning several lines,</li><li>several documents separated by <code>---</code> (see [ParseAll(string)](Jbltx.Ugas.Editor.Yaml.YamlParser.md#Jbltx_Ugas_Editor_Yaml_YamlParser_ParseAll_System_String_)).</li></ul>
 
-It deliberately rejects anchors, aliases, flow collections, multi-document streams, and
-block scalars (<code>|</code>/<code>&gt;</code>) so unsupported input fails loudly rather than silently
+It rejects anchors, aliases, tags, and block scalars (<code>|</code>/<code>&gt;</code>) with a
+[YamlParseException](Jbltx.Ugas.Editor.Yaml.YamlParseException.md) so unsupported input fails loudly rather than silently
 mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.
 
  [YamlScalar](Jbltx.Ugas.Editor.Yaml.YamlScalar.md)

@@ -128,6 +128,12 @@ now pass.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>Importer: a controller's <code>AttributeSets[].Attributes</code> entry without <code>BaseValue</code> now keeps the
+attribute's <code>DefaultBaseValue</code> instead of starting at 0.</li>
+<li>YAML import reads flow mappings and sequences (<code>{Type: ScalableFloat, Value: -30}</code>, <code>[A, B]</code>), nested and
+quoted, on one line, instead of keeping them as plain strings and losing their values. Anchors,
+aliases, tags, block scalars, malformed flow collections and flow collections or quoted
+scalars spanning lines now fail the import with an error.</li>
 <li><code>UgasRandom</code> now implements the <code>ugas-pcg32-v1</code> profile (§9.5.1): PCG XSH-RR 64/32 with the spec's
 two-step seeding and <code>(Sub &lt;&lt; 1) | 1</code> increment. It exposes <code>State</code>, <code>Increment</code> and <code>Draws</code>
 (rejected integer candidates included), restores with <code>FromState</code>, and <code>NextInt</code> uses rejection
