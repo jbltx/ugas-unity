@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Tags.RequiredTags` (the binding applies only while the controlled GC has every tag).
 - The pack import menu copies modifier and action files as plain `.yaml` next to the mappings, which read them.
   All 15 vendored genre input mappings now import.
+### Fixed
+
+- §13.4: `PredictionClient.Cancel` now ends the local activation, not only its presentation. The cancelled
+  nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
+  later authoritative states until the request is past the watermark and a state no longer holds it active.
+  `Reconnect` drops these records. `IPredictedState` gains `EndActivation` and `HoldsActivation` (default
+  no-ops). Fixes behaviour scenarios N5-reconnect-clears-identities, N6-cancel-ends-local-activation and N6-cancel-wins.
 
 ### Changed
 
