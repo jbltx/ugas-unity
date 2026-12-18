@@ -65,6 +65,36 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Per-application SetByCaller magnitudes (§9.4.2), keyed by DataTag; set at ApplyEffect time. Null = none.</summary>
         public IReadOnlyDictionary<string, float> SetByCaller;
 
+        /// <summary>
+        /// Magnitudes captured at application, by modifier index (§9.4.2): a <c>Snapshot</c> AttributeBased
+        /// magnitude, or a live one frozen when its source GC was destroyed. NaN = live. Null = none captured.
+        /// </summary>
+        public float[] Captured;
+
+        /// <summary>
+        /// Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
+        /// when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
+        /// </summary>
+        public bool PendingCapture;
+
+        /// <summary>The captured magnitude of modifier <paramref name="index"/>, if it has one.</summary>
+        public bool TryGetCaptured(int index, out float value)
+        {
+            value = Captured != null && index < Captured.Length ? Captured[index] : float.NaN;
+            return !float.IsNaN(value);
+        }
+
+        /// <summary>Captures <paramref name="value"/> as modifier <paramref name="index"/>'s magnitude.</summary>
+        public void Capture(int index, int modifierCount, float value)
+        {
+            if (Captured == null)
+            {
+                Captured = new float[modifierCount];
+                for (int i = 0; i < Captured.Length; i++) Captured[i] = float.NaN;
+            }
+            Captured[index] = value;
+        }
+
         public bool IsInfinite => Definition != null && Definition.DurationPolicy == DurationPolicy.Infinite;
         public bool IsPeriodic => Definition != null && Definition.IsPeriodic;
 
@@ -86,6 +116,8 @@ namespace Jbltx.Ugas.Runtime
             InstigatorId = -1;
             Source = null;
             SetByCaller = null;
+            Captured = null;
+            PendingCapture = false;
         }
     }
 }

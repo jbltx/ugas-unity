@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `MagnitudeDefinition.Snapshot`, imported from an AttributeBased magnitude's `Snapshot` (§9.4.2): the
+  magnitude is evaluated once at application and kept for the instance's lifetime.
 - `EngineEvals` EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
   imported and its checks are replayed on this runtime, from the references (19/19 pass) or from an agent
   run (`UGAS_EVAL_RUNS`), with a JSON report in the `run_authoring_evals.py` format (`UGAS_EVAL_OUT`).
@@ -37,6 +39,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A condition continuation that throws no longer strands its caller: a synchronous `TryActivate` whose
+  cost or cooldown meets the condition still reaches Active and runs its tasks, and an
+  `ApplyEffectToOwner` / `RemoveEffectFromOwner` task still completes and the sequence goes on (§10.7
+  rule 9). The first exception is rethrown once the activation or sequence step finishes.
+- A RunInSequence expiry or removal now completes the condition waits it meets before the queued
+  successor is promoted, so `WaitTagRemoved` resumes at the first expiry, not after the successor's (§10.7 rule 9, §9.6).
+- `CloseInstant` or `Tick(0)` called from a callback inside a wait's continuation no longer processes the
+  rest of the instant early: later waits and periodic executions of that instant stay after the
+  continuation's task chain (§10.7 rule 8).
+- A RunInMerge reapplication made while a restore is still waiting to take its Snapshot captures keeps
+  its own application-time capture (§9.4.2, §14.3).
+
+- Ability tasks run on the effects timeline (§10.7 rules 2, 7, 8, 9). Instantaneous tasks complete during
+  their own activation, so a chain of them runs within `TryActivateAbility`. A `WaitDelay` is due at its
+  activation time plus `Duration` and completes then, whatever the update step; the tasks after it run at
+  that time. At one instant, outside calls come first, then due waits in the order they began (each
+  followed by its tasks up to the next wait), then periodic executions, then expiries.
+  `WaitTagAdded` and the new `WaitTagRemoved` complete right after the effect event that meets them.
+  Waits due exactly at the end of a `Tick` stay pending until the next `Tick` or `CloseInstant`, like
+  executions and expiries.
+- A durational AttributeBased modifier backed by the source controller's attribute now follows it (§9.4.2):
+  the target subscribes to the source and recalculates when the source's Current Values change, and
+  unsubscribes when the effect goes. A destroyed source leaves the last value in place.
+- Importer: a controller's `AttributeSets[].Attributes` entry without `BaseValue` now keeps the
+  attribute's `DefaultBaseValue` instead of starting at 0.
+- YAML import reads flow mappings and sequences (`{Type: ScalableFloat, Value: -30}`, `[A, B]`), nested and
+  quoted, on one line, instead of keeping them as plain strings and losing their values. Anchors,
+  aliases, tags, block scalars, malformed flow collections and flow collections or quoted
+  scalars spanning lines now fail the import with an error.
 - `UgasRandom` now implements the `ugas-pcg32-v1` profile (§9.5.1): PCG XSH-RR 64/32 with the spec's
   two-step seeding and `(Sub << 1) | 1` increment. It exposes `State`, `Increment` and `Draws`
   (rejected integer candidates included), restores with `FromState`, and `NextInt` uses rejection

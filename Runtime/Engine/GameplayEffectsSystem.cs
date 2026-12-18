@@ -19,7 +19,7 @@ namespace Jbltx.Ugas.Runtime
     /// and <see cref="ExecutionPolicy.RunInSequence"/> (queue behind the active instance, promoted on
     /// expiry). Custom Executions (calculation classes) remain stubbed (see TODO in Execute).
     /// </remarks>
-    public sealed class GameplayEffectsSystem
+    public sealed partial class GameplayEffectsSystem
     {
         private readonly IUgasRuntime _runtime;
         private readonly List<ActiveGameplayEffect> _active = new List<ActiveGameplayEffect>();
@@ -108,7 +108,7 @@ namespace Jbltx.Ugas.Runtime
         /// Every instance is scheduled on it in absolute time (activation, next execution, expiry).
         /// </summary>
         /// <remarks>
-        /// Executions and expiries due exactly at <see cref="Now"/> are still pending after a Tick ends:
+        /// Executions, expiries and ability-task waits (§10.7) due exactly at <see cref="Now"/> are still pending after a Tick ends:
         /// they run at the start of the next Tick, or on <see cref="CloseInstant"/>. This is what lets an
         /// application or removal made at an instant come before that instant's executions and expiries
         /// (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.
@@ -140,6 +140,13 @@ namespace Jbltx.Ugas.Runtime
 
         private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
 
+        /// <summary>
+        /// True while an effects operation (an application, removal, Tick or CloseInstant, including the event
+        /// subscribers, cue callbacks and wait continuations it runs before it commits) is in progress. False
+        /// during the post-commit event flush.
+        /// </summary>
+        public bool OperationInProgress => _opDepth > 0 || _advancing;
+
         private void BeginOp() => _opDepth++;
 
         private void EndOp()
@@ -170,8 +177,18 @@ namespace Jbltx.Ugas.Runtime
         internal void BeginBatch() { _batchDepth++; BeginOp(); }
         internal void EndBatch()
         {
-            if (--_batchDepth == 0) _batchRejections.Clear();
-            EndOp();
+            // A throwing condition continuation must not leave the op open: the held events still flush,
+            // and the first failure is rethrown once both ran.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            if (--_batchDepth == 0)
+            {
+                _batchRejections.Clear();
+                try { AfterEvent(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            try { EndOp(); }
+            catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            first?.Throw();
         }
 
         // Definitions refused inside the current batch, in order: a commit reads them to tell whether its
@@ -240,6 +257,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller);
                 handle = result != null ? result.Handle : 0;
+                AfterEvent();
             }
             finally { EndOp(); }
             // A subscriber may have removed the instance during the flush; its pooled record may now be another effect's.
@@ -291,6 +309,13 @@ namespace Jbltx.Ugas.Runtime
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
+                        // §9.6: magnitudes are re-evaluated from the latest application. A value frozen when
+                        // the previous source was destroyed belongs to that source, and a Snapshot is taken
+                        // when an application is made, so every capture is taken again from this one.
+                        existing.Captured = null;
+                        CaptureSnapshots(existing);
+                        // A restore still waiting to capture must not overwrite this application's capture.
+                        existing.PendingCapture = false;
                         if (existing.HasDuration)
                         {
                             double duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
@@ -327,7 +352,7 @@ namespace Jbltx.Ugas.Runtime
 
         // Builds a pooled record without adding it to the active set.
         private ActiveGameplayEffect NewRecord(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller = null)
+            IReadOnlyDictionary<string, float> setByCaller = null, bool capture = true)
         {
             var a = Rent();
             a.Handle = _nextHandle++;
@@ -339,7 +364,23 @@ namespace Jbltx.Ugas.Runtime
             a.HasDuration = effect.DurationPolicy == DurationPolicy.HasDuration;
             a.Duration = a.HasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
             a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
+            if (capture) CaptureSnapshots(a);
             return a;
+        }
+
+        // §9.4.2: a Snapshot AttributeBased magnitude is evaluated once, when the application is made (also
+        // when the instance then waits in a RunInSequence queue), and kept for the instance's lifetime.
+        // Periodic modifiers are evaluated at each execution, so Snapshot changes nothing on them.
+        private void CaptureSnapshots(ActiveGameplayEffect a)
+        {
+            if (a.IsPeriodic) return;
+            var mods = a.Definition.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot) continue;
+                a.Capture(i, mods.Count, _runtime.ResolveMagnitude(mag, a.Level, a.Source, a.SetByCaller));
+            }
         }
 
         // Starts a record's absolute schedule at `at`: periodic executions at at + k * Period, expiry at at + Duration.
@@ -385,7 +426,12 @@ namespace Jbltx.Ugas.Runtime
             // returned record); true when the handle is live now.
             if (Gate != null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
             BeginOp();
-            try { return RemoveEffectCore(handle); }
+            try
+            {
+                bool removed = RemoveEffectCore(handle);
+                if (removed) AfterEvent();
+                return removed;
+            }
             finally { EndOp(); }
         }
 
@@ -456,6 +502,7 @@ namespace Jbltx.Ugas.Runtime
                     _active.RemoveAt(i);
                 }
                 _restoredHandles.Clear();
+                _uncapturedRestores.Clear();
 
                 for (int p = pending.Count - 1; p >= 0; p--)
                 {
@@ -479,14 +526,47 @@ namespace Jbltx.Ugas.Runtime
         // Handles of the instances RestoreActive created since ClearForRestore, in restore order.
         private readonly List<int> _restoredHandles = new List<int>();
 
+        // Handles of the restored instances whose snapshot carried no captured magnitudes (§14.3).
+        private readonly List<int> _uncapturedRestores = new List<int>();
+
+        // §9.4.2 / §14.3: an older snapshot without captured magnitudes takes its Snapshot captures once the
+        // restore has recomputed every Current Value. Until then those modifiers contribute nothing, so the
+        // captures read the restored inputs (Base Values plus every other restored modifier), exactly as an
+        // application reads the target before its own modifiers are added, and never the pre-restore values.
+        // Every capture is taken before any is released, so they do not depend on restore order.
+        private void CaptureUncapturedRestores()
+        {
+            if (_uncapturedRestores.Count == 0) return;
+            var records = new List<ActiveGameplayEffect>(_uncapturedRestores.Count);
+            for (int i = 0; i < _uncapturedRestores.Count; i++)
+            {
+                var a = FindByHandle(_uncapturedRestores[i]);
+                if (a == null || !a.PendingCapture) continue;
+                CaptureSnapshots(a);
+                records.Add(a);
+            }
+            _uncapturedRestores.Clear();
+            for (int i = 0; i < records.Count; i++) records[i].PendingCapture = false;
+            if (records.Count > 0) _runtime.RecalculateAttributes();
+        }
+
+        private ActiveGameplayEffect FindByHandle(int handle)
+        {
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return _active[i];
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Handle == handle) return _pending[i];
+            return null;
+        }
+
         /// <summary>
-        /// Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+        /// Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
+        /// against the restored Current Values, then starts the looping cues of every instance restored since
         /// <see cref="ClearForRestore"/>, under its new handle. Nothing executes; no burst cue is replayed.
         /// An instance a cue subscriber removed before its turn is skipped.
         /// </summary>
         public void StartRestoredCues()
         {
             Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
+            CaptureUncapturedRestores();
             var handles = new List<int>(_restoredHandles);
             _restoredHandles.Clear();
             for (int i = 0; i < handles.Count; i++)
@@ -517,14 +597,15 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
+            float[] captured = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
             BeginOp();
             try
             {
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller);
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
                 a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
@@ -543,11 +624,13 @@ namespace Jbltx.Ugas.Runtime
         /// grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
         /// </summary>
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
-            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null)
+            IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
+            float[] captured = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
-            var a = NewRecord(effect, level, instigatorId, source, setByCaller);
+            var a = NewRecord(effect, level, instigatorId, source, setByCaller, capture: false);
+            RestoreCaptured(a, captured);
             if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
             _pending.Add(a);
         }
@@ -592,7 +675,8 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
-            int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller)
+            int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller,
+            float[] captured)
         {
             var a = Rent();
             a.Handle = _nextHandle++;
@@ -605,7 +689,20 @@ namespace Jbltx.Ugas.Runtime
             a.Source = source;          // rebind instigator/source so §9.4.2 source-scaled magnitudes re-derive correctly (§14.3.2)
             a.InstigatorId = instigatorId;
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
+            RestoreCaptured(a, captured);
             return a;
+        }
+
+        // §14.3: the magnitudes captured at application come back as they were saved, not re-evaluated.
+        // A snapshot without them (written before they were persisted) keeps the re-evaluated captures.
+        // Without them, the captures are taken when the restore ends (StartRestoredCues), once the restored
+        // attributes and effects have produced their Current Values.
+        private void RestoreCaptured(ActiveGameplayEffect a, float[] captured)
+        {
+            if (captured == null) { a.PendingCapture = true; _uncapturedRestores.Add(a.Handle); return; }
+            int count = a.Definition.Modifiers.Count;
+            for (int i = 0; i < count && i < captured.Length; i++)
+                if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
         }
 
         private void FinishRestore(ActiveGameplayEffect a)
@@ -625,16 +722,27 @@ namespace Jbltx.Ugas.Runtime
         /// next Tick or <see cref="CloseInstant"/>, so applications and removals made at that instant come
         /// first. The result does not depend on how time is split into ticks (§9.3 rules 3 and 4).
         /// </summary>
+        /// <remarks>
+        /// Reentrancy rule: time advances only from outside the effect system. A positive delta requested
+        /// while any effects operation is in progress (an application, removal, Tick or CloseInstant, including
+        /// the event subscribers, cue callbacks and wait continuations it runs before it commits) throws
+        /// <see cref="InvalidOperationException"/>: advancing there would move the clock under a mutation that
+        /// still schedules from the old time (e.g. a RunInSequence successor promoted by a removal). Use Tick(0)
+        /// or CloseInstant inside callbacks, or advance time once the outer call returns. Mid-commit calls are
+        /// deferred by the controller (see UgasController.DeferWhileCommitting) and run after it settles.
+        /// Callbacks run from the post-commit event flush may advance time.
+        /// </remarks>
         public void Tick(float deltaSeconds)
         {
             if (Gate != null && Gate.DeferWhileCommitting(() => Tick(deltaSeconds))) return;
+            if (deltaSeconds > 0f && (_opDepth > 0 || _advancing))
+                throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
             BeginOp();
             try
             {
+                if (_waitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
-                if (_advancing)
-                    throw new InvalidOperationException("Tick with a positive delta was called while another Tick is advancing the clock (from a subscriber callback). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer Tick returns.");
                 _advancing = true;
                 bool completed = false;
                 try
@@ -670,6 +778,9 @@ namespace Jbltx.Ugas.Runtime
         public void CloseInstant()
         {
             if (Gate != null && Gate.DeferWhileCommitting(CloseInstant)) return;
+            // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
+            // here would let later waits and executions overtake the rest of this wait's task chain.
+            if (_waitDepth > 0) return;
             // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
             // effect), so repeat, flushing each pass, until nothing is due at Now.
             for (int pass = 0; ; pass++)
@@ -693,7 +804,7 @@ namespace Jbltx.Ugas.Runtime
                 var a = _active[i];
                 if (ExecutionDue(a, t, double.PositiveInfinity) || ExpiryDue(a, t, double.PositiveInfinity)) return true;
             }
-            return false;
+            return AnyWaitDueAt(t);
         }
 
         // The earliest due time among executions and expiries that are not in the target instant
@@ -708,6 +819,7 @@ namespace Jbltx.Ugas.Runtime
                 if (next < due && next + InstantTolerance(a, target) < target) due = next;
                 if (a.HasDuration && a.ExpiresAt < due && a.ExpiresAt + InstantTolerance(a, target) < target) due = a.ExpiresAt;
             }
+            EarliestWait(target, ref due);
             return !double.IsInfinity(due);
         }
 
@@ -728,6 +840,8 @@ namespace Jbltx.Ugas.Runtime
 
         private void ProcessInstant(double t, double target, List<int> due)
         {
+            // §10.7 rule 8: ability waits due at t first, then executions, then expiries.
+            RunDueWaits(t, target);
             due.Clear();
             for (int i = 0; i < _active.Count; i++)
                 if (ExecutionDue(_active[i], t, target)) due.Add(_active[i].Handle);
@@ -744,6 +858,7 @@ namespace Jbltx.Ugas.Runtime
                 // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
                 Emit(EffectEventKind.Executed, active.Definition, active.Handle, dueAt);
                 Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
+                AfterEvent();
             }
 
             due.Clear();
@@ -757,6 +872,7 @@ namespace Jbltx.Ugas.Runtime
                 if (!ExpiryDue(active, t, target)) continue;
                 Emit(EffectEventKind.Expired, active.Definition, active.Handle, active.ExpiresAt);
                 RemoveAt(idx, t);
+                AfterEvent();
             }
         }
 
@@ -776,10 +892,35 @@ namespace Jbltx.Ugas.Runtime
 
             Return(active);
 
-            // RunInSequence: promote the next queued instance of this definition, if any.
-            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence) PromoteNext(endedDef, at);
+            // RunInSequence: promote the next queued instance of this definition, if any. The removal is an
+            // event of its own (§10.7 rule 9): the condition waits it meets complete before the successor's
+            // application can undo the condition. A continuation that started another instance keeps the queue.
+            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence && HasQueued(endedDef))
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                _runtime.RecalculateAttributes();
+                try { AfterEvent(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (FindActive(endedDef) == null) PromoteNext(endedDef, at);
+                _runtime.RecalculateAttributes();
+                if (first != null)
+                {
+                    // The rethrow skips the caller's AfterEvent: the waits the promotion met complete here.
+                    // The first failure wins over one from these continuations.
+                    try { AfterEvent(); }
+                    catch (Exception) { }
+                    first.Throw();
+                }
+                return;
+            }
 
             _runtime.RecalculateAttributes();
+        }
+
+        private bool HasQueued(GameplayEffectDefinition def)
+        {
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Definition == def) return true;
+            return false;
         }
 
         // Moves the first queued instance of a RunInSequence definition to active, starting at `at`.

@@ -5,7 +5,8 @@ namespace Jbltx.Ugas.Abilities
 {
     /// <summary>
     /// Applies an effect to the ability's owner (SPEC §10.3): the payload of self-targeted verbs like
-    /// gather (grant materials), consume (restore a need), or buff-self. Resolves its <c>EffectClass</c>
+    /// gather (grant materials), consume (restore a need), or buff-self. Instantaneous: it completes
+    /// during its own activation (§10.7 rule 2). Resolves its <c>EffectClass</c>
     /// against the instigator's effect registry and applies it, with the owner as the source.
     /// </summary>
     public sealed class ApplyEffectToOwnerTask : AbilityTaskBase
@@ -24,10 +25,11 @@ namespace Jbltx.Ugas.Abilities
             _level = level;
         }
 
-        protected override void OnTick(float step)
+        protected override void OnActivate()
         {
-            if (_owner != null && _effect != null) _owner.ApplyEffect(_effect, _level, _owner);
-            Complete();
+            // A condition continuation the application meets may throw: the task still completes (§10.7 rule 2).
+            try { if (_owner != null && _effect != null) _owner.ApplyEffect(_effect, _level, _owner); }
+            finally { Complete(); }
         }
     }
 
@@ -35,6 +37,7 @@ namespace Jbltx.Ugas.Abilities
     /// Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
     /// verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
     /// Removes the first active effect whose definition name matches; a no-op if none is active.
+    /// Instantaneous: it completes during its own activation (§10.7 rule 2).
     /// </summary>
     public sealed class RemoveEffectFromOwnerTask : AbilityTaskBase
     {
@@ -50,10 +53,10 @@ namespace Jbltx.Ugas.Abilities
             _effectName = effectName;
         }
 
-        protected override void OnTick(float step)
+        protected override void OnActivate()
         {
-            if (_owner != null) _owner.RemoveEffectByName(_effectName);
-            Complete();
+            try { if (_owner != null) _owner.RemoveEffectByName(_effectName); }
+            finally { Complete(); }
         }
     }
 }

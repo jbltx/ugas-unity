@@ -166,6 +166,7 @@ namespace Jbltx.Ugas.Editor
                 Coefficient = F(m.Get("Coefficient"), 1f),
                 PreMultiplyAdditive = F(m.Get("PreMultiplyAdditive")),
                 PostMultiplyAdditive = F(m.Get("PostMultiplyAdditive")),
+                Snapshot = B(m.Get("Snapshot")),
                 CalculatorClass = Str(m.Get("CalculatorClass")),
                 DataTag = Str(m.Get("DataTag"))
             };
@@ -272,7 +273,9 @@ namespace Jbltx.Ugas.Editor
                         {
                             foreach (var a in attrs.Items)
                             {
-                                if (a is YamlMapping am)
+                                // BaseValue overrides the attribute's DefaultBaseValue; when absent the
+                                // set's default applies, so no starting value is recorded.
+                                if (a is YamlMapping am && am.Has("BaseValue"))
                                 {
                                     startingValues.Add(new GameplayControllerConfig.StartingAttribute
                                     {
