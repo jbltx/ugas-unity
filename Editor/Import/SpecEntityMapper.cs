@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor.Yaml;
+using Jbltx.Ugas.Input;
 using Jbltx.Ugas.Kernel;
 using UnityEngine;
 
@@ -19,6 +20,7 @@ namespace Jbltx.Ugas.Editor
         public static SpecEntityKind Detect(YamlMapping root)
         {
             if (root == null) return SpecEntityKind.Unknown;
+            if (root.Has("ActionSet") && root.Get("Bindings") is YamlSequence) return SpecEntityKind.InputMapping;
             if (root.Has("DurationPolicy")) return SpecEntityKind.GameplayEffect;
             if (root.Has("OwnerActor") || root.Has("AttributeSets")) return SpecEntityKind.GameplayController;
             if (root.Has("Attributes")) return SpecEntityKind.AttributeSet;
@@ -275,6 +277,83 @@ namespace Jbltx.Ugas.Editor
                 }
             }
             so.SetEntries(entries);
+        }
+
+        // ---- Input mapping ----
+
+        /// <summary>
+        /// Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
+        /// not resolved here; validate the inputs first with <see cref="ValidateInputMapping"/>.
+        /// </summary>
+        public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)
+        {
+            var bindings = new List<InputBinding>();
+            if (m.Get("Bindings") is YamlSequence seq)
+            {
+                foreach (var item in seq.Items)
+                {
+                    if (!(item is YamlMapping bm)) continue;
+                    var b = new InputBinding
+                    {
+                        Action = Str(bm.Get("Action")),
+                        Priority = I(bm.Get("Priority")),
+                        Rebindable = B(bm.Get("bIsRebindable"), true)
+                    };
+                    if (bm.Get("CompositeInputs") is YamlMapping cm)
+                    {
+                        b.Kind = BindingKind.Composite;
+                        b.Up = MapDeviceInput(cm.Get("Up"));
+                        b.Down = MapDeviceInput(cm.Get("Down"));
+                        b.Left = MapDeviceInput(cm.Get("Left"));
+                        b.Right = MapDeviceInput(cm.Get("Right"));
+                        b.Forward = MapDeviceInput(cm.Get("Forward"));
+                        b.Backward = MapDeviceInput(cm.Get("Backward"));
+                    }
+                    else if (bm.Get("Inputs") is YamlSequence inputs)
+                    {
+                        foreach (var i in inputs.Items) b.Inputs.Add(MapDeviceInput(i));
+                        b.Kind = b.Inputs.Count > 1 ? BindingKind.Chord : BindingKind.Simple;
+                    }
+                    bindings.Add(b);
+                }
+            }
+            so.Populate(Str(m.Get("ActionSet")), Str(m.Get("Platform")), bindings);
+        }
+
+        private static DeviceInput MapDeviceInput(YamlNode n)
+            => n is YamlMapping m ? new DeviceInput(Str(m.Get("Device")), Str(m.Get("Input"))) : default;
+
+        /// <summary>
+        /// The errors of an input mapping's device inputs: a <c>Keyboard</c>, <c>Mouse</c>, <c>Gamepad</c> or
+        /// <c>Gyro</c> input must be a name of the closed catalogue (<see cref="DeviceInputCatalogue"/>).
+        /// Empty when every input is valid.
+        /// </summary>
+        public static List<string> ValidateInputMapping(YamlMapping m)
+        {
+            var errors = new List<string>();
+            if (!(m.Get("Bindings") is YamlSequence seq)) return errors;
+            foreach (var item in seq.Items)
+            {
+                if (!(item is YamlMapping bm)) continue;
+                string action = Str(bm.Get("Action"));
+                if (bm.Get("Inputs") is YamlSequence inputs)
+                    foreach (var i in inputs.Items) CheckDeviceInput(i, action, errors);
+                if (bm.Get("CompositeInputs") is YamlMapping cm)
+                    foreach (var key in cm.Keys) CheckDeviceInput(cm.Get(key), action, errors);
+            }
+            return errors;
+        }
+
+        private static void CheckDeviceInput(YamlNode n, string action, List<string> errors)
+        {
+            if (!(n is YamlMapping m)) return;
+            string device = Str(m.Get("Device"));
+            string input = Str(m.Get("Input"));
+            if (DeviceInputCatalogue.IsAllowed(device, input)) return;
+            errors.Add($"binding '{action}': '{input}' is not a {device} input in the closed catalogue of " +
+                       $"{DeviceInputCatalogue.Source}. Allowed {device} inputs: " +
+                       string.Join(", ", DeviceInputCatalogue.NamesOf(device)) +
+                       ". Use Device: Custom for other hardware or keys.");
         }
 
         // ---- Gameplay controller config ----
