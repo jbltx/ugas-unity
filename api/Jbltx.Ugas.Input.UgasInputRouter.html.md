@@ -24,6 +24,15 @@ This is the semantic layer — actions → ability activation, gated by tag-driv
 hardware layer (device mappings, the modifier pipeline, buffering, remapping — §11.4–§11.8) is
 the engine binding's job and a follow-up; feed this router the already-resolved action names.
 
+<p>
+Routing (§11.9): build the router for a local player with
+[UgasInputRouter(UgasLocalPlayers, int)](Jbltx.Ugas.Input.UgasInputRouter.md#Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Input_UgasLocalPlayers_System_Int32_) and it sends input to whatever GC that player
+controls now (the scene placement carrying its <code>PlayerIndex</code>, or a GC title code gave it). While
+the player controls nothing, no input is routed. [UgasInputRouter(UgasController)](Jbltx.Ugas.Input.UgasInputRouter.md#Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Runtime_UgasController_) binds
+a fixed GC directly: the title's own control decision, which §11.9 allows ("title code MAY give a
+player another GC"); it is kept for existing code and single-GC setups.
+</p>
+
 ## Constructors
 
 ### <a id="Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Runtime_UgasController_"></a> UgasInputRouter\(UgasController\)
@@ -35,6 +44,22 @@ public UgasInputRouter(UgasController owner)
 #### Parameters
 
 `owner` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+### <a id="Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Input_UgasLocalPlayers_System_Int32_"></a> UgasInputRouter\(UgasLocalPlayers, int\)
+
+Routes the input of local player <code class="paramref">playerIndex</code> (§11.9): the owner is the GC that
+player controls in <code class="paramref">players</code> at the time of each call, and nothing while it
+controls none.
+
+```csharp
+public UgasInputRouter(UgasLocalPlayers players, int playerIndex)
+```
+
+#### Parameters
+
+`players` [UgasLocalPlayers](Jbltx.Ugas.Input.UgasLocalPlayers.md)
+
+`playerIndex` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 ## Properties
 
@@ -52,8 +77,9 @@ public IEnumerable<string> ActiveActionSets { get; }
 
 ### <a id="Jbltx_Ugas_Input_UgasInputRouter_Owner"></a> Owner
 
-The controller this router activates abilities on (§11.3). Lets the input system wire
-itself as the owner's input-state source for latent input tasks like WaitInputRelease (§10.3).
+The controller this router activates abilities on now (§11.3, §11.9); null while its player
+controls no GC. Lets the input system wire itself as the owner's input-state source for latent
+input tasks like WaitInputRelease (§10.3).
 
 ```csharp
 public UgasController Owner { get; }
@@ -62,6 +88,18 @@ public UgasController Owner { get; }
 #### Property Value
 
  [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+### <a id="Jbltx_Ugas_Input_UgasInputRouter_PlayerIndex"></a> PlayerIndex
+
+The local player this router serves, or -1 for a router bound directly to a GC.
+
+```csharp
+public int PlayerIndex { get; }
+```
+
+#### Property Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 ## Methods
 

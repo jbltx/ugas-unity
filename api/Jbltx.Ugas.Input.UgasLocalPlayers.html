@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class UgasLocalPlayers | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class UgasLocalPlayers | UGAS for Unity ">
+      
+      <meta name="description" content="The local players of one machine and the GC each controls (SPEC &#167;11.9). A player is numbered from 0 (its PlayerIndex); it controls at most one GC, and a GC is controlled by at most one player. A GC that no player controls receives no input. Which GC a player controls is not GC state: it is not saved (&#167;14) and says nothing about affiliation (&#167;17.2).">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Input_UgasLocalPlayers.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Input.UgasLocalPlayers%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Input.UgasLocalPlayers.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Input.UgasLocalPlayers">
+
+
+
+  <h1 id="Jbltx_Ugas_Input_UgasLocalPlayers" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers" class="text-break">
+    <span dir="auto">Class UgasLocalPlayers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasLocalPlayers.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Input.html">Input</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>The local players of one machine and the GC each controls (SPEC §11.9). A player is numbered from 0
+(its <code>PlayerIndex</code>); it controls at most one GC, and a GC is controlled by at most one player.
+A GC that no player controls receives no input. Which GC a player controls is not GC state: it is not
+saved (§14) and says nothing about affiliation (§17.2).</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class UgasLocalPlayers</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">UgasLocalPlayers</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Input_UgasLocalPlayers_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p><a class="xref" href="Jbltx.Ugas.Scene.SceneLoader.html">SceneLoader</a> assigns the placements that carry a <code>PlayerIndex</code>
+(§18.2); title code may give a player another GC at any time with <a class="xref" href="Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_SetControlled_System_Int32_Jbltx_Ugas_Runtime_UgasController_">SetControlled(int, UgasController)</a>
+(a respawn, a vehicle, a possessed creature). A <a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html">UgasInputRouter</a> built for a player index
+routes to whatever GC that player controls now.</p>
+</div>
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Input_UgasLocalPlayers_GetControlled_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_UgasLocalPlayers_GetControlled_System_Int32_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled(System.Int32)">
+    <span dir="auto">GetControlled(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasLocalPlayers.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The GC player <code class="paramref">playerIndex</code> controls, or null.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public UgasController GetControlled(int playerIndex)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>playerIndex</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Input_UgasLocalPlayers_PlayerIndexOf_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_UgasLocalPlayers_PlayerIndexOf_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">PlayerIndexOf(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasLocalPlayers.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The index of the player controlling <code class="paramref">gc</code>, or -1 when none does.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int PlayerIndexOf(UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Input_UgasLocalPlayers_Release_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.Release*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_UgasLocalPlayers_Release_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.Release(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">Release(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasLocalPlayers.cs/#L92"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Releases <code class="paramref">gc</code> from the player controlling it, if any.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Release(UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Input_UgasLocalPlayers_SetControlled_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_UgasLocalPlayers_SetControlled_System_Int32_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled(System.Int32,Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">SetControlled(int, UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasLocalPlayers.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gives player <code class="paramref">playerIndex</code> control of <code class="paramref">gc</code> (null releases it).
+A GC is controlled by at most one player, so a player that controlled <code class="paramref">gc</code> before
+is released.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void SetControlled(int playerIndex, UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>playerIndex</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section" id="Jbltx_Ugas_Input_UgasLocalPlayers_SetControlled_System_Int32_Jbltx_Ugas_Runtime_UgasController__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Every mapping change of one call is committed before any <a class="xref" href="Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_ControlChanged">ControlChanged</a> is raised;
+notifications are queued and raised in order (the released player first, then the assigned one).
+A change a handler makes runs after the outer call's mappings are committed, and its notifications
+are raised after the ones already queued.</p>
+</div>
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Input_UgasLocalPlayers_ControlChanged" data-uid="Jbltx.Ugas.Input.UgasLocalPlayers.ControlChanged">
+    <span dir="auto">ControlChanged</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasLocalPlayers.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised after a player's controlled GC changes: (playerIndex, previous, current).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;int, UgasController, UgasController&gt; ControlChanged</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-3">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>, <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>, <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasLocalPlayers.cs/#L20" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

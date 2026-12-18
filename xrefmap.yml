@@ -4978,6 +4978,15 @@ references:
   commentId: T:Jbltx.Ugas.Input.UgasInputRouter
   fullName: Jbltx.Ugas.Input.UgasInputRouter
   nameWithType: UgasInputRouter
+- uid: Jbltx.Ugas.Input.UgasInputRouter.#ctor(Jbltx.Ugas.Input.UgasLocalPlayers,System.Int32)
+  name: UgasInputRouter(UgasLocalPlayers, int)
+  href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Input_UgasLocalPlayers_System_Int32_
+  commentId: M:Jbltx.Ugas.Input.UgasInputRouter.#ctor(Jbltx.Ugas.Input.UgasLocalPlayers,System.Int32)
+  name.vb: New(UgasLocalPlayers, Integer)
+  fullName: Jbltx.Ugas.Input.UgasInputRouter.UgasInputRouter(Jbltx.Ugas.Input.UgasLocalPlayers, int)
+  fullName.vb: Jbltx.Ugas.Input.UgasInputRouter.New(Jbltx.Ugas.Input.UgasLocalPlayers, Integer)
+  nameWithType: UgasInputRouter.UgasInputRouter(UgasLocalPlayers, int)
+  nameWithType.vb: UgasInputRouter.New(UgasLocalPlayers, Integer)
 - uid: Jbltx.Ugas.Input.UgasInputRouter.#ctor(Jbltx.Ugas.Runtime.UgasController)
   name: UgasInputRouter(UgasController)
   href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Runtime_UgasController_
@@ -5068,6 +5077,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Input.UgasInputRouter.Owner
   nameWithType: UgasInputRouter.Owner
+- uid: Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex
+  name: PlayerIndex
+  href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_PlayerIndex
+  commentId: P:Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex
+  fullName: Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex
+  nameWithType: UgasInputRouter.PlayerIndex
+- uid: Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex*
+  name: PlayerIndex
+  href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_PlayerIndex_
+  commentId: Overload:Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex
+  nameWithType: UgasInputRouter.PlayerIndex
 - uid: Jbltx.Ugas.Input.UgasInputRouter.RegisterActionSet(Jbltx.Ugas.Definitions.ActionSetDefinition)
   name: RegisterActionSet(ActionSetDefinition)
   href: api/Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_RegisterActionSet_Jbltx_Ugas_Definitions_ActionSetDefinition_
@@ -5201,6 +5223,76 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Input.UgasInputSystem.Update
   nameWithType: UgasInputSystem.Update
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers
+  name: UgasLocalPlayers
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html
+  commentId: T:Jbltx.Ugas.Input.UgasLocalPlayers
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers
+  nameWithType: UgasLocalPlayers
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.ControlChanged
+  name: ControlChanged
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_ControlChanged
+  commentId: E:Jbltx.Ugas.Input.UgasLocalPlayers.ControlChanged
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.ControlChanged
+  nameWithType: UgasLocalPlayers.ControlChanged
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled(System.Int32)
+  name: GetControlled(int)
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_GetControlled_System_Int32_
+  commentId: M:Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled(System.Int32)
+  name.vb: GetControlled(Integer)
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled(int)
+  fullName.vb: Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled(Integer)
+  nameWithType: UgasLocalPlayers.GetControlled(int)
+  nameWithType.vb: UgasLocalPlayers.GetControlled(Integer)
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled*
+  name: GetControlled
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_GetControlled_
+  commentId: Overload:Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.GetControlled
+  nameWithType: UgasLocalPlayers.GetControlled
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf(Jbltx.Ugas.Runtime.UgasController)
+  name: PlayerIndexOf(UgasController)
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_PlayerIndexOf_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf(Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf(Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasLocalPlayers.PlayerIndexOf(UgasController)
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf*
+  name: PlayerIndexOf
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_PlayerIndexOf_
+  commentId: Overload:Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.PlayerIndexOf
+  nameWithType: UgasLocalPlayers.PlayerIndexOf
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.Release(Jbltx.Ugas.Runtime.UgasController)
+  name: Release(UgasController)
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_Release_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Input.UgasLocalPlayers.Release(Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.Release(Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasLocalPlayers.Release(UgasController)
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.Release*
+  name: Release
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_Release_
+  commentId: Overload:Jbltx.Ugas.Input.UgasLocalPlayers.Release
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.Release
+  nameWithType: UgasLocalPlayers.Release
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled(System.Int32,Jbltx.Ugas.Runtime.UgasController)
+  name: SetControlled(int, UgasController)
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_SetControlled_System_Int32_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled(System.Int32,Jbltx.Ugas.Runtime.UgasController)
+  name.vb: SetControlled(Integer, UgasController)
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled(int, Jbltx.Ugas.Runtime.UgasController)
+  fullName.vb: Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled(Integer, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasLocalPlayers.SetControlled(int, UgasController)
+  nameWithType.vb: UgasLocalPlayers.SetControlled(Integer, UgasController)
+- uid: Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled*
+  name: SetControlled
+  href: api/Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_SetControlled_
+  commentId: Overload:Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Input.UgasLocalPlayers.SetControlled
+  nameWithType: UgasLocalPlayers.SetControlled
 - uid: Jbltx.Ugas.Kernel
   name: Jbltx.Ugas.Kernel
   href: api/Jbltx.Ugas.Kernel.html
@@ -9899,6 +9991,15 @@ references:
   fullName.vb: Jbltx.Ugas.Scene.LoadedScene.New(Jbltx.Ugas.Spatial.UgasSpatialWorld)
   nameWithType: LoadedScene.LoadedScene(UgasSpatialWorld)
   nameWithType.vb: LoadedScene.New(UgasSpatialWorld)
+- uid: Jbltx.Ugas.Scene.LoadedScene.#ctor(Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)
+  name: LoadedScene(UgasSpatialWorld, UgasLocalPlayers)
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene__ctor_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_
+  commentId: M:Jbltx.Ugas.Scene.LoadedScene.#ctor(Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)
+  name.vb: New(UgasSpatialWorld, UgasLocalPlayers)
+  fullName: Jbltx.Ugas.Scene.LoadedScene.LoadedScene(Jbltx.Ugas.Spatial.UgasSpatialWorld, Jbltx.Ugas.Input.UgasLocalPlayers)
+  fullName.vb: Jbltx.Ugas.Scene.LoadedScene.New(Jbltx.Ugas.Spatial.UgasSpatialWorld, Jbltx.Ugas.Input.UgasLocalPlayers)
+  nameWithType: LoadedScene.LoadedScene(UgasSpatialWorld, UgasLocalPlayers)
+  nameWithType.vb: LoadedScene.New(UgasSpatialWorld, UgasLocalPlayers)
 - uid: Jbltx.Ugas.Scene.LoadedScene.#ctor*
   name: LoadedScene
   href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene__ctor_
@@ -9938,6 +10039,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Scene.LoadedScene.Instances
   nameWithType: LoadedScene.Instances
+- uid: Jbltx.Ugas.Scene.LoadedScene.PlacedFor(System.Int32)
+  name: PlacedFor(int)
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_PlacedFor_System_Int32_
+  commentId: M:Jbltx.Ugas.Scene.LoadedScene.PlacedFor(System.Int32)
+  name.vb: PlacedFor(Integer)
+  fullName: Jbltx.Ugas.Scene.LoadedScene.PlacedFor(int)
+  fullName.vb: Jbltx.Ugas.Scene.LoadedScene.PlacedFor(Integer)
+  nameWithType: LoadedScene.PlacedFor(int)
+  nameWithType.vb: LoadedScene.PlacedFor(Integer)
+- uid: Jbltx.Ugas.Scene.LoadedScene.PlacedFor*
+  name: PlacedFor
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_PlacedFor_
+  commentId: Overload:Jbltx.Ugas.Scene.LoadedScene.PlacedFor
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.LoadedScene.PlacedFor
+  nameWithType: LoadedScene.PlacedFor
 - uid: Jbltx.Ugas.Scene.LoadedScene.Regions
   name: Regions
   href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_Regions
@@ -10066,6 +10183,12 @@ references:
   commentId: M:Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld)
   fullName: Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition, Jbltx.Ugas.Spatial.UgasSpatialWorld)
   nameWithType: SceneLoader.Load(SceneDefinition, UgasSpatialWorld)
+- uid: Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)
+  name: Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)
+  href: api/Jbltx.Ugas.Scene.SceneLoader.html#Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_
+  commentId: M:Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)
+  fullName: Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition, Jbltx.Ugas.Spatial.UgasSpatialWorld, Jbltx.Ugas.Input.UgasLocalPlayers)
+  nameWithType: SceneLoader.Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)
 - uid: Jbltx.Ugas.Scene.SceneLoader.Load*
   name: Load
   href: api/Jbltx.Ugas.Scene.SceneLoader.html#Jbltx_Ugas_Scene_SceneLoader_Load_
@@ -10103,12 +10226,31 @@ references:
   commentId: F:Jbltx.Ugas.Scene.ScenePlacement.EulerRotation
   fullName: Jbltx.Ugas.Scene.ScenePlacement.EulerRotation
   nameWithType: ScenePlacement.EulerRotation
+- uid: Jbltx.Ugas.Scene.ScenePlacement.HasPlayerIndex
+  name: HasPlayerIndex
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_HasPlayerIndex
+  commentId: P:Jbltx.Ugas.Scene.ScenePlacement.HasPlayerIndex
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.HasPlayerIndex
+  nameWithType: ScenePlacement.HasPlayerIndex
+- uid: Jbltx.Ugas.Scene.ScenePlacement.HasPlayerIndex*
+  name: HasPlayerIndex
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_HasPlayerIndex_
+  commentId: Overload:Jbltx.Ugas.Scene.ScenePlacement.HasPlayerIndex
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.HasPlayerIndex
+  nameWithType: ScenePlacement.HasPlayerIndex
 - uid: Jbltx.Ugas.Scene.ScenePlacement.InstanceId
   name: InstanceId
   href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_InstanceId
   commentId: F:Jbltx.Ugas.Scene.ScenePlacement.InstanceId
   fullName: Jbltx.Ugas.Scene.ScenePlacement.InstanceId
   nameWithType: ScenePlacement.InstanceId
+- uid: Jbltx.Ugas.Scene.ScenePlacement.PlayerIndex
+  name: PlayerIndex
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_PlayerIndex
+  commentId: F:Jbltx.Ugas.Scene.ScenePlacement.PlayerIndex
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.PlayerIndex
+  nameWithType: ScenePlacement.PlayerIndex
 - uid: Jbltx.Ugas.Scene.ScenePlacement.Position
   name: Position
   href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_Position

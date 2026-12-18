@@ -71,6 +71,17 @@ public string InstanceId
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_PlayerIndex"></a> PlayerIndex
+
+```csharp
+[Tooltip("The local player whose input this instance receives (§11.9, §18.2), numbered from 0. -1 = none: the instance receives no input. Unique among the enabled placements of a loaded world.")]
+public int PlayerIndex
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ### <a id="Jbltx_Ugas_Scene_ScenePlacement_Position"></a> Position
 
 ```csharp
@@ -113,3 +124,17 @@ public string Team
 #### Field Value
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_HasPlayerIndex"></a> HasPlayerIndex
+
+True when the placement names a local player ([PlayerIndex](Jbltx.Ugas.Scene.ScenePlacement.md#Jbltx_Ugas_Scene_ScenePlacement_PlayerIndex) is 0 or more).
+
+```csharp
+public bool HasPlayerIndex { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)

@@ -167,6 +167,14 @@ value per action, evaluates the action's trigger behavior (§11.2), and routes f
 activates the bound ability. Closing the loop from a raw device event to an ability activation.</p>
 </dd>
     </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Input.UgasLocalPlayers.html">UgasLocalPlayers</a></dt>
+      <dd><p>The local players of one machine and the GC each controls (SPEC §11.9). A player is numbered from 0
+(its <code>PlayerIndex</code>); it controls at most one GC, and a GC is controlled by at most one player.
+A GC that no player controls receives no input. Which GC a player controls is not GC state: it is not
+saved (§14) and says nothing about affiliation (§17.2).</p>
+</dd>
+    </dl>
     <h3 id="structs">
 Structs
 </h3>

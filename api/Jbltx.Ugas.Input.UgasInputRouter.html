@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Input_UgasInputRouter" data-uid="Jbltx.Ugas.Input.UgasInputRouter" class="text-break">
     <span dir="auto">Class UgasInputRouter</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L21"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -161,6 +161,14 @@ touching gameplay.</p>
   <div class="markdown level0 remarks"><p>This is the semantic layer — actions → ability activation, gated by tag-driven contexts. The
 hardware layer (device mappings, the modifier pipeline, buffering, remapping — §11.4–§11.8) is
 the engine binding's job and a follow-up; feed this router the already-resolved action names.</p>
+<p>
+Routing (§11.9): build the router for a local player with
+<a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Input_UgasLocalPlayers_System_Int32_">UgasInputRouter(UgasLocalPlayers, int)</a> and it sends input to whatever GC that player
+controls now (the scene placement carrying its <code>PlayerIndex</code>, or a GC title code gave it). While
+the player controls nothing, no input is routed. <a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Runtime_UgasController_">UgasInputRouter(UgasController)</a> binds
+a fixed GC directly: the title's own control decision, which §11.9 allows ("title code MAY give a
+player another GC"); it is kept for existing code and single-GC setups.
+</p>
 </div>
 
 
@@ -170,9 +178,45 @@ the engine binding's job and a follow-up; feed this router the already-resolved 
 
   <a id="Jbltx_Ugas_Input_UgasInputRouter__ctor_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.#ctor*" data-overload></a>
 
+  <h3 id="Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Input_UgasLocalPlayers_System_Int32_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.#ctor(Jbltx.Ugas.Input.UgasLocalPlayers,System.Int32)">
+    <span dir="auto">UgasInputRouter(UgasLocalPlayers, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L47"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Routes the input of local player <code class="paramref">playerIndex</code> (§11.9): the owner is the GC that
+player controls in <code class="paramref">players</code> at the time of each call, and nothing while it
+controls none.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public UgasInputRouter(UgasLocalPlayers players, int playerIndex)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>players</code> <a class="xref" href="Jbltx.Ugas.Input.UgasLocalPlayers.html">UgasLocalPlayers</a></dt>
+    <dd></dd>
+    <dt><code>playerIndex</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Input_UgasInputRouter__ctor_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.#ctor*" data-overload></a>
+
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter__ctor_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.#ctor(Jbltx.Ugas.Runtime.UgasController)">
     <span dir="auto">UgasInputRouter(UgasController)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L37"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -207,7 +251,7 @@ the engine binding's job and a follow-up; feed this router the already-resolved 
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_ActiveActionSets" data-uid="Jbltx.Ugas.Input.UgasInputRouter.ActiveActionSets">
     <span dir="auto">ActiveActionSets</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L82"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The names of the action sets currently active on the owner (§11.3 ActiveActionSets).</p>
@@ -239,11 +283,12 @@ the engine binding's job and a follow-up; feed this router the already-resolved 
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_Owner" data-uid="Jbltx.Ugas.Input.UgasInputRouter.Owner">
     <span dir="auto">Owner</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The controller this router activates abilities on (§11.3). Lets the input system wire
-itself as the owner's input-state source for latent input tasks like WaitInputRelease (§10.3).</p>
+  <div class="markdown level1 summary"><p>The controller this router activates abilities on now (§11.3, §11.9); null while its player
+controls no GC. Lets the input system wire itself as the owner's input-state source for latent
+input tasks like WaitInputRelease (§10.3).</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -268,6 +313,38 @@ itself as the owner's input-state source for latent input tasks like WaitInputRe
 
 
 
+  <a id="Jbltx_Ugas_Input_UgasInputRouter_PlayerIndex_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Input_UgasInputRouter_PlayerIndex" data-uid="Jbltx.Ugas.Input.UgasInputRouter.PlayerIndex">
+    <span dir="auto">PlayerIndex</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L55"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The local player this router serves, or -1 for a router bound directly to a GC.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int PlayerIndex { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
@@ -276,7 +353,7 @@ itself as the owner's input-state source for latent input tasks like WaitInputRe
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_BindAction_System_String_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.BindAction(System.String,System.String)">
     <span dir="auto">BindAction(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L42"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Binds an action's InputID (§11.2) to the ability it activates.</p>
@@ -310,7 +387,7 @@ itself as the owner's input-state source for latent input tasks like WaitInputRe
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_IsActionActive_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.IsActionActive(System.String)">
     <span dir="auto">IsActionActive(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L72"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L105"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>True if the action is contained in at least one currently-active set.</p>
@@ -347,7 +424,7 @@ itself as the owner's input-state source for latent input tasks like WaitInputRe
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_IsActive_Jbltx_Ugas_Definitions_ActionSetDefinition_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.IsActive(Jbltx.Ugas.Definitions.ActionSetDefinition)">
     <span dir="auto">IsActive(ActionSetDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L58"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L91"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>True while a set is active: its tag gate passes AND it is not suppressed by an exclusive set
@@ -385,7 +462,7 @@ itself as the owner's input-state source for latent input tasks like WaitInputRe
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_RegisterActionSet_Jbltx_Ugas_Definitions_ActionSetDefinition_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.RegisterActionSet(Jbltx.Ugas.Definitions.ActionSetDefinition)">
     <span dir="auto">RegisterActionSet(ActionSetDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L36"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L69"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -416,7 +493,7 @@ itself as the owner's input-state source for latent input tasks like WaitInputRe
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_SendInput_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.SendInput(System.String)">
     <span dir="auto">SendInput(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L78"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L111"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Feeds an input event for <code class="paramref">actionName</code>: if the action is in an active set and
@@ -454,7 +531,7 @@ bound to an ability, activates it. Returns whether an ability activated.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L21" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L29" class="edit-link">Edit this page</a>
         </div>
 
 

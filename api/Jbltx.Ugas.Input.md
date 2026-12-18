@@ -59,6 +59,13 @@ value per action, evaluates the action's trigger behavior (§11.2), and routes f
 [UgasInputRouter](Jbltx.Ugas.Input.UgasInputRouter.md) — which gates them by the active tag-driven action sets (§11.3) and
 activates the bound ability. Closing the loop from a raw device event to an ability activation.
 
+ [UgasLocalPlayers](Jbltx.Ugas.Input.UgasLocalPlayers.md)
+
+The local players of one machine and the GC each controls (SPEC §11.9). A player is numbered from 0
+(its <code>PlayerIndex</code>); it controls at most one GC, and a GC is controlled by at most one player.
+A GC that no player controls receives no input. Which GC a player controls is not GC state: it is not
+saved (§14) and says nothing about affiliation (§17.2).
+
 ### Structs
 
  [DeviceInput](Jbltx.Ugas.Input.DeviceInput.md)

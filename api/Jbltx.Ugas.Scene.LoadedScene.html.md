@@ -27,6 +27,21 @@ public LoadedScene(UgasSpatialWorld world)
 
 `world` [UgasSpatialWorld](Jbltx.Ugas.Spatial.UgasSpatialWorld.md)
 
+### <a id="Jbltx_Ugas_Scene_LoadedScene__ctor_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_"></a> LoadedScene\(UgasSpatialWorld, UgasLocalPlayers\)
+
+A scene whose [Unload()](Jbltx.Ugas.Scene.LoadedScene.md#Jbltx_Ugas_Scene_LoadedScene_Unload) releases, in <code class="paramref">localPlayers</code>, every
+player controlling one of its instances, whether the scene or title code assigned it (§11.9).
+
+```csharp
+public LoadedScene(UgasSpatialWorld world, UgasLocalPlayers localPlayers)
+```
+
+#### Parameters
+
+`world` [UgasSpatialWorld](Jbltx.Ugas.Spatial.UgasSpatialWorld.md)
+
+`localPlayers` [UgasLocalPlayers](Jbltx.Ugas.Input.UgasLocalPlayers.md)
+
 ## Properties
 
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_Instances"></a> Instances
@@ -66,6 +81,22 @@ public UgasController Instance(string instanceId)
 #### Parameters
 
 `instanceId` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+### <a id="Jbltx_Ugas_Scene_LoadedScene_PlacedFor_System_Int32_"></a> PlacedFor\(int\)
+
+The instance the scene placed for local player <code class="paramref">playerIndex</code> (§18.2), or null.
+
+```csharp
+public UgasController PlacedFor(int playerIndex)
+```
+
+#### Parameters
+
+`playerIndex` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 #### Returns
 

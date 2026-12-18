@@ -139,6 +139,12 @@ real shapes instead of bounding spheres. A point exactly on a region's surface i
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><p>§11.9 / §18.2 player control: a <code>ScenePlacement</code> has a <code>PlayerIndex</code> (<code>-1</code> = none). <code>UgasLocalPlayers</code>
+holds the GC each local player controls (one GC per player, one player per GC); <code>SceneLoader.Load(scene, world, players)</code> assigns placed players and <code>LoadedScene.Unload</code> releases them. <code>new UgasInputRouter(players, playerIndex)</code> routes to whatever GC that player controls now, and routes nothing while it controls none.
+<code>new UgasInputRouter(controller)</code> still binds one GC directly (title code choosing the controlled GC).
+Two enabled placements naming one <code>PlayerIndex</code> make the scene invalid: <code>SceneLoader.Load</code> logs an error
+and throws <code>UgasException</code> before creating anything.</p>
+</li>
 <li><p>§9.3 rule 4 and §10.7 rule 8 across controllers: <code>UgasWorld</code> is a clock shared by controllers that can
 affect one another. At one instant it runs the due waits of all of them in the order they began waiting,
 then every periodic execution in world-wide activation order, then every expiry. Each controller starts

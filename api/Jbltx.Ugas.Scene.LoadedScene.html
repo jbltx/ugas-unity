@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Scene_LoadedScene" data-uid="Jbltx.Ugas.Scene.LoadedScene" class="text-break">
     <span dir="auto">Class LoadedScene</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -164,7 +164,7 @@
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene__ctor_Jbltx_Ugas_Spatial_UgasSpatialWorld_" data-uid="Jbltx.Ugas.Scene.LoadedScene.#ctor(Jbltx.Ugas.Spatial.UgasSpatialWorld)">
     <span dir="auto">LoadedScene(UgasSpatialWorld)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L21"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -191,6 +191,41 @@
 
 
 
+  <a id="Jbltx_Ugas_Scene_LoadedScene__ctor_" data-uid="Jbltx.Ugas.Scene.LoadedScene.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene__ctor_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_" data-uid="Jbltx.Ugas.Scene.LoadedScene.#ctor(Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)">
+    <span dir="auto">LoadedScene(UgasSpatialWorld, UgasLocalPlayers)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L29"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>A scene whose <a class="xref" href="Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_Unload">Unload()</a> releases, in <code class="paramref">localPlayers</code>, every
+player controlling one of its instances, whether the scene or title code assigned it (§11.9).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public LoadedScene(UgasSpatialWorld world, UgasLocalPlayers localPlayers)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>world</code> <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html">UgasSpatialWorld</a></dt>
+    <dd></dd>
+    <dt><code>localPlayers</code> <a class="xref" href="Jbltx.Ugas.Input.UgasLocalPlayers.html">UgasLocalPlayers</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
   <h2 class="section" id="properties">Properties
 </h2>
 
@@ -199,7 +234,7 @@
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_Instances" data-uid="Jbltx.Ugas.Scene.LoadedScene.Instances">
     <span dir="auto">Instances</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Every spawned instance, in placement order.</p>
@@ -231,7 +266,7 @@
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_Regions" data-uid="Jbltx.Ugas.Scene.LoadedScene.Regions">
     <span dir="auto">Regions</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The regions this scene added to the world.</p>
@@ -267,7 +302,7 @@
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_Instance_System_String_" data-uid="Jbltx.Ugas.Scene.LoadedScene.Instance(System.String)">
     <span dir="auto">Instance(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The instance placed under <code class="paramref">instanceId</code>, or null.</p>
@@ -300,11 +335,48 @@
 
 
 
+  <a id="Jbltx_Ugas_Scene_LoadedScene_PlacedFor_" data-uid="Jbltx.Ugas.Scene.LoadedScene.PlacedFor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene_PlacedFor_System_Int32_" data-uid="Jbltx.Ugas.Scene.LoadedScene.PlacedFor(System.Int32)">
+    <span dir="auto">PlacedFor(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L36"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The instance the scene placed for local player <code class="paramref">playerIndex</code> (§18.2), or null.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public UgasController PlacedFor(int playerIndex)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>playerIndex</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Scene_LoadedScene_SpawnPoint_" data-uid="Jbltx.Ugas.Scene.LoadedScene.SpawnPoint*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_SpawnPoint_System_String_" data-uid="Jbltx.Ugas.Scene.LoadedScene.SpawnPoint(System.String)">
     <span dir="auto">SpawnPoint(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The spawn point named <code class="paramref">name</code>, or null.</p>
@@ -341,7 +413,7 @@
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_Unload" data-uid="Jbltx.Ugas.Scene.LoadedScene.Unload">
     <span dir="auto">Unload()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L83"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unloads the scene (SPEC §18.3): despawns instances (unregistering them from the world) and
@@ -369,7 +441,7 @@ drops the scene's regions. Capture per-instance state via §14 before unloading 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L13" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L15" class="edit-link">Edit this page</a>
         </div>
 
 

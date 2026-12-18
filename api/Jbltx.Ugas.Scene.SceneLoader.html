@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Scene_SceneLoader" data-uid="Jbltx.Ugas.Scene.SceneLoader" class="text-break">
     <span dir="auto">Class SceneLoader</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L79"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L116"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -167,10 +167,11 @@ order — attribute overrides → tags → effects — and registering spatially
 
   <h3 id="Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_" data-uid="Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld)">
     <span dir="auto">Load(SceneDefinition, UgasSpatialWorld)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L119"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Loads <code class="paramref">scene</code> without assigning local players; see the overload.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -201,11 +202,68 @@ order — attribute overrides → tags → effects — and registering spatially
 
 
 
+  <a id="Jbltx_Ugas_Scene_SceneLoader_Load_" data-uid="Jbltx.Ugas.Scene.SceneLoader.Load*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_" data-uid="Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)">
+    <span dir="auto">Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L133"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Loads <code class="paramref">scene</code> into <code class="paramref">world</code>. Each enabled placement with a
+<code>PlayerIndex</code> becomes the GC that local player controls in <code class="paramref">players</code> (§11.9,
+§18.2); placements without one are controlled by nobody and receive no input.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>scene</code> <a class="xref" href="Jbltx.Ugas.Scene.SceneDefinition.html">SceneDefinition</a></dt>
+    <dd></dd>
+    <dt><code>world</code> <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html">UgasSpatialWorld</a></dt>
+    <dd></dd>
+    <dt><code>players</code> <a class="xref" href="Jbltx.Ugas.Input.UgasLocalPlayers.html">UgasLocalPlayers</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Scene.LoadedScene.html">LoadedScene</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Control is handed over last, once every placement has loaded: that is the commit step. A
+<a class="xref" href="Jbltx.Ugas.Input.UgasLocalPlayers.html#Jbltx_Ugas_Input_UgasLocalPlayers_ControlChanged">ControlChanged</a> handler that throws does not fail the load: every
+mapping is applied, every handler still runs, the exception is logged, and the scene is returned
+loaded (its instances registered and its <code>PlayerIndex</code> values held until <a class="xref" href="Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_Unload">Unload()</a>).</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasException.html">UgasException</a></dt>
+    <dd><p>The scene is invalid (§18.2): two enabled placements name the same
+<code>PlayerIndex</code>, or an override names an unregistered Attribute. The error is logged and nothing
+of the scene is left behind.</p>
+</dd>
+  </dl>
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L79" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L116" class="edit-link">Edit this page</a>
         </div>
 
 
