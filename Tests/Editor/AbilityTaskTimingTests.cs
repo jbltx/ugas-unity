@@ -376,6 +376,46 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
+        private sealed class TickOnEnd : GameplayAbility
+        {
+            private readonly UgasController _gc;
+            public TickOnEnd(GameplayAbilityDefinition d, UgasController gc) : base(d) { _gc = gc; }
+            protected override void OnEnd(bool cancelled)
+            {
+                base.OnEnd(cancelled);
+                if (!cancelled) _gc.Tick(5f);
+            }
+        }
+
+        // Review: a continuation run by a removal outside Tick cannot advance the clock before the RunInSequence
+        // successor is promoted at the removal time.
+        [Test]
+        public void PositiveTick_FromAContinuationOfARemoval_ThrowsAndKeepsTheSuccessorAtTheRemovalTime()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            var head = gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_T", default, new List<AbilityTaskDefinition> { TagRemoved("State.X") }, null, null);
+            var ticker = new TickOnEnd(so, gc);
+            ticker.Grant(gc);
+            Assert.That(ticker.TryActivate(gc), Is.True);
+
+            Assert.Throws<InvalidOperationException>(() => gc.RemoveEffect(head.Handle));
+            Assert.That(gc.Effects.Now, Is.EqualTo(0.0).Within(1e-9), "the clock did not move");
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor started");
+            gc.Tick(0.5f);
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor runs its full second from t=0");
+            gc.Tick(0.6f);
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.False, "the successor expired at t=1");
+        }
+
         [Test]
         public void ThrowingConditionContinuation_DoesNotStopLaterEffectEvents()
         {

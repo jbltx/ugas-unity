@@ -715,17 +715,27 @@ namespace Jbltx.Ugas.Runtime
         /// next Tick or <see cref="CloseInstant"/>, so applications and removals made at that instant come
         /// first. The result does not depend on how time is split into ticks (§9.3 rules 3 and 4).
         /// </summary>
+        /// <remarks>
+        /// Reentrancy rule: time advances only from outside the effect system. A positive delta requested
+        /// while any effects operation is in progress (an application, removal, Tick or CloseInstant, including
+        /// the event subscribers, cue callbacks and wait continuations it runs before it commits) throws
+        /// <see cref="InvalidOperationException"/>: advancing there would move the clock under a mutation that
+        /// still schedules from the old time (e.g. a RunInSequence successor promoted by a removal). Use Tick(0)
+        /// or CloseInstant inside callbacks, or advance time once the outer call returns. Mid-commit calls are
+        /// deferred by the controller (see UgasController.DeferWhileCommitting) and run after it settles.
+        /// Callbacks run from the post-commit event flush may advance time.
+        /// </remarks>
         public void Tick(float deltaSeconds)
         {
             if (Gate != null && Gate.DeferWhileCommitting(() => Tick(deltaSeconds))) return;
+            if (deltaSeconds > 0f && (_opDepth > 0 || _advancing))
+                throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
             BeginOp();
             try
             {
                 if (_waitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
-                if (_advancing)
-                    throw new InvalidOperationException("Tick with a positive delta was called while another Tick is advancing the clock (from a subscriber callback). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer Tick returns.");
                 _advancing = true;
                 bool completed = false;
                 try
