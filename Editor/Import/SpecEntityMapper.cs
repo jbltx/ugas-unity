@@ -380,10 +380,8 @@ namespace Jbltx.Ugas.Editor
                         errors.Add($"binding '{action}': several 'Inputs' including an analog (§11.4 Axis) input form an axis binding " +
                                    "(§11.5), which is not supported yet by the Unity runtime; " +
                                    "importing it as a chord would lose direction and magnitude.");
-                    else if (inputs.Items.Count == 1 && Classify(inputs.Items[0]) == InputClass.Axis2D)
-                        errors.Add($"binding '{action}': a 2D input (§11.4 Axis, e.g. a whole stick or Mouse.Axis) is " +
-                                   "not supported yet by the Unity runtime, which reads one scalar per input; " +
-                                   "importing it would lose the second axis. Bind the X/Y components instead.");
+                    else if (inputs.Items.Count == 1)
+                        CheckInputClass(inputs.Items[0], action, "Inputs[0]", false, errors);
                 }
                 if (bm.Get("CompositeInputs") is YamlMapping cm)
                     foreach (var key in cm.Keys)
@@ -392,7 +390,10 @@ namespace Jbltx.Ugas.Editor
                             errors.Add($"binding '{action}': unknown CompositeInputs slot '{key}' (§11.5). " +
                                        $"Allowed slots: {string.Join(", ", CompositeSlots)}.");
                         else
+                        {
                             CheckDeviceInput(cm.Get(key), action, $"CompositeInputs.{key}", errors);
+                            CheckInputClass(cm.Get(key), action, $"CompositeInputs.{key}", true, errors);
+                        }
                     }
             }
             return errors;
@@ -421,6 +422,25 @@ namespace Jbltx.Ugas.Editor
 
         private static InputClass? Classify(YamlNode n)
             => n is YamlMapping m ? DeviceInputCatalogue.Classify(Str(m.Get("Device")), Str(m.Get("Input"))) : null;
+
+        /// <summary>
+        /// The input-class rule shared by a lone <c>Inputs</c> entry and a <c>CompositeInputs</c> slot: the runtime
+        /// reads one scalar per input, so a 2D input (whole stick, <c>Mouse.Axis</c>) is rejected in both. A composite
+        /// slot also takes only digital inputs (§11.5: "composes multiple digital inputs"), so a catalogued scalar
+        /// analog input (trigger, stick component, scroll, gyro) is rejected there. Touch and Custom inputs are not
+        /// catalogued and pass, as a lone input does.
+        /// </summary>
+        private static void CheckInputClass(YamlNode n, string action, string slot, bool compositeSlot, List<string> errors)
+        {
+            var c = Classify(n);
+            if (c == InputClass.Axis2D)
+                errors.Add($"binding '{action}': '{slot}' is a 2D input (§11.4 Axis, e.g. a whole stick or Mouse.Axis), " +
+                           "not supported yet by the Unity runtime, which reads one scalar per input; " +
+                           "importing it would lose the second axis. Bind the X/Y components instead.");
+            else if (compositeSlot && c == InputClass.Axis)
+                errors.Add($"binding '{action}': '{slot}' is an analog input (§11.4 Axis); a CompositeInputs slot takes " +
+                           "a digital input (§11.5). Bind a key or button, or bind the analog input under 'Inputs'.");
+        }
 
         private static void CheckDeviceInput(YamlNode n, string action, string slot, List<string> errors)
         {

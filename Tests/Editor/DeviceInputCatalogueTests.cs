@@ -205,6 +205,49 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
+        [TestCase("Mouse", "Mouse.Axis", "2D input")]
+        [TestCase("Gamepad", "Gamepad.LeftStick", "2D input")]
+        [TestCase("Gamepad", "Gamepad.RightTrigger", "digital input")]
+        [TestCase("Gamepad", "Gamepad.LeftStick.X", "digital input")]
+        [TestCase("Mouse", "Mouse.Scroll", "digital input")]
+        [TestCase("Gyro", "Gyro.Yaw", "digital input")]
+        public void AnalogCompositeSlot_IsNotImported(string device, string input, string reason)
+        {
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n    CompositeInputs:\n" +
+                          $"      Up:\n        Device: {device}\n        Input: {input}\n" +
+                          "      Down:\n        Device: Keyboard\n        Input: Key.S\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(built, Is.Empty, "a composite slot is read as one digital scalar");
+                Assert.That(errors.Single(), Does.Contain("'CompositeInputs.Up'").And.Contain(reason));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        [TestCase("Keyboard", "Key.W")]
+        [TestCase("Gamepad", "Gamepad.DPad.Up")]
+        [TestCase("Touch", "Touch.Button.Hint")]
+        [TestCase("Custom", "PedalUp")]
+        public void DigitalOrUncataloguedCompositeSlot_Imports(string device, string input)
+        {
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n    CompositeInputs:\n" +
+                          $"      Up:\n        Device: {device}\n        Input: {input}\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(errors, Is.Empty);
+                Assert.That(built, Has.Count.EqualTo(1));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
         [TestCase("Gamepad", "Gamepad.RightTrigger")]
         [TestCase("Gamepad", "Gamepad.LeftStick.X")]
         [TestCase("Mouse", "Mouse.Axis.Y")]
