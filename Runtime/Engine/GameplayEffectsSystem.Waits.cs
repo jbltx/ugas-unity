@@ -20,8 +20,8 @@ namespace Jbltx.Ugas.Runtime
         private readonly List<Wait> _waits = new List<Wait>();
         private int _nextWaitSeq = 1;
         // Condition waits met by an event, captured at that event and completed in capture order (rule 9).
-        private readonly List<Wait> _metWaits = new List<Wait>();
-        private bool _drainingMet;
+        // One list per event being handled: a completion's own event completes its waits before returning.
+        private readonly List<List<Wait>> _metWaits = new List<List<Wait>>();
         private int _conditionHold;
 
         /// <summary>
@@ -52,8 +52,9 @@ namespace Jbltx.Ugas.Runtime
         {
             for (int i = 0; i < _waits.Count; i++)
                 if (_waits[i].Seq == id) { _waits.RemoveAt(i); return; }
-            for (int i = 0; i < _metWaits.Count; i++)
-                if (_metWaits[i].Seq == id) { _metWaits.RemoveAt(i); return; }
+            foreach (var met in _metWaits)
+                for (int i = 0; i < met.Count; i++)
+                    if (met[i].Seq == id) { met.RemoveAt(i); return; }
         }
 
         // A commit that may still roll back (§8.4): its events cannot complete condition waits until it is kept.
@@ -105,31 +106,33 @@ namespace Jbltx.Ugas.Runtime
 
         // Rule 9: called after each event. Captures every condition wait met right now (in the order they began
         // waiting), so a later event that undoes the condition cannot lose it, then completes the captured waits
-        // in capture order. A completion's own events capture more; they run after the ones already captured.
+        // in capture order. An event a completion causes is handled the same way, inside that completion: the
+        // waits it meets complete right after it, before the completion goes on to its next event.
         private void AfterEvent()
         {
             if (_conditionHold > 0) return; // inside a commit that may still roll back: checked once it is kept
+            List<Wait> met = null;
             for (int i = 0; i < _waits.Count; i++)
             {
                 var w = _waits[i];
                 if (w.Condition == null || !w.Condition()) continue;
                 _waits.RemoveAt(i--);
-                _metWaits.Add(w);
+                (met ??= new List<Wait>()).Add(w);
             }
-            if (_drainingMet) return;
-            _drainingMet = true;
+            if (met == null) return;
+            _metWaits.Add(met);
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             try
             {
-                while (_metWaits.Count > 0)
+                while (met.Count > 0)
                 {
-                    var w = _metWaits[0];
-                    _metWaits.RemoveAt(0);
+                    var w = met[0];
+                    met.RemoveAt(0);
                     try { w.OnDone(); }
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 }
             }
-            finally { _drainingMet = false; }
+            finally { _metWaits.Remove(met); }
             first?.Throw();
         }
 

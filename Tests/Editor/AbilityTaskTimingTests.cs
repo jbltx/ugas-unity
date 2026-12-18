@@ -397,6 +397,97 @@ namespace Jbltx.Ugas.Tests.Editor
             CollectionAssert.AreEqual(new[] { "Applied GE_P @0" }, log, "effect events still flush after the throw");
         }
 
+        private GameplayAbility GrantCanceller(UgasController gc, string name, string cancels, string cooldown, params AbilityTaskDefinition[] tasks)
+        {
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, new AbilityTagSet { CancelAbilitiesWithTags = cancels != null ? new List<string> { cancels } : null },
+                new List<AbilityTaskDefinition>(tasks), null, cooldown);
+            if (cooldown != null) so.BindEffects(null, gc.ResolveEffect(cooldown));
+            return gc.GrantAbility(so);
+        }
+
+        private GameplayAbility GrantTagged(UgasController gc, string name, string abilityTag, params AbilityTaskDefinition[] tasks)
+        {
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, new AbilityTagSet { AbilityTags = new List<string> { abilityTag } }, new List<AbilityTaskDefinition>(tasks), null, null);
+            return gc.GrantAbility(so);
+        }
+
+        [Test]
+        public void CancelledAbility_EndsBeforeTheCancellersTasksRun_Sync()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Go", DurationPolicy.Infinite, grants: "State.Go");
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var light = GrantTagged(gc, "GA_Light", "Ability.Light", TagAdded("State.Go"), Apply("GE_P"));
+            GrantCanceller(gc, "GA_Heavy", "Ability.Light", null, Apply("GE_Go"));
+            gc.TryActivateAbility("GA_Light");
+
+            Assert.That(gc.TryActivateAbility("GA_Heavy"), Is.True);
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(0f), "light was cancelled before heavy granted State.Go");
+            Assert.That(light.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [Test]
+        public void CancelledAbility_EndsBeforeTheCancellersTasksRun_Async()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Go", DurationPolicy.Infinite, grants: "State.Go");
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var light = GrantTagged(gc, "GA_Light", "Ability.Light", TagAdded("State.Go"), Apply("GE_P"));
+            GrantCanceller(gc, "GA_Heavy", "Ability.Light", null, Apply("GE_Go"));
+            gc.TryActivateAbility("GA_Light");
+
+            gc.BeginActivation("H", "GA_Heavy");
+            Assert.That(gc.ResolveActivation("H", true), Is.EqualTo(ActivationOutcome.Accepted));
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(0f), "light was cancelled before heavy granted State.Go");
+            Assert.That(light.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [Test]
+        public void WaitMetByAContinuationsEvent_CompletesBeforeThatContinuationGoesOn()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Go", DurationPolicy.Infinite, grants: "State.Go");
+            Effect(gc, "GE_Window", DurationPolicy.Infinite, grants: "State.Window");
+            Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f, requires: "State.Window");
+            Grant(gc, "GA_A", TagAdded("State.Go"), Apply("GE_Window"), Remove("GE_Window"));
+            Grant(gc, "GA_B", TagAdded("State.Window"), Apply("GE_Hit"));
+            gc.TryActivateAbility("GA_A");
+            gc.TryActivateAbility("GA_B");
+
+            gc.ApplyEffect(gc.ResolveEffect("GE_Go"));
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "B hit right after Window was applied, before A removed it");
+            Assert.That(gc.OwnedTags.HasTag("State.Window"), Is.False);
+        }
+
+        [Test]
+        public void ThrowingContinuationReleasedByTheCommit_StillFinishesTheActivation()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_CD", DurationPolicy.HasDuration, duration: 5f, grants: "State.CD");
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("State.CD") }, null, null);
+            var waiter = new ThrowOnEnd(so);
+            waiter.Grant(gc);
+            Assert.That(waiter.TryActivate(gc), Is.True);
+            var ability = GrantCanceller(gc, "GA_C", null, "GE_CD", Wait(1));
+
+            var attempt = gc.BeginActivation("C", "GA_C");
+            Assert.Throws<InvalidOperationException>(() => gc.ResolveActivation("C", true));
+
+            Assert.That(attempt.Outcome, Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(attempt.Phase, Is.EqualTo(ActivationPhase.Active));
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Active));
+            Assert.That(gc.OwnedTags.HasTag("State.CD"), Is.True);
+        }
+
         // ---- rule 2: instantaneous tasks ----
 
         [Test]

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Definitions;
@@ -154,7 +155,13 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>Granted → Activating → Active on success; back to Granted on failure.</summary>
-        public bool TryActivate(IUgasRuntime runtime)
+        public bool TryActivate(IUgasRuntime runtime) => TryActivate(runtime, null);
+
+        /// <summary>
+        /// As <see cref="TryActivate(IUgasRuntime)"/>; <paramref name="afterCommit"/> runs once the commit is done
+        /// and before the tasks start (§8.4 step 4 before step 5: the abilities this one cancels end first).
+        /// </summary>
+        internal bool TryActivate(IUgasRuntime runtime, Action afterCommit)
         {
             (runtime as UgasController)?.ThrowIfCommitting(nameof(TryActivate));
             if (runtime == null || State != AbilityState.Granted) return false;
@@ -168,6 +175,8 @@ namespace Jbltx.Ugas.Runtime
 
             Runtime = runtime;
             Commit(runtime);
+            afterCommit?.Invoke();
+            if (State != AbilityState.Activating) return true; // ungranted by a cancelled ability: never resurrect it
             State = AbilityState.Active;
             OnActivate(runtime);
             return true;
