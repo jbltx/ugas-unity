@@ -1155,10 +1155,13 @@ namespace Jbltx.Ugas.Runtime
         public void Tick(float deltaSeconds)
         {
             EnsureInitialized();
-            if (DeferWhileCommitting(() => Tick(deltaSeconds))) return;
+            if (_committing && DeferTick(deltaSeconds)) return;
             // The world advances the effects of every controller in it, then ticks each one's tasks (TickTasks).
             _effects.World.Tick(deltaSeconds);
         }
+
+        // In its own method so an idle Tick does not allocate the closure (see UgasWorld.DeferTick).
+        private bool DeferTick(float deltaSeconds) => DeferWhileCommitting(() => Tick(deltaSeconds));
 
         /// <summary>
         /// The world whose clock this controller runs on (§9.3 rule 4). A controller starts in a world of its
