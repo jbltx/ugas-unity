@@ -40,6 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §11.9 / §18.2 player control: a `ScenePlacement` has a `PlayerIndex` (`-1` = none). `UgasLocalPlayers`
+  holds the GC each local player controls (one GC per player, one player per GC); `SceneLoader.Load(scene,
+  world, players)` assigns placed players and `LoadedScene.Unload` releases them. `new UgasInputRouter(players,
+  playerIndex)` routes to whatever GC that player controls now, and routes nothing while it controls none.
+  `new UgasInputRouter(controller)` still binds one GC directly (title code choosing the controlled GC).
+  Two enabled placements naming one `PlayerIndex` make the scene invalid: `SceneLoader.Load` logs an error
+  and throws `UgasException` before creating anything.
+
 - §9.3 rule 4 and §10.7 rule 8 across controllers: `UgasWorld` is a clock shared by controllers that can
   affect one another. At one instant it runs the due waits of all of them in the order they began waiting,
   then every periodic execution in world-wide activation order, then every expiry. Each controller starts

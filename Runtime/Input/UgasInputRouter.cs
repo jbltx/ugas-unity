@@ -17,10 +17,20 @@ namespace Jbltx.Ugas.Input
     /// This is the semantic layer — actions → ability activation, gated by tag-driven contexts. The
     /// hardware layer (device mappings, the modifier pipeline, buffering, remapping — §11.4–§11.8) is
     /// the engine binding's job and a follow-up; feed this router the already-resolved action names.
+    /// <para>
+    /// Routing (§11.9): build the router for a local player with
+    /// <see cref="UgasInputRouter(UgasLocalPlayers, int)"/> and it sends input to whatever GC that player
+    /// controls now (the scene placement carrying its <c>PlayerIndex</c>, or a GC title code gave it). While
+    /// the player controls nothing, no input is routed. <see cref="UgasInputRouter(UgasController)"/> binds
+    /// a fixed GC directly: the title's own control decision, which §11.9 allows ("title code MAY give a
+    /// player another GC"); it is kept for existing code and single-GC setups.
+    /// </para>
     /// </remarks>
     public sealed class UgasInputRouter
     {
         private readonly UgasController _owner;
+        private readonly UgasLocalPlayers _players;
+        private readonly int _playerIndex = -1;
         private readonly List<ActionSetDefinition> _sets = new List<ActionSetDefinition>();
         private readonly Dictionary<string, string> _actionToAbility = new Dictionary<string, string>();
 
@@ -29,9 +39,32 @@ namespace Jbltx.Ugas.Input
             _owner = owner ? owner : throw new ArgumentNullException(nameof(owner));
         }
 
-        /// <summary>The controller this router activates abilities on (§11.3). Lets the input system wire
-        /// itself as the owner's input-state source for latent input tasks like WaitInputRelease (§10.3).</summary>
-        public UgasController Owner => _owner;
+        /// <summary>
+        /// Routes the input of local player <paramref name="playerIndex"/> (§11.9): the owner is the GC that
+        /// player controls in <paramref name="players"/> at the time of each call, and nothing while it
+        /// controls none.
+        /// </summary>
+        public UgasInputRouter(UgasLocalPlayers players, int playerIndex)
+        {
+            _players = players ?? throw new ArgumentNullException(nameof(players));
+            if (playerIndex < 0) throw new ArgumentOutOfRangeException(nameof(playerIndex), "A PlayerIndex is numbered from 0 (§11.9).");
+            _playerIndex = playerIndex;
+        }
+
+        /// <summary>The local player this router serves, or -1 for a router bound directly to a GC.</summary>
+        public int PlayerIndex => _playerIndex;
+
+        /// <summary>The controller this router activates abilities on now (§11.3, §11.9); null while its player
+        /// controls no GC. Lets the input system wire itself as the owner's input-state source for latent
+        /// input tasks like WaitInputRelease (§10.3).</summary>
+        public UgasController Owner
+        {
+            get
+            {
+                if (_players != null) return _players.GetControlled(_playerIndex);
+                return _owner ? _owner : null;
+            }
+        }
 
         public void RegisterActionSet(ActionSetDefinition set)
         {
@@ -77,8 +110,9 @@ namespace Jbltx.Ugas.Input
         /// </summary>
         public bool SendInput(string actionName)
         {
-            if (!IsActionActive(actionName)) return false;
-            return _actionToAbility.TryGetValue(actionName, out var ability) && _owner.TryActivateAbility(ability);
+            var owner = Owner;
+            if (owner == null || !IsActionActive(actionName)) return false;
+            return _actionToAbility.TryGetValue(actionName, out var ability) && owner.TryActivateAbility(ability);
         }
 
         // The highest-priority active set that contains the action, or null (§11.3 rule 3).
@@ -97,9 +131,10 @@ namespace Jbltx.Ugas.Input
         // Tag gate only (no exclusivity): all RequiredTags present and no BlockedTags present.
         private bool PassesTags(ActionSetDefinition set)
         {
-            if (set == null) return false;
-            var tags = _owner.OwnedTags;
-            var registry = _owner.TagRegistry;
+            var owner = Owner;
+            if (set == null || owner == null) return false; // §11.9: no controlled GC, no active set
+            var tags = owner.OwnedTags;
+            var registry = owner.TagRegistry;
             if (tags == null || registry == null) return set.RequiredTags.Count == 0;
 
             for (int i = 0; i < set.RequiredTags.Count; i++)

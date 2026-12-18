@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Runtime;
 using UnityEngine;
 
 namespace Jbltx.Ugas.Input
@@ -62,7 +63,20 @@ namespace Jbltx.Ugas.Input
             _source = source ?? throw new ArgumentNullException(nameof(source));
             // Wire this system as the owner's input-state source so latent input tasks (WaitInputRelease,
             // §10.3) can observe action state. Callers may override UgasController.InputState afterward.
-            if (_router.Owner != null) _router.Owner.InputState = this;
+            WireInputState();
+        }
+
+        private UgasController _wiredOwner;
+
+        // Follows the router's owner (§11.9: a player's controlled GC can change) so the GC it controls now
+        // is the one whose latent input tasks see this system's action state.
+        private void WireInputState()
+        {
+            var owner = _router.Owner;
+            if (owner == _wiredOwner) return;
+            if (_wiredOwner != null && ReferenceEquals(_wiredOwner.InputState, this)) _wiredOwner.InputState = null;
+            _wiredOwner = owner;
+            if (owner != null) owner.InputState = this;
         }
 
         public void AddBinding(InputBinding binding)
@@ -82,6 +96,7 @@ namespace Jbltx.Ugas.Input
         /// </summary>
         public void Update(float time)
         {
+            WireInputState();
             // Retry buffered inputs first (§11.7): drop expired, replay the rest — a press made while
             // blocked activates as soon as the block clears, within the window.
             if (Buffering.Enabled) DrainBuffer(time);
@@ -101,7 +116,12 @@ namespace Jbltx.Ugas.Input
             {
                 var behavior = _behaviors.TryGetValue(pair.Key, out var b) ? b : InputTriggerBehavior.OnPressed;
                 if (!GetState(pair.Key).Evaluate(pair.Value, time, behavior, TapThreshold, DoubleTapWindow)) continue;
-                if (!_router.SendInput(pair.Key) && Buffering.Enabled) Enqueue(pair.Key, time);
+                // A dispatch can transfer control (a tag or cue callback calling SetControlled), so re-wire
+                // before each one: the action must reach a controller that already sees this system's state.
+                WireInputState();
+                bool sent = _router.SendInput(pair.Key);
+                WireInputState();
+                if (!sent && Buffering.Enabled) Enqueue(pair.Key, time);
             }
         }
 
@@ -117,7 +137,12 @@ namespace Jbltx.Ugas.Input
                 if (now - _buffer[i].time > Buffering.BufferWindow) _buffer.RemoveAt(i);
 
             for (int i = 0; i < _buffer.Count; i++)
-                if (_router.SendInput(_buffer[i].action)) { _buffer.RemoveAt(i); break; }
+            {
+                WireInputState();
+                bool sent = _router.SendInput(_buffer[i].action);
+                WireInputState();
+                if (sent) { _buffer.RemoveAt(i); break; }
+            }
         }
 
         private void Enqueue(string action, float time)
