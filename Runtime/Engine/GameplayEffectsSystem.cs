@@ -140,6 +140,13 @@ namespace Jbltx.Ugas.Runtime
 
         private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
 
+        /// <summary>
+        /// True while an effects operation (an application, removal, Tick or CloseInstant, including the event
+        /// subscribers, cue callbacks and wait continuations it runs before it commits) is in progress. False
+        /// during the post-commit event flush.
+        /// </summary>
+        public bool OperationInProgress => _opDepth > 0 || _advancing;
+
         private void BeginOp() => _opDepth++;
 
         private void EndOp()

@@ -4,6 +4,7 @@ using System.Globalization;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -610,10 +611,70 @@ namespace Jbltx.Ugas.Tests.Editor
             Run(gc, 1.0, "One");
 
             Assert.That(caught, Is.TypeOf<UgasException>());
-            Assert.That(caught.Message, Does.Contain("wait's continuation"));
+            Assert.That(caught.Message, Does.Contain("operation is in progress"));
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
             Assert.That(log, Does.Contain("Expired GE_Buff @1"));
             Assert.DoesNotThrow(() => gc.CaptureSnapshot());
+        }
+
+        // Review: a WaitTagRemoved continuation runs after a RunInSequence head is removed but before its
+        // successor starts. CaptureSnapshot there refuses (any effects operation in progress), instead of
+        // yielding queued records without a running QueueIndex 0 that RestoreSnapshot rejects.
+        [Test]
+        public void CaptureSnapshot_InsideATagRemovedContinuationBetweenSequenceInstances_Refuses()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            Grant(gc, "GA_W", TagRemoved("State.X"), Apply("GE_P"));
+            Exception caught = null;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (e.EffectName != "GE_P") return;
+                try { gc.CaptureSnapshot(); }
+                catch (Exception ex) { caught = ex; }
+            };
+            Assert.That(gc.TryActivateAbility("GA_W"), Is.True);
+
+            Run(gc, 1.5, "One");
+
+            Assert.That(caught, Is.TypeOf<UgasException>());
+            Assert.That(caught.Message, Does.Contain("operation is in progress"));
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor started");
+            GCSnapshot snapshot = null;
+            Assert.DoesNotThrow(() => snapshot = gc.CaptureSnapshot());
+            var restored = Owner();
+            restored.RegisterEffect(x);
+            Assert.DoesNotThrow(() => restored.RestoreSnapshot(snapshot));
+        }
+
+        // A subscriber run from the post-commit event flush sees a settled instant and may capture.
+        [Test]
+        public void CaptureSnapshot_FromAPostCommitEventCallback_Succeeds()
+        {
+            var gc = Owner();
+            var buff = Effect(gc, "GE_Buff", DurationPolicy.HasDuration, duration: 1f);
+            Exception caught = null;
+            GCSnapshot snapshot = null;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind != EffectEventKind.Applied) return;
+                try { snapshot = gc.CaptureSnapshot(); }
+                catch (Exception ex) { caught = ex; }
+            };
+            gc.ApplyEffect(buff);
+
+            Assert.That(caught, Is.Null);
+            Assert.That(snapshot, Is.Not.Null);
+            Assert.That(snapshot.ActiveEffects.Count, Is.EqualTo(1));
         }
 
         private GameplayAbility GrantCanceller(UgasController gc, string name, string cancels, string cooldown, params AbilityTaskDefinition[] tasks)
