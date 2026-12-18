@@ -87,6 +87,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
                 var handles = new Dictionary<int, int?>();
                 var activated = new Dictionary<int, GameplayAbility>();
+                // The entry whose attempt each ability is running: `cancel_at` cancels that attempt only, so a cancel
+                // for an attempt that ended and was followed by another activation is a no-op.
+                var attempt = new Dictionary<GameplayAbility, int>();
                 double now = 0;
                 foreach (double t in Stops(s, mode))
                 {
@@ -103,7 +106,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         {
                             // TryActivateAbility takes no target: the entry's `target` cannot be supplied (§10.8).
                             bool ok = actor.Gc.TryActivateAbility(entry.Activate);
-                            if (ok) activated[entry.Index] = actor.Gc.GetAbility(entry.Activate);
+                            if (ok)
+                            {
+                                var started = actor.Gc.GetAbility(entry.Activate);
+                                activated[entry.Index] = started;
+                                attempt[started] = entry.Index;
+                            }
                             RecordActivation(s, observations, entry, ok);
                         }
                         else
@@ -123,7 +131,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         if (entry.RemoveAt is double r && Same(r, t) && handles.TryGetValue(entry.Index, out var h) && h.HasValue)
                             Of(entry.Actor).Gc.RemoveEffect(h.Value);
                         if (entry.CancelAt is double c && Same(c, t) && activated.TryGetValue(entry.Index, out var a)
-                            && a.State == AbilityState.Active)
+                            && a.State == AbilityState.Active && attempt.TryGetValue(a, out var owner) && owner == entry.Index)
                             a.CancelAbility();
                     }
 

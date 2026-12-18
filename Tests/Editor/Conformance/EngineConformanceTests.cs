@@ -81,5 +81,42 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             if (failures.Count > 0) Assert.Fail(report);
         }
+
+        /// <summary>
+        /// <c>cancel_at</c> cancels the attempt its entry started (README "Engine parts"): an attempt that ended
+        /// and was followed by another activation is not cancelled through the later one.
+        /// </summary>
+        [Test]
+        public void CancelAtIgnoresALaterAttempt()
+        {
+            string file = Path.Combine(Path.GetTempPath(), "ugas-cancel-at-later-attempt.json");
+            File.WriteAllText(file, @"{
+  ""id"": ""driver-cancel-at-later-attempt"",
+  ""series"": ""E"",
+  ""pack"": { ""name"": ""combat"", ""controller"": ""GC_PlayerCharacter"" },
+  ""timeline"": [
+    { ""id"": ""first"", ""at"": 1, ""activate"": ""GA_HeavyAttack"", ""cancel_at"": 3.1 },
+    { ""id"": ""second"", ""at"": 3, ""activate"": ""GA_HeavyAttack"" }
+  ],
+  ""duration"": 4,
+  ""expect"": [
+    { ""check"": ""activation"", ""id"": ""second"", ""outcome"": ""activated"" },
+    { ""check"": ""active"", ""at"": 3.2, ""ability"": ""GA_HeavyAttack"", ""active"": true }
+  ]
+}");
+            try
+            {
+                var s = Conformance.Scenario.LoadFile(file);
+                using (var world = WorldBuilder.Build(s, CorpusPaths.EnginePackRoot))
+                {
+                    var observed = ScenarioDriver.Run(s, world, StepMode.Landing);
+                    var failures = new List<string>();
+                    for (int i = 0; i < s.Expect.Count; i++)
+                        ObservationCompare.Expectation(s.Expect[i], observed[i], $"expect[{i}]", failures);
+                    Assert.IsEmpty(failures, string.Join("\n", failures));
+                }
+            }
+            finally { File.Delete(file); }
+        }
     }
 }
