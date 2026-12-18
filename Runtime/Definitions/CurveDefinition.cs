@@ -105,9 +105,11 @@ namespace Jbltx.Ugas.Definitions
                     // Exact at the knot, and interpolated from the nearer endpoint so neither endpoint's Out is
                     // lost to rounding when the two Outs differ greatly in magnitude.
                     if (x == b.In) return b.Out;
-                    double t = ((double)x - a.In) / ((double)b.In - a.In);
+                    // Each endpoint's weight is computed from its own distance to x, so 1 - t never loses it.
+                    double span = (double)b.In - a.In;
+                    double dLow = (double)x - a.In, dHigh = (double)b.In - x;
                     double d = (double)b.Out - a.Out;
-                    return t <= 0.5 ? (float)(a.Out + d * t) : (float)(b.Out - d * (1.0 - t));
+                    return dLow <= dHigh ? (float)(a.Out + d * (dLow / span)) : (float)(b.Out - d * (dHigh / span));
                 }
             return pts[pts.Count - 1].Out;
         }

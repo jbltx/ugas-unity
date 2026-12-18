@@ -282,5 +282,54 @@ namespace Jbltx.Ugas.Tests.Editor
             SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));
             Assert.That(SpecEntityMapper.ValidateEffect(so), Is.Not.Null);
         }
+
+        [Test]
+        public void CurveDefinition_KeepsTheUpperEndpointWhenTheLowerInIsHuge()
+        {
+            var c = Curve("FarLow", -1e20f, 1e20f, 2f, 0f);
+            Assert.That(c.Evaluate(1f), Is.EqualTo(1f).Within(1e-3f));
+            Assert.That(c.Evaluate(2f), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void CurveDefinition_InterpolationHoldsItsPropertiesAcrossMagnitudes()
+        {
+            float[] mags = { 1e-20f, 1e-5f, 1f, 3f, 1e5f, 1e20f };
+            var values = new List<float> { 0f };
+            foreach (var m in mags) { values.Add(m); values.Add(-m); }
+            values.Sort();
+            var c = Curve("P", 0f, 0f);
+            foreach (var aIn in values)
+            foreach (var bIn in values)
+            {
+                if (!(bIn > aIn)) continue;
+                foreach (var aOut in values)
+                foreach (var bOut in values)
+                {
+                    c.Populate("P", new List<CurvePoint> { new CurvePoint(aIn, aOut), new CurvePoint(bIn, bOut) });
+                    string ctx = $"({aIn:R},{aOut:R})-({bIn:R},{bOut:R})";
+                    Assert.That(c.Evaluate(aIn), Is.EqualTo(aOut), ctx + " at a");
+                    Assert.That(c.Evaluate(bIn), Is.EqualTo(bOut), ctx + " at b");
+                    float lo = Mathf.Min(aOut, bOut), hi = Mathf.Max(aOut, bOut);
+                    var xs = new List<float> { aIn, bIn };
+                    foreach (var k in new[] { aIn, bIn, 0f, 1f, -1f })
+                        if (k >= aIn && k <= bIn) xs.Add(k);
+                    for (int s = 1; s < 16; s++) xs.Add((float)(aIn + ((double)bIn - aIn) * s / 16.0));
+                    foreach (var v in values) if (v > aIn && v < bIn) xs.Add(v);
+                    xs.Sort();
+                    float prev = aOut;
+                    foreach (var x in xs)
+                    {
+                        if (x < aIn || x > bIn) continue;
+                        float y = c.Evaluate(x);
+                        string at = ctx + $" x={x:R} y={y:R}";
+                        Assert.That(float.IsNaN(y) || float.IsInfinity(y), Is.False, at + " finite");
+                        Assert.That(y >= lo && y <= hi, at + " between Outs");
+                        Assert.That(bOut >= aOut ? y >= prev : y <= prev, at + " monotonic");
+                        prev = y;
+                    }
+                }
+            }
+        }
     }
 }
