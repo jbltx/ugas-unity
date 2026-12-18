@@ -94,11 +94,12 @@ namespace Jbltx.Ugas.Abilities
             }
 
             // Rule 2: the nearest candidate within range, from the owner's anchor (its Avatar's position, §17.1).
+            // A bounded range uses one OverlapSphere (nearest-first), so selection and the range test read the same
+            // provider snapshot; mixing Nearest with a separate range query can disagree under §17.6 staleness.
             if (_provider == null) return null;
-            var hits = _provider.Nearest(_instigator.transform.position, 1, _filter);
-            if (hits.Count == 0) return null;
-            var nearest = hits[0];
-            return _range > 0f && !TargetSelection.WithinRange(_provider, _instigator, nearest, _range) ? null : nearest;
+            var origin = _instigator.transform.position;
+            var hits = _range > 0f ? _provider.OverlapSphere(origin, _range, _filter) : _provider.Nearest(origin, 1, _filter);
+            return hits.Count == 0 ? null : hits[0];
         }
     }
 

@@ -297,6 +297,22 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void NoTargetData_GridBetweenRebuilds_SelectsFromTheSameSnapshotItRangeChecks()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var mover = Gc("Mover", 100, "rivals");
+            var still = Gc("Still", 2, "rivals");
+            var grid = new GridSpatialProvider(4f);
+            foreach (var gc in new[] { hero, mover, still }) { grid.Register(gc); gc.SpatialProvider = grid; }
+            grid.Rebuild();
+            mover.transform.position = new Vector3(1, 0, 0); // moves after the rebuild: its bucket is stale
+            GrantHit(hero, 0f, ("MaxRange", "5"));
+            Assert.That(hero.TryActivateAbility("GA_Hit"), Is.True);
+            Assert.That(Health(still), Is.EqualTo(90f), "the in-range candidate of the snapshot is hit");
+            Assert.That(Health(mover), Is.EqualTo(100f));
+        }
+
+        [Test]
         public void NoTargetData_NearestOutOfRange_SelectsNothing()
         {
             var hero = Gc("Hero", 0, "heroes");
