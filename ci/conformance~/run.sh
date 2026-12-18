@@ -95,23 +95,34 @@ if [ -d "$engine_corpus" ]; then
       --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" "${tol[@]}" "$@" | tee "$engine_log"
     engine_status=${PIPESTATUS[0]}
     if [ "$engine_status" -ne 0 ]; then
-      # Only observation mismatches of scenarios in EngineConformanceTests.KnownFailures may fail; a corpus,
-      # schema or results error (any other FAIL line) fails the run.
-      "$python" - "$repo/Tests/Editor/Conformance/EngineConformanceTests.cs" "$engine_log" <<'PY'
+      # Only observation mismatches of scenarios in EngineConformanceTests.KnownFailures may fail. The run must
+      # also have completed: exit 1 with the runner's summary line, whose failure count equals the accepted FAIL
+      # lines. A crash, startup error, corpus, schema or results error (any other FAIL line) fails the run.
+      "$python" - "$repo/Tests/Editor/Conformance/EngineConformanceTests.cs" "$engine_log" "$engine_status" <<'PY'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 block = re.search(r"KnownFailures\s*=\s*new[^{]*\{(.*?)\n\s*\};", src, re.S)
 known = set(re.findall(r'\["([^"]+)"\]\s*=', block.group(1))) if block else set()
-unexpected = []
+unexpected, accepted, summary = [], 0, None
 for line in open(sys.argv[2], encoding="utf-8"):
+    s = re.match(r"core conformance \(results[^)]*\): FAILED .*, (\d+) failure\(s\)$", line.rstrip())
+    if s:
+        summary = int(s.group(1))
+        continue
     if not line.startswith("FAIL "):
         continue
     m = re.match(r"FAIL (\S+): expect\[\d+\] ", line)
-    if not (m and m.group(1) in known):
+    if m and m.group(1) in known:
+        accepted += 1
+    else:
         unexpected.append(line.rstrip())
 if unexpected:
     print("Engine runner failures outside EngineConformanceTests.KnownFailures:", file=sys.stderr)
     print("\n".join(unexpected), file=sys.stderr)
+    sys.exit(1)
+if sys.argv[3] != "1" or summary is None or summary != accepted or accepted == 0:
+    print("Engine runner did not complete (exit %s, summary failures %s, known FAIL lines %d); see the log above"
+          % (sys.argv[3], summary, accepted), file=sys.stderr)
     sys.exit(1)
 print("engine conformance: only known failures (%s)" % ", ".join(sorted(known)))
 PY
