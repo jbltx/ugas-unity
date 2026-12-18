@@ -59,7 +59,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     spatialWorld = new UgasSpatialWorld(spatial);
                     bool ignore = UnityEngine.TestTools.LogAssert.ignoreFailingMessages;
                     UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // a refused scene logs an error
-                    try { loaded = SceneLoader.Load(world.Scene, spatialWorld); }
+                    // The hook runs before each placement's startup state is applied (§18.3), so its startup
+                    // effects' events are observed and the curves and effects they read are registered.
+                    void OnCreated(ScenePlacement placement, UgasController gc)
+                    {
+                        var l = new Live { Id = placement.InstanceId, Gc = gc };
+                        clock.Add(gc);
+                        gc.Effects.OnEffectEvent += e => l.Events.Add(e);
+                        foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
+                        gc.RegisterCurves(world.Curves);
+                        gc.SpatialProvider = spatial;
+                        live.Add(l);
+                        byId[placement.InstanceId] = l;
+                    }
+                    try { loaded = SceneLoader.Load(world.Scene, spatialWorld, null, OnCreated); }
                     catch (UgasException) { loaded = null; }
                     finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = ignore; }
                     for (int i = 0; i < s.Expect.Count; i++)
@@ -69,23 +82,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     foreach (string id in world.SceneIds)
                     {
                         var gc = loaded.Instance(id);
-                        // Subscribed only now: SceneLoader bootstraps each placement (overrides, owned tags, startup
-                        // effects, StartupTags, StartupEffects) inside Load, with no hook to observe it first.
-                        var l = new Live { Id = id, Gc = gc };
-                        clock.Add(gc);
-                        gc.Effects.OnEffectEvent += e => l.Events.Add(e);
-                        foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
-                        gc.RegisterCurves(world.Curves);
-                        gc.SpatialProvider = spatial;
                         if (world.SceneAbilities.TryGetValue(id, out var grants))
                             foreach (var grant in grants)
                                 if (gc.GetAbility(grant.Key) == null && world.Abilities.TryGetValue(grant.Key, out var ability))
                                     gc.GrantAbility(ability, grant.Value);
-                        live.Add(l);
-                        byId[id] = l;
                     }
-                    // Membership is evaluated once at load, then only at `evaluate` entries.
-                    spatialWorld.Tick();
+                    // SceneLoader evaluated region membership once at load (§18.3); then only at `evaluate` entries.
                 }
 
                 // Controllers are created in declared order, each one completely (§4.3: starting values, owned

@@ -32,6 +32,9 @@ namespace Jbltx.Ugas.Scene
         /// <summary>True when the placement names a local player (<see cref="PlayerIndex"/> is 0 or more).</summary>
         public bool HasPlayerIndex => PlayerIndex >= 0;
 
+        [Tooltip("Whether the placement has a Position (§18.2 rule 2). Without one the instance is a non-spatial controller (§17.1): it is not registered with the spatial system, so no query, area or region sees it.")]
+        public bool HasPosition = true;
+
         public Vector3 Position;
         public Vector3 EulerRotation;
 

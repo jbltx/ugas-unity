@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- §11.5: axis bindings. `BindingKind.Axis` reads `Inputs` as independent X/Y/Z components, or one 2D input
+  (`Gamepad.LeftStick`, `Mouse.Axis`) as a vector through the new `IInputSource.GetVector`. The importer picks
+  chord or axis from the Action's `ValueType` in the pack, or from the inputs when the pack does not declare it.
+  `UgasInputSystem.GetActionValue` returns the action's vector.
+- §11.5/§11.6: binding `Modifiers` are resolved by name from the pack's modifier files and applied. New modifier
+  types `AxisScale`, `AxisSwizzle`, `RadialScaling`, `Custom` (via `InputModifiers.RegisterCustom`; passes through
+  when nothing is registered), per-axis `Sensitivity` and `Custom` response curves. Omitted params take the spec
+  main (draft.19) defaults, and one-component values follow its rules.
+- §11.5: `HoldThreshold` (the binding turns on once its value after modifiers has stayed nonzero that long) and
+  `Tags.RequiredTags` (the binding applies only while the controlled GC has every tag).
+- The pack import menu copies modifier and action files as plain `.yaml` next to the mappings, which read them.
+  All 15 vendored genre input mappings now import.
+
 ### Fixed
 
 - §9.6: a `RunInMerge` merge takes the latest application's `Level`; its curve magnitudes and later periodic
@@ -19,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   importer reads `curve` entity files and a magnitude's `Curve` and `CurveInput` (`Value` defaults to 1 with a
   `Curve`). The importer judges a file's curves together with the same rules, reports every curve of a repeated
   `Name` (valid or not) and keeps refused curves, so registering the imported set still refuses their names.
+- Scene load (§17.4, §18.2, §18.3): `ScenePlacement.HasPosition` marks a non-spatial placement, which is not
+  registered spatially. `SceneLoader.Load` takes an `onCreated` hook, called before a placement's startup state
+  applies. Authoring errors (unknown controller, duplicate `InstanceId` including disabled placements, unresolved
+  `StartupEffects` or region `AppliedEffects`, unregistered override, zero Box orientation) fail the load before
+  anything is created. Regions are evaluated once at load. Region orientation is normalised. E17, E18, E20 and
+  E21 now pass.
 - §13.4: `PredictionClient.Cancel` now ends the local activation, not only its presentation. The cancelled
   nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
   later authoritative states until the request is past the watermark and a state no longer holds it active.
@@ -140,6 +161,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retire attempts in start order. `TryActivateAbility` is unchanged. The 25 async behaviour scenarios
   now pass.
 
+
 ### Fixed
 
 - `ci/conformance~/run.sh` no longer fails with `tol[@]: unbound variable` under macOS bash 3.2 when `--rel-tol` or `--abs-tol` is passed.
@@ -205,6 +227,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
   resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.
 
+
 ### Fixed
 
 - §8.3 cost check: new `UgasController.CanAfford(cost, level)` applies the cost's modifiers to
@@ -222,11 +245,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
   else by name through `RegisterEffect`. Generated effects are never captured in a snapshot, nor are their tags.
 
+
 ### Fixed
 
 - An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
   current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
   no longer absorbs the next hit: 150 -> 100 -> 70, not 120.
+
 
 ### Fixed
 
@@ -235,11 +260,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ApplicationBlockedTags` (§9.1) is modelled: an application is rejected, changes nothing and raises
   `Rejected` while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.
 
+
 ### Fixed
 
 - §9.6 `MaxInstances`: `GameplayEffectDefinition.MaxInstances` (imported from spec packs) caps active + queued
   instances of an effect on one target. A further application is rejected, changes nothing and raises
   `Rejected`; `RunInMerge` ignores the cap.
+
 
 ### Fixed
 

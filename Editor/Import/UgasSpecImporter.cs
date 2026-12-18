@@ -23,12 +23,23 @@ namespace Jbltx.Ugas.Editor
     /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 6, ext: "ugasentity")]
+    [ScriptedImporter(version: 8, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
         {
-            var entities = BuildAll(File.ReadAllText(ctx.assetPath), Path.GetFileName(ctx.assetPath), out var errors);
+            // An input mapping resolves its modifiers and its actions' value types from the pack's other files
+            // in the same folder (§11.5, §11.6); depend on every candidate file there so editing one re-imports.
+            // Other entities never read the pack, so they neither build it nor depend on their neighbours.
+            // Files added, deleted or moved later are handled by InputPackPostprocessor.
+            string text = File.ReadAllText(ctx.assetPath);
+            InputPackContext pack = null;
+            if (NeedsInputPack(text))
+            {
+                pack = InputPackContext.FromDirectory(Path.GetDirectoryName(ctx.assetPath), ctx.assetPath);
+                foreach (var source in pack.SourceFiles) ctx.DependsOnSourceAsset(source.Replace('\\', '/'));
+            }
+            var entities = BuildAll(text, Path.GetFileName(ctx.assetPath), out var errors, pack);
             foreach (var error in errors) ctx.LogImportError(error);
 
             if (entities.Count == 0)
@@ -40,6 +51,20 @@ namespace Jbltx.Ugas.Editor
             var ids = ImportIdentifiers(entities);
             for (int i = 0; i < entities.Count; i++) ctx.AddObjectToAsset(ids[i], entities[i]);
             ctx.SetMainObject(entities[0]);
+        }
+
+        /// <summary>
+        /// Whether a spec entity file's <paramref name="text"/> holds an input mapping, the only entity that reads
+        /// its pack's neighbouring files. Unparseable text returns false.
+        /// </summary>
+        public static bool NeedsInputPack(string text)
+        {
+            try
+            {
+                return YamlParser.ParseAll(text)
+                    .Exists(d => d is YamlMapping m && SpecEntityMapper.Detect(m) == SpecEntityKind.InputMapping);
+            }
+            catch (YamlParseException) { return false; }
         }
 
         /// <summary>The identifier the first (main) entity is imported under.</summary>
@@ -72,7 +97,7 @@ namespace Jbltx.Ugas.Editor
         /// imported asset's main object. Documents that are not a known entity are reported in
         /// <paramref name="errors"/> and skipped.
         /// </summary>
-        public static List<Object> BuildAll(string text, string fileName, out List<string> errors)
+        public static List<Object> BuildAll(string text, string fileName, out List<string> errors, InputPackContext pack = null)
         {
             errors = new List<string>();
             var entities = new List<Object>();
@@ -93,12 +118,12 @@ namespace Jbltx.Ugas.Editor
             {
                 if (documents[i] is YamlMapping mapping &&
                     SpecEntityMapper.Detect(mapping) == SpecEntityKind.InputMapping &&
-                    SpecEntityMapper.ValidateInputMapping(mapping) is var inputErrors && inputErrors.Count > 0)
+                    SpecEntityMapper.ValidateInputMapping(mapping, pack) is var inputErrors && inputErrors.Count > 0)
                 {
                     foreach (var e in inputErrors) errors.Add($"UGAS import: document {i + 1} in '{fileName}': {e}");
                     continue;
                 }
-                var built = documents[i] is YamlMapping root ? Build(root) : null;
+                var built = documents[i] is YamlMapping root ? Build(root, pack) : null;
                 if (built == null)
                 {
                     errors.Add($"UGAS import: could not determine entity kind of document {i + 1} in '{fileName}'.");
@@ -124,14 +149,14 @@ namespace Jbltx.Ugas.Editor
         }
 
         /// <summary>Builds the definition for one entity document, or null if its kind is unknown.</summary>
-        public static Object Build(YamlMapping root) => SpecEntityMapper.Detect(root) switch
+        public static Object Build(YamlMapping root, InputPackContext pack = null) => SpecEntityMapper.Detect(root) switch
         {
             SpecEntityKind.AttributeSet => BuildAttributeSet(root),
             SpecEntityKind.GameplayEffect => BuildEffect(root),
             SpecEntityKind.GameplayAbility => BuildAbility(root),
             SpecEntityKind.GameplayTagRegistry => BuildTagRegistry(root),
             SpecEntityKind.GameplayController => BuildController(root),
-            SpecEntityKind.InputMapping => BuildInputMapping(root),
+            SpecEntityKind.InputMapping => BuildInputMapping(root, pack),
             SpecEntityKind.Curve => BuildCurve(root),
             _ => null
         };
@@ -176,10 +201,10 @@ namespace Jbltx.Ugas.Editor
             return so;
         }
 
-        private static Object BuildInputMapping(YamlMapping root)
+        private static Object BuildInputMapping(YamlMapping root, InputPackContext pack)
         {
             var so = ScriptableObject.CreateInstance<InputMappingDefinition>();
-            SpecEntityMapper.PopulateInputMapping(so, root);
+            SpecEntityMapper.PopulateInputMapping(so, root, pack);
             so.name = NameOrDefault(so.ActionSet, "InputMapping");
             return so;
         }

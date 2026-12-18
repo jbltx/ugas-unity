@@ -266,8 +266,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     Controller = configOf(controller),
                     InstanceId = (string)p["InstanceId"],
-                    // No Position: a non-spatial controller (§17.1, §18.2 rule 2). ScenePlacement has no way to say
-                    // so; it is left at the origin and the loader registers it spatially all the same.
+                    // No Position: a non-spatial controller (§17.1, §18.2 rule 2).
+                    HasPosition = p.ContainsKey("Position"),
                     Position = p.TryGetValue("Position", out var pos) ? Vec(pos) : Vector3.zero,
                     Team = p.TryGetValue("Team", out var team) ? (string)team : null,
                     StartupTags = Strings(p, "StartupTags"),

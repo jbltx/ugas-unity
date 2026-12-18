@@ -47,6 +47,23 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ChordBinding_VectorInputCountsAsOnWhenNonZero()
+        {
+            var src = new DictionaryInputSource();
+            var binding = new InputBinding
+            {
+                Action = "Dodge",
+                Kind = BindingKind.Chord,
+                Inputs = new List<DeviceInput> { new DeviceInput("Gamepad", "Gamepad.LeftStick"), new DeviceInput("Gamepad", "Gamepad.FaceButtonBottom") },
+            };
+
+            src.Set("Gamepad", "Gamepad.FaceButtonBottom", 1f);
+            Assert.That(InputMappingResolver.Resolve(binding, src), Is.EqualTo(Vector3.zero), "stick at rest");
+            src.Set("Gamepad", "Gamepad.LeftStick.Y", 0.8f);
+            Assert.That(InputMappingResolver.Resolve(binding, src).x, Is.EqualTo(1f).Within(1e-4f), "stick deflected + button → fires");
+        }
+
+        [Test]
         public void CompositeBinding_ComposesWasdVector()
         {
             var src = new DictionaryInputSource();

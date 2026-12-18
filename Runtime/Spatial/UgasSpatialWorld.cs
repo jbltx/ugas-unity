@@ -24,6 +24,8 @@ namespace Jbltx.Ugas.Spatial
         private readonly ISpatialQueryProvider _provider;
         private readonly List<SpatialRegion> _regions = new List<SpatialRegion>();
         private readonly List<Perception> _perceptions = new List<Perception>();
+        private bool _ticking;
+        private bool _tickAgain;
 
         public UgasSpatialWorld(ISpatialQueryProvider provider = null)
         {
@@ -64,6 +66,12 @@ namespace Jbltx.Ugas.Spatial
             return true;
         }
 
+        /// <summary>
+        /// Upper bound on the queued passes a <see cref="Tick"/> still runs once a pass has thrown; the first
+        /// exception is rethrown after them.
+        /// </summary>
+        private const int MaxPassesAfterException = 8;
+
         /// <summary>Registers an observer with a perception definition and starts evaluating it.</summary>
         public Perception AddObserver(UgasController observer, PerceptionDefinition definition)
         {
@@ -85,8 +93,45 @@ namespace Jbltx.Ugas.Spatial
         /// order; exits follow in the same order. A region's filter therefore sees tags another region
         /// granted earlier in this tick, and a GC stepping between two regions that grant the same tag
         /// keeps it throughout.
+        /// <para>
+        /// Reentrancy: a <see cref="Tick"/> called while one is in progress (from an effect-event or tag
+        /// handler, or a <c>SceneLoader</c> load run from one) does not evaluate
+        /// inline. It is coalesced: the outer tick finishes its pass, then runs one more full pass (entries
+        /// before exits again), repeating while nested calls keep arriving. So a nested call can never run
+        /// exits in the middle of the outer pass's entries.
+        /// </para>
+        /// <para>
+        /// If a pass throws, queued passes still run (at most a few more, in case every pass throws and
+        /// re-queues), then the first exception is rethrown.
+        /// </para>
         /// </remarks>
         public void Tick()
+        {
+            if (_ticking) { _tickAgain = true; return; }
+            _ticking = true;
+            try
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                var passes = 0;
+                do
+                {
+                    _tickAgain = false;
+                    try { EvaluatePass(); }
+                    catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    // A pass that threw still honours a queued nested Tick, so a region added by a handler gets
+                    // its entries applied. Once a pass has thrown, cap the extra passes: a handler that throws and
+                    // re-queues on every pass would otherwise loop forever.
+                } while (_tickAgain && (first == null || ++passes < MaxPassesAfterException));
+                first?.Throw();
+            }
+            finally
+            {
+                _ticking = false;
+                _tickAgain = false;
+            }
+        }
+
+        private void EvaluatePass()
         {
             _provider.Rebuild(); // refresh the spatial index from current positions (§17.6); no-op for live providers
             // Snapshots: an effect-event handler may add or remove regions/observers mid-tick. A region removed
