@@ -270,12 +270,14 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>
         /// §8.3 check 8 (§17.3 Targeting range): when the ability declares a <c>MaxRange</c> and the activation names
         /// a target, the target's anchor must be within <c>MaxRange</c> of the owner's. An owner or target without an
-        /// anchor is out of range. Without a <c>MaxRange</c> or without a target there is nothing to check.
+        /// anchor is out of range. Without a <c>MaxRange</c> or without a target there is nothing to check. A supplied
+        /// reference to a destroyed controller is still a target (Unity's <c>==</c> calls it null): it has no anchor,
+        /// so it is out of range.
         /// </summary>
         protected virtual bool CheckRange(IUgasRuntime runtime, UgasController target)
         {
             float range = Definition.MaxRange;
-            if (range <= 0f || target == null) return true;
+            if (range <= 0f || target is null) return true;
             var owner = runtime as UgasController;
             return owner != null && TargetSelection.WithinRange(owner.SpatialProvider, owner, target, range);
         }

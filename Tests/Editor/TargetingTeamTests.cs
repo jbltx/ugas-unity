@@ -349,6 +349,17 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void RangeCheck_DestroyedTarget_IsOutOfRange_AndCommitsNothing()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var rival = Gc("Rival", 1, "rivals");
+            var ability = GrantHit(hero, 3f, ("Affiliation", "Hostile"));
+            Object.DestroyImmediate(rival.gameObject);
+            Assert.That(hero.TryActivateAbility("GA_Hit", rival), Is.False, "a destroyed target has no anchor");
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [Test]
         public void ActivationTarget_IsClearedWhenTheAbilityEnds()
         {
             var hero = Gc("Hero", 0, "heroes");
