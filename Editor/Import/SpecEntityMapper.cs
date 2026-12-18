@@ -273,7 +273,9 @@ namespace Jbltx.Ugas.Editor
                         {
                             foreach (var a in attrs.Items)
                             {
-                                if (a is YamlMapping am)
+                                // BaseValue overrides the attribute's DefaultBaseValue; when absent the
+                                // set's default applies, so no starting value is recorded.
+                                if (a is YamlMapping am && am.Has("BaseValue"))
                                 {
                                     startingValues.Add(new GameplayControllerConfig.StartingAttribute
                                     {
