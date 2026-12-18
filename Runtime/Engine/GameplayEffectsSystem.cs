@@ -504,21 +504,25 @@ namespace Jbltx.Ugas.Runtime
         // Handles of the restored instances whose snapshot carried no captured magnitudes (§14.3).
         private readonly List<int> _uncapturedRestores = new List<int>();
 
-        // §9.4.2 / §14.3: an older snapshot without captured magnitudes re-evaluates its Snapshot magnitudes
-        // once the restore has recomputed every Current Value, not against the pre-restore values.
+        // §9.4.2 / §14.3: an older snapshot without captured magnitudes takes its Snapshot captures once the
+        // restore has recomputed every Current Value. Until then those modifiers contribute nothing, so the
+        // captures read the restored inputs (Base Values plus every other restored modifier), exactly as an
+        // application reads the target before its own modifiers are added, and never the pre-restore values.
+        // Every capture is taken before any is released, so they do not depend on restore order.
         private void CaptureUncapturedRestores()
         {
             if (_uncapturedRestores.Count == 0) return;
-            bool captured = false;
+            var records = new List<ActiveGameplayEffect>(_uncapturedRestores.Count);
             for (int i = 0; i < _uncapturedRestores.Count; i++)
             {
                 var a = FindByHandle(_uncapturedRestores[i]);
-                if (a == null) continue;
+                if (a == null || !a.PendingCapture) continue;
                 CaptureSnapshots(a);
-                captured |= a.Captured != null;
+                records.Add(a);
             }
             _uncapturedRestores.Clear();
-            if (captured) _runtime.RecalculateAttributes();
+            for (int i = 0; i < records.Count; i++) records[i].PendingCapture = false;
+            if (records.Count > 0) _runtime.RecalculateAttributes();
         }
 
         private ActiveGameplayEffect FindByHandle(int handle)
@@ -670,7 +674,7 @@ namespace Jbltx.Ugas.Runtime
         // attributes and effects have produced their Current Values.
         private void RestoreCaptured(ActiveGameplayEffect a, float[] captured)
         {
-            if (captured == null) { _uncapturedRestores.Add(a.Handle); return; }
+            if (captured == null) { a.PendingCapture = true; _uncapturedRestores.Add(a.Handle); return; }
             int count = a.Definition.Modifiers.Count;
             for (int i = 0; i < count && i < captured.Length; i++)
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);

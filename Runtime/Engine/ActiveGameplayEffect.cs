@@ -71,6 +71,12 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public float[] Captured;
 
+        /// <summary>
+        /// Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
+        /// when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
+        /// </summary>
+        public bool PendingCapture;
+
         /// <summary>The captured magnitude of modifier <paramref name="index"/>, if it has one.</summary>
         public bool TryGetCaptured(int index, out float value)
         {
@@ -111,6 +117,7 @@ namespace Jbltx.Ugas.Runtime
             Source = null;
             SetByCaller = null;
             Captured = null;
+            PendingCapture = false;
         }
     }
 }

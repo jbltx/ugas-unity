@@ -1503,7 +1503,7 @@ namespace Jbltx.Ugas.Runtime
                     {
                         var mag = mods[m].Magnitude;
                         if (mag.Type == MagnitudeType.AttributeBased && mag.Source == MagnitudeSource.Source
-                            && !rec.TryGetCaptured(m, out _))
+                            && !rec.TryGetCaptured(m, out _) && !(rec.PendingCapture && mag.Snapshot))
                         {
                             _liveSourcesNext.Add(src);
                             break;
@@ -1670,6 +1670,10 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var mod = mods[m];
                     if (mod.Attribute != attributeName) continue;
+                    // §9.4.2 / §14.3: a Snapshot magnitude a restore has yet to capture is not live; it
+                    // contributes nothing until it is captured from the restored inputs.
+                    if (rec.PendingCapture && mod.Magnitude.Type == MagnitudeType.AttributeBased
+                        && mod.Magnitude.Snapshot && !rec.TryGetCaptured(m, out _)) continue;
 
                     // §9.4.2: a Snapshot magnitude (or one frozen when its source was destroyed) keeps its
                     // captured value; any other is re-evaluated, so a live one follows its backing attribute.

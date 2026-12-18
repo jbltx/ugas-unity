@@ -201,6 +201,37 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(70f).Within(1e-4f), "the capture stays fixed");
         }
 
+        // Review: a self-referencing Snapshot (Attack += snapshot(Attack)) without captures is not a live
+        // self-dependency while the restore runs; it captures the restored inputs, whatever Attack was before.
+        [Test]
+        public void SnapshotWithoutCaptures_SelfReference_DoesNotDependOnThePreRestoreValue()
+        {
+            var doubling = Effect("Attack", new MagnitudeDefinition
+            {
+                Type = MagnitudeType.AttributeBased, BackingAttribute = "Attack", Source = MagnitudeSource.Target,
+                Coefficient = 1f, Snapshot = true,
+            });
+            var gc = Controller(0f, 50f);
+            gc.ApplyEffect(doubling);
+            Assert.That(gc.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f));
+            var snapshot = gc.CaptureSnapshot();
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                r.CapturedMagnitudes = null;
+                snapshot.ActiveEffects[i] = r;
+            }
+
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(gc.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f), "captured from the restored Base 50");
+
+            var other = Controller(0f, 50f);
+            other.ApplyEffect(Effect("Attack", MagnitudeDefinition.Scalable(900f)));
+            Assert.That(other.GetCurrentValue("Attack"), Is.EqualTo(950f).Within(1e-4f));
+            other.RestoreSnapshot(snapshot);
+            Assert.That(other.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f), "same state, same result");
+        }
+
         private sealed class DestroySourceCalc : IExecutionCalculation
         {
             public void Execute(ExecutionContext context)
