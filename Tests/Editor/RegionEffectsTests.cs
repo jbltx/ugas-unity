@@ -289,5 +289,69 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.Effects.ActiveEffects, Is.Empty);
             Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
         }
-    }
+    
+        [Test]
+        public void Exit_HandlerThrows_RemovesEveryInstanceThenRethrows()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite);
+            var b = Effect("GE_B", DurationPolicy.Infinite);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { a, b }, "Zone.Mud"), Vector3.zero);
+            world.Tick();
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Removed) throw new System.InvalidOperationException("boom");
+            };
+
+            gc.transform.position = new Vector3(100f, 0f, 0f);
+            Assert.Throws<System.InvalidOperationException>(() => world.Tick());
+
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
+        }
+
+        [Test]
+        public void Release_HandlerThrows_CleansEveryOccupantThenRethrows()
+        {
+            var first = Actor("A", Vector3.zero);
+            var second = Actor("B", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(first);
+            world.Register(second);
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition>(), "Zone.Mud"), Vector3.zero);
+            world.Tick();
+            first.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Removed) throw new System.InvalidOperationException("boom");
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => world.RemoveRegion(region));
+
+            Assert.That(first.OwnedTags.HasTag("Zone.Mud"), Is.False);
+            Assert.That(second.OwnedTags.HasTag("Zone.Mud"), Is.False, "later occupants are still cleaned up");
+        }
+
+        [Test]
+        public void Tick_RegionThrows_OtherRegionsStillProcessedThenRethrows()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite);
+            var b = Effect("GE_B", DurationPolicy.Infinite);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { a }, "Zone.Mud"), Vector3.zero);
+            world.AddRegion(Region("Ice", 5f, new List<GameplayEffectDefinition> { b }, "Zone.Ice"), Vector3.zero);
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Applied && e.EffectName == "GE_A") throw new System.InvalidOperationException("boom");
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => world.Tick());
+
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.True, "the rest of the throwing region's entry still applies");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Ice"), Is.True, "later regions are still processed");
+        }
+}
 }

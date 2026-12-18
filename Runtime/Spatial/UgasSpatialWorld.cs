@@ -91,11 +91,27 @@ namespace Jbltx.Ugas.Spatial
             _provider.Rebuild(); // refresh the spatial index from current positions (§17.6); no-op for live providers
             // Snapshots: an effect-event handler may add or remove regions/observers mid-tick. A region removed
             // mid-tick is released and skips the rest; one added mid-tick is first evaluated next tick.
+            // A throwing effect-event handler does not stop the other regions or observers: every one is
+            // processed, then the first exception is rethrown.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             var regions = _regions.ToArray();
-            for (int i = 0; i < regions.Length; i++) regions[i].ProcessEntries(_provider);
-            for (int i = 0; i < regions.Length; i++) regions[i].ProcessExits();
+            for (int i = 0; i < regions.Length; i++)
+            {
+                try { regions[i].ProcessEntries(_provider); }
+                catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            for (int i = 0; i < regions.Length; i++)
+            {
+                try { regions[i].ProcessExits(); }
+                catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
             var perceptions = _perceptions.ToArray();
-            for (int i = 0; i < perceptions.Length; i++) perceptions[i].Evaluate(_provider);
+            for (int i = 0; i < perceptions.Length; i++)
+            {
+                try { perceptions[i].Evaluate(_provider); }
+                catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         /// <summary>

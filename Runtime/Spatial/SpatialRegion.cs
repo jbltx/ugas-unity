@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Runtime;
 using UnityEngine;
@@ -106,12 +107,16 @@ namespace Jbltx.Ugas.Spatial
                 if (!_hits.Contains(occ)) _exited.Add(occ);
             _exited.Sort(ByCreationOrder);
 
+            // A throwing effect-event handler does not stop the other entries: drain, then rethrow the first.
+            ExceptionDispatchInfo first = null;
             for (int i = 0; i < _hits.Count && !_released; i++)
             {
                 var gc = _hits[i];
                 if (gc == null || !_occupants.Add(gc)) continue; // destroyed by a handler earlier this tick
-                Enter(gc);
+                try { Enter(gc); }
+                catch (Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
             }
+            first?.Throw();
         }
 
         // §17.4 rule 1: AppliedEffects in listed order, then the generated GrantedTags effect.
@@ -121,10 +126,21 @@ namespace Jbltx.Ugas.Spatial
             _applied[gc] = handles;
             var effects = _definition.AppliedEffects;
             var generated = _grantedTagsEffect; // Release may destroy and null it mid-loop
+            ExceptionDispatchInfo first = null;
             for (int i = 0; i <= effects.Count; i++)
             {
-                if (!Apply(gc, i < effects.Count ? effects[i] : generated, handles)) return;
+                bool more;
+                try { more = Apply(gc, i < effects.Count ? effects[i] : generated, handles); }
+                catch (Exception e)
+                {
+                    // A handler threw: keep applying the rest so the GC still gets every effect; the
+                    // instance (if any) of the throwing application is not tracked.
+                    first ??= ExceptionDispatchInfo.Capture(e);
+                    more = !_released && _applied.TryGetValue(gc, out var cur) && ReferenceEquals(cur, handles);
+                }
+                if (!more) break;
             }
+            first?.Throw();
         }
 
         // Returns false when the region was released (or the GC left) during the application: an effect-event
@@ -148,15 +164,21 @@ namespace Jbltx.Ugas.Spatial
             return true;
         }
 
-        // Removes exactly the instances this region applied to gc, in application order.
-        private void Leave(UgasController gc)
+        // Removes exactly the instances this region applied to gc, in application order. Every removal is
+        // attempted even when a handler throws; the first exception is kept in `first` for the caller.
+        private void Leave(UgasController gc, ref ExceptionDispatchInfo first)
         {
             if (!_applied.TryGetValue(gc, out var handles)) return;
             _applied.Remove(gc);
             if (gc == null) return; // destroyed while inside: its effects went with it
             // Copy: a removal's event handler cannot add to this list (it is untracked now), but be safe.
             var toRemove = handles.ToArray();
-            for (int i = 0; i < toRemove.Length; i++) gc.RemoveEffect(toRemove[i]);
+            for (int i = 0; i < toRemove.Length; i++)
+            {
+                if (gc == null) return; // destroyed by a handler: its effects went with it
+                try { gc.RemoveEffect(toRemove[i]); }
+                catch (Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
+            }
         }
 
         /// <summary>Phase 2 of a §17.4 evaluation: removes this region's tags from the GCs that left, in GC creation order.</summary>
@@ -166,12 +188,14 @@ namespace Jbltx.Ugas.Spatial
             // Snapshot: a handler run by a removal may release the region, which rewrites _exited.
             var exited = _exited.ToArray();
             _exited.Clear();
+            ExceptionDispatchInfo first = null;
             for (int i = 0; i < exited.Length && !_released; i++)
             {
                 var gc = exited[i];
                 _occupants.Remove(gc);
-                Leave(gc);
+                Leave(gc, ref first);
             }
+            first?.Throw();
         }
 
         /// <summary>
@@ -188,7 +212,9 @@ namespace Jbltx.Ugas.Spatial
             _occupants.Clear();
             // Every GC with a tracked list, including one whose Enter is still in progress (it is in
             // _occupants already). Entries are removed before their effects, so re-entrant calls see none.
-            for (int i = 0; i < inside.Count; i++) Leave(inside[i]);
+            // A throwing handler does not stop the cleanup: every occupant is drained, then the first rethrown.
+            ExceptionDispatchInfo first = null;
+            for (int i = 0; i < inside.Count; i++) Leave(inside[i], ref first);
             _applied.Clear();
             if (_grantedTagsEffect != null)
             {
@@ -196,6 +222,7 @@ namespace Jbltx.Ugas.Spatial
                 else UnityEngine.Object.DestroyImmediate(_grantedTagsEffect);
                 _grantedTagsEffect = null;
             }
+            first?.Throw();
         }
 
         private static string RegionLabel(RegionDefinition d)
