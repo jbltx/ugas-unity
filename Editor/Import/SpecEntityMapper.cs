@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor.Yaml;
+using Jbltx.Ugas.Input;
 using Jbltx.Ugas.Kernel;
 using UnityEngine;
 
@@ -19,6 +22,7 @@ namespace Jbltx.Ugas.Editor
         public static SpecEntityKind Detect(YamlMapping root)
         {
             if (root == null) return SpecEntityKind.Unknown;
+            if (root.Has("ActionSet") && root.Get("Bindings") is YamlSequence) return SpecEntityKind.InputMapping;
             if (root.Has("DurationPolicy")) return SpecEntityKind.GameplayEffect;
             if (root.Has("OwnerActor") || root.Has("AttributeSets")) return SpecEntityKind.GameplayController;
             if (root.Has("Attributes")) return SpecEntityKind.AttributeSet;
@@ -276,6 +280,204 @@ namespace Jbltx.Ugas.Editor
             }
             so.SetEntries(entries);
         }
+
+        // ---- Input mapping ----
+
+        /// <summary>
+        /// Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
+        /// not resolved here; validate the inputs first with <see cref="ValidateInputMapping"/>.
+        /// </summary>
+        public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)
+        {
+            var bindings = new List<InputBinding>();
+            if (m.Get("Bindings") is YamlSequence seq)
+            {
+                foreach (var item in seq.Items)
+                {
+                    if (!(item is YamlMapping bm)) continue;
+                    var b = new InputBinding
+                    {
+                        Action = Str(bm.Get("Action")),
+                        Priority = I(bm.Get("Priority")),
+                        Rebindable = B(bm.Get("bIsRebindable"), true)
+                    };
+                    if (bm.Get("CompositeInputs") is YamlMapping cm)
+                    {
+                        b.Kind = BindingKind.Composite;
+                        b.Up = MapDeviceInput(cm.Get("Up"));
+                        b.Down = MapDeviceInput(cm.Get("Down"));
+                        b.Left = MapDeviceInput(cm.Get("Left"));
+                        b.Right = MapDeviceInput(cm.Get("Right"));
+                        b.Forward = MapDeviceInput(cm.Get("Forward"));
+                        b.Backward = MapDeviceInput(cm.Get("Backward"));
+                    }
+                    else if (bm.Get("Inputs") is YamlSequence inputs)
+                    {
+                        foreach (var i in inputs.Items) b.Inputs.Add(MapDeviceInput(i));
+                        b.Kind = b.Inputs.Count > 1 ? BindingKind.Chord : BindingKind.Simple;
+                    }
+                    bindings.Add(b);
+                }
+            }
+            so.Populate(Str(m.Get("ActionSet")), Str(m.Get("Platform")), bindings);
+        }
+
+        private static DeviceInput MapDeviceInput(YamlNode n)
+            => n is YamlMapping m ? new DeviceInput(Str(m.Get("Device")), Str(m.Get("Input"))) : default;
+
+        /// <summary>
+        /// The errors of an input mapping: a <c>Keyboard</c>, <c>Mouse</c>, <c>Gamepad</c> or <c>Gyro</c> input
+        /// must be a name of the closed catalogue (<see cref="DeviceInputCatalogue"/>), and a binding must not use a
+        /// field the runtime cannot honour yet (<see cref="UnsupportedBindingFields"/>), since importing it without
+        /// that field would change the binding's behaviour. Empty when every binding is valid.
+        /// </summary>
+        public static List<string> ValidateInputMapping(YamlMapping m)
+        {
+            var errors = new List<string>();
+            if (!(m.Get("Bindings") is YamlSequence seq) || seq.Items.Count == 0)
+            {
+                errors.Add("'Bindings' (§11.5) must be a non-empty sequence of bindings.");
+                return errors;
+            }
+            for (int index = 0; index < seq.Items.Count; index++)
+            {
+                if (!(seq.Items[index] is YamlMapping bm))
+                {
+                    errors.Add($"binding #{index}: expected a mapping with 'Action' and 'Inputs' or 'CompositeInputs' (§11.5).");
+                    continue;
+                }
+                string action = Str(bm.Get("Action"));
+                if (action == null)
+                {
+                    errors.Add($"binding #{index}: missing 'Action' (§11.5).");
+                    action = "#" + index;
+                }
+                foreach (var key in bm.Keys)
+                    if (Array.IndexOf(BindingFields, key) < 0)
+                        errors.Add($"binding '{action}': unknown field '{key}' (§11.5). Allowed fields: {string.Join(", ", BindingFields)}.");
+                bool hasInputs = bm.Has("Inputs"), hasComposite = bm.Has("CompositeInputs");
+                if (hasInputs == hasComposite)
+                    errors.Add($"binding '{action}': exactly one of 'Inputs' or 'CompositeInputs' is required (§11.5).");
+                if (hasInputs && !(bm.Get("Inputs") is YamlSequence s0 && s0.Items.Count > 0))
+                    errors.Add($"binding '{action}': 'Inputs' must be a non-empty sequence of {{Device, Input}} mappings (§11.5).");
+                if (hasComposite && !(bm.Get("CompositeInputs") is YamlMapping))
+                    errors.Add($"binding '{action}': 'CompositeInputs' must be a mapping of slots ({string.Join(", ", CompositeSlots)}) " +
+                               "to {Device, Input} mappings (§11.5).");
+                foreach (var field in UnsupportedBindingFields)
+                    if (bm.Has(field))
+                        errors.Add($"binding '{action}': '{field}' (§11.5) is not supported yet by the Unity runtime; " +
+                                   "remove it or wait for runtime support rather than import a binding that behaves differently.");
+                if (bm.Get("Inputs") is YamlSequence inputs)
+                {
+                    for (int k = 0; k < inputs.Items.Count; k++) CheckDeviceInput(inputs.Items[k], action, $"Inputs[{k}]", errors);
+                    var unclassified = inputs.Items.Count > 1 ? inputs.Items.FirstOrDefault(i => Classify(i) == null) : null;
+                    if (unclassified is YamlMapping um)
+                        errors.Add($"binding '{action}': several 'Inputs' including '{Str(um.Get("Input"))}' ({Str(um.Get("Device"))}), " +
+                                   "an input outside the closed catalogue, is not supported yet by the Unity runtime: a chord needs " +
+                                   "every input to be a catalogued button, and this one may be analog (e.g. a touch axis). " +
+                                   "Bind it alone, or use catalogued buttons for the chord.");
+                    else if (inputs.Items.Count > 1 && inputs.Items.Any(IsAnalog))
+                        errors.Add($"binding '{action}': several 'Inputs' including an analog (§11.4 Axis) input form an axis binding " +
+                                   "(§11.5), which is not supported yet by the Unity runtime; " +
+                                   "importing it as a chord would lose direction and magnitude.");
+                    else if (inputs.Items.Count == 1)
+                        CheckInputClass(inputs.Items[0], action, "Inputs[0]", false, errors);
+                }
+                if (bm.Get("CompositeInputs") is YamlMapping cm)
+                    foreach (var key in cm.Keys)
+                    {
+                        if (Array.IndexOf(CompositeSlots, key) < 0)
+                            errors.Add($"binding '{action}': unknown CompositeInputs slot '{key}' (§11.5). " +
+                                       $"Allowed slots: {string.Join(", ", CompositeSlots)}.");
+                        else
+                        {
+                            CheckDeviceInput(cm.Get(key), action, $"CompositeInputs.{key}", errors);
+                            CheckInputClass(cm.Get(key), action, $"CompositeInputs.{key}", true, errors);
+                        }
+                    }
+            }
+            return errors;
+        }
+
+        /// <summary>
+        /// Binding fields of the §11.5 schema that <see cref="InputBinding"/> has no runtime support for:
+        /// <c>HoldThreshold</c> (hold-to-activate) and <c>Tags</c> (per-binding <c>RequiredTags</c>).
+        /// </summary>
+        public static readonly string[] UnsupportedBindingFields = { "HoldThreshold", "Tags" };
+
+        private static readonly string[] BindingFields =
+            { "Action", "Inputs", "CompositeInputs", "Modifiers", "Priority", "HoldThreshold", "bIsRebindable", "Tags" };
+
+        private static readonly string[] CompositeSlots = { "Up", "Down", "Left", "Right", "Forward", "Backward" };
+
+        private static readonly string[] DeviceInputFields = { "Device", "Input", "CustomDeviceName" };
+
+        /// <summary>
+        /// Whether an input is in the §11.4 "Axis" class (stick, stick component, trigger, scroll, mouse motion, gyro).
+        /// The importer cannot see the bound action's value type, so a multi-input binding holding such an input is
+        /// taken to be an §11.5 axis binding, not a chord.
+        /// </summary>
+        private static bool IsAnalog(YamlNode n)
+            => Classify(n) is InputClass c && (c == InputClass.Axis || c == InputClass.Axis2D);
+
+        private static InputClass? Classify(YamlNode n)
+            => n is YamlMapping m ? DeviceInputCatalogue.Classify(Str(m.Get("Device")), Str(m.Get("Input"))) : null;
+
+        /// <summary>
+        /// The input-class rule shared by a lone <c>Inputs</c> entry and a <c>CompositeInputs</c> slot: the runtime
+        /// reads one scalar per input, so a 2D input (whole stick, <c>Mouse.Axis</c>) is rejected in both. A composite
+        /// slot also takes only digital inputs (§11.5: "composes multiple digital inputs"), so a catalogued scalar
+        /// analog input (trigger, stick component, scroll, gyro) is rejected there. Touch and Custom inputs are not
+        /// catalogued and pass, as a lone input does.
+        /// </summary>
+        private static void CheckInputClass(YamlNode n, string action, string slot, bool compositeSlot, List<string> errors)
+        {
+            var c = Classify(n);
+            if (c == InputClass.Axis2D)
+                errors.Add($"binding '{action}': '{slot}' is a 2D input (§11.4 Axis, e.g. a whole stick or Mouse.Axis), " +
+                           "not supported yet by the Unity runtime, which reads one scalar per input; " +
+                           "importing it would lose the second axis. Bind the X/Y components instead.");
+            else if (compositeSlot && c == InputClass.Axis)
+                errors.Add($"binding '{action}': '{slot}' is an analog input (§11.4 Axis); a CompositeInputs slot takes " +
+                           "a digital input (§11.5). Bind a key or button, or bind the analog input under 'Inputs'.");
+        }
+
+        private static void CheckDeviceInput(YamlNode n, string action, string slot, List<string> errors)
+        {
+            if (!(n is YamlMapping m))
+            {
+                errors.Add($"binding '{action}': '{slot}' must be a mapping of shape {{Device, Input}} (§11.5), " +
+                           $"e.g. {{Device: Keyboard, Input: Key.W}}; got {Describe(n)}.");
+                return;
+            }
+            foreach (var key in m.Keys)
+                if (Array.IndexOf(DeviceInputFields, key) < 0)
+                    errors.Add($"binding '{action}': '{slot}' has unknown field '{key}' (§11.5). " +
+                               $"Allowed fields: {string.Join(", ", DeviceInputFields)}.");
+            if (m.Has("CustomDeviceName"))
+                errors.Add($"binding '{action}': 'CustomDeviceName' (§11.5) is not supported yet by the Unity runtime.");
+            string device = Str(m.Get("Device"));
+            string input = Str(m.Get("Input"));
+            if (!DeviceInputCatalogue.IsKnownDevice(device))
+            {
+                errors.Add($"binding '{action}': '{slot}' " + (device == null ? "missing 'Device'" : $"unknown Device '{device}'") +
+                           " (§11.5). Allowed devices (case-sensitive): " + string.Join(", ", DeviceInputCatalogue.Devices) + ".");
+                return;
+            }
+            if (input == null)
+            {
+                errors.Add($"binding '{action}': '{slot}' missing 'Input' for Device '{device}' (§11.5).");
+                return;
+            }
+            if (DeviceInputCatalogue.IsAllowed(device, input)) return;
+            errors.Add($"binding '{action}': '{input}' is not a {device} input in the closed catalogue of " +
+                       $"{DeviceInputCatalogue.Source}. Allowed {device} inputs: " +
+                       string.Join(", ", DeviceInputCatalogue.NamesOf(device)) +
+                       ". Use Device: Custom for other hardware or keys.");
+        }
+
+        private static string Describe(YamlNode n)
+            => n == null ? "nothing" : n is YamlSequence ? "a sequence" : $"the scalar '{Str(n)}'";
 
         // ---- Gameplay controller config ----
 
