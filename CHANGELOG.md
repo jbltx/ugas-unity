@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- §17.4: regions apply Effects instead of loose tags. `RegionDefinition` gains `AppliedEffects`. On entry a region
+  applies them in listed order, then one generated Infinite effect for its `GrantedTags` (§9.7), at level 1 with no
+  instigator. On exit it removes exactly the instances it applied. `UgasSpatialWorld.RemoveRegion` and scene unload
+  now remove them from every GC still inside. A failed application is not retried until re-entry.
+- §17.4: a region must declare `AppliedEffects` or `GrantedTags`. `SpatialRegion` throws `UgasException` otherwise,
+  and `SceneLoader.Load` logs an error, unloads what it loaded and rethrows.
+
 - §9.1 test 3 / §9.4.2: an application whose `SetByCaller` magnitude has no value for its `DataTag` now fails,
   changes nothing and is reported `Rejected`. It no longer falls back to the magnitude's static `Value`.
   A Modifier on an Attribute the target does not register is still skipped and cannot fail the check.

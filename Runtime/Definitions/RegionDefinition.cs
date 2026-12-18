@@ -12,12 +12,12 @@ namespace Jbltx.Ugas.Definitions
     }
 
     /// <summary>
-    /// Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the
-    /// GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to
-    /// grant; the world placement (origin) is supplied at runtime by
-    /// <see cref="Jbltx.Ugas.Spatial.SpatialRegion"/>. Gameplay reacts to the granted tags — a
-    /// <c>Zone.Hazard.Fire</c> tag gates a burning effect, a <c>Biome.Snow</c> tag gates cold exposure
-    /// (§16.2) — never to the region directly (§3.1: state flows through tags and effects).
+    /// Authored data for a zone/region (SPEC §17.4): a standing volume that applies Gameplay Effects to
+    /// the GCs whose anchor is inside it and removes them on exit. On entry it applies each of its
+    /// <see cref="AppliedEffects"/> in listed order, then one runtime-generated Infinite effect granting
+    /// <see cref="GrantedTags"/> (§9.7). A region MUST declare at least one of the two
+    /// (<see cref="IsValid"/>). The world placement (origin) is supplied at runtime by
+    /// <see cref="Jbltx.Ugas.Spatial.SpatialRegion"/>.
     /// </summary>
     [CreateAssetMenu(menuName = "UGAS/Region", fileName = "RegionDefinition")]
     public sealed class RegionDefinition : ScriptableObject
@@ -44,13 +44,31 @@ namespace Jbltx.Ugas.Definitions
         [Tooltip("Filter.ExcludeTags (§17.2/§17.4): a GC holding any of these is not an occupant.")]
         [SerializeField] private List<string> _excludeTags = new List<string>();
 
-        [Tooltip("Tags granted to a GC while its anchor is inside the region; removed on exit (§7.2 ref-counted).")]
+        [Tooltip("Effects applied to a GC when its anchor enters the region, in listed order; removed on exit (§17.4).")]
+        [SerializeField] private List<GameplayEffectDefinition> _appliedEffects = new List<GameplayEffectDefinition>();
+
+        [Tooltip("Tags held by a GC while its anchor is inside the region: one generated Infinite effect (§9.7).")]
         [SerializeField] private List<string> _grantedTags = new List<string>();
 
         public string RegionName => _regionName;
         public RegionShape Shape => _shape;
         public float Radius => _radius;
         public IReadOnlyList<string> GrantedTags => _grantedTags;
+
+        /// <summary>Effects applied to a GC on entry, in listed order, and removed on exit (§17.4).</summary>
+        public IReadOnlyList<GameplayEffectDefinition> AppliedEffects => _appliedEffects;
+
+        /// <summary>§17.4: a region MUST declare at least one of <c>AppliedEffects</c> and <c>GrantedTags</c>.</summary>
+        public bool IsValid
+        {
+            get
+            {
+                if (_grantedTags != null && _grantedTags.Count > 0) return true;
+                if (_appliedEffects != null)
+                    for (int i = 0; i < _appliedEffects.Count; i++) if (_appliedEffects[i] != null) return true;
+                return false;
+            }
+        }
         public Vector3 HalfExtents => _halfExtents;
 
         /// <summary>The box orientation; a zero (never set) quaternion reads as identity.</summary>
@@ -71,6 +89,10 @@ namespace Jbltx.Ugas.Definitions
             _radius = radius;
             _grantedTags = grantedTags ?? new List<string>();
         }
+
+        /// <summary>Sets the effects applied on entry, in order (§17.4).</summary>
+        public void SetAppliedEffects(List<GameplayEffectDefinition> appliedEffects)
+            => _appliedEffects = appliedEffects ?? new List<GameplayEffectDefinition>();
 
         /// <summary>Sets the Box shape fields (§17.4).</summary>
         public void SetBox(Vector3 halfExtents, Quaternion orientation)

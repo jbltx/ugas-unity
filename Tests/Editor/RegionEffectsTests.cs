@@ -1,0 +1,222 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Scene;
+using Jbltx.Ugas.Spatial;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// §17.4 region effects: AppliedEffects then the generated GrantedTags effect (§9.7) on entry, exactly
+    /// those instances removed on exit, removal on region removal / scene unload, and the
+    /// declare-at-least-one rule.
+    /// </summary>
+    [TestFixture]
+    public class RegionEffectsTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private UgasController Actor(string name, Vector3 pos)
+        {
+            var go = new GameObject(name);
+            _spawned.Add(go);
+            go.transform.position = pos;
+            return go.AddComponent<UgasController>();
+        }
+
+        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, params string[] grantedTags)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                policy == DurationPolicy.Instant ? null : new List<string>(grantedTags), null, null);
+            return e;
+        }
+
+        private RegionDefinition Region(string name, float radius, List<GameplayEffectDefinition> effects, params string[] tags)
+        {
+            var so = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, RegionShape.Sphere, radius, new List<string>(tags));
+            so.SetAppliedEffects(effects);
+            return so;
+        }
+
+        private static List<string> ActiveNames(UgasController gc)
+        {
+            var names = new List<string>();
+            foreach (var a in gc.Effects.ActiveEffects) names.Add(a.Definition.EffectName);
+            return names;
+        }
+
+        [Test]
+        public void Entry_AppliesEffectsInOrder_ThenGeneratedTagEffect()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite, "Zone.A");
+            var b = Effect("GE_B", DurationPolicy.Infinite);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { a, b }, "Zone.Mud"), Vector3.zero);
+
+            world.Tick();
+
+            Assert.That(ActiveNames(gc), Is.EqualTo(new[] { "GE_A", "GE_B", "GE_Generated_RegionGrantedTags" }));
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.True, "GrantedTags held by an active effect (§9.7)");
+            Assert.That(gc.OwnedTags.HasTag("Zone.A"), Is.True);
+        }
+
+        [Test]
+        public void Exit_RemovesOnlyTheRegionsInstances()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+
+            var own = gc.ApplyEffect(mud); // an instance the region did not apply
+            world.Tick();
+            Assert.That(ActiveNames(gc).FindAll(n => n == "GE_Mud").Count, Is.EqualTo(2));
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick();
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(own.Handle), "the GC's own instance stays");
+            Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.True);
+        }
+
+        [Test]
+        public void InstantEffect_AppliedOncePerEntry_NothingRemovedOnExit()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            int executed = 0;
+            gc.Effects.OnEffectExecuted += (_, __) => executed++;
+            var ping = Effect("GE_Ping", DurationPolicy.Instant);
+            world.AddRegion(Region("Ping", 5f, new List<GameplayEffectDefinition> { ping }), Vector3.zero);
+
+            world.Tick();
+            world.Tick();
+            Assert.That(executed, Is.EqualTo(1), "once per entry, not per evaluation");
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            Assert.DoesNotThrow(() => world.Tick());
+            gc.transform.position = Vector3.zero;
+            world.Tick();
+            Assert.That(executed, Is.EqualTo(2), "applied again on re-entry");
+        }
+
+        [Test]
+        public void FailedApplication_NotRetriedWhileInside()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var gated = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(gated);
+            gated.Populate("GE_Gated", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                null, new List<string> { "State.Wet" }, null);
+            world.AddRegion(Region("Gate", 5f, new List<GameplayEffectDefinition> { gated }), Vector3.zero);
+
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+            gc.GrantTag("State.Wet");
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "not retried while the GC stays inside");
+        }
+
+        [Test]
+        public void RemoveRegion_RemovesItsInstancesFromGcsInside()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var fx = Effect("GE_Fx", DurationPolicy.Infinite);
+            var region = world.AddRegion(Region("R", 5f, new List<GameplayEffectDefinition> { fx }, "Zone.R"), Vector3.zero);
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(2));
+
+            Assert.That(world.RemoveRegion(region), Is.True);
+
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+            Assert.That(gc.OwnedTags.HasTag("Zone.R"), Is.False);
+            Assert.That(region.Occupants, Is.Empty);
+        }
+
+        [Test]
+        public void GcDestroyedInside_LaterTicksAndRemovalDoNotThrow()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var other = Actor("B", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.Register(other);
+            var region = world.AddRegion(Region("R", 5f, null, "Zone.R"), Vector3.zero);
+            world.Tick();
+
+            Object.DestroyImmediate(gc.gameObject);
+            Assert.DoesNotThrow(() => world.Tick());
+            Assert.That(region.Occupants, Has.Count.EqualTo(1));
+            Assert.DoesNotThrow(() => world.RemoveRegion(region));
+            Assert.That(other.OwnedTags.HasTag("Zone.R"), Is.False);
+        }
+
+        [Test]
+        public void RegionDeclaringNeither_IsRejected()
+        {
+            var def = Region("Empty", 5f, new List<GameplayEffectDefinition> { null });
+            Assert.That(def.IsValid, Is.False);
+            Assert.Throws<UgasException>(() => new SpatialRegion(def, Vector3.zero));
+            Assert.That(Region("Tags", 5f, null, "Zone.X").IsValid, Is.True);
+            Assert.That(Region("Fx", 5f, new List<GameplayEffectDefinition> { Effect("GE_X", DurationPolicy.Infinite) }).IsValid, Is.True);
+        }
+
+        [Test]
+        public void SceneWithRegionDeclaringNeither_FailsToLoad()
+        {
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("BadRegions", new List<ScenePlacement>(),
+                new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Region("Empty", 5f, null), Origin = Vector3.zero } },
+                new List<SceneSpawnPoint>());
+            var world = new UgasSpatialWorld();
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("neither AppliedEffects nor GrantedTags"));
+            Assert.Throws<UgasException>(() => SceneLoader.Load(scene, world));
+            Assert.That(world.Regions, Is.Empty);
+        }
+
+        [Test]
+        public void SceneUnload_RemovesRegionInstancesFromOtherScenesGcs()
+        {
+            var gc = Actor("Outsider", Vector3.zero); // not part of the scene
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Zone", new List<ScenePlacement>(),
+                new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Region("Z", 5f, null, "Zone.Z"), Origin = Vector3.zero } },
+                new List<SceneSpawnPoint>());
+
+            var loaded = SceneLoader.Load(scene, world);
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("Zone.Z"), Is.True);
+
+            loaded.Unload();
+            Assert.That(gc.OwnedTags.HasTag("Zone.Z"), Is.False);
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+        }
+    }
+}

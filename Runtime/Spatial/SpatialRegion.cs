@@ -10,7 +10,9 @@ namespace Jbltx.Ugas.Spatial
     /// A placed region (SPEC §17.4): binds a <see cref="RegionDefinition"/> to a world origin and
     /// tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
     /// included) that match the region's <c>RequireTags</c>/<c>ExcludeTags</c> filter. A GC that entered
-    /// is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+    /// gets each of the region's <c>AppliedEffects</c>, in listed order, then the region's own generated
+    /// Infinite effect for <c>GrantedTags</c> (§9.7). A GC that left loses exactly the instances this
+    /// region applied to it, not other instances of the same effects. Tags follow the §7.2
     /// reference-counted container, so a GC inside two overlapping regions granting the same tag holds
     /// it once per region and keeps it until it leaves both.
     /// </summary>
@@ -21,7 +23,12 @@ namespace Jbltx.Ugas.Spatial
     /// <para>
     /// <see cref="UgasSpatialWorld.Tick"/> evaluates all regions together so that every entry, across all
     /// regions, is processed before any exit (§17.4). <see cref="Evaluate"/> runs both phases for this
-    /// region alone. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14).
+    /// region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+    /// </para>
+    /// <para>
+    /// Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried
+    /// while the GC stays inside. <see cref="Release"/> removes every instance from the GCs inside, for a
+    /// region that is removed or unloaded.
     /// </para>
     /// </remarks>
     public sealed class SpatialRegion
@@ -31,13 +38,22 @@ namespace Jbltx.Ugas.Spatial
 
         private readonly RegionDefinition _definition;
         private readonly HashSet<UgasController> _occupants = new HashSet<UgasController>();
+        // The handles of the instances this region applied to each occupant, in application order.
+        private readonly Dictionary<UgasController, List<int>> _applied = new Dictionary<UgasController, List<int>>();
+        private GameplayEffectDefinition _grantedTagsEffect;
         private readonly List<UgasController> _hits = new List<UgasController>();
         private readonly List<UgasController> _exited = new List<UgasController>();
 
         public SpatialRegion(RegionDefinition definition, Vector3 origin)
         {
             _definition = definition ? definition : throw new ArgumentNullException(nameof(definition));
+            if (!definition.IsValid)
+                throw new UgasException(
+                    $"region '{RegionLabel(definition)}' declares neither AppliedEffects nor GrantedTags (§17.4)");
             Origin = origin;
+            if (definition.GrantedTags.Count > 0)
+                _grantedTagsEffect = GameplayEffectDefinition.CreateGenerated(
+                    "GE_Generated_RegionGrantedTags", new List<string>(definition.GrantedTags));
         }
 
         /// <summary>The definition this region was placed from.</summary>
@@ -83,28 +99,76 @@ namespace Jbltx.Ugas.Spatial
                 if (!_hits.Contains(occ)) _exited.Add(occ);
             _exited.Sort(ByCreationOrder);
 
-            var granted = _definition.GrantedTags;
             for (int i = 0; i < _hits.Count; i++)
             {
                 var gc = _hits[i];
                 if (!_occupants.Add(gc)) continue;
-                for (int t = 0; t < granted.Count; t++) gc.GrantTag(granted[t]);
+                Enter(gc);
             }
+        }
+
+        // §17.4 rule 1: AppliedEffects in listed order, then the generated GrantedTags effect.
+        private void Enter(UgasController gc)
+        {
+            var handles = new List<int>();
+            _applied[gc] = handles;
+            var effects = _definition.AppliedEffects;
+            for (int i = 0; i < effects.Count; i++) Apply(gc, effects[i], handles);
+            Apply(gc, _grantedTagsEffect, handles);
+        }
+
+        private static void Apply(UgasController gc, GameplayEffectDefinition effect, List<int> handles)
+        {
+            if (effect == null) return;
+            var instance = gc.ApplyEffect(effect, 1, null);
+            // An Instant effect has nothing to remove on exit; a failed application is not retried (§17.4 rule 3).
+            // Store the handle now: the record object may be recycled once the instance ends.
+            if (instance != null && effect.DurationPolicy != DurationPolicy.Instant && instance.Handle != 0)
+                handles.Add(instance.Handle);
+        }
+
+        // Removes exactly the instances this region applied to gc, in application order.
+        private void Leave(UgasController gc)
+        {
+            if (!_applied.TryGetValue(gc, out var handles)) return;
+            _applied.Remove(gc);
+            if (gc == null) return; // destroyed while inside: its effects went with it
+            for (int i = 0; i < handles.Count; i++) gc.RemoveEffect(handles[i]);
         }
 
         /// <summary>Phase 2 of a §17.4 evaluation: removes this region's tags from the GCs that left, in GC creation order.</summary>
         internal void ProcessExits()
         {
-            var granted = _definition.GrantedTags;
             for (int i = 0; i < _exited.Count; i++)
             {
                 var gc = _exited[i];
                 _occupants.Remove(gc);
-                if (gc == null) continue;
-                for (int t = 0; t < granted.Count; t++) gc.RemoveGrantedTag(granted[t]);
+                Leave(gc);
             }
             _exited.Clear();
         }
+
+        /// <summary>
+        /// Removes every instance this region applied from the GCs still inside, in GC creation order, and
+        /// empties the occupancy. Called when the region is removed from its world or its scene unloads.
+        /// </summary>
+        public void Release()
+        {
+            _exited.Clear();
+            _exited.AddRange(_occupants);
+            _exited.Sort(ByCreationOrder);
+            ProcessExits();
+            _applied.Clear();
+            if (_grantedTagsEffect != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_grantedTagsEffect);
+                else UnityEngine.Object.DestroyImmediate(_grantedTagsEffect);
+                _grantedTagsEffect = null;
+            }
+        }
+
+        private static string RegionLabel(RegionDefinition d)
+            => string.IsNullOrEmpty(d.RegionName) ? d.name : d.RegionName;
 
         /// <summary>Whether a world point is inside the region's shape; a point on the surface is inside (§17.2).</summary>
         public bool ContainsPoint(Vector3 point)
@@ -150,6 +214,10 @@ namespace Jbltx.Ugas.Spatial
             }
         }
 
-        private static int ByCreationOrder(UgasController a, UgasController b) => a.CreationOrder.CompareTo(b.CreationOrder);
+        private static int ByCreationOrder(UgasController a, UgasController b)
+        {
+            // A destroyed GC still answers CreationOrder (managed property), so sorting is safe.
+            return a.CreationOrder.CompareTo(b.CreationOrder);
+        }
     }
 }

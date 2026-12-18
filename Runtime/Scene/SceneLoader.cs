@@ -147,7 +147,20 @@ namespace Jbltx.Ugas.Scene
             for (int i = 0; i < regions.Count; i++)
             {
                 var rp = regions[i];
-                if (rp != null && rp.Region != null) loaded.AddRegion(world.AddRegion(rp.Region, rp.Origin));
+                if (rp == null || rp.Region == null) continue;
+                SpatialRegion region;
+                try
+                {
+                    region = world.AddRegion(rp.Region, rp.Origin);
+                }
+                catch (UgasException e)
+                {
+                    // §17.4: a region declaring neither AppliedEffects nor GrantedTags makes the scene invalid.
+                    Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {e.Message}");
+                    loaded.Unload();
+                    throw;
+                }
+                loaded.AddRegion(region);
             }
 
             // 2. Placements in declaration order (§18.3).
