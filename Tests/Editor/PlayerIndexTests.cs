@@ -106,6 +106,46 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(bot.TryActivateAbility("GA_Fire"), Is.True, "code (AI) still activates its abilities");
         }
 
+        private UgasController DestroyedGc(UgasLocalPlayers players, List<(int, UgasController, UgasController)> log)
+        {
+            var go = new GameObject("gc");
+            var gc = go.AddComponent<UgasController>();
+            players.SetControlled(0, gc);
+            players.ControlChanged += (i, prev, cur) => log.Add((i, prev, cur));
+            Object.DestroyImmediate(go);
+            return gc;
+        }
+
+        [Test]
+        public void DestroyedControlledGc_LookupRaisesControlChanged()
+        {
+            var players = new UgasLocalPlayers();
+            var log = new List<(int, UgasController, UgasController)>();
+            var gc = DestroyedGc(players, log);
+
+            Assert.That(players.GetControlled(0), Is.Null);
+            Assert.That(log.Count, Is.EqualTo(1));
+            Assert.That(log[0].Item1, Is.EqualTo(0));
+            Assert.That(ReferenceEquals(log[0].Item2, gc), Is.True, "previous is the destroyed GC");
+            Assert.That(log[0].Item3 is null, Is.True);
+            Assert.That(players.GetControlled(0), Is.Null);
+            Assert.That(log.Count, Is.EqualTo(1), "reported once");
+        }
+
+        [Test]
+        public void DestroyedControlledGc_ReleaseRaisesControlChanged()
+        {
+            var players = new UgasLocalPlayers();
+            var log = new List<(int, UgasController, UgasController)>();
+            var gc = DestroyedGc(players, log);
+
+            Assert.That(players.PlayerIndexOf(gc), Is.EqualTo(0), "a destroyed GC still finds its player");
+            players.Release(gc);
+            Assert.That(log.Count, Is.EqualTo(1));
+            Assert.That(ReferenceEquals(log[0].Item2, gc), Is.True);
+            Assert.That(players.PlayerIndexOf(gc), Is.EqualTo(-1));
+        }
+
         [Test]
         public void TwoEnabledPlacementsWithOnePlayerIndex_SceneIsInvalid()
         {

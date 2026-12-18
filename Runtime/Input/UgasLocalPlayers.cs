@@ -28,15 +28,18 @@ namespace Jbltx.Ugas.Input
         {
             if (!_controlled.TryGetValue(playerIndex, out var gc)) return null;
             if (gc != null) return gc;
-            _controlled.Remove(playerIndex); // destroyed GC: the player controls nothing
+            // Destroyed GC: the player controls nothing, and handlers learn it like any release.
+            Commit(playerIndex, null);
+            Dispatch();
             return null;
         }
 
         /// <summary>The index of the player controlling <paramref name="gc"/>, or -1 when none does.</summary>
         public int PlayerIndexOf(UgasController gc)
         {
-            if (gc == null) return -1;
-            foreach (var pair in _controlled) if (pair.Value == gc) return pair.Key;
+            // Reference match, so a destroyed (Unity-null) GC still finds the player it was mapped to.
+            if (gc is null) return -1;
+            foreach (var pair in _controlled) if (ReferenceEquals(pair.Value, gc)) return pair.Key;
             return -1;
         }
 
@@ -54,7 +57,7 @@ namespace Jbltx.Ugas.Input
         public void SetControlled(int playerIndex, UgasController gc)
         {
             if (playerIndex < 0) throw new ArgumentOutOfRangeException(nameof(playerIndex), "A PlayerIndex is numbered from 0 (§11.9).");
-            if (gc != null)
+            if (!(gc is null))
             {
                 int other = PlayerIndexOf(gc);
                 if (other == playerIndex) return;
@@ -86,9 +89,10 @@ namespace Jbltx.Ugas.Input
         private void Commit(int playerIndex, UgasController gc)
         {
             _controlled.TryGetValue(playerIndex, out var previous);
-            if (gc == null) _controlled.Remove(playerIndex);
+            if (gc is null) _controlled.Remove(playerIndex);
             else _controlled[playerIndex] = gc;
-            if (previous != gc) _pending.Enqueue(new Change { PlayerIndex = playerIndex, Previous = previous, Current = gc });
+            // Reference compare: a destroyed previous GC is Unity-null but is still a change to report.
+            if (!ReferenceEquals(previous, gc)) _pending.Enqueue(new Change { PlayerIndex = playerIndex, Previous = previous, Current = gc });
         }
 
         private void Dispatch()
