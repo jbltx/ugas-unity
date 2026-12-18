@@ -24,7 +24,7 @@ namespace Jbltx.Ugas.Abilities
         private readonly ISpatialQueryProvider _provider;
         private readonly GameplayEffectDefinition _effect;
         private readonly float _radius;
-        private readonly string _ignoreTag;
+        private readonly SpatialFilter _filter;
         private readonly int _level;
 
         public override string Type => "ApplyEffectToActorsInRadius";
@@ -35,13 +35,25 @@ namespace Jbltx.Ugas.Abilities
         public ApplyEffectInRadiusTask(
             UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect,
             float radius, string ignoreTag, int level, float tickInterval = 0f, int priority = 0)
+            : this(instigator, provider, effect, radius,
+                new SpatialFilter { ExcludeTags = string.IsNullOrEmpty(ignoreTag) ? null : new[] { ignoreTag } },
+                level, tickInterval, priority) { }
+
+        /// <summary>
+        /// With the §10.8 filter: <paramref name="filter"/>'s tags and <c>Affiliation</c> (relative to the instigator,
+        /// default ExcludeSelf, so the instigator is never hit by default). Its <c>Querier</c> is set here.
+        /// </summary>
+        public ApplyEffectInRadiusTask(
+            UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect,
+            float radius, SpatialFilter filter, int level, float tickInterval = 0f, int priority = 0)
             : base(tickInterval, priority)
         {
             _instigator = instigator;
             _provider = provider;
             _effect = effect;
             _radius = radius;
-            _ignoreTag = ignoreTag;
+            _filter = filter;
+            _filter.Querier = instigator;
             _level = level;
         }
 
@@ -49,11 +61,8 @@ namespace Jbltx.Ugas.Abilities
         {
             if (_instigator != null && _provider != null && _effect != null)
             {
-                var filter = new SpatialFilter();
-                if (!string.IsNullOrEmpty(_ignoreTag))
-                    filter.ExcludeTags = new[] { _ignoreTag }; // matched by name in each candidate's own registry (§7)
-
-                var hits = _provider.OverlapSphere(_instigator.transform.position, _radius, filter);
+                // Tags matched by name in each candidate's own registry (§7); Affiliation relative to the instigator (§17.2).
+                var hits = _provider.OverlapSphere(_instigator.transform.position, _radius, _filter);
                 // Snapshot before applying (§17.3 rule 1): the provider reuses its result buffer. The
                 // instigator is the source, so Source-scaled damage resolves against it (§9.4.2).
                 var targets = new List<UgasController>(hits);

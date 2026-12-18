@@ -101,7 +101,8 @@ namespace Jbltx.Ugas.Scene
                 var go = new GameObject(string.IsNullOrEmpty(p.InstanceId) ? p.Controller.name : p.InstanceId);
                 go.transform.SetPositionAndRotation(p.Position, Quaternion.Euler(p.EulerRotation));
                 var gc = go.AddComponent<UgasController>();
-                gc.Bootstrap(p.Controller);
+                // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
+                gc.Bootstrap(p.Controller, string.IsNullOrEmpty(p.Team) ? null : p.Team);
 
                 // Startup state order (§18.2 rule 3): attribute overrides → tags → effects.
                 var overrides = p.AttributeOverrides;

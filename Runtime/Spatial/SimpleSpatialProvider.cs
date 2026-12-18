@@ -9,7 +9,7 @@ namespace Jbltx.Ugas.Spatial
     /// The baseline <see cref="ISpatialQueryProvider"/> (SPEC §17.2): a correct O(n) linear scan over
     /// registered controllers. Positions are read live from each controller's transform at query time,
     /// so it never holds stale coordinates. Results are ordered nearest-first with a deterministic
-    /// tie-break by registration order — reproducible across runs, satisfying §17.7's stability
+    /// tie-break by controller creation order (<see cref="UgasController.CreationOrder"/>) — reproducible across runs, satisfying §17.7's stability
     /// requirement for predicted target selection.
     /// </summary>
     /// <remarks>
@@ -29,7 +29,7 @@ namespace Jbltx.Ugas.Spatial
         {
             public readonly UgasController Gc;
             public readonly float SqrDistance;
-            public readonly int Order; // registration index — stable, deterministic tie-break
+            public readonly int Order; // registration index (the tie-break is creation order)
 
             public Candidate(UgasController gc, float sqrDistance, int order)
             {
@@ -80,7 +80,7 @@ namespace Jbltx.Ugas.Spatial
         }
 
         // Collects controllers within sqrRadius of center that pass the filter, ordered nearest-first
-        // (tie-break by registration order), into the reused _results list. MaxResults is applied last.
+        // (tie-break by creation order), into the reused _results list. MaxResults is applied last.
         // When cone is true, candidates are additionally clipped to the half-angle about coneDir
         // (a normalized direction): a point is inside when dot(offset, coneDir) >= cos(half) * |offset|,
         // which avoids normalizing each offset. The apex point (offset ~ 0) is always inside.
@@ -112,21 +112,9 @@ namespace Jbltx.Ugas.Spatial
         private static int CompareCandidates(Candidate x, Candidate y)
         {
             int byDistance = x.SqrDistance.CompareTo(y.SqrDistance);
-            return byDistance != 0 ? byDistance : x.Order.CompareTo(y.Order);
+            return byDistance != 0 ? byDistance : x.Gc.CreationOrder.CompareTo(y.Gc.CreationOrder);
         }
 
-        private static bool Passes(UgasController gc, in SpatialFilter filter)
-        {
-            bool needRequire = filter.RequireTags != null && filter.RequireTags.Count > 0;
-            bool needExclude = filter.ExcludeTags != null && filter.ExcludeTags.Count > 0;
-            if (!needRequire && !needExclude) return true;
-
-            var tags = gc.OwnedTags;
-            if (tags == null) return !needRequire; // no tags: fails RequireTags; passes exclude-only
-
-            if (needRequire && !tags.HasAllNamed(filter.RequireTags)) return false;
-            if (needExclude && tags.HasAnyNamed(filter.ExcludeTags)) return false;
-            return true;
-        }
+        private static bool Passes(UgasController gc, in SpatialFilter filter) => filter.Admits(gc); // tags + affiliation (§17.2)
     }
 }

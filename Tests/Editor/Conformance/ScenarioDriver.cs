@@ -44,10 +44,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var objects = new List<GameObject>();
             try
             {
-                // Engine part: the team model (§17.2) a consumer installs for a scenario, and the spatial index
-                // of the controllers' anchors (§17.1). With one controller both are inert.
+                // Engine part: the spatial index of the controllers' anchors (§17.1). Teams use the default team
+                // model (§17.2), which every controller has unless a title replaces it. With one controller both are inert.
                 var spatial = new SimpleSpatialProvider();
-                var teams = new Dictionary<UgasController, string>();
                 // The controllers of a scenario can affect one another, so they share one clock (§9.3 rule 4).
                 var clock = new UgasWorld();
 
@@ -63,7 +62,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     clock.Add(gc);
                     gc.Effects.OnEffectEvent += e => l.Events.Add(e);
                     foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
-                    gc.Bootstrap(spec.Config);
+                    // A pack entry's `team` replaces the configuration's, as a scene placement's does (§17.2, §18.2).
+                    gc.Bootstrap(spec.Config, spec.Team);
                     // GrantedAbilities by name (the config asset holds references, which the importer resolves).
                     foreach (var grant in spec.Abilities)
                     {
@@ -76,13 +76,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         spatial.Register(gc);
                         gc.SpatialProvider = spatial;
                     }
-                    if (spec.Team != null) teams[gc] = spec.Team;
                     live.Add(l);
                     if (spec.Id != null) byId[spec.Id] = l;
                 }
-                // UgasController has no team-model seam (SpatialFilter defers Affiliation, §17.2), so `teams`
-                // has nowhere to go: ApplyEffectToTarget ignores its Affiliation parameter. Kept to show the gap.
-                _ = teams;
 
                 Live Of(string id) => id == null ? live[0] : byId.TryGetValue(id, out var x) ? x
                     : throw new InvalidOperationException($"{s.Id}: no controller '{id}'");
@@ -107,8 +103,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         var actor = Of(entry.Actor);
                         if (entry.Activate != null)
                         {
-                            // TryActivateAbility takes no target: the entry's `target` cannot be supplied (§10.8).
-                            bool ok = actor.Gc.TryActivateAbility(entry.Activate);
+                            // The entry's `target` is the activation's target data (§4.5): §8.3 range, §10.8 rule 1.
+                            var target = entry.Target != null ? Of(entry.Target).Gc : null;
+                            bool ok = actor.Gc.TryActivateAbility(entry.Activate, target);
                             if (ok)
                             {
                                 var started = actor.Gc.GetAbility(entry.Activate);

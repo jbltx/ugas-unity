@@ -22,10 +22,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            ["E04-ability-hits-the-target-it-was-given"] =
-                "§4.5/§10.8: TryActivateAbility takes no target, so the supplied target cannot be the only candidate; " +
-                "§17.2: no team model (Team, Allied/Hostile/Neutral), so ApplyEffectToTarget ignores Affiliation and its " +
-                "nearest-in-range query can return the instigator; the rival is never hit",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

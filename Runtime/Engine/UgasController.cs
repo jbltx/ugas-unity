@@ -120,9 +120,57 @@ namespace Jbltx.Ugas.Runtime
             else ProcessActivationTimeouts();
         }
 
-        /// <summary>Bootstraps attribute sets, starting values, granted abilities, and starting tags.</summary>
-        public void Bootstrap(GameplayControllerConfig config)
+        // ---- Team (§17.2) ----
+
+        private static long _nextCreationOrder;
+        private string _team;
+        private bool _teamFixed;
+
+        /// <summary>
+        /// Creation order of this controller in the process: a strictly increasing number taken when the component
+        /// is constructed. Spatial queries break distance ties by it (nearest-first, earliest created first).
+        /// </summary>
+        public long CreationOrder { get; } = System.Threading.Interlocked.Increment(ref _nextCreationOrder);
+
+        /// <summary>
+        /// This controller's team (§17.2), or null for none. It comes from the configuration's <c>Team</c> (§4.6),
+        /// replaced by a scene placement's <c>Team</c> (§18.2) or by the creating code through
+        /// <see cref="Bootstrap(GameplayControllerConfig, string)"/>. Fixed for the controller's lifetime: no
+        /// effect changes it and it is not part of a snapshot (§14.2).
+        /// </summary>
+        public string Team => _team;
+
+        /// <summary>
+        /// The team model that answers Allied, Hostile and Neutral for this controller's queries (§17.2). Null uses
+        /// <see cref="Jbltx.Ugas.Spatial.DefaultTeamModel"/>. This is the §15.5 seam a title replaces when its
+        /// relations are not a partition into teams; data that relies on a replaced model is not portable.
+        /// </summary>
+        public Jbltx.Ugas.Spatial.ITeamModel TeamModel { get; set; }
+
+        /// <summary>
+        /// Sets <see cref="Team"/> for a controller created outside a configuration or a scene (§17.2: "a team given
+        /// by the code that creates a GC"). Allowed once, before <see cref="Bootstrap(GameplayControllerConfig)"/>;
+        /// the team is fixed after that. An empty string means no team.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The team is already fixed.</exception>
+        public void AssignTeam(string team)
         {
+            if (_teamFixed) throw new InvalidOperationException($"UGAS: the team of '{name}' is fixed for its lifetime (§17.2).");
+            _team = string.IsNullOrEmpty(team) ? null : team;
+            _teamFixed = true;
+        }
+
+        /// <summary>Bootstraps attribute sets, starting values, granted abilities, and starting tags.</summary>
+        public void Bootstrap(GameplayControllerConfig config) => Bootstrap(config, null);
+
+        /// <summary>
+        /// As <see cref="Bootstrap(GameplayControllerConfig)"/>, on <paramref name="team"/> in place of the
+        /// configuration's <c>Team</c> when it is not null (a scene placement's or the creating code's, §17.2).
+        /// A team already given with <see cref="AssignTeam"/> stays.
+        /// </summary>
+        public void Bootstrap(GameplayControllerConfig config, string team)
+        {
+            if (!_teamFixed) AssignTeam(team ?? config.Team);
             EnsureInitialized();
             foreach (var setDef in config.AttributeSets)
             {
@@ -208,7 +256,14 @@ namespace Jbltx.Ugas.Runtime
         public GameplayAbility GetAbility(string abilityName) =>
             _abilities.TryGetValue(abilityName, out var a) ? a : null;
 
-        public bool TryActivateAbility(string abilityName)
+        public bool TryActivateAbility(string abilityName) => TryActivateAbility(abilityName, null);
+
+        /// <summary>
+        /// Attempts to activate the ability granted under <paramref name="abilityName"/> (§4.5), carrying
+        /// <paramref name="target"/> as its target data: the target of the §8.3 range check (check 8) and the
+        /// supplied target of its tasks (§10.8 target selection rule 1). Null carries no target data.
+        /// </summary>
+        public bool TryActivateAbility(string abilityName, UgasController target)
         {
             EnsureInitialized();
             ThrowIfCommitting(nameof(TryActivateAbility));
@@ -223,7 +278,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 // §8.4 steps 4-5 / §8.6: a successful commit cancels every active ability whose identity tags it
                 // names (the combo cancel / commitment lockout) before its own tasks start; a failed one cancels nothing.
-                return ability.TryActivate(this, () => CancelActiveAbilitiesMatching(ability));
+                return ability.TryActivate(this, target, () => CancelActiveAbilitiesMatching(ability));
             }
             finally { EndTx(); }
         }
@@ -1006,6 +1061,9 @@ namespace Jbltx.Ugas.Runtime
                 RequireTags = area.RequireTags,
                 ExcludeTags = area.ExcludeTags,
                 MaxResults = area.MaxTargets,
+                // §17.3: Affiliation relative to the instigator, ExcludeSelf by default (the enum's zero value).
+                Affiliation = area.Affiliation,
+                Querier = this,
             };
 
             var hits = area.Shape == AreaShape.Cone
