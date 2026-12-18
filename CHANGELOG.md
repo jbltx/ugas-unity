@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `GameplayEffectDefinition.DisplayName` and `Description`, imported from an effect's `Metadata`
+  (spec `1.0.0-draft.16`, §9.1), the same way as an ability's. Presentation only: no behaviour change.
 - `PredictionClient.ApplyUpdate` validates authoritative updates (§13.8.6): watermark regressions and
   overshoots, unknown, duplicate, partial or inconsistent outcome groups, changed terminal outcomes and a
   watermark crossing pending input throw and force a resync. Stale, foreign-epoch and foreign-owner updates
@@ -45,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Re-pinned to spec `1.0.0-draft.16` (`UgasSpec.Version`) and re-vendored the corpora. Only the core
+  corpus README changed (startup `ActiveEffects` entries may carry fields beyond `EffectClass`); no
+  scenario changed.
 - Re-pinned to spec `1.0.0-draft.15` (`UgasSpec.Version`) and re-vendored the behaviour corpus (90
   scenarios, adding A3-timeouts-in-deadline-order, A4-ungrant-retires-in-start-order,
   A6-ids-in-code-point-order, A6-request-budget-counts-every-attempt,

@@ -134,6 +134,10 @@ namespace Jbltx.Ugas.Definitions
         [Tooltip("Optional ExecCalc_* class name (§9.6): stateful/branching math run when this effect executes.")]
         [SerializeField] private string _executionClass;
 
+        [Header("Metadata")]
+        [SerializeField] private string _displayName;
+        [SerializeField, TextArea] private string _description;
+
         public string EffectName => _effectName;
         public DurationPolicy DurationPolicy => _durationPolicy;
         public MagnitudeDefinition Duration => _duration;
@@ -193,6 +197,19 @@ namespace Jbltx.Ugas.Definitions
 
         /// <summary>Sets the execution class name (editor importer / authoring / tests).</summary>
         public void SetExecutionClass(string executionClass) => _executionClass = executionClass;
+
+        /// <summary>Spec `Metadata.DisplayName` (§9.1). Presentation only: never changes behaviour.</summary>
+        public string DisplayName => _displayName;
+
+        /// <summary>Spec `Metadata.Description` (§9.1). Presentation only: never changes behaviour.</summary>
+        public string Description => _description;
+
+        /// <summary>Sets the presentation metadata (used by the editor importer).</summary>
+        public void SetMetadata(string displayName, string description)
+        {
+            _displayName = displayName;
+            _description = description;
+        }
 
         /// <summary>Populates the asset (used by the editor importer).</summary>
         public void Populate(

@@ -76,6 +76,23 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ImportsEffect_Metadata()
+        {
+            // draft.16: an effect accepts Metadata (DisplayName, Description, Icon), like an ability.
+            var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            var yaml = "Name: GE_Poison\nDurationPolicy: Instant\nMetadata:\n  DisplayName: Poison\n  Description: Deals damage over time.\n  Icon: icons/poison.png\n";
+            SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));
+
+            Assert.That(so.DisplayName, Is.EqualTo("Poison"));
+            Assert.That(so.Description, Is.EqualTo("Deals damage over time."));
+
+            var bare = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            SpecEntityMapper.PopulateEffect(bare, (YamlMapping)YamlParser.Parse("Name: GE_Bare\nDurationPolicy: Instant\n"));
+            Assert.That(bare.DisplayName, Is.Null);
+            Assert.That(bare.Description, Is.Null);
+        }
+
+        [Test]
         public void ImportsEffect_HasDurationWithPeriod()
         {
             var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();

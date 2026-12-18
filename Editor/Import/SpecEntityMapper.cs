@@ -130,6 +130,15 @@ namespace Jbltx.Ugas.Editor
             so.SetMaxInstances(I(m.Get("MaxInstances")));
             so.SetApplicationBlockedTags(StrList(m.Get("ApplicationBlockedTags")));
 
+            // §9.1 Metadata (draft.16): presentation only, imported like an ability's.
+            string display = null, desc = null;
+            if (m.Get("Metadata") is YamlMapping meta)
+            {
+                display = Str(meta.Get("DisplayName"));
+                desc = Str(meta.Get("Description"));
+            }
+            so.SetMetadata(display, desc);
+
             // §9.6 custom execution: the schema's `Executions` is a list of { CalculatorClass }. The
             // reference effect runs a single ExecCalc, so map the first CalculatorClass. Previously dropped,
             // which left HasExecution=false — imported execution-driven combat effects silently did nothing.
