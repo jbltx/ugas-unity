@@ -117,5 +117,31 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.DoesNotThrow(() => loaded.Unload(), "Unload must not throw in EditMode");
             Assert.That(unit == null, Is.True, "the spawned GameObject was destroyed on unload");
         }
+
+        [Test]
+        public void Load_OverrideOnUnregisteredAttribute_ReportsAndLeavesNothing()
+        {
+            // §18.2 rule 4: the scene is invalid; it is reported on load and no Attribute is created.
+            var cfg = Config("Unit", RpgSet());
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("BadArena",
+                new List<ScenePlacement>
+                {
+                    new ScenePlacement { Controller = cfg, InstanceId = "ok", Position = Vector3.zero },
+                    new ScenePlacement
+                    {
+                        Controller = cfg, InstanceId = "bad", Position = Vector3.zero,
+                        AttributeOverrides = new List<AttributeOverride> { new AttributeOverride { Attribute = "NotAnAttribute", BaseValue = 1f } },
+                    },
+                },
+                new List<SceneRegionPlacement>(),
+                new List<SceneSpawnPoint>());
+
+            var world = new UgasSpatialWorld();
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("NotAnAttribute"));
+            Assert.Throws<UgasException>(() => SceneLoader.Load(scene, world));
+            Assert.That(Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None), Is.Empty, "no instance left behind");
+        }
     }
 }

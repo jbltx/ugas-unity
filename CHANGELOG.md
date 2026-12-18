@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- §18.2 rule 3: a placement's `AttributeOverrides` become Base Values before the configuration's `OwnedTags`
+  effect and startup effects, so an Instant startup effect writes over an override. `UgasController.Bootstrap`
+  takes the overrides.
+- §18.2 rule 4: an override naming an Attribute the controller does not register makes the scene invalid.
+  `SceneLoader.Load` logs an error, unloads what it loaded and throws `UgasException`; `Bootstrap` throws
+  before initialising anything.
+
 - The instigator is no longer hit by `ApplyEffectToTarget`, `ApplyEffectToActorsInRadius` or an area effect
   unless their `Affiliation` includes self (§17.2, §17.3 default `ExcludeSelf`).
 - Spatial queries break distance ties by controller creation order (`UgasController.CreationOrder`), not by
