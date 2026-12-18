@@ -49,6 +49,28 @@ namespace Jbltx.Ugas.Definitions
         /// point, finite values, and points in strictly ascending <c>In</c>. A repeated Name is a property of the
         /// data set and is checked by <c>UgasController.RegisterCurves</c>.
         /// </summary>
+        /// <summary>
+        /// §9.4.2 refusal rules for a data set: one reason per curve of <paramref name="dataSet"/>, in order, or
+        /// null where the curve is accepted. A curve is refused when <see cref="Validate"/> rejects it, and every
+        /// curve of a Name repeated in the data set is refused, whether or not its points are valid.
+        /// </summary>
+        public static List<string> RefusalReasons(IReadOnlyList<CurveDefinition> dataSet)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var c in dataSet)
+                if (c != null && !string.IsNullOrEmpty(c.CurveName))
+                    counts[c.CurveName] = counts.TryGetValue(c.CurveName, out int n) ? n + 1 : 1;
+            var reasons = new List<string>(dataSet.Count);
+            foreach (var c in dataSet)
+            {
+                string reason = c == null ? null : c.Validate();
+                if (reason == null && c != null && !string.IsNullOrEmpty(c.CurveName) && counts[c.CurveName] > 1)
+                    reason = $"curve name '{c.CurveName}' is repeated in the data set; every curve of that name is refused";
+                reasons.Add(reason);
+            }
+            return reasons;
+        }
+
         public string Validate()
         {
             if (string.IsNullOrEmpty(_curveName)) return "the curve has no Name";

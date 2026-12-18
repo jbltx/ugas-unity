@@ -204,8 +204,29 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             const string yaml = "Name: Falling\nPoints:\n  - { In: 5, Out: 1 }\n  - { In: 1, Out: 2 }\n";
             var built = UgasSpecImporter.BuildAll(yaml, "curve.ugasentity", out var errors);
-            Assert.That(built, Is.Empty);
+            foreach (var o in built) _spawned.Add(o);
             Assert.That(errors.Count, Is.EqualTo(1));
+            // Kept so that registering the data set refuses the name too.
+            var gc = NewController();
+            Assert.That(gc.RegisterCurves(built.ConvertAll(o => (CurveDefinition)o)).Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Importer_ARepeatedNameRefusesEveryCurveOfThatName_EvenWhenOneIsInvalid()
+        {
+            const string yaml = "Name: C\nPoints:\n  - { In: 1, Out: 2 }\n---\n"
+                + "Name: C\nPoints:\n  - { In: 5, Out: 1 }\n  - { In: 1, Out: 2 }\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "curves.ugasentity", out var errors);
+            foreach (var o in built) _spawned.Add(o);
+            Assert.That(errors.Count, Is.EqualTo(2), string.Join("\n", errors));
+            Assert.That(errors[0], Does.Contain("document 1").And.Contain("repeated"));
+
+            var gc = NewController();
+            gc.RegisterCurves(built.ConvertAll(o => (CurveDefinition)o));
+            var e = Effect(DurationPolicy.Instant, ExecutionPolicy.RunInParallel, 0,
+                Add("Power", MagnitudeDefinition.ScalableCurved(1f, "C", null)));
+            gc.ApplyEffect(e);
+            Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(100f));
         }
 
         [Test]

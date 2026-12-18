@@ -17,7 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   registers a data set and refuses, with a warning, a curve with no points, non-finite values or points not in
   strictly ascending `In`, and every curve of a repeated `Name`; a refused name resolves nothing (M12). The
   importer reads `curve` entity files and a magnitude's `Curve` and `CurveInput` (`Value` defaults to 1 with a
-  `Curve`).
+  `Curve`). The importer judges a file's curves together with the same rules, reports every curve of a repeated
+  `Name` (valid or not) and keeps refused curves, so registering the imported set still refuses their names.
+- §13.4: `PredictionClient.Cancel` now ends the local activation, not only its presentation. The cancelled
+  nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
+  later authoritative states until the request is past the watermark and a state no longer holds it active.
+  `Reconnect` drops these records. `IPredictedState` gains `EndActivation` and `HoldsActivation` (default
+  no-ops). Fixes behaviour scenarios N5-reconnect-clears-identities, N6-cancel-ends-local-activation and N6-cancel-wins.
 
 ### Changed
 
@@ -26,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Duration`), the timeline `level` field (series M), scenes, regions, `move` and `evaluate` entries and the
   `scene` check (E17 to E36). The prediction adapter supports `blocked_by`, `seed`, `draws` and `rolls`.
   `run.sh` now accepts only the `KnownFailures` of each suite (core, behaviour, engine). Known runtime gaps:
-  M09, M10, M11, M12, E15, E16, E17, E18, E20, E21, N5, N6-cancel-ends-local-activation and N6-cancel-wins.
+  E15, E16, E17, E18, E20 and E21.
 - §17.4: regions apply Effects instead of loose tags. `RegionDefinition` gains `AppliedEffects`. On entry a region
   applies them in listed order, then one generated Infinite effect for its `GrantedTags` (§9.7), at level 1 with no
   instigator. On exit it removes exactly the instances it applied. `UgasSpatialWorld.RemoveRegion` and scene unload

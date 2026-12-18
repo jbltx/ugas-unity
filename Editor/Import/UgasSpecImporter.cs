@@ -23,7 +23,7 @@ namespace Jbltx.Ugas.Editor
     /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 5, ext: "ugasentity")]
+    [ScriptedImporter(version: 6, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -88,6 +88,7 @@ namespace Jbltx.Ugas.Editor
                 return entities;
             }
 
+            var curveDocs = new List<(CurveDefinition curve, int doc)>();
             for (int i = 0; i < documents.Count; i++)
             {
                 if (documents[i] is YamlMapping mapping &&
@@ -109,15 +110,16 @@ namespace Jbltx.Ugas.Editor
                     Object.DestroyImmediate(built);
                     continue;
                 }
-                if (built is CurveDefinition curve && curve.Validate() is string refused)
-                {
-                    // §9.4.2: a refused curve is reported and not imported; the rest of the data set still loads.
-                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {refused}.");
-                    Object.DestroyImmediate(built);
-                    continue;
-                }
                 entities.Add(built);
+                if (built is CurveDefinition curve) curveDocs.Add((curve, i + 1));
             }
+            // §9.4.2: refusals are judged on the whole file (a repeated Name refuses every curve of that name, valid
+            // or not), with the same rules as UgasController.RegisterCurves. A refused curve is reported but kept, so
+            // registering the data set still refuses its name rather than accepting a surviving namesake.
+            var refusals = CurveDefinition.RefusalReasons(curveDocs.ConvertAll(d => d.curve));
+            for (int k = 0; k < curveDocs.Count; k++)
+                if (refusals[k] != null)
+                    errors.Add($"UGAS import: document {curveDocs[k].doc} in '{fileName}': {refusals[k]}.");
             return entities;
         }
 

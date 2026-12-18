@@ -1562,20 +1562,14 @@ namespace Jbltx.Ugas.Runtime
             var refusals = new List<string>();
             if (dataSet == null) return refusals;
             var curves = new List<CurveDefinition>();
-            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var c in dataSet)
-            {
-                if (c == null) continue;
-                curves.Add(c);
-                if (!string.IsNullOrEmpty(c.CurveName))
-                    counts[c.CurveName] = counts.TryGetValue(c.CurveName, out int n) ? n + 1 : 1;
-            }
+                if (c != null) curves.Add(c);
+            var reasons = CurveDefinition.RefusalReasons(curves);
             _curves ??= new Dictionary<string, System.Func<float, float>>();
-            foreach (var c in curves)
+            for (int i = 0; i < curves.Count; i++)
             {
-                string reason = c.Validate();
-                if (reason == null && counts[c.CurveName] > 1)
-                    reason = $"curve name '{c.CurveName}' is repeated in the data set; every curve of that name is refused";
+                var c = curves[i];
+                string reason = reasons[i];
                 if (reason != null)
                 {
                     if (!string.IsNullOrEmpty(c.CurveName)) _curves.Remove(c.CurveName);
