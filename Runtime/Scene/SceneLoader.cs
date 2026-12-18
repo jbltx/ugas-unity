@@ -60,10 +60,13 @@ namespace Jbltx.Ugas.Scene
         // fails part-way changes no player's mapping and emits no ControlChanged.
         internal void AddPlayer(int playerIndex, UgasController gc) => _players[playerIndex] = gc;
 
+        // The load's commit step: every mapping is applied, then every ControlChanged raised. A throwing
+        // handler is a listener error, not a load failure: it is logged and the scene stays loaded.
         internal void ApplyPlayers()
         {
-            if (_localPlayers == null) return;
-            foreach (var kv in _players) _localPlayers.SetControlled(kv.Key, kv.Value);
+            if (_localPlayers == null || _players.Count == 0) return;
+            try { _localPlayers.SetControlledAll(_players); }
+            catch (System.Exception e) { Debug.LogException(e); }
         }
 
         internal void AddRegion(SpatialRegion region) => _regions.Add(region);
@@ -85,7 +88,9 @@ namespace Jbltx.Ugas.Scene
                 if (gc is null) continue;
                 // Release before the Unity-null check: a GC destroyed outside Unload still holds its
                 // player mapping (matched by reference), and its player must see ControlChanged (§11.9).
-                _localPlayers?.Release(gc); // a despawned GC is controlled by nobody (§11.9)
+                // A throwing ControlChanged handler is logged, so it cannot leave the scene half-unloaded.
+                try { _localPlayers?.Release(gc); } // a despawned GC is controlled by nobody (§11.9)
+                catch (System.Exception e) { Debug.LogException(e); }
                 _world.Unregister(gc);
                 if (gc == null) continue; // already destroyed
                 // DestroyImmediate off the play loop (EditMode tests / editor tooling); Destroy at runtime.
@@ -121,6 +126,10 @@ namespace Jbltx.Ugas.Scene
         /// <exception cref="UgasException">The scene is invalid (§18.2): two enabled placements name the same
         /// <c>PlayerIndex</c>, or an override names an unregistered Attribute. The error is logged and nothing
         /// of the scene is left behind.</exception>
+        /// <remarks>Control is handed over last, once every placement has loaded: that is the commit step. A
+        /// <see cref="UgasLocalPlayers.ControlChanged"/> handler that throws does not fail the load: every
+        /// mapping is applied, every handler still runs, the exception is logged, and the scene is returned
+        /// loaded (its instances registered and its <c>PlayerIndex</c> values held until <see cref="LoadedScene.Unload"/>).</remarks>
         public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players)
         {
             var loaded = new LoadedScene(world, players);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using Jbltx.Ugas.Runtime;
 
 namespace Jbltx.Ugas.Input
@@ -69,6 +70,24 @@ namespace Jbltx.Ugas.Input
             Dispatch();
         }
 
+        // Scene load (§18.2): commits every mapping, then raises every notification. Same rules as SetControlled.
+        internal void SetControlledAll(IEnumerable<KeyValuePair<int, UgasController>> mappings)
+        {
+            foreach (var kv in mappings)
+            {
+                if (kv.Key < 0) throw new ArgumentOutOfRangeException(nameof(mappings), "A PlayerIndex is numbered from 0 (§11.9).");
+                var gc = kv.Value;
+                if (!(gc is null))
+                {
+                    int other = PlayerIndexOf(gc);
+                    if (other == kv.Key) continue;
+                    if (other >= 0) Commit(other, null);
+                }
+                Commit(kv.Key, gc);
+            }
+            Dispatch();
+        }
+
         /// <summary>Releases <paramref name="gc"/> from the player controlling it, if any.</summary>
         public void Release(UgasController gc)
         {
@@ -101,12 +120,21 @@ namespace Jbltx.Ugas.Input
         {
             if (_dispatching) return; // the outer dispatch raises it after the ones already queued
             _dispatching = true;
+            // A throwing handler does not drop the remaining notifications: every queued change is raised to
+            // every handler, then the first exception is rethrown. The mappings are already committed.
+            ExceptionDispatchInfo first = null;
             try
             {
                 while (_pending.Count > 0)
                 {
                     var c = _pending.Dequeue();
-                    ControlChanged?.Invoke(c.PlayerIndex, c.Previous, c.Current);
+                    var handlers = ControlChanged;
+                    if (handlers == null) continue;
+                    foreach (var d in handlers.GetInvocationList())
+                    {
+                        try { ((Action<int, UgasController, UgasController>)d)(c.PlayerIndex, c.Previous, c.Current); }
+                        catch (Exception e) { if (first == null) first = ExceptionDispatchInfo.Capture(e); }
+                    }
                 }
             }
             finally
@@ -114,6 +142,7 @@ namespace Jbltx.Ugas.Input
                 _dispatching = false;
                 _pending.Clear();
             }
+            first?.Throw();
         }
     }
 }

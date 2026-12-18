@@ -246,6 +246,42 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ThrowingControlChangedHandler_DoesNotFailTheLoad_AndEveryPlayerIsAssigned()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            var world = new UgasSpatialWorld();
+            var log = new List<int>();
+            players.ControlChanged += (i, _, __) => { log.Add(i); throw new System.InvalidOperationException("listener boom"); };
+            players.ControlChanged += (i, _, __) => log.Add(100 + i);
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("listener boom"));
+            var scene = Scene(
+                new ScenePlacement { Controller = cfg, InstanceId = "p0", PlayerIndex = 0 },
+                new ScenePlacement { Controller = cfg, InstanceId = "p1", PlayerIndex = 1 });
+            LoadedScene loaded = null;
+            Assert.DoesNotThrow(() => loaded = SceneLoader.Load(scene, world, players));
+            _loaded = loaded;
+
+            Assert.That(loaded.Instances, Has.Count.EqualTo(2));
+            Assert.That(players.GetControlled(0), Is.SameAs(loaded.Instance("p0")));
+            Assert.That(players.GetControlled(1), Is.SameAs(loaded.Instance("p1")));
+            Assert.That(log, Is.EquivalentTo(new[] { 0, 100, 1, 101 }), "every notification reaches every handler");
+
+            // Reservations are held by the returned scene and released by its Unload, so a retry succeeds.
+            // Unload also survives the throwing handler (one logged exception per released player).
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("listener boom"));
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("listener boom"));
+            loaded.Unload();
+            _loaded = null;
+            Assert.That(players.GetControlled(0), Is.Null);
+            Assert.That(Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None), Is.Empty);
+            var quiet = new UgasLocalPlayers();
+            _loaded = SceneLoader.Load(scene, world, quiet);
+            Assert.That(quiet.GetControlled(0), Is.SameAs(_loaded.Instance("p0")));
+        }
+
+        [Test]
         public void DisabledPlacement_MayShareAPlayerIndex_AndControlsNothing()
         {
             var cfg = Config();
