@@ -23,13 +23,14 @@ namespace Jbltx.Ugas.Editor
     /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 5, ext: "ugasentity")]
+    [ScriptedImporter(version: 6, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
         {
             // An input mapping resolves its modifiers and its actions' value types from the pack's other files
-            // in the same folder (§11.5, §11.6); re-import when one of them changes.
+            // in the same folder (§11.5, §11.6); depend on every candidate file there so editing one re-imports.
+            // Files added, deleted or moved later are handled by InputPackPostprocessor.
             var pack = InputPackContext.FromDirectory(Path.GetDirectoryName(ctx.assetPath), ctx.assetPath);
             foreach (var source in pack.SourceFiles) ctx.DependsOnSourceAsset(source.Replace('\\', '/'));
             var entities = BuildAll(File.ReadAllText(ctx.assetPath), Path.GetFileName(ctx.assetPath), out var errors, pack);

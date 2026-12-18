@@ -33,8 +33,9 @@ namespace Jbltx.Ugas.Editor
         };
 
         /// <summary>
-        /// The files that contributed a modifier or an action, plus those that failed to parse (fixing one may
-        /// add a modifier or action), for import dependencies.
+        /// The files the context depends on, for import dependencies. From <see cref="FromFiles"/>: those that
+        /// contributed a modifier or an action, plus those that failed to parse. From <see cref="FromDirectory"/>:
+        /// every candidate file of the folder, since any of them (even an empty one) may gain a modifier or action.
         /// </summary>
         public readonly List<string> SourceFiles = new List<string>();
 
@@ -48,12 +49,19 @@ namespace Jbltx.Ugas.Editor
             if (Directory.Exists(directory))
                 foreach (var f in Directory.GetFiles(directory).OrderBy(f => f, StringComparer.Ordinal))
                 {
-                    if (!(f.EndsWith(".yaml", StringComparison.Ordinal) || f.EndsWith(".ugasentity", StringComparison.Ordinal))) continue;
+                    if (!IsCandidateFile(f)) continue;
                     if (exceptPath != null && Path.GetFullPath(f) == Path.GetFullPath(exceptPath)) continue;
                     files.Add((f, File.ReadAllText(f)));
                 }
-            return FromFiles(files);
+            var ctx = FromFiles(files);
+            ctx.SourceFiles.Clear();
+            ctx.SourceFiles.AddRange(files.Select(f => f.Item1));
+            return ctx;
         }
+
+        /// <summary>Whether <paramref name="path"/> may hold pack entities: a <c>*.yaml</c> or <c>*.ugasentity</c> file.</summary>
+        public static bool IsCandidateFile(string path)
+            => path.EndsWith(".yaml", StringComparison.Ordinal) || path.EndsWith(".ugasentity", StringComparison.Ordinal);
 
         /// <summary>
         /// Builds the context from (path, text) pairs. Files that do not parse contribute nothing, but stay in

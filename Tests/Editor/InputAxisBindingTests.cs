@@ -188,6 +188,71 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void FromDirectory_DependsOnEveryCandidateFile_IncludingEmptyOnes()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ugas-pack-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string mapping = Path.Combine(dir, "input_mapping.ugasentity");
+                File.WriteAllText(mapping, "ActionSet: OnFoot\nBindings: []\n");
+                File.WriteAllText(Path.Combine(dir, "input_actions.yaml"), "");
+                File.WriteAllText(Path.Combine(dir, "notes.yaml"), "Title: unrelated\n");
+                File.WriteAllText(Path.Combine(dir, "readme.txt"), "x");
+                var pack = InputPackContext.FromDirectory(dir, mapping);
+                Assert.That(pack.SourceFiles.Select(Path.GetFileName), Is.EquivalentTo(new[] { "input_actions.yaml", "notes.yaml" }));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        private const string MappingYaml = "ActionSet: OnFoot\nBindings: []\n";
+
+        private static List<string> Reimports(string[] imported, string[] deleted = null, string[] moved = null, string[] movedFrom = null)
+        {
+            var files = new Dictionary<string, string>
+            {
+                { "Assets/Pack/input_mapping_kb.ugasentity", MappingYaml },
+                { "Assets/Pack/input_mapping_pad.ugasentity", MappingYaml },
+                { "Assets/Pack/input_actions.yaml", "Name: Fire\nValueType: Digital\n" },
+                { "Assets/Pack/effect.ugasentity", "Name: E\nDurationPolicy: Instant\n" },
+                { "Assets/Other/input_mapping.ugasentity", MappingYaml },
+            };
+            return InputPackPostprocessor.MappingsToReimport(imported, deleted ?? new string[0], moved ?? new string[0],
+                movedFrom ?? new string[0],
+                dir => files.Keys.Where(k => k.StartsWith(dir + "/")),
+                p => files.TryGetValue(p, out var t) && t == MappingYaml);
+        }
+
+        [Test]
+        public void AddingAPackFile_ReimportsTheFolderMappings()
+        {
+            Assert.That(Reimports(new[] { "Assets/Pack/input_actions.yaml" }),
+                Is.EqualTo(new[] { "Assets/Pack/input_mapping_kb.ugasentity", "Assets/Pack/input_mapping_pad.ugasentity" }));
+        }
+
+        [Test]
+        public void DeletingOrMovingAPackFile_ReimportsMappingsOfBothFolders()
+        {
+            Assert.That(Reimports(new string[0], deleted: new[] { "Assets/Pack/input_modifiers.yaml" }), Has.Count.EqualTo(2));
+            Assert.That(Reimports(new string[0], moved: new[] { "Assets/Other/input_actions.yaml" },
+                    movedFrom: new[] { "Assets/Pack/input_actions.yaml" }),
+                Is.EquivalentTo(new[]
+                {
+                    "Assets/Other/input_mapping.ugasentity", "Assets/Pack/input_mapping_kb.ugasentity",
+                    "Assets/Pack/input_mapping_pad.ugasentity"
+                }));
+        }
+
+        [Test]
+        public void ImportingAMapping_DoesNotReimportOtherMappings_AndUnrelatedFilesAreIgnored()
+        {
+            Assert.That(Reimports(new[] { "Assets/Pack/input_mapping_kb.ugasentity" }), Is.Empty);
+            Assert.That(Reimports(new[] { "Assets/Pack/readme.txt" }), Is.Empty);
+            Assert.That(Reimports(new[] { "Assets/Pack/input_actions.yaml", "Assets/Pack/input_mapping_kb.ugasentity" }),
+                Is.EqualTo(new[] { "Assets/Pack/input_mapping_pad.ugasentity" }));
+        }
+
+        [Test]
         public void VendoredShooterGamepad_LookIsAStickAxisThroughItsModifiers()
         {
             string dir = Path.Combine(CorpusPaths.SpecRoot, "genres", "shooter", "entities");
