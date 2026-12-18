@@ -5,17 +5,21 @@ using Jbltx.Ugas.Spatial;
 namespace Jbltx.Ugas.Abilities
 {
     /// <summary>
-    /// Applies an effect to a single acquired target (SPEC §10.3, the "spatial / WaitForTarget" family):
-    /// the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
-    /// <b>nearest</b> controller within <c>MaxRange</c> of the instigator that matches the tag filter
-    /// (e.g. <c>RequireTag: Faction.Hostile</c>), then applies the effect with the instigator as source.
+    /// Applies an effect to one target (SPEC §10.8 <c>ApplyEffectToTarget</c>), with the instigator as source
+    /// (§9.4.2). The target is selected when the task activates, by the first §10.8 rule that applies:
+    /// <list type="number">
+    /// <item><b>Supplied target.</b> When the activation carries target data (§4.5), that target is the only
+    /// candidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and
+    /// rule 2 does not apply.</item>
+    /// <item><b>Nearest candidate.</b> Without target data, the first result of <c>Nearest(ownerAnchor, 1, filter)</c>
+    /// (§17.2) that lies within range.</item>
+    /// </list>
     /// </summary>
     /// <remarks>
-    /// This is the engine-agnostic reference model: auto-acquire the nearest matching target via a §17.2
-    /// query. A title with real hit resolution (raycast / projectile) supplies the target through an
-    /// <c>ExecCalc_HitResolution</c> seam instead; here the nearest-in-range query keeps the verb
-    /// deterministically verifiable. Tag matching is by name (sound across registries, §7). Completes on
-    /// its first evaluation whether or not a target was found, so the ability never hangs.
+    /// The filter is the task's <c>RequireTags</c>, <c>ExcludeTags</c> and <c>Affiliation</c>, relative to the
+    /// instigator and <c>ExcludeSelf</c> by default, so the instigator never matches unless the data asks for it.
+    /// Range is the task's <c>MaxRange</c>, falling back to the ability's; 0 or neither means unbounded. If no
+    /// target is selected nothing is applied, and the task completes either way, so the sequence continues.
     /// </remarks>
     public sealed class ApplyEffectToTargetTask : AbilityTaskBase
     {
@@ -23,46 +27,98 @@ namespace Jbltx.Ugas.Abilities
         private readonly ISpatialQueryProvider _provider;
         private readonly GameplayEffectDefinition _effect;
         private readonly float _range;
-        private readonly string _requireTag;
-        private readonly string _ignoreTag;
+        private readonly SpatialFilter _filter;
+        private readonly UgasController _suppliedTarget;
         private readonly int _level;
 
         public override string Type => "ApplyEffectToTarget";
 
-        /// <summary>The controller hit by the most recent execution, or null if none matched (for inspection/tests).</summary>
+        /// <summary>The controller hit by the most recent execution, or null if none was selected (for inspection/tests).</summary>
         public UgasController LastTarget { get; private set; }
 
+        /// <summary>Legacy form: one required and one excluded tag, nearest selection, default affiliation.</summary>
         public ApplyEffectToTargetTask(
             UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect,
             float range, string requireTag, string ignoreTag, int level, float tickInterval = 0f, int priority = 0)
+            : this(instigator, provider, effect, range,
+                new SpatialFilter
+                {
+                    RequireTags = string.IsNullOrEmpty(requireTag) ? null : new[] { requireTag },
+                    ExcludeTags = string.IsNullOrEmpty(ignoreTag) ? null : new[] { ignoreTag },
+                },
+                null, level, tickInterval, priority) { }
+
+        /// <param name="range">The resolved range (task's, else ability's); 0 or less = unbounded.</param>
+        /// <param name="filter">Tags and Affiliation; its Querier is set to <paramref name="instigator"/> here.</param>
+        /// <param name="suppliedTarget">The activation's target data (§4.5), or null.</param>
+        public ApplyEffectToTargetTask(
+            UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect,
+            float range, SpatialFilter filter, UgasController suppliedTarget, int level, float tickInterval = 0f, int priority = 0)
             : base(tickInterval, priority)
         {
             _instigator = instigator;
             _provider = provider;
             _effect = effect;
             _range = range;
-            _requireTag = requireTag;
-            _ignoreTag = ignoreTag;
+            _filter = filter;
+            _filter.Querier = instigator;
+            _filter.MaxResults = 0;
+            _suppliedTarget = suppliedTarget;
             _level = level;
         }
 
         protected override void OnActivate()
         {
-            if (_instigator != null && _provider != null && _effect != null && _range > 0f)
+            LastTarget = null;
+            if (_instigator != null && _effect != null)
             {
-                var filter = new SpatialFilter { MaxResults = 1 }; // the single nearest match (§17.2 ordering)
-                if (!string.IsNullOrEmpty(_requireTag)) filter.RequireTags = new[] { _requireTag };
-                if (!string.IsNullOrEmpty(_ignoreTag)) filter.ExcludeTags = new[] { _ignoreTag };
-
-                var hits = _provider.OverlapSphere(_instigator.transform.position, _range, filter);
-                if (hits.Count > 0)
+                var target = Select();
+                if (target != null)
                 {
-                    LastTarget = hits[0];
-                    LastTarget.ApplyEffect(_effect, _level, _instigator); // instigator is the source (§9.4.2)
+                    LastTarget = target;
+                    target.ApplyEffect(_effect, _level, _instigator); // instigator is the source (§9.4.2)
                 }
             }
 
             Complete();
+        }
+
+        private UgasController Select()
+        {
+            // Rule 1: a supplied target is the only candidate. It may have been destroyed during a wait before this task.
+            if (_suppliedTarget is object)
+            {
+                if (_suppliedTarget == null || !_filter.Admits(_suppliedTarget)) return null;
+                return _range > 0f && !TargetSelection.WithinRange(_provider, _instigator, _suppliedTarget, _range)
+                    ? null : _suppliedTarget;
+            }
+
+            // Rule 2: the nearest candidate within range, from the owner's anchor (its Avatar's position, §17.1).
+            if (_provider == null) return null;
+            var hits = _provider.Nearest(_instigator.transform.position, 1, _filter);
+            if (hits.Count == 0) return null;
+            var nearest = hits[0];
+            return _range > 0f && !TargetSelection.WithinRange(_provider, _instigator, nearest, _range) ? null : nearest;
+        }
+    }
+
+    /// <summary>Anchor and range tests shared by §8.3 check 8 and §10.8 target selection.</summary>
+    public static class TargetSelection
+    {
+        /// <summary>
+        /// Whether <paramref name="target"/>'s anchor is within <paramref name="range"/> of <paramref name="owner"/>'s
+        /// (§17.3, measured by the provider's §17.2 query, a distance equal to the range included). The owner's anchor
+        /// is its Avatar's world position (§17.1), here its transform, so an owner that queries through a provider
+        /// need not be registered with it; the target must be an anchor the provider returns.
+        /// </summary>
+        public static bool WithinRange(ISpatialQueryProvider provider, UgasController owner, UgasController target, float range)
+        {
+            if (provider == null || owner == null || target == null) return false;
+            var hits = provider.OverlapSphere(owner.transform.position, range,
+                new SpatialFilter { Querier = owner, Affiliation = Affiliation.Any });
+            for (int i = 0; i < hits.Count; i++)
+                if (ReferenceEquals(hits[i], target)) return true;
+            return false;
         }
     }
 

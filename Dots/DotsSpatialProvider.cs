@@ -15,7 +15,7 @@ namespace Jbltx.Ugas.Dots
     /// A Burst-accelerated <see cref="ISpatialQueryProvider"/> (SPEC §17.6): anchor positions are packed
     /// into a native array at <see cref="Rebuild"/>, and each overlap query runs a <c>[BurstCompile]</c>
     /// job that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then
-    /// applies the §7 tag filter and orders results — nearest-first with the same registration-order
+    /// applies the §7 tag filter and orders results — nearest-first with the same creation-order
     /// tie-break as <see cref="SimpleSpatialProvider"/>, so the two are interchangeable and parity-tested.
     /// </summary>
     /// <remarks>
@@ -152,22 +152,10 @@ namespace Jbltx.Ugas.Dots
         private static int CompareCandidates(Candidate a, Candidate b)
         {
             int byDistance = a.SqrDistance.CompareTo(b.SqrDistance);
-            return byDistance != 0 ? byDistance : a.Order.CompareTo(b.Order);
+            return byDistance != 0 ? byDistance : a.Gc.CreationOrder.CompareTo(b.Gc.CreationOrder);
         }
 
-        private static bool Passes(UgasController gc, in SpatialFilter filter)
-        {
-            bool needRequire = filter.RequireTags != null && filter.RequireTags.Count > 0;
-            bool needExclude = filter.ExcludeTags != null && filter.ExcludeTags.Count > 0;
-            if (!needRequire && !needExclude) return true;
-
-            var tags = gc.OwnedTags;
-            if (tags == null) return !needRequire;
-
-            if (needRequire && !tags.HasAllNamed(filter.RequireTags)) return false;
-            if (needExclude && tags.HasAnyNamed(filter.ExcludeTags)) return false;
-            return true;
-        }
+        private static bool Passes(UgasController gc, in SpatialFilter filter) => filter.Admits(gc); // tags + affiliation (§17.2)
 
         [BurstCompile]
         private struct CullJob : IJob

@@ -40,6 +40,12 @@ namespace Jbltx.Ugas.Runtime
         // Index of the task currently pausing the ability; -1 when no sequence is running (§10.2).
         private int _currentTaskIndex = -1;
 
+        /// <summary>
+        /// The target data the running activation carries (§4.5 <c>TryActivateAbility(handle, target)</c>), or null.
+        /// Its tasks read it as their supplied target (§10.8 target selection rule 1). Cleared when the ability ends.
+        /// </summary>
+        public UgasController ActivationTarget { get; private set; }
+
         /// <summary>The ability's currently-instantiated tasks (§10), in declaration order.</summary>
         public IReadOnlyList<IAbilityTask> RunningTasks => _runningTasks;
 
@@ -161,19 +167,27 @@ namespace Jbltx.Ugas.Runtime
         /// As <see cref="TryActivate(IUgasRuntime)"/>; <paramref name="afterCommit"/> runs once the commit is done
         /// and before the tasks start (§8.4 step 4 before step 5: the abilities this one cancels end first).
         /// </summary>
-        internal bool TryActivate(IUgasRuntime runtime, Action afterCommit)
+        internal bool TryActivate(IUgasRuntime runtime, Action afterCommit) => TryActivate(runtime, null, afterCommit);
+
+        /// <summary>
+        /// As <see cref="TryActivate(IUgasRuntime, Action)"/>, carrying <paramref name="target"/> as the activation's
+        /// target data (§4.5): §8.3 check 8 tests its range, and the tasks receive it as their supplied target (§10.8).
+        /// </summary>
+        internal bool TryActivate(IUgasRuntime runtime, UgasController target, Action afterCommit)
         {
             (runtime as UgasController)?.ThrowIfCommitting(nameof(TryActivate));
             if (runtime == null || State != AbilityState.Granted) return false;
 
             State = AbilityState.Activating;
-            if (!MeetsActivationRequirements(runtime))
+            // §8.3: checks 3-7, then check 8 (range) last.
+            if (!MeetsActivationRequirements(runtime) || !CheckRange(runtime, target))
             {
                 State = AbilityState.Granted;
                 return false;
             }
 
             Runtime = runtime;
+            ActivationTarget = target;
             // §10.7 rule 9: condition waits the commit meets complete once the commit is done, as on the
             // controller's path. One that throws does not leave this ability in Activating or skip its tasks:
             // the activation finishes and the first exception is rethrown at the end.
@@ -233,6 +247,7 @@ namespace Jbltx.Ugas.Runtime
                 for (int i = 0; i < _activationOwned.Count; i++) Runtime.OwnedTags.RemoveTag(_activationOwned[i]);
             }
             Runtime = null;
+            ActivationTarget = null;
             // Ungranted by a callback during this end (e.g. a tag-change subscriber): stay NotGranted.
             State = _ungrantedWhileEnding || State == AbilityState.NotGranted ? AbilityState.NotGranted : AbilityState.Granted;
             _ungrantedWhileEnding = false;
@@ -251,6 +266,19 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         protected virtual bool CheckCost(IUgasRuntime runtime, IReadOnlyDictionary<string, float> setByCaller)
             => runtime is UgasController gc ? gc.CanAfford(Definition.Cost, Level, setByCaller) : CheckCost(runtime);
+
+        /// <summary>
+        /// §8.3 check 8 (§17.3 Targeting range): when the ability declares a <c>MaxRange</c> and the activation names
+        /// a target, the target's anchor must be within <c>MaxRange</c> of the owner's. An owner or target without an
+        /// anchor is out of range. Without a <c>MaxRange</c> or without a target there is nothing to check.
+        /// </summary>
+        protected virtual bool CheckRange(IUgasRuntime runtime, UgasController target)
+        {
+            float range = Definition.MaxRange;
+            if (range <= 0f || target == null) return true;
+            var owner = runtime as UgasController;
+            return owner != null && TargetSelection.WithinRange(owner.SpatialProvider, owner, target, range);
+        }
 
         /// <summary>Validates the ability is not on cooldown (no cooldown-granted tag present, §8.5).</summary>
         protected virtual bool CheckCooldown(IUgasRuntime runtime)
@@ -288,7 +316,8 @@ namespace Jbltx.Ugas.Runtime
         {
             // Spatial/targeted tasks (§10.3/§17.3) need the instigator + its spatial provider; others ignore it.
             var instigator = runtime as UgasController;
-            var ctx = new AbilityTaskContext(instigator, instigator != null ? instigator.SpatialProvider : null, Level);
+            var ctx = new AbilityTaskContext(instigator, instigator != null ? instigator.SpatialProvider : null, Level,
+                ActivationTarget, Definition.MaxRange);
 
             var tasks = Definition.Tasks;
             for (int i = 0; i < tasks.Count; i++)

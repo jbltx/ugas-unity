@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The instigator is no longer hit by `ApplyEffectToTarget`, `ApplyEffectToActorsInRadius` or an area effect
+  unless their `Affiliation` includes self (§17.2, §17.3 default `ExcludeSelf`).
+- Spatial queries break distance ties by controller creation order (`UgasController.CreationOrder`), not by
+  registration order.
+
 - Re-pinned to spec `1.0.0-draft.17` (`UgasSpec.Version`) and re-vendored the corpora. The new core
   scenarios (`B15`, `B16`, `X20`, `X21`) pass.
 - §8.3 (draft.17): `CanAfford` answers `false`, without an error, when a cost magnitude cannot be
@@ -16,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   attribute the owner does not register.
 
 ### Added
+
+- §17.2 default team model: an optional `Team` on a controller configuration (imported from `Team`) and on a
+  scene placement (`ScenePlacement.Team`, which wins), or given by code through `Bootstrap(config, team)` /
+  `AssignTeam`. Same team is Allied, different teams Hostile, no team Neutral; the team is fixed for the
+  controller's lifetime and not saved. `UgasController.TeamModel` is the §15.5 seam to replace the model.
+- `SpatialFilter.Affiliation` and `Querier` (§17.2), honoured by every provider: self handling per
+  affiliation, `ExcludeSelf` by default. `ApplyEffectToTarget` and `ApplyEffectToActorsInRadius` read
+  `Affiliation`, `RequireTags` and `ExcludeTags`; area effects take an `Affiliation` too.
+- §4.5 `TryActivateAbility(name, target)`: the target is the §8.3 range check's (new ability `MaxRange`,
+  imported) and the §10.8 supplied target. `ApplyEffectToTarget` selects the supplied target only (nothing
+  if it fails the filter or range), else the nearest in range; the task's `MaxRange` falls back to the
+  ability's, and 0 is unbounded. Engine scenario `E04` passes.
 
 - Engine conformance (series E): `sync.sh` vendors `conformance/engine`, and `run.sh` replays it by default
   (`EngineConformance` category) and checks it with the spec runner's `--results`. The driver reads several

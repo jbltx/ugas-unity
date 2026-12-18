@@ -12,7 +12,7 @@ namespace Jbltx.Ugas.Spatial
     /// </summary>
     /// <remarks>
     /// Results are identical to <see cref="SimpleSpatialProvider"/> for the same inputs — nearest-first
-    /// with the same registration-order tie-break — so the two are interchangeable and parity-testable.
+    /// with the same creation-order tie-break (UgasController.CreationOrder) — so the two are interchangeable and parity-testable.
     /// Positions are snapshotted at <see cref="Rebuild"/> (driven by <see cref="UgasSpatialWorld.Tick"/>
     /// on the ambient §10.6 cadence); queries between rebuilds see positions as of the last one (§17.6
     /// bounded staleness). <see cref="Nearest"/> is unbounded and scans all anchors — grid ring-expansion
@@ -142,7 +142,7 @@ namespace Jbltx.Ugas.Spatial
             Emit(filter);
         }
 
-        // Sorts the scratch candidates nearest-first (registration-order tie-break) into _results, honoring MaxResults.
+        // Sorts the scratch candidates nearest-first (creation-order tie-break) into _results, honoring MaxResults.
         private void Emit(in SpatialFilter filter)
         {
             _scratch.Sort(CompareCandidates);
@@ -160,21 +160,9 @@ namespace Jbltx.Ugas.Spatial
         private static int CompareCandidates(Candidate a, Candidate b)
         {
             int byDistance = a.SqrDistance.CompareTo(b.SqrDistance);
-            return byDistance != 0 ? byDistance : a.Order.CompareTo(b.Order);
+            return byDistance != 0 ? byDistance : a.Gc.CreationOrder.CompareTo(b.Gc.CreationOrder);
         }
 
-        private static bool Passes(UgasController gc, in SpatialFilter filter)
-        {
-            bool needRequire = filter.RequireTags != null && filter.RequireTags.Count > 0;
-            bool needExclude = filter.ExcludeTags != null && filter.ExcludeTags.Count > 0;
-            if (!needRequire && !needExclude) return true;
-
-            var tags = gc.OwnedTags;
-            if (tags == null) return !needRequire;
-
-            if (needRequire && !tags.HasAllNamed(filter.RequireTags)) return false;
-            if (needExclude && tags.HasAnyNamed(filter.ExcludeTags)) return false;
-            return true;
-        }
+        private static bool Passes(UgasController gc, in SpatialFilter filter) => filter.Admits(gc); // tags + affiliation (§17.2)
     }
 }

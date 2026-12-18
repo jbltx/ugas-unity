@@ -55,6 +55,8 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private List<StartingAttribute> _startingAttributeValues = new List<StartingAttribute>();
         [SerializeField] private List<StartupEffectConfig> _activeEffects = new List<StartupEffectConfig>();
         [SerializeField] private ControllerReplication _replication = ControllerReplication.Mixed;
+        [Tooltip("The team every controller created from this configuration is on (§4.6, §17.2), unless a scene placement or the creating code names another. Empty = no team (Neutral to everyone).")]
+        [SerializeField] private string _team;
 
         [Header("Metadata")]
         [SerializeField] private string _displayName;
@@ -68,6 +70,12 @@ namespace Jbltx.Ugas.Definitions
         /// <summary>Effects applied at initialisation, in declared order, after the owned tags (§4.3).</summary>
         public IReadOnlyList<StartupEffectConfig> ActiveEffects => _activeEffects;
         public ControllerReplication Replication => _replication;
+
+        /// <summary>The configuration's <c>Team</c> (§4.6, §17.2), or null. Never part of a snapshot.</summary>
+        public string Team => string.IsNullOrEmpty(_team) ? null : _team;
+
+        /// <summary>Sets <see cref="Team"/> (importer / authoring / tests). Null or empty means no team.</summary>
+        public void SetTeam(string team) => _team = team;
 
         public void SetTagRegistry(GameplayTagRegistry registry) => _tagRegistry = registry;
         public void SetAttributeSets(List<AttributeSetDefinition> sets) => _attributeSets = sets ?? new List<AttributeSetDefinition>();
