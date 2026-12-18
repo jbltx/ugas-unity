@@ -211,5 +211,28 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(m.CurveInput, Is.EqualTo("Level"));
             Assert.That(m.Value, Is.EqualTo(1f));
         }
+    
+        [Test]
+        public void ValidateEffect_AcceptsCurveBackedDurationWithNonPositiveMultiplier()
+        {
+            // Value -1 × Curve(x) -5 resolves to 5 s; only the runtime can judge the resolved Duration (§9.1).
+            const string yaml = "Name: Buff\nDurationPolicy: HasDuration\nDuration:\n  Type: ScalableFloat\n  Value: -1\n"
+                + "  Curve: NegCurve\n  CurveInput: Level\n";
+            var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(so);
+            SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));
+            Assert.That(so.Duration.Curve, Is.EqualTo("NegCurve"));
+            Assert.That(SpecEntityMapper.ValidateEffect(so), Is.Null);
+        }
+
+        [Test]
+        public void ValidateEffect_StillRejectsFlatNonPositiveDuration()
+        {
+            const string yaml = "Name: Buff\nDurationPolicy: HasDuration\nDuration:\n  Type: ScalableFloat\n  Value: -1\n";
+            var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(so);
+            SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));
+            Assert.That(SpecEntityMapper.ValidateEffect(so), Is.Not.Null);
+        }
     }
 }

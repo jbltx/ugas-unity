@@ -162,14 +162,16 @@ namespace Jbltx.Ugas.Editor
 
         /// <summary>
         /// Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose
-        /// Duration is a static ScalableFloat needs a finite Value greater than zero (an evaluated Duration is
-        /// checked when the effect is applied instead).
+        /// Duration is a flat ScalableFloat (no Curve) needs a finite Value greater than zero. A curve-backed or
+        /// otherwise evaluated Duration resolves at apply time (Value × Curve(x) can be positive even when Value
+        /// is not), so it is checked by the runtime on the resolved Duration instead.
         /// </summary>
         public static string ValidateEffect(GameplayEffectDefinition effect)
         {
             if (effect.DurationPolicy != DurationPolicy.HasDuration) return null;
             var d = effect.Duration;
             if (d.Type != MagnitudeType.ScalableFloat) return null;
+            if (!string.IsNullOrEmpty(d.Curve)) return null;
             if (d.Value > 0f && !float.IsInfinity(d.Value)) return null;
             return $"effect '{effect.EffectName}' is HasDuration but its Duration Value is {d.Value.ToString(CultureInfo.InvariantCulture)}; "
                 + "it must be finite and greater than zero (SPEC §9.1).";
