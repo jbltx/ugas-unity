@@ -98,35 +98,55 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>Re-pinned to spec <code>1.0.0-draft.17</code> (<code>UgasSpec.Version</code>) and re-vendored the corpora. The new core
+scenarios (<code>B15</code>, <code>B16</code>, <code>X20</code>, <code>X21</code>) pass.</li>
+<li>§8.3 (draft.17): <code>CanAfford</code> answers <code>false</code>, without an error, when a cost magnitude cannot be
+evaluated: a <code>SetByCaller</code> magnitude whose key was not supplied, or an <code>AttributeBased</code> one whose backing
+attribute the owner does not register.</li>
+</ul>
 <h3 id="added">Added</h3>
 <ul>
-<li><code>MagnitudeDefinition.Snapshot</code>, imported from an AttributeBased magnitude's <code>Snapshot</code> (§9.4.2): the
-magnitude is evaluated once at application and kept for the instance's lifetime.</li>
-<li><code>EngineEvals</code> EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
+<li><p>Engine conformance (series E): <code>sync.sh</code> vendors <code>conformance/engine</code>, and <code>run.sh</code> replays it by default
+(<code>EngineConformance</code> category) and checks it with the spec runner's <code>--results</code>. The driver reads several
+controllers, inline <code>AttributeBased</code> magnitudes (with <code>Snapshot</code>) and pack ability activation.
+E01, E02, E03, E05 and E06 pass at small and large steps; E04 (supplied target, team model) and E07
+(one event order across controllers) are known failures.</p>
+</li>
+<li><p><code>MagnitudeDefinition.Snapshot</code>, imported from an AttributeBased magnitude's <code>Snapshot</code> (§9.4.2): the
+magnitude is evaluated once at application and kept for the instance's lifetime.</p>
+</li>
+<li><p><code>EngineEvals</code> EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
 imported and its checks are replayed on this runtime, from the references (19/19 pass) or from an agent
 run (<code>UGAS_EVAL_RUNS</code>), with a JSON report in the <code>run_authoring_evals.py</code> format (<code>UGAS_EVAL_OUT</code>).
-<code>sync.sh</code> now vendors the eval tasks, and <code>run.sh</code> runs them with <code>UGAS_EVALS=1</code>.</li>
-<li><code>GameplayEffectDefinition.DisplayName</code> and <code>Description</code>, imported from an effect's <code>Metadata</code>
-(spec <code>1.0.0-draft.16</code>, §9.1), the same way as an ability's. Presentation only: no behaviour change.</li>
-<li><code>PredictionClient.ApplyUpdate</code> validates authoritative updates (§13.8.6): watermark regressions and
+<code>sync.sh</code> now vendors the eval tasks, and <code>run.sh</code> runs them with <code>UGAS_EVALS=1</code>.</p>
+</li>
+<li><p><code>GameplayEffectDefinition.DisplayName</code> and <code>Description</code>, imported from an effect's <code>Metadata</code>
+(spec <code>1.0.0-draft.16</code>, §9.1), the same way as an ability's. Presentation only: no behaviour change.</p>
+</li>
+<li><p><code>PredictionClient.ApplyUpdate</code> validates authoritative updates (§13.8.6): watermark regressions and
 overshoots, unknown, duplicate, partial or inconsistent outcome groups, changed terminal outcomes and a
 watermark crossing pending input throw and force a resync. Stale, foreign-epoch and foreign-owner updates
 are still ignored without validation. <code>PredictionClient.Reconnect</code> (§13.8.4) starts a new connection
-epoch, frees every identity and rejects retired epochs. All 90 behaviour scenarios now pass.</li>
-<li><code>PredictionClient&lt;TState, TPayload&gt;</code> (§13.4, §13.5, §13.8) in <code>Jbltx.Ugas.Prediction</code>: the owning
+epoch, frees every identity and rejects retired epochs. All 90 behaviour scenarios now pass.</p>
+</li>
+<li><p><code>PredictionClient&lt;TState, TPayload&gt;</code> (§13.4, §13.5, §13.8) in <code>Jbltx.Ugas.Prediction</code>: the owning
 client's side of prediction over any <code>IPredictedState</code>. It allocates <code>Base:Sub</code> identities and checks
 group shape, retransmission identity, the request budget and the per-frame action bound, predicts or
 falls back to authority (unwinding late failures), sends each input once, journals speculation per
 simulated frame inside the prediction window, and replays it on accepted authoritative updates.
-Update validation errors and reconnect epochs come later. 43 prediction behaviour scenarios now pass.</li>
-<li>Asynchronous activation (§8.8): <code>UgasController.BeginActivation</code> starts an attempt under its own ID and
+Update validation errors and reconnect epochs come later. 43 prediction behaviour scenarios now pass.</p>
+</li>
+<li><p>Asynchronous activation (§8.8): <code>UgasController.BeginActivation</code> starts an attempt under its own ID and
 puts the ability in the new <code>AbilityState.PendingConfirmation</code> with a deadline on <code>MonotonicClock</code>.
 <code>ResolveActivation</code> rechecks and commits cost, cooldown and ActivationOwnedTags in one step,
 <code>CancelActivation</code> cancels or ends it, and <code>ProcessActivationTimeouts</code> rejects due attempts in deadline
 then start order. Retransmissions, payload identity, a request budget (<code>MaxActivationRequests</code>), a
 commit hook and <code>OnActivationAttempt</code> events are included. <code>UngrantAbility</code> and <code>UngrantAllAbilities</code>
 retire attempts in start order. <code>TryActivateAbility</code> is unchanged. The 25 async behaviour scenarios
-now pass.</li>
+now pass.</p>
+</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
@@ -181,7 +201,7 @@ full duration with no period progress. Restore rebuilds each queue in ascending 
 whatever the record order, and rejects a queue with gaps, duplicates or a missing state.</p>
 </li>
 </ul>
-<h3 id="changed">Changed</h3>
+<h3 id="changed-1">Changed</h3>
 <ul>
 <li>Re-pinned to spec <code>1.0.0-draft.16</code> (<code>UgasSpec.Version</code>) and re-vendored the corpora. Only the core
 corpus README changed (startup <code>ActiveEffects</code> entries may carry fields beyond <code>EffectClass</code>); no
@@ -243,7 +263,7 @@ merged effect now counts its modifiers once: values that relied on stacking chan
 They act only through their executions on the Base Value, so periodic damage or regeneration counts
 once and nothing returns at expiry.</li>
 </ul>
-<h3 id="changed-1">Changed</h3>
+<h3 id="changed-2">Changed</h3>
 <ul>
 <li><strong>Effects run on an absolute clock (§9.3).</strong> Each instance is scheduled from its activation time
 (next execution, expiry) instead of per-tick accumulators. At each instant, executions run in
@@ -296,7 +316,7 @@ keeps the two in step.</li>
 <h2 id="020---2026-06-30">[0.2.0] - 2026-06-30</h2>
 <p>Reworked the package to be <strong>Unity-native</strong> (the 0.1.0 engine-agnostic / runtime-YAML approach was
 the wrong target). Minimum Unity version is now <strong>6000.3 (Unity 6.3)</strong>.</p>
-<h3 id="changed-2">Changed</h3>
+<h3 id="changed-3">Changed</h3>
 <ul>
 <li><strong>Definitions are now ScriptableObjects</strong> (<code>AttributeSetDefinition</code>, <code>GameplayEffectDefinition</code>,
 <code>GameplayAbilityDefinition</code>, <code>GameplayTagRegistry</code>, <code>GameplayControllerConfig</code>) — Unity serializes
