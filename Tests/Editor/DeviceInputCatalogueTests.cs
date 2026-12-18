@@ -75,6 +75,24 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(errors.Single(), Does.Contain("'Key.Up'"));
         }
 
+        [TestCase("    HoldThreshold: 0.25\n", "HoldThreshold")]
+        [TestCase("    Tags:\n      RequiredTags:\n        - State.Airborne\n", "Tags")]
+        [TestCase("        CustomDeviceName: FlightStick\n", "CustomDeviceName")]
+        public void UnsupportedBindingField_IsImportError(string extra, string field)
+        {
+            string yaml = Mapping("Keyboard", "Key.E") + extra;
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(built, Is.Empty, "a binding using an unsupported field must not import with different behaviour");
+                Assert.That(errors.Single(), Does.Contain($"'{field}'").And.Contain("not supported yet"));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
         private static IEnumerable<string> VendoredEntityFiles()
         {
             string root = CorpusPaths.SpecRoot;
@@ -99,12 +117,14 @@ namespace Jbltx.Ugas.Tests.Editor
                 var built = UgasSpecImporter.BuildAll(File.ReadAllText(file), Path.GetFileName(file), out var errors);
                 mappings += built.Count(o => o is InputMappingDefinition);
                 // Action sets, actions, modifiers and scenes are not imported yet; that error predates the catalogue.
-                failures.AddRange(errors.Where(e => !e.Contains("could not determine entity kind"))
+                // Bindings using HoldThreshold or Tags are rejected on purpose until the runtime supports them
+                // (survival-crafting PC, action PC and gamepad mappings at draft.17).
+                failures.AddRange(errors.Where(e => !e.Contains("could not determine entity kind") && !e.Contains("not supported yet"))
                     .Select(e => $"{file}: {e}"));
                 foreach (var o in built) Object.DestroyImmediate(o);
             }
             Assert.That(failures, Is.Empty);
-            Assert.That(mappings, Is.GreaterThanOrEqualTo(15), "the genre packs' input mappings were imported");
+            Assert.That(mappings, Is.GreaterThanOrEqualTo(12), "the genre packs' input mappings without unsupported fields were imported");
         }
     }
 }

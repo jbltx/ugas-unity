@@ -324,9 +324,10 @@ namespace Jbltx.Ugas.Editor
             => n is YamlMapping m ? new DeviceInput(Str(m.Get("Device")), Str(m.Get("Input"))) : default;
 
         /// <summary>
-        /// The errors of an input mapping's device inputs: a <c>Keyboard</c>, <c>Mouse</c>, <c>Gamepad</c> or
-        /// <c>Gyro</c> input must be a name of the closed catalogue (<see cref="DeviceInputCatalogue"/>).
-        /// Empty when every input is valid.
+        /// The errors of an input mapping: a <c>Keyboard</c>, <c>Mouse</c>, <c>Gamepad</c> or <c>Gyro</c> input
+        /// must be a name of the closed catalogue (<see cref="DeviceInputCatalogue"/>), and a binding must not use a
+        /// field the runtime cannot honour yet (<see cref="UnsupportedBindingFields"/>), since importing it without
+        /// that field would change the binding's behaviour. Empty when every binding is valid.
         /// </summary>
         public static List<string> ValidateInputMapping(YamlMapping m)
         {
@@ -336,6 +337,10 @@ namespace Jbltx.Ugas.Editor
             {
                 if (!(item is YamlMapping bm)) continue;
                 string action = Str(bm.Get("Action"));
+                foreach (var field in UnsupportedBindingFields)
+                    if (bm.Has(field))
+                        errors.Add($"binding '{action}': '{field}' (§11.5) is not supported yet by the Unity runtime; " +
+                                   "remove it or wait for runtime support rather than import a binding that behaves differently.");
                 if (bm.Get("Inputs") is YamlSequence inputs)
                     foreach (var i in inputs.Items) CheckDeviceInput(i, action, errors);
                 if (bm.Get("CompositeInputs") is YamlMapping cm)
@@ -344,9 +349,17 @@ namespace Jbltx.Ugas.Editor
             return errors;
         }
 
+        /// <summary>
+        /// Binding fields of the §11.5 schema that <see cref="InputBinding"/> has no runtime support for:
+        /// <c>HoldThreshold</c> (hold-to-activate) and <c>Tags</c> (per-binding <c>RequiredTags</c>).
+        /// </summary>
+        public static readonly string[] UnsupportedBindingFields = { "HoldThreshold", "Tags" };
+
         private static void CheckDeviceInput(YamlNode n, string action, List<string> errors)
         {
             if (!(n is YamlMapping m)) return;
+            if (m.Has("CustomDeviceName"))
+                errors.Add($"binding '{action}': 'CustomDeviceName' (§11.5) is not supported yet by the Unity runtime.");
             string device = Str(m.Get("Device"));
             string input = Str(m.Get("Input"));
             if (DeviceInputCatalogue.IsAllowed(device, input)) return;
