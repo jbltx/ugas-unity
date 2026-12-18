@@ -125,6 +125,7 @@ namespace Jbltx.Ugas.Editor.Yaml
             var mode = Lex.Between;
             int depth = 0;
             int cut = -1;
+            bool afterQuoted = false; // the last token was a quoted scalar (a JSON-like node)
             for (int i = 0; i < s.Length && cut < 0; i++)
             {
                 char c = s[i];
@@ -135,12 +136,12 @@ namespace Jbltx.Ugas.Editor.Yaml
                         if (c == '\'')
                         {
                             if (i + 1 < s.Length && s[i + 1] == '\'') i++; // '' is an escaped quote
-                            else mode = Lex.Between;
+                            else { mode = Lex.Between; afterQuoted = true; }
                         }
                         break;
                     case Lex.Double:
                         if (c == '\\') i++; // an escaped character never closes the quote
-                        else if (c == '"') mode = Lex.Between;
+                        else if (c == '"') { mode = Lex.Between; afterQuoted = true; }
                         break;
                     case Lex.Plain:
                         if (c == '#' && s[i - 1] == ' ') cut = i;
@@ -154,6 +155,8 @@ namespace Jbltx.Ugas.Editor.Yaml
                         break;
                     default:
                         if (c == ' ') break;
+                        bool jsonLikeKey = afterQuoted;
+                        afterQuoted = false;
                         if (c == '#' && (i == 0 || s[i - 1] == ' ')) cut = i;
                         else if (c == '\'') mode = Lex.Single;
                         else if (c == '"') mode = Lex.Double;
@@ -162,6 +165,9 @@ namespace Jbltx.Ugas.Editor.Yaml
                         else if (c == ',' && depth > 0) { }
                         else if ((c == '-' || c == '?' || c == ':') && spaceAfter) { }
                         else if (c == ':' && depth > 0 && IsFlowIndicator(s[i + 1])) { }
+                        // In flow context a ':' right after a quoted key is a value indicator even
+                        // with no space after it ({"a":"b"}), as YAML 1.2 allows for JSON-like keys.
+                        else if (c == ':' && depth > 0 && jsonLikeKey) { }
                         else mode = Lex.Plain;
                         break;
                 }

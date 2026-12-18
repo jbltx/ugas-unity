@@ -210,7 +210,19 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Tags:[A, B]}\n"));
             Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Magnitude:{Type: ScalableFloat, Value: -30}}\n"));
-        
+        }
+
+        [Test]
+        public void CompactQuotedKey_ColonWithoutSpaceIsValueIndicator()
+        {
+            var m = Map("Metadata: {\"Description\":\"a # b\"}\nB: {\"k\":\"x [y] {z}\", 'q':'r # s'}\nC: {\"a\":[1,2]}  # c\n");
+            Assert.That(YamlParser.AsString(m.Get("Metadata").AsMapping.Get("Description")), Is.EqualTo("a # b"));
+            var b = m.Get("B").AsMapping;
+            Assert.That(YamlParser.AsString(b.Get("k")), Is.EqualTo("x [y] {z}"));
+            Assert.That(YamlParser.AsString(b.Get("q")), Is.EqualTo("r # s"));
+            var a = m.Get("C").AsMapping.Get("a").AsSequence.Items;
+            Assert.That(a, Has.Count.EqualTo(2));
+            Assert.That(YamlParser.AsInt(a[1]), Is.EqualTo(2));
         }
     }
 }
