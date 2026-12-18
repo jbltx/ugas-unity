@@ -118,5 +118,43 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             finally { File.Delete(file); }
         }
+
+        /// <summary>
+        /// A pack entry's <c>attributes</c> does not reach another controller: an unrestricted controller after a
+        /// restricted one keeps its WeaponDamage startup modifiers (10 x 1.5 x 1.2 = 18), whatever the order.
+        /// </summary>
+        [TestCase("restricted-first")]
+        [TestCase("unrestricted-first")]
+        public void PackAttributesRestrictionDoesNotStripOtherControllers(string order)
+        {
+            string restricted = @"{ ""id"": ""small"", ""controller"": ""GC_PlayerCharacter"", ""attributes"": [""Health"", ""MaxHealth""] }";
+            string full = @"{ ""id"": ""hero"", ""controller"": ""GC_PlayerCharacter"" }";
+            string controllers = order == "restricted-first" ? restricted + ", " + full : full + ", " + restricted;
+            string file = Path.Combine(Path.GetTempPath(), "ugas-pack-scope-" + order + ".json");
+            File.WriteAllText(file, @"{
+  ""id"": ""driver-pack-scope-" + order + @""",
+  ""series"": ""E"",
+  ""pack"": { ""name"": ""rpg"", ""controllers"": [ " + controllers + @" ] },
+  ""timeline"": [],
+  ""duration"": 1,
+  ""expect"": [
+    { ""check"": ""state"", ""at"": 0, ""controller"": ""hero"", ""current"": { ""WeaponDamage"": 18 } },
+    { ""check"": ""state"", ""at"": 0, ""controller"": ""small"", ""current"": { ""Health"": 200 } }
+  ]
+}");
+            try
+            {
+                var s = Conformance.Scenario.LoadFile(file);
+                using (var world = WorldBuilder.Build(s, CorpusPaths.EnginePackRoot))
+                {
+                    var observed = ScenarioDriver.Run(s, world, StepMode.Landing);
+                    var failures = new List<string>();
+                    for (int i = 0; i < s.Expect.Count; i++)
+                        ObservationCompare.Expectation(s.Expect[i], observed[i], $"expect[{i}]", failures);
+                    Assert.IsEmpty(failures, string.Join("\n", failures));
+                }
+            }
+            finally { File.Delete(file); }
+        }
     }
 }

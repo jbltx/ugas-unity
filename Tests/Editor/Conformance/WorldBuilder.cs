@@ -258,6 +258,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             foreach (var ability in world.Abilities.Values)
                 ability.BindEffects(EffectOrNull(world, ability.CostRef), EffectOrNull(world, ability.CooldownRef));
 
+            // `attributes` restricts the world: a modifier is dropped only when no controller of the world
+            // holds its attribute (the union of the entries' scopes; an unrestricted entry keeps them all).
+            // Shared definitions are filtered once, so entry order does not matter. A modifier on an
+            // attribute one controller lacks but another holds stays, and the runtime skips it on the
+            // controller that lacks it (draft.17, #165).
+            var worldScope = WorldScope(entries);
+            if (worldScope != null)
+                foreach (var effect in world.Effects.Values) DropOutOfScopeModifiers(effect, worldScope);
+
             foreach (var entry in entries)
             {
                 string controllerName = (string)entry["controller"];
@@ -287,6 +296,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 world.Controllers.Add(spec);
             }
             return world;
+        }
+
+        // The union of the entries' `attributes`, or null when an entry is unrestricted.
+        internal static HashSet<string> WorldScope(IEnumerable<Dictionary<string, object>> entries)
+        {
+            var scope = new HashSet<string>();
+            foreach (var entry in entries)
+            {
+                if (!entry.TryGetValue("attributes", out var attrs)) return null;
+                foreach (var a in (List<object>)attrs) scope.Add((string)a);
+            }
+            return scope;
         }
 
         private static GameplayEffectDefinition EffectOrNull(World world, string name) =>
@@ -320,9 +341,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
             }
             config.SetAttributeSets(OrderByDependencies(registered));
-
-            if (scope != null)
-                foreach (var effect in world.Effects.Values) DropOutOfScopeModifiers(effect, scope);
 
             // The scenario's base_values are Base Values the controller starts with: write them into the
             // config's starting values, as a differently-authored configuration would.
