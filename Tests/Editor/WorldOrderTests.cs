@@ -230,8 +230,8 @@ namespace Jbltx.Ugas.Tests.Editor
             var (bard, ally, world) = Song(allyFirst: false);
             world.Tick(2f);
             // Capturing the bard closes the instant of the whole world: the ally's execution at 2 still reads Fanfare.
-            var snap = ally.CaptureSnapshot();
             bard.CaptureSnapshot();
+            var snap = ally.CaptureSnapshot();
             Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(140f));
             Assert.That(snap.ActiveEffects.Count, Is.EqualTo(1));
 
