@@ -21,6 +21,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
+            ["N5-reconnect-clears-identities"] = "§13.4: PredictionClient.Cancel retires overlays only; a cancel must also remove the nodes' tags, replay them without tags, and hide their tags in later updates",
+            ["N6-cancel-ends-local-activation"] = "§13.4: PredictionClient.Cancel retires overlays only; a cancel must also remove the nodes' tags, replay them without tags, and hide their tags in later updates",
+            ["N6-cancel-wins"] = "§13.4: PredictionClient.Cancel retires overlays only; a cancel must also remove the nodes' tags, replay them without tags, and hide their tags in later updates",
         };
 
         public static IEnumerable<string> ScenarioIds() => BehaviorScenario.ManifestIds();

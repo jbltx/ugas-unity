@@ -5,6 +5,7 @@ using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor;
 using Jbltx.Ugas.Editor.Yaml;
 using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Scene;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -39,6 +40,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public readonly List<string> Unsupported = new List<string>();
         public readonly List<Object> Spawned = new List<Object>();
 
+        /// <summary>Scene part: the scene the placements are loaded from (SceneLoader), or null.</summary>
+        public SceneDefinition Scene;
+        /// <summary>Scene part: the placements' InstanceIds, in declared order.</summary>
+        public readonly List<string> SceneIds = new List<string>();
+        /// <summary>Scene part: GrantedAbilities of each placement's configuration, by InstanceId (granted by name after load).</summary>
+        public readonly Dictionary<string, List<KeyValuePair<string, int>>> SceneAbilities = new Dictionary<string, List<KeyValuePair<string, int>>>();
+        /// <summary>`world.curves`: piecewise-linear curves, flat outside their points (§9.4.2).</summary>
+        public readonly Dictionary<string, Func<float, float>> Curves = new Dictionary<string, Func<float, float>>();
+
         public T New<T>() where T : ScriptableObject
         {
             var so = ScriptableObject.CreateInstance<T>();
@@ -63,6 +73,30 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static World BuildInline(Scenario s)
         {
             var world = new World();
+            if (s.World.TryGetValue("curves", out var curves))
+                foreach (var o in (List<object>)curves) AddCurve(world, (Dictionary<string, object>)o);
+            if (s.World.TryGetValue("scene", out var inlineScene))
+            {
+                // Scene part: effects first (configurations and placements name them), then the configurations.
+                if (s.World.TryGetValue("effects", out var sceneEffects))
+                    foreach (var o in (List<object>)sceneEffects) AddInlineEffect(world, (Dictionary<string, object>)o);
+                var configs = new Dictionary<string, GameplayControllerConfig>();
+                foreach (var o in (List<object>)s.World["configurations"])
+                {
+                    var c = (Dictionary<string, object>)o;
+                    string cname = (string)c["name"];
+                    var config = InlineConfig(world, c, s.Id + "/" + cname);
+                    var startup = new List<StartupEffectConfig>();
+                    foreach (var en in Strings(c, "active_effects"))
+                        startup.Add(new StartupEffectConfig { Effect = Effect(world, s, en), EffectClass = en, Level = 1 });
+                    config.SetActiveEffects(startup);
+                    if (c.TryGetValue("team", out var team)) config.SetTeam((string)team);
+                    configs[cname] = config;
+                }
+                BuildScene(s, world, (Dictionary<string, object>)inlineScene, name =>
+                    configs.TryGetValue(name, out var cfg) ? cfg : throw new InvalidOperationException($"{s.Id}: no configuration '{name}'"), null);
+                return world;
+            }
             if (s.World.TryGetValue("controllers", out var cs))
             {
                 // Engine part: several controllers, each with its own attributes and owned tags.
@@ -130,7 +164,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 "Infinite" => DurationPolicy.Infinite,
                 _ => DurationPolicy.HasDuration,
             };
-            var duration = e.TryGetValue("Duration", out var d) ? MagnitudeDefinition.Scalable((float)Scenario.Num(d)) : default;
+            var duration = e.TryGetValue("Duration", out var d) ? InlineMagnitude(world, name, d) : default;
             var period = default(PeriodDefinition);
             if (e.TryGetValue("Period", out var p))
             {
@@ -174,6 +208,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static MagnitudeDefinition InlineMagnitude(World world, string effect, object v)
         {
             if (!(v is Dictionary<string, object> m)) return MagnitudeDefinition.Scalable((float)Scenario.Num(v));
+            if ((string)m["Type"] == "ScalableFloat")
+            {
+                // Engine part: a ScalableFloat that reads a curve of `world.curves`; Value defaults to 1 with a Curve.
+                string curve = m.TryGetValue("Curve", out var cv) ? (string)cv : null;
+                float value = m.TryGetValue("Value", out var val) ? (float)Scenario.Num(val) : curve != null ? 1f : 0f;
+                return curve != null ? MagnitudeDefinition.ScalableCurved(value, curve, null) : MagnitudeDefinition.Scalable(value);
+            }
             if ((string)m["Type"] != "AttributeBased")
                 throw new InvalidOperationException($"{effect}: inline magnitude type '{m["Type"]}' is not in the format");
             float F(string key, float fallback) => m.TryGetValue(key, out var x) ? (float)Scenario.Num(x) : fallback;
@@ -187,6 +228,135 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 PostMultiplyAdditive = F("PostMultiplyAdditive", 0f),
                 Snapshot = m.TryGetValue("Snapshot", out var snap) && (bool)snap,
             };
+        }
+
+        private static void AddCurve(World world, Dictionary<string, object> c)
+        {
+            var pts = new List<KeyValuePair<float, float>>();
+            foreach (var o in (List<object>)c["Points"])
+            {
+                var p = (Dictionary<string, object>)o;
+                pts.Add(new KeyValuePair<float, float>((float)Scenario.Num(p["In"]), (float)Scenario.Num(p["Out"])));
+            }
+            pts.Sort((a, b) => a.Key.CompareTo(b.Key));
+            world.Curves[(string)c["Name"]] = x =>
+            {
+                if (x <= pts[0].Key) return pts[0].Value;
+                for (int i = 1; i < pts.Count; i++)
+                    if (x <= pts[i].Key)
+                    {
+                        var a = pts[i - 1]; var b = pts[i];
+                        return a.Value + (b.Value - a.Value) * (x - a.Key) / (b.Key - a.Key);
+                    }
+                return pts[pts.Count - 1].Value;
+            };
+        }
+
+        private static GameplayEffectDefinition Effect(World world, Scenario s, string name) =>
+            world.Effects.TryGetValue(name, out var e) ? e : throw new InvalidOperationException($"{s.Id}: no effect named '{name}'");
+
+        private static Vector3 Vec(object v)
+        {
+            var l = (List<object>)v;
+            return new Vector3((float)Scenario.Num(l[0]), (float)Scenario.Num(l[1]), (float)Scenario.Num(l[2]));
+        }
+
+        // Scene part: the `scene` entity's field names → SceneDefinition / ScenePlacement / RegionDefinition.
+        private static void BuildScene(Scenario s, World world, Dictionary<string, object> scene,
+            Func<string, GameplayControllerConfig> configOf, Func<string, List<KeyValuePair<string, int>>> abilitiesOf)
+        {
+            var placements = new List<ScenePlacement>();
+            foreach (var o in (List<object>)scene["Placements"])
+            {
+                var p = (Dictionary<string, object>)o;
+                string controller = (string)p["Controller"];
+                var placement = new ScenePlacement
+                {
+                    Controller = configOf(controller),
+                    InstanceId = (string)p["InstanceId"],
+                    // No Position: a non-spatial controller (§17.1, §18.2 rule 2). ScenePlacement has no way to say
+                    // so; it is left at the origin and the loader registers it spatially all the same.
+                    Position = p.TryGetValue("Position", out var pos) ? Vec(pos) : Vector3.zero,
+                    Team = p.TryGetValue("Team", out var team) ? (string)team : null,
+                    StartupTags = Strings(p, "StartupTags"),
+                };
+                foreach (var en in Strings(p, "StartupEffects")) placement.StartupEffects.Add(Effect(world, s, en));
+                if (p.TryGetValue("AttributeOverrides", out var ov))
+                    foreach (var kv in (Dictionary<string, object>)ov)
+                        placement.AttributeOverrides.Add(new AttributeOverride { Attribute = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
+                placements.Add(placement);
+                world.SceneIds.Add(placement.InstanceId);
+                if (abilitiesOf != null) world.SceneAbilities[placement.InstanceId] = abilitiesOf(controller);
+            }
+
+            var regions = new List<SceneRegionPlacement>();
+            if (scene.TryGetValue("Regions", out var rs))
+            {
+                foreach (var o in (List<object>)rs)
+                {
+                    var r = (Dictionary<string, object>)o;
+                    var shape = (string)r["Shape"] switch
+                    {
+                        "Box" => RegionShape.Box,
+                        "Capsule" => RegionShape.Capsule,
+                        _ => RegionShape.Sphere,
+                    };
+                    var def = world.New<RegionDefinition>();
+                    def.Populate((string)r["Name"], shape, r.TryGetValue("Radius", out var rad) ? (float)Scenario.Num(rad) : 0f,
+                        Strings(r, "GrantedTags"));
+                    if (shape == RegionShape.Box)
+                    {
+                        var q = Quaternion.identity;
+                        if (r.TryGetValue("Orientation", out var or))
+                        {
+                            var l = (List<object>)or;
+                            q = new Quaternion((float)Scenario.Num(l[0]), (float)Scenario.Num(l[1]), (float)Scenario.Num(l[2]), (float)Scenario.Num(l[3]));
+                        }
+                        def.SetBox(Vec(r["HalfExtents"]), q);
+                    }
+                    if (shape == RegionShape.Capsule) def.SetCapsule(Vec(r["P0"]), Vec(r["P1"]));
+                    if (r.TryGetValue("Filter", out var f))
+                    {
+                        var fm = (Dictionary<string, object>)f;
+                        def.SetFilter(Strings(fm, "RequireTags"), Strings(fm, "ExcludeTags"));
+                    }
+                    var applied = new List<GameplayEffectDefinition>();
+                    foreach (var en in Strings(r, "AppliedEffects")) applied.Add(Effect(world, s, en));
+                    def.SetAppliedEffects(applied);
+                    regions.Add(new SceneRegionPlacement { Region = def, Origin = r.TryGetValue("Origin", out var origin) ? Vec(origin) : Vector3.zero });
+                }
+            }
+
+            world.Scene = world.New<SceneDefinition>();
+            world.Scene.name = (string)scene["Name"];
+            world.Scene.Populate((string)scene["Name"], placements, regions, null);
+        }
+
+        // A YAML node as the JSON reader's objects (mapping, list, string or double).
+        private static object Plain(YamlNode n)
+        {
+            switch (n)
+            {
+                case YamlMapping m:
+                {
+                    var d = new Dictionary<string, object>();
+                    foreach (var k in m.Keys) d[k] = Plain(m.Get(k));
+                    return d;
+                }
+                case YamlSequence q:
+                {
+                    var l = new List<object>();
+                    foreach (var i in q.Items) l.Add(Plain(i));
+                    return l;
+                }
+                default:
+                {
+                    string raw = YamlParser.AsString(n);
+                    if (n is YamlScalar sc && !sc.WasQuoted && double.TryParse(raw, System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out var num)) return num;
+                    return raw;
+                }
+            }
         }
 
         private static ModifierOp ParseOp(string op) => op switch
@@ -213,7 +383,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             string pack = (string)s.Pack["name"];
             // Engine part: `pack.controllers` lists several; otherwise the pack object is the one entry.
             var entries = new List<Dictionary<string, object>>();
-            if (s.Pack.TryGetValue("controllers", out var pcs))
+            object packScene = s.Pack.TryGetValue("scene", out var ps) ? ps : null;
+            var sceneDocs = new List<YamlMapping>();
+            if (packScene != null) { }
+            else if (s.Pack.TryGetValue("controllers", out var pcs))
                 foreach (var o in (List<object>)pcs) entries.Add((Dictionary<string, object>)o);
             else
                 entries.Add(s.Pack);
@@ -251,6 +424,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     case SpecEntityKind.GameplayController:
                         controllers[YamlParser.AsString(m.Get("Name"))] = m;
                         break;
+                    default:
+                        if (m.Has("Placements")) sceneDocs.Add(m);
+                        break;
                 }
             }
 
@@ -263,9 +439,55 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Shared definitions are filtered once, so entry order does not matter. A modifier on an
             // attribute one controller lacks but another holds stays, and the runtime skips it on the
             // controller that lacks it (draft.17, #165).
-            var worldScope = WorldScope(entries);
+            var worldScope = packScene != null ? null : WorldScope(entries);
             if (worldScope != null)
                 foreach (var effect in world.Effects.Values) DropOutOfScopeModifiers(effect, worldScope);
+
+            if (packScene != null)
+            {
+                // Scene part: a scene entity of the pack by Name, or one written inline naming the pack's entities.
+                Dictionary<string, object> sceneMap = packScene as Dictionary<string, object>;
+                if (sceneMap == null)
+                {
+                    foreach (var doc in sceneDocs)
+                        if (YamlParser.AsString(doc.Get("Name")) == (string)packScene) sceneMap = (Dictionary<string, object>)Plain(doc);
+                    if (sceneMap == null) throw new InvalidOperationException($"{s.Id}: no scene '{packScene}' in pack '{pack}'");
+                }
+                var configs = new Dictionary<string, GameplayControllerConfig>();
+                GameplayControllerConfig ConfigOf(string name)
+                {
+                    if (configs.TryGetValue(name, out var cfg)) return cfg;
+                    if (!controllers.TryGetValue(name, out var cm))
+                        throw new InvalidOperationException($"{s.Id}: no controller '{name}' in pack '{pack}'");
+                    var config = PackConfig(s, world, pack, new Dictionary<string, object>(), cm, sets);
+                    // ActiveEffects are effect names; bind them as the importer does, since SceneLoader bootstraps each
+                    // placement before the driver could register the pack's effects on it.
+                    var startup = new List<StartupEffectConfig>();
+                    foreach (var se in config.ActiveEffects)
+                    {
+                        var bound = se;
+                        if (bound.Effect == null) bound.Effect = EffectOrNull(world, bound.EffectClass);
+                        startup.Add(bound);
+                    }
+                    config.SetActiveEffects(startup);
+                    return configs[name] = config;
+                }
+                List<KeyValuePair<string, int>> AbilitiesOf(string name)
+                {
+                    var l = new List<KeyValuePair<string, int>>();
+                    if (controllers[name].Get("GrantedAbilities") is YamlSequence gs)
+                        foreach (var item in gs.Items)
+                        {
+                            if (!(item is YamlMapping g)) continue;
+                            string abilityName = YamlParser.AsString(g.Get("AbilityClass"));
+                            if (!string.IsNullOrEmpty(abilityName))
+                                l.Add(new KeyValuePair<string, int>(abilityName, Mathf.Max(1, YamlParser.AsInt(g.Get("Level"), 1))));
+                        }
+                    return l;
+                }
+                BuildScene(s, world, sceneMap, ConfigOf, AbilitiesOf);
+                return world;
+            }
 
             foreach (var entry in entries)
             {
