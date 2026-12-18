@@ -678,7 +678,7 @@ namespace Jbltx.Ugas.Runtime
 
         // When a's expiry is in the same instant, on this clock, as one of its executions: that execution's
         // offset from NextExecutionAt (n * Period, n >= 0). NaN otherwise. Moving the instance to another clock
-        // (snapshot restore, UgasWorld rebase) places the expiry at exactly that offset, so the two stay one
+        // (snapshot restore) places the expiry at exactly that offset, so the two stay one
         // instant whatever the new clock's tolerance. The instant may move by up to its tolerance relative to
         // other effects' events.
         private static double ExpiryExecutionOffset(ActiveGameplayEffect a)
@@ -832,222 +832,17 @@ namespace Jbltx.Ugas.Runtime
             AfterEvent();
         }
 
-        // Moves this system's schedule onto another world's clock (UgasWorld.Add): every deadline (expiry,
-        // next execution, timed wait) keeps its offset from the clock (old deadline - old Now, added to the new
-        // Now), and deadlines that were one instant under the old clock's tolerance are snapped to one value on
-        // the new clock, so no pair is re-judged more strictly there. A periodic schedule restarts at its next
-        // execution (FirstExecutionAt, ScheduledExecutions = 0), so that deadline is exactly the snapped value.
-        // The activation order and wait order are restamped from that world, in their current order.
-        // Offsets lose the old clock's rounding noise (CleanOffset), and an expiry or wait in the same instant as a
-        // later execution of another periodic effect is pinned to that execution's new due time (see below).
-        internal void Rebase(double oldNow, double newNow, UgasWorld world)
+        // True when this system can move to a world whose clock reads `now` without re-timing anything: it has
+        // no active instance, queued RunInSequence instance or pending wait, or its clock reads exactly `now`.
+        internal bool CanMoveTo(double now) =>
+            World.Now == now || (_active.Count == 0 && _pending.Count == 0 && !HasWaits);
+
+        // Joining another world (UgasWorld.Add) changes no deadline (see CanMoveTo); the active instances and
+        // waits only take places after that world's in its activation and wait orders, keeping their own order.
+        internal void Reorder(UgasWorld world)
         {
-            double delta = newNow - oldNow;
-            var deadlines = new List<RebasedDeadline>();
-            for (int i = 0; i < _active.Count; i++)
-            {
-                var a = _active[i];
-                if (a.Period > 0)
-                {
-                    double next = a.NextExecutionAt;
-                    deadlines.Add(new RebasedDeadline(next, ToleranceScale(a), a, null, RebasedKind.Execution));
-                }
-                if (a.HasDuration && !double.IsInfinity(a.ExpiresAt))
-                {
-                    // An expiry in the same instant as a later execution of its own keeps exactly that offset.
-                    double aligned = ExpiryExecutionOffset(a);
-                    if (double.IsNaN(aligned) || aligned == 0.0)
-                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, ToleranceScale(a), a, null, RebasedKind.Expiry));
-                    else
-                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, ToleranceScale(a), a, null, RebasedKind.AlignedExpiry, aligned));
-                }
-            }
-            CollectWaitDeadlines(deadlines);
-            deadlines.Sort((x, y) => x.Old.CompareTo(y.Old));
-
-            // Rule for later executions: only each periodic effect's NEXT execution is a deadline above, but every
-            // later execution k is due at FirstExecutionAt + k * Period on the new clock, which can drift by a few
-            // ulps from the shifted old value. So an expiry or wait that is, on the old clock and by the
-            // scheduler's own instant test, in the same instant as execution k >= 1 of another periodic effect is
-            // pinned: its new value is exactly that execution's new due time. Every other expiry or wait is shifted
-            // (and grouped/separated below), then moved off any later execution it would newly share an instant with.
-            var pinned = new bool[deadlines.Count];
-            var pinEffect = new ActiveGameplayEffect[deadlines.Count];
-            var pinK = new int[deadlines.Count];
-            for (int i = 0; i < deadlines.Count; i++)
-            {
-                var d = deadlines[i];
-                if (d.Kind != RebasedKind.Expiry && d.Kind != RebasedKind.Wait) continue;
-                for (int p = 0; p < _active.Count && !pinned[i]; p++)
-                {
-                    var pe = _active[p];
-                    if (!(pe.Period > 0) || pe == d.Effect) continue;
-                    int k = CoincidingExecution(pe, d, d.Old);
-                    if (k >= 1) { pinned[i] = true; pinEffect[i] = pe; pinK[i] = k; }
-                }
-            }
-
-            // Groups are the scheduler's own instants: the earliest pending deadline anchors one, and it holds
-            // every deadline that InInstant / WaitInInstant puts in it (due <= anchor + its own tolerance at
-            // the anchor), never chained through a neighbour. Each group moves to its anchor shifted; a group
-            // that would then fall in an earlier group's instant on the new clock is moved just past it, so
-            // distinct instants keep their order.
-            var placed = (bool[])pinned.Clone();
-            var groupValues = new List<double>();
-            var members = new List<int>();
-            for (int start = 0; start < deadlines.Count; start++)
-            {
-                if (placed[start]) continue;
-                double anchor = deadlines[start].Old;
-                members.Clear();
-                for (int j = start; j < deadlines.Count; j++)
-                    if (!placed[j] && deadlines[j].Old <= anchor + deadlines[j].ToleranceAt(anchor))
-                        members.Add(j);
-                double value = oldNow == newNow ? anchor : newNow + CleanOffset(anchor - oldNow, anchor);
-                for (bool moved = true; moved;)
-                {
-                    moved = false;
-                    for (int g = 0; g < groupValues.Count; g++)
-                        for (int m = 0; m < members.Count; m++)
-                        {
-                            double limit = groupValues[g] + deadlines[members[m]].ToleranceAt(groupValues[g]);
-                            if (value <= limit) { value = NextUp(limit); moved = true; }
-                        }
-                }
-                groupValues.Add(value);
-                for (int m = 0; m < members.Count; m++)
-                {
-                    var d = deadlines[members[m]];
-                    placed[members[m]] = true;
-                    switch (d.Kind)
-                    {
-                        case RebasedKind.Execution:
-                            d.Effect.FirstExecutionAt = value;
-                            d.Effect.ScheduledExecutions = 0;
-                            break;
-                        case RebasedKind.Expiry:
-                            d.Effect.ExpiresAt = value;
-                            break;
-                        case RebasedKind.Wait:
-                            d.Wait.Due = value;
-                            break;
-                    }
-                }
-            }
-
-            for (int i = 0; i < _active.Count; i++)
-            {
-                var a = _active[i];
-                a.ActivatedAt += delta;
-                a.ActivationOrder = world.NextActivationOrder();
-            }
-            // After the executions are placed: an aligned expiry sits exactly n periods after its next execution.
-            for (int i = 0; i < deadlines.Count; i++)
-                if (deadlines[i].Kind == RebasedKind.AlignedExpiry)
-                    deadlines[i].Effect.ExpiresAt = deadlines[i].Effect.NextExecutionAt + deadlines[i].Offset;
-            for (int i = 0; i < deadlines.Count; i++)
-            {
-                var d = deadlines[i];
-                if (d.Kind != RebasedKind.Expiry && d.Kind != RebasedKind.Wait) continue;
-                double value;
-                if (pinned[i])
-                    value = pinEffect[i].FirstExecutionAt + pinK[i] * pinEffect[i].Period;
-                else
-                {
-                    value = d.Kind == RebasedKind.Wait ? d.Wait.Due : d.Effect.ExpiresAt;
-                    for (int p = 0; p < _active.Count; p++)
-                    {
-                        var pe = _active[p];
-                        if (!(pe.Period > 0) || pe == d.Effect) continue;
-                        int k = CoincidingExecution(pe, d, value);
-                        if (k < 1) continue;
-                        // Distinct on the old clock: keep the old side of that execution, just outside its instant.
-                        double exec = pe.FirstExecutionAt + k * pe.Period;
-                        // Not pinned, so it was outside that execution's instant: the shifted comparison gives the side.
-                        if (d.Old + delta < exec)
-                            for (value = exec - InstantTolerance(pe, exec); exec <= value + InstantTolerance(pe, value);) value = NextDown(value);
-                        else
-                            value = NextUp(exec + d.ToleranceAt(exec));
-                    }
-                }
-                if (d.Kind == RebasedKind.Wait) d.Wait.Due = value;
-                else d.Effect.ExpiresAt = value;
-            }
-            RebaseWaitOrder(world);
-        }
-
-        private static double ToleranceScale(ActiveGameplayEffect a) => a.Period > 0 ? a.Period : (a.HasDuration ? a.Duration : 0.0);
-
-        // A deadline's offset from the old clock carries that clock's rounding (a few ulps of its reading: about
-        // 1e-10 at 1e6). Moved as is, that noise can land an instant just past a tick on the new, finer clock,
-        // where only the events with the wider tolerances still reach that tick and the rest run after it. So
-        // the offset becomes the shortest decimal within 4 ulps of the old reading, which is below every
-        // tolerance on the old clock (so nothing distinct there merges), or stays as is when none is that close.
-        private static double CleanOffset(double offset, double oldReading)
-        {
-            if (double.IsNaN(offset) || double.IsInfinity(offset) || Math.Abs(offset) >= 1e15) return offset;
-            double window = 4.0 * (NextUp(Math.Abs(oldReading)) - Math.Abs(oldReading));
-            decimal exact = (decimal)offset;
-            for (int digits = 0; digits <= 20; digits++)
-            {
-                double candidate = (double)Math.Round(exact, digits, MidpointRounding.AwayFromZero);
-                if (Math.Abs(candidate - offset) <= window) return candidate;
-            }
-            return offset;
-        }
-
-        // Execution k (k >= 0 counted from the next one) of periodic `a`, as the scheduler computes it.
-        private static double ExecutionAt(ActiveGameplayEffect a, int k) =>
-            double.IsNaN(a.FirstExecutionAt)
-                ? a.ActivatedAt + (a.ScheduledExecutions + k + 1) * a.Period
-                : a.FirstExecutionAt + (a.ScheduledExecutions + k) * a.Period;
-
-        // The execution k >= 1 of periodic `a` (on its current clock) that `due` shares an instant with under
-        // the scheduler's test (the later of the two within its own tolerance at the earlier), or -1. An
-        // execution past a's own expiry instant does not run, so it does not count.
-        private static int CoincidingExecution(ActiveGameplayEffect a, RebasedDeadline d, double due)
-        {
-            double next = ExecutionAt(a, 0);
-            double guess = Math.Round((due - next) / a.Period);
-            if (double.IsNaN(guess) || guess > int.MaxValue - 2) return -1;
-            for (int k = Math.Max(1, (int)guess - 1); k <= (int)guess + 1; k++)
-            {
-                double e = ExecutionAt(a, k);
-                if (a.HasDuration && !double.IsInfinity(a.ExpiresAt) && e > a.ExpiresAt + InstantTolerance(a, a.ExpiresAt)) break;
-                bool same = due >= e ? due <= e + d.ToleranceAt(e) : e <= due + InstantTolerance(a, due);
-                if (same) return k;
-            }
-            return -1;
-        }
-
-        private static double NextDown(double x) => -NextUp(-x);
-
-        private static double NextUp(double x)
-        {
-            if (double.IsNaN(x) || double.IsPositiveInfinity(x)) return x;
-            if (x == 0.0) return double.Epsilon;
-            long bits = BitConverter.DoubleToInt64Bits(x);
-            return BitConverter.Int64BitsToDouble(x > 0 ? bits + 1 : bits - 1);
-        }
-
-        private enum RebasedKind { Execution, Expiry, AlignedExpiry, Wait }
-
-        private readonly struct RebasedDeadline
-        {
-            public readonly double Old;
-            public readonly double Scale;
-            public readonly ActiveGameplayEffect Effect;
-            public readonly Wait Wait;
-            public readonly RebasedKind Kind;
-            public readonly double Offset;
-
-            public RebasedDeadline(double old, double scale, ActiveGameplayEffect effect, Wait wait, RebasedKind kind, double offset = 0.0)
-            {
-                Old = old; Scale = scale; Effect = effect; Wait = wait; Kind = kind; Offset = offset;
-            }
-
-            // The same tolerance InstantTolerance / WaitInInstant use, judged at clock reading t.
-            public double ToleranceAt(double t) => 1e-9 * Scale + 1e-15 * Math.Max(1.0, Math.Abs(t));
+            for (int i = 0; i < _active.Count; i++) _active[i].ActivationOrder = world.NextActivationOrder();
+            ReorderWaits(world);
         }
 
         private void RemoveAt(int idx, double at)

@@ -129,108 +129,40 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void MovingToAFreshWorld_KeepsTheFinalExecutionWithTheExpiry()
+        public void Add_Throws_WhenActiveEffectsWouldBeRetimed([Values(0f, 1_000_000f)] float worldClock)
         {
-            // On an old clock the expiry and the last execution are one instant only within its rounding;
-            // a rebase onto a fresh world must keep them together rather than re-judge them more strictly.
+            // Running effects are never moved onto another clock: the join is refused and nothing changes.
             var gc = Controller("old");
-            gc.World.Tick(1_000_000f);
-            gc.Effects.CloseInstant();
-            int executions = 0;
-            gc.Effects.OnEffectExecuted += (_, __) => executions++;
-            gc.ApplyEffect(Effect("Fast", 0.1f, 1.0 / 60.0, "Health", MagnitudeDefinition.Scalable(1f)));
-            var world = new UgasWorld();
-            world.Add(gc);
-            world.Tick(0.2f);
-            world.CloseInstant();
-            Assert.That(executions, Is.EqualTo(6));
-            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void MovingToAWorld_KeepsAnExpiryAndANearbyExecutionDistinct([Values(0f, 1_000_000f)] float worldClock)
-        {
-            // A buff expiring at 1 (tolerance 1e-9 of its duration) and a next execution at 1 + 5e-10 (tolerance
-            // 1e-9 of a 0.25 period) are two instants on the old clock: the expiry, then an execution without the
-            // buff. Moving to a world, even one whose larger clock widens the tolerance, must keep them so.
-            var gc = Controller("old");
-            gc.ApplyEffect(Effect("Buff", 1f, 0, "Charisma", MagnitudeDefinition.Scalable(10f)));
-            gc.World.Tick(0.75f);
-            gc.World.Tick(5e-10f);
-            gc.Effects.CloseInstant();
-            gc.ApplyEffect(Effect("Song", 2f, 0.25, "Health", SourceCharisma), 1, gc, null);
+            gc.World.Tick(0.5f);
+            gc.ApplyEffect(Effect("Buff", 1f, 0.25, "Charisma", MagnitudeDefinition.Scalable(10f)));
+            var old = gc.World;
             var world = new UgasWorld();
             if (worldClock > 0f) { world.Tick(worldClock); world.CloseInstant(); }
-            world.Add(gc);
-            world.Tick(0.3f);
-            world.CloseInstant();
-            Assert.That(gc.GetCurrentValue("Charisma"), Is.EqualTo(10f));
-            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(110f), "the first execution, after the expiry, reads Charisma 10");
-        }
-
-        // Applies a buff (+10 Charisma for buffDuration) and a song (reads Charisma into Health every period for
-        // songDuration) at clock `age`, optionally moves the controller to a fresh world, then runs to the end.
-        // Returns the executions and expiries in order, each with the Health it left, and the final Health.
-        private List<string> CoincidenceRun(float age, float buffDuration, float songDuration, double period, bool rebase)
-        {
-            var gc = Controller("c");
-            if (age > 0f) { gc.World.Tick(age); gc.World.CloseInstant(); }
-            gc.ApplyEffect(Effect("Buff", buffDuration, 0, "Charisma", MagnitudeDefinition.Scalable(10f)));
-            gc.ApplyEffect(Effect("Song", songDuration, period, "Health", SourceCharisma), 1, gc, null);
-            var world = gc.World;
-            if (rebase) { world = new UgasWorld(); world.Add(gc); }
-            var log = new List<string>();
-            gc.Effects.OnEffectEvent += e =>
-            {
-                if (e.Kind == EffectEventKind.Executed || e.Kind == EffectEventKind.Expired)
-                    log.Add(e.Kind + ":" + e.EffectName);
-            };
-            float step = (float)(period / 4);
-            int steps = (int)Math.Ceiling((songDuration + period) / step);
-            for (int i = 0; i < steps; i++) world.Tick(step);
-            world.CloseInstant();
-            log.Add("Health=" + gc.GetBaseValue("Health").ToString(CultureInfo.InvariantCulture));
-            return log;
+            Assert.Throws<InvalidOperationException>(() => world.Add(gc));
+            Assert.That(gc.World, Is.SameAs(old));
+            CollectionAssert.AreEqual(new[] { gc.Effects }, old.Members);
+            Assert.That(world.Members, Is.Empty);
         }
 
         [Test]
-        public void MovingToAFreshWorld_KeepsALaterExecutionInAnotherEffectsExpiryInstant()
+        public void Add_Throws_WhenAWaitIsPendingOnAnotherClock()
         {
-            // At clock 1e6 a 0.016 buff expires in the same instant as the second execution (0.016) of a song
-            // every 0.008: that execution reads the buff. Rebasing only the next execution let the second one
-            // drift past the buff's expiry on the new clock.
-            var reference = CoincidenceRun(1_000_000f, 0.016f, 0.024f, 0.008, false);
-            var moved = CoincidenceRun(1_000_000f, 0.016f, 0.024f, 0.008, true);
-            Assert.That(moved, Is.EqualTo(reference));
-        }
-
-        [Test]
-        public void MovingToAFreshWorld_KeepsEveryLaterExecutionsRelationToAnotherEffectsExpiry(
-            [Values(0f, 1_000f, 1_000_000f)] float age, [Values(0.008, 0.1, 0.25)] double period, [Values(1, 2, 3, 4, 5)] int k)
-        {
-            float buff = (float)(k * period);
-            float song = (float)((k + 2) * period);
-            var reference = CoincidenceRun(age, buff, song, period, false);
-            var moved = CoincidenceRun(age, buff, song, period, true);
-            Assert.That(moved, Is.EqualTo(reference), string.Join(", ", reference));
-        }
-
-        [Test]
-        public void MovingToAFreshWorld_KeepsAnExpiryWithAnotherEffectsSameInstantExecution()
-        {
-            // At 1e6 a 0.016 buff and a 0.016 period are one instant within the old clock's rounding; on a fresh
-            // clock they must stay one, so the execution still reads the buff (executions precede expiries).
             var gc = Controller("old");
-            gc.World.Tick(1_000_000f);
-            gc.Effects.CloseInstant();
-            gc.ApplyEffect(Effect("Buff", 0.016f, 0, "Charisma", MagnitudeDefinition.Scalable(10f)));
-            gc.ApplyEffect(Effect("Song", 0.02f, 0.016, "Health", SourceCharisma), 1, gc, null);
+            Grant(gc, "GA_Wait", Task("WaitDelay", "Duration", "2"));
+            gc.World.Tick(0.5f);
+            Assert.That(gc.TryActivateAbility("GA_Wait"), Is.True);
+            Assert.Throws<InvalidOperationException>(() => new UgasWorld().Add(gc));
+        }
+
+        [Test]
+        public void Add_AnEmptyController_FromAnotherClock_IsAllowed()
+        {
+            var gc = Controller("idle");
+            gc.World.Tick(3f);
             var world = new UgasWorld();
             world.Add(gc);
-            world.Tick(0.03f);
-            world.CloseInstant();
-            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(120f), "the execution at 0.016 reads the buff expiring then");
-            Assert.That(gc.GetCurrentValue("Charisma"), Is.EqualTo(10f));
+            Assert.That(gc.World, Is.SameAs(world));
+            Assert.That(gc.Effects.Now, Is.EqualTo(0.0));
         }
 
         [Test]
@@ -380,20 +312,21 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void Add_KeepsTimeLeft_AndOrdersAfterTheWorld()
+        public void Add_OnTheSameClock_KeepsDeadlines_AndOrdersAfterTheWorld()
         {
             var a = Controller("a");
             var b = Controller("b");
             var world = new UgasWorld();
             world.Add(a);
             world.Tick(1f); // the world's clock reads 1
+            b.Tick(1f);     // and so does b's own
             var log = new List<string>();
             a.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) log.Add("a @" + e.DueTime.ToString(CultureInfo.InvariantCulture)); };
             b.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) log.Add("b @" + e.DueTime.ToString(CultureInfo.InvariantCulture)); };
             var buff = Effect("Buff", 2f, 0, "Charisma", MagnitudeDefinition.Scalable(1f));
-            b.ApplyEffect(buff); // b's own clock reads 0: expires at 2 on it
+            b.ApplyEffect(buff); // expires at 3 on b's clock
             a.ApplyEffect(buff); // expires at 3 on the world's clock
-            world.Add(b);        // 2 left on b: expires at 3 on the world's clock, after a's
+            world.Add(b);        // same reading, so nothing moves; b's instance orders after a's
             world.Tick(2f);
             world.CloseInstant();
             CollectionAssert.AreEqual(new[] { "a @3", "b @3" }, log);

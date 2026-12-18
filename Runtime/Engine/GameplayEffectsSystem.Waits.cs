@@ -118,17 +118,9 @@ namespace Jbltx.Ugas.Runtime
             AfterEvent();
         }
 
-        private void CollectWaitDeadlines(List<RebasedDeadline> into)
-        {
-            for (int i = 0; i < _waits.Count; i++)
-            {
-                var w = _waits[i];
-                if (double.IsInfinity(w.Due)) continue;
-                into.Add(new RebasedDeadline(w.Due, w.Scale, null, w, RebasedKind.Wait));
-            }
-        }
+        private bool HasWaits => _waits.Count > 0;
 
-        private void RebaseWaitOrder(UgasWorld world)
+        private void ReorderWaits(UgasWorld world)
         {
             for (int i = 0; i < _waits.Count; i++) _waits[i].Order = world.NextWaitOrder();
         }

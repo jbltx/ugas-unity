@@ -92,11 +92,14 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Moves <paramref name="controller"/> into this world. Its pending schedule moves onto this world's
-        /// clock unchanged in time left (an effect with 2 left still has 2 left), and its active instances and
-        /// waits take places after this world's in the activation and wait orders, keeping their own order.
+        /// Moves <paramref name="controller"/> into this world. Running effects are never re-timed, so the move is
+        /// allowed only when the controller has no active effects, no queued RunInSequence instances and no
+        /// pending waits, or when its clock reads exactly this world's <see cref="Now"/>. Add controllers before
+        /// their effects start. Its active instances and waits take places after this world's in the activation
+        /// and wait orders, keeping their own order.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Either world has an operation in progress.</exception>
+        /// <exception cref="InvalidOperationException">Either world has an operation in progress, or the
+        /// controller has running effects, queued instances or waits and its clock differs from this world's.</exception>
         public void Add(UgasController controller)
         {
             if (controller == null) throw new ArgumentNullException(nameof(controller));
@@ -112,9 +115,11 @@ namespace Jbltx.Ugas.Runtime
             if (system.Departed) throw new InvalidOperationException("A destroyed controller cannot join a world.");
             if (OperationInProgress || InWaitContinuation || from.OperationInProgress || from.InWaitContinuation)
                 throw new InvalidOperationException("A controller cannot change worlds while an effects operation is in progress.");
+            if (!system.CanMoveTo(Now))
+                throw new InvalidOperationException($"A controller with active effects, queued effects or pending waits can only join a world whose clock reads the same time (its clock {from.Now}, this world's {Now}). Add controllers to the world before their effects start.");
             from._members.Remove(system);
             from._memberArray = from._members.ToArray();
-            system.Rebase(from.Now, Now, this);
+            system.Reorder(this);
             Attach(system);
         }
 
@@ -133,7 +138,7 @@ namespace Jbltx.Ugas.Runtime
             _memberArray = _members.ToArray();
             var alone = new UgasWorld();
             alone.SetClock(Now);
-            system.Rebase(Now, Now, alone);
+            system.Reorder(alone);
             alone.Attach(system);
         }
 
