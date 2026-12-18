@@ -355,6 +355,25 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(_gc.GetAbility("Capped").State, Is.EqualTo(AbilityState.Granted));
         }
 
+        // §9.1: a cooldown whose Duration is not finite and > 0 fails its application, so the commit fails, nothing spent.
+        [TestCase(0f)]
+        [TestCase(float.NaN)]
+        public void Resolve_CooldownWithInvalidDuration_RejectsWithNothingSpent(float duration)
+        {
+            var def = Ability("Timed", 10);
+            var cooldown = Make<GameplayEffectDefinition>();
+            cooldown.Populate("Timed.Cooldown", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(duration), default,
+                ExecutionPolicy.RunInParallel, 0, null, new List<string> { "Cooldown.Timed" }, null, null);
+            def.BindEffects(def.Cost, cooldown);
+            _gc.GrantAbility(def);
+            _gc.BeginActivation("A", "Timed");
+            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(Mana, Is.EqualTo(100f));
+            Assert.That(_gc.OwnedTags.HasTag("Cooldown.Timed"), Is.False);
+            Assert.That(_gc.OwnedTags.HasTag("Active.Timed"), Is.False);
+            Assert.That(_gc.GetAbility("Timed").State, Is.EqualTo(AbilityState.Granted));
+        }
+
         // Review PR 69, finding 2: a resolve requested from the commit hook is serialized after the outer one and
         // rechecked against it, so two attempts cannot spend the same last resource.
         [Test]

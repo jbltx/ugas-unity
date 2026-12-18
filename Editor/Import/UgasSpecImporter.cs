@@ -95,6 +95,12 @@ namespace Jbltx.Ugas.Editor
                     errors.Add($"UGAS import: could not determine entity kind of document {i + 1} in '{fileName}'.");
                     continue;
                 }
+                if (built is GameplayEffectDefinition effect && SpecEntityMapper.ValidateEffect(effect) is string invalid)
+                {
+                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {invalid}");
+                    Object.DestroyImmediate(built);
+                    continue;
+                }
                 entities.Add(built);
             }
             return entities;
