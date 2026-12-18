@@ -126,7 +126,8 @@ namespace Jbltx.Ugas.Scene
     /// <summary>
     /// Instantiates a <see cref="SceneDefinition"/> into a <see cref="UgasSpatialWorld"/> (SPEC §18.3):
     /// regions first, then placements in declaration order (each applying startup state in the §18.2
-    /// order — attribute overrides → tags → effects — and registering spatially), then spawn points.
+    /// order — attribute overrides → tags → effects — and registering spatially when it has a Position), then
+    /// spawn points, then one region evaluation.
     /// </summary>
     public static class SceneLoader
     {
@@ -146,87 +147,151 @@ namespace Jbltx.Ugas.Scene
         /// mapping is applied, every handler still runs, the exception is logged, and the scene is returned
         /// loaded (its instances registered and its <c>PlayerIndex</c> values held until <see cref="LoadedScene.Unload"/>).</remarks>
         public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players)
+            => Load(scene, world, players, null);
+
+        /// <summary>
+        /// As <see cref="Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)"/>, calling
+        /// <paramref name="onCreated"/> for each instantiated placement right after its controller is created and
+        /// before anything is applied to it (§18.3). A host subscribes there to observe the startup effects' events,
+        /// and registers what those effects read (curves, effects by name) before they apply.
+        /// </summary>
+        /// <exception cref="UgasException">The scene has an authoring error (§17.4, §18.2): an unknown controller,
+        /// a duplicate <c>InstanceId</c> or <c>PlayerIndex</c>, an unresolved startup effect, an override on an
+        /// unregistered Attribute, or an invalid region. It is found before anything is created, logged, and
+        /// nothing of the scene is instantiated.</exception>
+        public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players,
+            System.Action<ScenePlacement, UgasController> onCreated)
         {
             var loaded = new LoadedScene(world, players);
             if (scene == null || world == null) return loaded;
 
-            // §18.2 Player control: two enabled placements naming one PlayerIndex is an authoring error. Checked
-            // before anything is created, so an invalid scene leaves nothing behind.
+            // §18.2 rule 11: a scene with an authoring error is not loaded at all. Every check runs before
+            // anything is created, so an invalid scene leaves nothing behind.
+            ValidateScene(scene);
             ValidatePlayerIndices(scene);
             // §18.2: PlayerIndex is unique within one loaded world, so a scene may not claim an index another
             // scene loaded into this world still holds. Reserved before anything is created; released by Unload.
             ReservePlayerIndices(scene, world, loaded);
 
-            // 1. Regions first — a zone is ready before an instance spawns into it (§18.3).
-            var regions = scene.Regions;
-            for (int i = 0; i < regions.Count; i++)
+            try
             {
-                var rp = regions[i];
-                if (rp == null || rp.Region == null) continue;
-                SpatialRegion region;
-                try
+                // 1. Regions first — a zone is ready before an instance spawns into it; no occupancy yet (§18.3).
+                var regions = scene.Regions;
+                for (int i = 0; i < regions.Count; i++)
                 {
-                    region = world.AddRegion(rp.Region, rp.Origin);
+                    var rp = regions[i];
+                    if (rp == null || rp.Region == null) continue;
+                    loaded.AddRegion(world.AddRegion(rp.Region, rp.Origin));
                 }
-                catch (UgasException e)
-                {
-                    // §17.4: a region declaring neither AppliedEffects nor GrantedTags makes the scene invalid.
-                    Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {e.Message}");
-                    loaded.Unload();
-                    throw;
-                }
-                loaded.AddRegion(region);
-            }
 
-            // 2. Placements in declaration order (§18.3).
-            var placements = scene.Placements;
-            for (int i = 0; i < placements.Count; i++)
-            {
-                var p = placements[i];
-                if (p == null || !p.Enabled || p.Controller == null) continue;
-
-                var go = new GameObject(string.IsNullOrEmpty(p.InstanceId) ? p.Controller.name : p.InstanceId);
-                go.transform.SetPositionAndRotation(p.Position, Quaternion.Euler(p.EulerRotation));
-                var gc = go.AddComponent<UgasController>();
-                // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
-                // Startup state order (§18.2 rule 3): attribute overrides become Base Values inside the §4.3
-                // sequence, before the configuration's OwnedTags and startup effects; tags and effects follow.
-                var overrides = new List<KeyValuePair<string, float>>(p.AttributeOverrides.Count);
-                foreach (var o in p.AttributeOverrides)
-                    if (o != null) overrides.Add(new KeyValuePair<string, float>(o.Attribute, o.BaseValue));
-                try
+                // 2. Placements in declaration order (§18.3).
+                var placements = scene.Placements;
+                for (int i = 0; i < placements.Count; i++)
                 {
+                    var p = placements[i];
+                    if (p == null || !p.Enabled) continue;
+
+                    var go = new GameObject(string.IsNullOrEmpty(p.InstanceId) ? p.Controller.name : p.InstanceId);
+                    go.transform.SetPositionAndRotation(p.HasPosition ? p.Position : Vector3.zero, Quaternion.Euler(p.EulerRotation));
+                    var gc = go.AddComponent<UgasController>();
+                    loaded.AddInstance(p.InstanceId, gc);
+                    // §18.3: the host sees the controller before any startup state is applied to it.
+                    onCreated?.Invoke(p, gc);
+                    // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
+                    // Startup state order (§18.2 rule 3): attribute overrides become Base Values inside the §4.3
+                    // sequence, before the configuration's OwnedTags and startup effects; tags and effects follow.
+                    var overrides = new List<KeyValuePair<string, float>>(p.AttributeOverrides.Count);
+                    foreach (var o in p.AttributeOverrides)
+                        if (o != null) overrides.Add(new KeyValuePair<string, float>(o.Attribute, o.BaseValue));
                     gc.Bootstrap(p.Controller, string.IsNullOrEmpty(p.Team) ? null : p.Team, overrides);
+
+                    var tags = p.StartupTags;
+                    for (int t = 0; t < tags.Count; t++) gc.GrantTag(tags[t]);
+
+                    var effects = p.StartupEffects;
+                    for (int e = 0; e < effects.Count; e++) gc.ApplyEffect(effects[e]);
+
+                    // §18.2 rule 2: only a placement with a Position is a spatial anchor.
+                    if (p.HasPosition) world.Register(gc);
+                    if (p.HasPlayerIndex) loaded.AddPlayer(p.PlayerIndex, gc);
                 }
-                catch (UgasException e)
-                {
-                    // §18.2 rule 4: an override on an unregistered Attribute makes the scene invalid. Report it
-                    // and leave nothing of the scene behind.
-                    Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {e.Message}");
-                    DestroyObject(go);
-                    loaded.Unload();
-                    throw;
-                }
 
-                var tags = p.StartupTags;
-                for (int t = 0; t < tags.Count; t++) gc.GrantTag(tags[t]);
+                // 3. Spawn points — registered, they instantiate nothing (§18.4).
+                var spawns = scene.SpawnPoints;
+                for (int i = 0; i < spawns.Count; i++) loaded.AddSpawnPoint(spawns[i]);
 
-                var effects = p.StartupEffects;
-                for (int e = 0; e < effects.Count; e++) if (effects[e] != null) gc.ApplyEffect(effects[e]);
-
-                world.Register(gc);
-                loaded.AddInstance(p.InstanceId, gc);
-                if (p.HasPlayerIndex) loaded.AddPlayer(p.PlayerIndex, gc);
+                // 4. First evaluation: region membership once, after the last placement (§17.4, §18.3).
+                if (loaded.Regions.Count > 0) world.Tick();
+            }
+            catch
+            {
+                // An error past validation (a throwing host hook or effect handler): leave nothing of the scene behind.
+                try { loaded.Unload(); }
+                catch (System.Exception e) { Debug.LogException(e); }
+                throw;
             }
 
-            // 3. Spawn points last — registered, they instantiate nothing (§18.4).
-            var spawns = scene.SpawnPoints;
-            for (int i = 0; i < spawns.Count; i++) loaded.AddSpawnPoint(spawns[i]);
-
-            // 4. Only now that every placement bootstrapped do local players take control (§11.9), so an
-            // invalid scene leaves each player's existing mapping untouched.
+            // 5. Only now that every placement bootstrapped do local players take control (§11.9), so a
+            // failed load leaves each player's existing mapping untouched.
             loaded.ApplyPlayers();
             return loaded;
+        }
+
+        // §17.4 / §18.2 authoring errors other than PlayerIndex, all found before anything is created.
+        private static void ValidateScene(SceneDefinition scene)
+        {
+            string error = null;
+            var ids = new Dictionary<string, int>();
+            var placements = scene.Placements;
+            for (int i = 0; i < placements.Count && error == null; i++)
+            {
+                var p = placements[i];
+                if (p == null) continue;
+                // A disabled placement is still authored data: its InstanceId stays reserved (§18.2 rule 10).
+                if (p.Controller == null) { error = $"placement {i} names no available controller (§18.2)."; break; }
+                if (!string.IsNullOrEmpty(p.InstanceId))
+                {
+                    if (ids.TryGetValue(p.InstanceId, out var first))
+                    { error = $"placements {first} and {i} both use InstanceId '{p.InstanceId}' (§18.2)."; break; }
+                    ids.Add(p.InstanceId, i);
+                }
+                for (int e = 0; e < p.StartupEffects.Count; e++)
+                    if (p.StartupEffects[e] == null) { error = $"placement {i} StartupEffects entry {e} names no available effect (§18.2)."; break; }
+                if (error != null) break;
+                foreach (var o in p.AttributeOverrides)
+                {
+                    if (o == null || Registers(p.Controller, o.Attribute)) continue;
+                    error = $"attribute override '{o.Attribute}' of placement {i} names an Attribute its controller '{p.Controller.name}' does not register (§18.2).";
+                    break;
+                }
+            }
+            var regions = scene.Regions;
+            for (int i = 0; i < regions.Count && error == null; i++)
+            {
+                var r = regions[i]?.Region;
+                if (r == null) continue;
+                if (!r.IsValid) error = $"region {i} declares neither AppliedEffects nor GrantedTags (§17.4).";
+                else if (r.Shape == Jbltx.Ugas.Definitions.RegionShape.Box && r.HasZeroOrientation)
+                    error = $"region {i} has the zero quaternion as its Orientation (§17.4).";
+                else
+                    for (int e = 0; e < r.AppliedEffects.Count; e++)
+                        if (r.AppliedEffects[e] == null) { error = $"region {i} AppliedEffects entry {e} names no available effect (§17.4)."; break; }
+            }
+            if (error == null) return;
+            Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {error}");
+            throw new UgasException(error);
+        }
+
+        private static bool Registers(Jbltx.Ugas.Definitions.GameplayControllerConfig config, string attributeName)
+        {
+            if (string.IsNullOrEmpty(attributeName)) return false;
+            foreach (var setDef in config.AttributeSets)
+            {
+                if (setDef == null) continue;
+                foreach (var a in setDef.Attributes)
+                    if (a.Name == attributeName) return true;
+            }
+            return false;
         }
 
         private static void ValidatePlayerIndices(SceneDefinition scene)
@@ -237,7 +302,7 @@ namespace Jbltx.Ugas.Scene
             {
                 var p = placements[i];
                 // Disabled placements are not loaded, so they may share an index with an enabled one.
-                if (p == null || !p.Enabled || p.Controller == null || !p.HasPlayerIndex) continue;
+                if (p == null || !p.Enabled || !p.HasPlayerIndex) continue;
                 if (seen.TryGetValue(p.PlayerIndex, out var first))
                 {
                     var message = $"placements {first} and {i} both name PlayerIndex {p.PlayerIndex}; a local player controls at most one GC (§11.9, §18.2).";
@@ -261,7 +326,7 @@ namespace Jbltx.Ugas.Scene
             for (int i = 0; i < placements.Count; i++)
             {
                 var p = placements[i];
-                if (p == null || !p.Enabled || p.Controller == null || !p.HasPlayerIndex) continue;
+                if (p == null || !p.Enabled || !p.HasPlayerIndex) continue;
                 if (held.ContainsKey(p.PlayerIndex))
                 {
                     var message = $"placement {i} names PlayerIndex {p.PlayerIndex}, already held by another scene loaded into this world; PlayerIndex is unique within one loaded world (§11.9, §18.2).";
@@ -279,12 +344,6 @@ namespace Jbltx.Ugas.Scene
             var mine = new List<int>();
             foreach (var kv in held) if (ReferenceEquals(kv.Value, loaded)) mine.Add(kv.Key);
             for (int i = 0; i < mine.Count; i++) held.Remove(mine[i]);
-        }
-
-        private static void DestroyObject(GameObject go)
-        {
-            if (Application.isPlaying) Object.Destroy(go);
-            else Object.DestroyImmediate(go);
         }
     }
 }

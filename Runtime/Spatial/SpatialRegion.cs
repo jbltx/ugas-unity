@@ -54,6 +54,9 @@ namespace Jbltx.Ugas.Spatial
             if (!definition.IsValid)
                 throw new UgasException(
                     $"region '{RegionLabel(definition)}' declares neither AppliedEffects nor GrantedTags (§17.4)");
+            if (definition.Shape == RegionShape.Box && definition.HasZeroOrientation)
+                throw new UgasException(
+                    $"region '{RegionLabel(definition)}' has the zero quaternion as its Orientation (§17.4)");
             Origin = origin;
             if (definition.GrantedTags.Count > 0)
                 _grantedTagsEffect = GameplayEffectDefinition.CreateGenerated(

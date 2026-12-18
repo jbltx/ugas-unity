@@ -143,5 +143,86 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.Throws<UgasException>(() => SceneLoader.Load(scene, world));
             Assert.That(Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None), Is.Empty, "no instance left behind");
         }
+
+        private RegionDefinition FireRegion()
+        {
+            var r = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(r);
+            r.Populate("Fire", RegionShape.Sphere, 5f, new List<string> { "Zone.Hazard.Fire" });
+            return r;
+        }
+
+        private SceneDefinition Scene(List<ScenePlacement> placements, List<SceneRegionPlacement> regions = null)
+        {
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Arena", placements, regions ?? new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            return scene;
+        }
+
+        [Test]
+        public void Load_EvaluatesRegionsOnce_AndSkipsNonSpatialPlacements()
+        {
+            // §18.2 rule 2: no Position → non-spatial, never an occupant. §18.3: one evaluation at load.
+            var cfg = Config("Unit", RpgSet());
+            var scene = Scene(new List<ScenePlacement>
+                {
+                    new ScenePlacement { Controller = cfg, InstanceId = "anchored", Position = Vector3.zero },
+                    new ScenePlacement { Controller = cfg, InstanceId = "logic", HasPosition = false },
+                },
+                new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = FireRegion(), Origin = Vector3.zero } });
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld());
+            Assert.That(loaded.Instance("anchored").OwnedTags.HasTag("Zone.Hazard.Fire"), Is.True, "evaluated at load");
+            Assert.That(loaded.Instance("logic").OwnedTags.HasTag("Zone.Hazard.Fire"), Is.False, "non-spatial");
+            loaded.Unload();
+        }
+
+        [Test]
+        public void Load_CallsHookBeforeStartupState()
+        {
+            var cfg = Config("Unit", RpgSet());
+            var scene = Scene(new List<ScenePlacement>
+            {
+                new ScenePlacement { Controller = cfg, InstanceId = "u1", StartupTags = new List<string> { "State.Ready" } },
+            });
+            bool hadTag = true; string id = null;
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld(), null, (p, gc) => { id = p.InstanceId; _ = gc.Effects; hadTag = gc.OwnedTags.HasTag("State.Ready"); });
+            Assert.That(id, Is.EqualTo("u1"));
+            Assert.That(hadTag, Is.False, "the hook runs before the startup tags are granted");
+            loaded.Unload();
+        }
+
+        [Test]
+        public void Load_AuthoringErrors_CreateNothing()
+        {
+            var cfg = Config("Unit", RpgSet());
+            var zero = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(zero);
+            zero.Populate("Box", RegionShape.Box, 0f, new List<string> { "Zone.A" });
+            zero.SetBox(Vector3.one, new Quaternion(0, 0, 0, 0));
+            var bad = new[]
+            {
+                Scene(new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "a" }, new ScenePlacement { Controller = null, InstanceId = "b" } }),
+                Scene(new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "a" }, new ScenePlacement { Controller = cfg, InstanceId = "a", Enabled = false } }),
+                Scene(new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "a", StartupEffects = new List<GameplayEffectDefinition> { null } } }),
+                Scene(new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "a" } },
+                    new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = zero } }),
+            };
+            foreach (var scene in bad)
+            {
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("is invalid"));
+                Assert.Throws<UgasException>(() => SceneLoader.Load(scene, new UgasSpatialWorld()));
+                Assert.That(Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None), Is.Empty, "nothing created");
+            }
+        }
+
+        [Test]
+        public void RegionOrientation_IsNormalised()
+        {
+            var r = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(r);
+            r.SetBox(Vector3.one, new Quaternion(0, 0, 0, 2));
+            Assert.That(r.Orientation.w, Is.EqualTo(1f).Within(1e-6f));
+        }
     }
 }
