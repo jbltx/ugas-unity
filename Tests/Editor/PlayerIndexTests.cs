@@ -106,6 +106,25 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(bot.TryActivateAbility("GA_Fire"), Is.True, "code (AI) still activates its abilities");
         }
 
+        [Test]
+        public void Unload_ReleasesPlayerOfAlreadyDestroyedInstance()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "hero", PlayerIndex = 0 }), players);
+            var hero = _loaded.Instance("hero");
+            var log = new List<(int, UgasController, UgasController)>();
+            players.ControlChanged += (i, prev, cur) => log.Add((i, prev, cur));
+            Object.DestroyImmediate(hero.gameObject);
+
+            _loaded.Unload();
+
+            Assert.That(log.Count, Is.EqualTo(1), "Unload releases the destroyed GC's player");
+            Assert.That(ReferenceEquals(log[0].Item2, hero), Is.True);
+            Assert.That(log[0].Item3 is null, Is.True);
+            Assert.That(players.PlayerIndexOf(hero), Is.EqualTo(-1), "no stale mapping");
+        }
+
         private UgasController DestroyedGc(UgasLocalPlayers players, List<(int, UgasController, UgasController)> log)
         {
             var go = new GameObject("gc");

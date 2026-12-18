@@ -81,9 +81,12 @@ namespace Jbltx.Ugas.Scene
             for (int i = 0; i < _spawned.Count; i++)
             {
                 var gc = _spawned[i];
-                if (gc == null) continue;
+                if (gc is null) continue;
+                // Release before the Unity-null check: a GC destroyed outside Unload still holds its
+                // player mapping (matched by reference), and its player must see ControlChanged (§11.9).
                 _localPlayers?.Release(gc); // a despawned GC is controlled by nobody (§11.9)
                 _world.Unregister(gc);
+                if (gc == null) continue; // already destroyed
                 // DestroyImmediate off the play loop (EditMode tests / editor tooling); Destroy at runtime.
                 // Object.Destroy is deferred and throws in edit mode, so a scene couldn't be torn down there.
                 if (Application.isPlaying) Object.Destroy(gc.gameObject);
