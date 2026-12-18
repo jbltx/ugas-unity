@@ -582,7 +582,7 @@ namespace Jbltx.Ugas.Runtime
         // restore-time PendingCapture flag the merge clears.
         private struct RecordState
         {
-            public int InstanceCount;
+            public int InstanceCount, Level;
             public double Duration, ExpiresAt;
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
@@ -591,7 +591,7 @@ namespace Jbltx.Ugas.Runtime
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
-                InstanceCount = a.InstanceCount, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
+                InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
                 PendingCapture = a.PendingCapture,
             };
@@ -599,6 +599,7 @@ namespace Jbltx.Ugas.Runtime
             public void RestoreTo(ActiveGameplayEffect a)
             {
                 a.InstanceCount = InstanceCount;
+                a.Level = Level;
                 a.Duration = Duration;
                 a.ExpiresAt = ExpiresAt;
                 a.Source = Source;
@@ -1100,6 +1101,8 @@ namespace Jbltx.Ugas.Runtime
                 return Array.Empty<UgasController>();
 
             var area = effect.Area;
+            // §9.4.2: a radius naming a curve this controller cannot resolve fails the application.
+            if (!CanResolveCurve(area.Radius)) return Array.Empty<UgasController>();
             float radius = ResolveMagnitude(area.Radius, level);
             var filter = new SpatialFilter
             {
@@ -1490,11 +1493,11 @@ namespace Jbltx.Ugas.Runtime
             {
                 case MagnitudeType.ScalableFloat:
                 {
-                    // §9.4.2: Value × curve(CurveInput) when a named curve table is authored + registered
-                    // (RegisterCurve — an engine seam like ExecCalc). No curve authored/registered → flat Value.
-                    if (string.IsNullOrEmpty(magnitude.Curve) || _curves == null ||
-                        !_curves.TryGetValue(magnitude.Curve, out var curve) || curve == null)
-                        return magnitude.Value;
+                    // §9.4.2: Value × curve(CurveInput) when a Curve is named. A curve this controller cannot
+                    // resolve (never registered, or refused by RegisterCurves) fails the application before any
+                    // value is read (CanResolveCurves), so it never falls back to the flat Value; 0 is never used.
+                    if (string.IsNullOrEmpty(magnitude.Curve)) return magnitude.Value;
+                    if (!TryGetCurve(magnitude.Curve, out var curve)) return 0f;
                     float input = string.IsNullOrEmpty(magnitude.CurveInput)
                         ? level
                         : (FindAttribute(magnitude.CurveInput)?.CurrentValue ?? level);
@@ -1546,6 +1549,55 @@ namespace Jbltx.Ugas.Runtime
             _curves ??= new Dictionary<string, System.Func<float, float>>();
             _curves[name] = curve;
         }
+
+        /// <summary>
+        /// Registers a curve data set (SPEC §9.4.2): every <see cref="CurveDefinition"/> that
+        /// <see cref="CurveDefinition.Validate"/> accepts and whose Name is unique within <paramref name="dataSet"/>.
+        /// A refused curve does not stop the rest from loading; it is reported (returned and logged as a warning)
+        /// and its Name resolves nothing afterwards, so a magnitude that names it fails its application.
+        /// </summary>
+        /// <returns>One message per refused curve, empty when every curve was registered.</returns>
+        public IReadOnlyList<string> RegisterCurves(IEnumerable<CurveDefinition> dataSet)
+        {
+            var refusals = new List<string>();
+            if (dataSet == null) return refusals;
+            var curves = new List<CurveDefinition>();
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var c in dataSet)
+            {
+                if (c == null) continue;
+                curves.Add(c);
+                if (!string.IsNullOrEmpty(c.CurveName))
+                    counts[c.CurveName] = counts.TryGetValue(c.CurveName, out int n) ? n + 1 : 1;
+            }
+            _curves ??= new Dictionary<string, System.Func<float, float>>();
+            foreach (var c in curves)
+            {
+                string reason = c.Validate();
+                if (reason == null && counts[c.CurveName] > 1)
+                    reason = $"curve name '{c.CurveName}' is repeated in the data set; every curve of that name is refused";
+                if (reason != null)
+                {
+                    if (!string.IsNullOrEmpty(c.CurveName)) _curves.Remove(c.CurveName);
+                    refusals.Add(reason);
+                    Debug.LogWarning($"UGAS: refused a curve (§9.4.2): {reason}.");
+                    continue;
+                }
+                var points = new List<CurvePoint>(c.Points);
+                _curves[c.CurveName] = x => CurveDefinition.Evaluate(points, x);
+            }
+            return refusals;
+        }
+
+        private bool TryGetCurve(string name, out System.Func<float, float> curve)
+        {
+            curve = null;
+            return _curves != null && _curves.TryGetValue(name, out curve) && curve != null;
+        }
+
+        /// <summary>§9.4.2: false when <paramref name="magnitude"/> names a curve this controller cannot resolve.</summary>
+        internal bool CanResolveCurve(in MagnitudeDefinition magnitude) =>
+            magnitude.Type != MagnitudeType.ScalableFloat || string.IsNullOrEmpty(magnitude.Curve) || TryGetCurve(magnitude.Curve, out _);
 
         /// <summary>
         /// Registers a Modifier Magnitude Calculator (MMC) by name (SPEC §9.4.2 CustomCalculation): a
@@ -1826,6 +1878,8 @@ namespace Jbltx.Ugas.Runtime
                 case MagnitudeType.AttributeBased:
                     return !string.IsNullOrEmpty(magnitude.BackingAttribute)
                         && FindAttribute(magnitude.BackingAttribute) != null;
+                case MagnitudeType.ScalableFloat:
+                    return CanResolveCurve(magnitude);
                 default:
                     return true;
             }

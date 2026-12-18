@@ -75,7 +75,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         clock.Add(gc);
                         gc.Effects.OnEffectEvent += e => l.Events.Add(e);
                         foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
-                        foreach (var curve in world.Curves) gc.RegisterCurve(curve.Key, curve.Value);
+                        gc.RegisterCurves(world.Curves);
                         gc.SpatialProvider = spatial;
                         if (world.SceneAbilities.TryGetValue(id, out var grants))
                             foreach (var grant in grants)
@@ -100,7 +100,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     clock.Add(gc);
                     gc.Effects.OnEffectEvent += e => l.Events.Add(e);
                     foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
-                    foreach (var curve in world.Curves) gc.RegisterCurve(curve.Key, curve.Value);
+                    gc.RegisterCurves(world.Curves);
                     // A pack entry's `team` replaces the configuration's, as a scene placement's does (§17.2, §18.2).
                     gc.Bootstrap(spec.Config, spec.Team);
                     // GrantedAbilities by name (the config asset holds references, which the importer resolves).

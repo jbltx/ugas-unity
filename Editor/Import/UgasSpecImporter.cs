@@ -19,11 +19,11 @@ namespace Jbltx.Ugas.Editor
     /// the <c>Assets ▸ UGAS ▸ Import Spec Pack…</c> menu which does the copy for a whole folder.</para>
     /// <para>A file may hold several entities as <c>---</c>-separated YAML documents (as some genre
     /// pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</para>
-    /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping) is
+    /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping / curve) is
     /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 4, ext: "ugasentity")]
+    [ScriptedImporter(version: 5, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -109,6 +109,13 @@ namespace Jbltx.Ugas.Editor
                     Object.DestroyImmediate(built);
                     continue;
                 }
+                if (built is CurveDefinition curve && curve.Validate() is string refused)
+                {
+                    // §9.4.2: a refused curve is reported and not imported; the rest of the data set still loads.
+                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {refused}.");
+                    Object.DestroyImmediate(built);
+                    continue;
+                }
                 entities.Add(built);
             }
             return entities;
@@ -123,6 +130,7 @@ namespace Jbltx.Ugas.Editor
             SpecEntityKind.GameplayTagRegistry => BuildTagRegistry(root),
             SpecEntityKind.GameplayController => BuildController(root),
             SpecEntityKind.InputMapping => BuildInputMapping(root),
+            SpecEntityKind.Curve => BuildCurve(root),
             _ => null
         };
 
@@ -171,6 +179,14 @@ namespace Jbltx.Ugas.Editor
             var so = ScriptableObject.CreateInstance<InputMappingDefinition>();
             SpecEntityMapper.PopulateInputMapping(so, root);
             so.name = NameOrDefault(so.ActionSet, "InputMapping");
+            return so;
+        }
+
+        private static Object BuildCurve(YamlMapping root)
+        {
+            var so = ScriptableObject.CreateInstance<CurveDefinition>();
+            SpecEntityMapper.PopulateCurve(so, root);
+            so.name = NameOrDefault(so.CurveName, "Curve");
             return so;
         }
 

@@ -26,6 +26,7 @@ namespace Jbltx.Ugas.Editor
             if (root.Has("DurationPolicy")) return SpecEntityKind.GameplayEffect;
             if (root.Has("OwnerActor") || root.Has("AttributeSets")) return SpecEntityKind.GameplayController;
             if (root.Has("Attributes")) return SpecEntityKind.AttributeSet;
+            if (root.Has("Name") && root.Get("Points") is YamlSequence) return SpecEntityKind.Curve;
             if (root.Has("Tags") && root.Get("Tags") is YamlSequence) return SpecEntityKind.GameplayTagRegistry;
             if (root.Has("Name") && (root.Has("Cost") || root.Has("Cooldown") || root.Has("Tasks") ||
                                      root.Get("Tags") is YamlMapping))
@@ -176,10 +177,14 @@ namespace Jbltx.Ugas.Editor
 
         private static MagnitudeDefinition MapMagnitude(YamlMapping m)
         {
+            // §9.4.2: a ScalableFloat with only a Curve is Curve(x); the runtime computes Value × Curve(x).
+            string curve = Str(m.Get("Curve"));
             return new MagnitudeDefinition
             {
                 Type = ParseMagnitudeType(Str(m.Get("Type"))),
-                Value = F(m.Get("Value")),
+                Value = F(m.Get("Value"), string.IsNullOrEmpty(curve) ? 0f : 1f),
+                Curve = curve,
+                CurveInput = Str(m.Get("CurveInput")),
                 BackingAttribute = Str(m.Get("BackingAttribute")),
                 Source = ParseSource(Str(m.Get("Source"))),
                 Coefficient = F(m.Get("Coefficient"), 1f),
@@ -189,6 +194,23 @@ namespace Jbltx.Ugas.Editor
                 CalculatorClass = Str(m.Get("CalculatorClass")),
                 DataTag = Str(m.Get("DataTag"))
             };
+        }
+
+        // ---- Curve (§9.4.2) ----
+
+        public static void PopulateCurve(CurveDefinition so, YamlMapping m)
+        {
+            var points = new List<CurvePoint>();
+            if (m.Get("Points") is YamlSequence seq)
+                foreach (var item in seq.Items)
+                    if (item is YamlMapping pm) points.Add(new CurvePoint(F(pm.Get("In")), F(pm.Get("Out"))));
+            string display = null, desc = null;
+            if (m.Get("Metadata") is YamlMapping meta)
+            {
+                display = Str(meta.Get("DisplayName"));
+                desc = Str(meta.Get("Description"));
+            }
+            so.Populate(Str(m.Get("Name")), points, display, desc);
         }
 
         // ---- Gameplay ability ----

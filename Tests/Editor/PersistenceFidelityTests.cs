@@ -141,10 +141,10 @@ namespace Jbltx.Ugas.Tests.Editor
             mid.ApplyEffect(CurvedBoon("GE_L5"), 5);
             Assert.That(mid.GetBaseValue("Power"), Is.EqualTo(18.8889f).Within(1e-3f), "level 5 interpolates ≈ 18.89");
 
-            // No curve registered → flat Value (backward compatible; the seam is unwired).
+            // No curve registered → the application fails (§9.4.2); it never falls back to the flat Value.
             var flat = Controller(Set("S", Stat("Power", 0f)));
             flat.ApplyEffect(CurvedBoon("GE_Flat"), 10);
-            Assert.That(flat.GetBaseValue("Power"), Is.EqualTo(10f).Within(1e-4f), "no curve registered → flat Value 10");
+            Assert.That(flat.GetBaseValue("Power"), Is.EqualTo(0f).Within(1e-4f), "no curve registered → application fails, nothing changes");
         }
 
         private GameplayEffectDefinition CurvedBoon(string name) =>

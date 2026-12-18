@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- §9.6: a `RunInMerge` merge takes the latest application's `Level`; its curve magnitudes and later periodic
+  executions read the new Level (M09, M10).
+- §9.4.2: a magnitude naming a curve the controller cannot resolve fails the whole application (and makes a cost
+  unaffordable, and an area application affect nothing) instead of falling back to the flat `Value` (M11).
+- §9.4.2: curves are data. New `CurveDefinition` (the `curve` entity) and `UgasController.RegisterCurves`, which
+  registers a data set and refuses, with a warning, a curve with no points, non-finite values or points not in
+  strictly ascending `In`, and every curve of a repeated `Name`; a refused name resolves nothing (M12). The
+  importer reads `curve` entity files and a magnitude's `Curve` and `CurveInput` (`Value` defaults to 1 with a
+  `Curve`).
+
 ### Changed
 
 - Spec pin moves to `1.0.0-draft.19` (`UgasSpec.Version`, README badge, vendored corpus and runners). The

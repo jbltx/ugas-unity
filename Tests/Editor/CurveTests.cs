@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Editor;
+using Jbltx.Ugas.Editor.Yaml;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// §9.4.2 curves and §9.6 merge Level: a RunInMerge merge takes the latest Level, an unresolved curve fails
+    /// the application, a refused curve (unordered points, repeated Name) resolves nothing, and the importer
+    /// reads the <c>curve</c> entity and a magnitude's Curve.
+    /// </summary>
+    [TestFixture]
+    public class CurveTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private UgasController NewController()
+        {
+            var go = new GameObject("UGAS Curves");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Stats", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Power", DefaultBaseValue = 100f },
+                new AttributeDefinition { Name = "Armor", DefaultBaseValue = 10f },
+            });
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            gc.RecalculateAttributes();
+            return gc;
+        }
+
+        private CurveDefinition Curve(string name, params float[] inOut)
+        {
+            var c = ScriptableObject.CreateInstance<CurveDefinition>();
+            _spawned.Add(c);
+            var pts = new List<CurvePoint>();
+            for (int i = 0; i < inOut.Length; i += 2) pts.Add(new CurvePoint(inOut[i], inOut[i + 1]));
+            c.Populate(name, pts);
+            return c;
+        }
+
+        private GameplayEffectDefinition Effect(DurationPolicy policy, ExecutionPolicy exec, double period, params ModifierDefinition[] mods)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("E", policy, MagnitudeDefinition.Scalable(policy == DurationPolicy.HasDuration ? 8f : 0f),
+                new PeriodDefinition { Period = period }, exec, 0, new List<ModifierDefinition>(mods), new List<string> { "State.Test" }, null, null);
+            return e;
+        }
+
+        private static ModifierDefinition Add(string attribute, MagnitudeDefinition m) =>
+            new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = m };
+
+        [Test]
+        public void Merge_TakesTheLatestLevel()
+        {
+            var gc = NewController();
+            gc.RegisterCurves(new[] { Curve("PowerByLevel", 1, 10, 3, 30) });
+            var might = Effect(DurationPolicy.HasDuration, ExecutionPolicy.RunInMerge, 0,
+                Add("Power", MagnitudeDefinition.ScalableCurved(1f, "PowerByLevel", null)));
+
+            var a = gc.ApplyEffect(might, 1);
+            Assert.That(gc.FindAttribute("Power").CurrentValue, Is.EqualTo(110f));
+            gc.ApplyEffect(might, 3);
+            Assert.That(a.Level, Is.EqualTo(3));
+            Assert.That(gc.FindAttribute("Power").CurrentValue, Is.EqualTo(130f));
+            gc.ApplyEffect(might, 2);
+            Assert.That(gc.FindAttribute("Power").CurrentValue, Is.EqualTo(120f));
+        }
+
+        [Test]
+        public void Merge_LaterPeriodicExecutionsReadTheNewLevel()
+        {
+            var gc = NewController();
+            gc.RegisterCurves(new[] { Curve("BurnByLevel", 1, 5, 4, 20) });
+            var burn = Effect(DurationPolicy.HasDuration, ExecutionPolicy.RunInMerge, 1.0,
+                Add("Power", MagnitudeDefinition.ScalableCurved(-1f, "BurnByLevel", null)));
+
+            gc.ApplyEffect(burn, 1);
+            gc.Tick(1.25f);
+            Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(95f));
+            gc.Tick(0.25f);
+            gc.ApplyEffect(burn, 4);
+            gc.Tick(0.75f);
+            Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(75f));
+        }
+
+        [Test]
+        public void UnresolvedCurve_FailsTheWholeApplication()
+        {
+            var gc = NewController();
+            var cursed = Effect(DurationPolicy.HasDuration, ExecutionPolicy.RunInParallel, 0,
+                Add("Armor", MagnitudeDefinition.Scalable(-5f)),
+                Add("Power", MagnitudeDefinition.ScalableCurved(-1f, "NoSuchCurve", null)));
+
+            Assert.That(gc.ApplyEffect(cursed), Is.Null);
+            Assert.That(gc.FindAttribute("Armor").CurrentValue, Is.EqualTo(10f));
+            Assert.That(gc.FindAttribute("Power").CurrentValue, Is.EqualTo(100f));
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+        }
+
+        [Test]
+        public void UnresolvedCurve_OnAnInstant_ChangesNothing()
+        {
+            var gc = NewController();
+            var hit = Effect(DurationPolicy.Instant, ExecutionPolicy.RunInParallel, 0,
+                Add("Power", MagnitudeDefinition.ScalableCurved(-1f, "Missing", null)));
+            gc.ApplyEffect(hit);
+            Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void RegisterCurves_RefusesUnorderedPointsAndEveryCurveOfARepeatedName()
+        {
+            var gc = NewController();
+            var refusals = gc.RegisterCurves(new[]
+            {
+                Curve("Falling", 5, 1, 1, 2),
+                Curve("Flat", 1, 1, 1, 2),
+                Curve("Twice", 1, 3),
+                Curve("Twice", 1, 4),
+                Curve("Damage", 1, 25, 5, 60, 10, 90),
+            });
+            Assert.That(refusals.Count, Is.EqualTo(4));
+
+            foreach (var name in new[] { "Falling", "Flat", "Twice" })
+            {
+                var e = Effect(DurationPolicy.Instant, ExecutionPolicy.RunInParallel, 0,
+                    Add("Power", MagnitudeDefinition.ScalableCurved(-1f, name, null)));
+                gc.ApplyEffect(e);
+                Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(100f), name);
+            }
+
+            var hit = Effect(DurationPolicy.Instant, ExecutionPolicy.RunInParallel, 0,
+                Add("Power", MagnitudeDefinition.ScalableCurved(-1f, "Damage", null)));
+            gc.ApplyEffect(hit, 3);
+            Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(57.5f));
+        }
+
+        [Test]
+        public void RegisterCurves_ARefusedNameUnregistersAnEarlierCurve()
+        {
+            var gc = NewController();
+            gc.RegisterCurves(new[] { Curve("C", 1, 2) });
+            gc.RegisterCurves(new[] { Curve("C", 2, 1, 1, 1) });
+            var e = Effect(DurationPolicy.Instant, ExecutionPolicy.RunInParallel, 0,
+                Add("Power", MagnitudeDefinition.ScalableCurved(1f, "C", null)));
+            gc.ApplyEffect(e);
+            Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void CurveDefinition_EvaluatesFlatOutsideAndLinearBetween()
+        {
+            var c = Curve("D", 1, 25, 5, 60, 10, 90);
+            Assert.That(c.Validate(), Is.Null);
+            Assert.That(c.Evaluate(0f), Is.EqualTo(25f));
+            Assert.That(c.Evaluate(3f), Is.EqualTo(42.5f));
+            Assert.That(c.Evaluate(40f), Is.EqualTo(90f));
+            Assert.That(Curve("One", 2, 7).Evaluate(-3f), Is.EqualTo(7f));
+        }
+
+        [Test]
+        public void Importer_ReadsTheCurveEntity()
+        {
+            const string yaml = "Name: DamageCurve\nPoints:\n  - { In: 1, Out: 25 }\n  - { In: 5, Out: 60 }\nMetadata:\n  DisplayName: Damage\n";
+            var root = (YamlMapping)YamlParser.Parse(yaml);
+            Assert.That(SpecEntityMapper.Detect(root), Is.EqualTo(SpecEntityKind.Curve));
+            var built = UgasSpecImporter.BuildAll(yaml, "curve.ugasentity", out var errors);
+            foreach (var o in built) _spawned.Add(o);
+            Assert.That(errors, Is.Empty);
+            var curve = (CurveDefinition)built[0];
+            Assert.That(curve.CurveName, Is.EqualTo("DamageCurve"));
+            Assert.That(curve.Points.Count, Is.EqualTo(2));
+            Assert.That(curve.DisplayName, Is.EqualTo("Damage"));
+        }
+
+        [Test]
+        public void Importer_RefusesACurveWithUnorderedPoints()
+        {
+            const string yaml = "Name: Falling\nPoints:\n  - { In: 5, Out: 1 }\n  - { In: 1, Out: 2 }\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "curve.ugasentity", out var errors);
+            Assert.That(built, Is.Empty);
+            Assert.That(errors.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Importer_MapsAMagnitudeCurve_ValueDefaultsToOne()
+        {
+            const string yaml = "Name: Hit\nDurationPolicy: Instant\nModifiers:\n  - Attribute: Health\n    Operation: Add\n"
+                + "    Magnitude:\n      Type: ScalableFloat\n      Curve: DamageCurve\n      CurveInput: Level\n";
+            var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(so);
+            SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));
+            var m = so.Modifiers[0].Magnitude;
+            Assert.That(m.Curve, Is.EqualTo("DamageCurve"));
+            Assert.That(m.CurveInput, Is.EqualTo("Level"));
+            Assert.That(m.Value, Is.EqualTo(1f));
+        }
+    }
+}
