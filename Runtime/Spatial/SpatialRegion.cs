@@ -154,11 +154,11 @@ namespace Jbltx.Ugas.Spatial
             // An Instant effect has nothing to remove on exit; a failed application is not retried (§17.4 rule 3).
             int handle = 0;
             ExceptionDispatchInfo thrown = null;
-            try { gc.ApplyEffect(effect, 1, null, null, out handle); }
+            // Region ownership is counted as the instance is inserted or merged (§17.4), before any effect-event
+            // handler can run, so a snapshot taken from a handler already leaves the region's instance out.
+            try { gc.ApplyEffect(effect, 1, null, null, out handle, regionApplication: true); }
             catch (Exception e) { thrown = ExceptionDispatchInfo.Capture(e); }
             if (effect.DurationPolicy == DurationPolicy.Instant) handle = 0;
-            // Derived from occupancy: not persisted, and kept across a restore so exit still removes it (§17.4).
-            if (handle != 0 && gc != null) gc.MarkRegionApplied(handle);
             bool more = Track(gc, handle, handles);
             thrown?.Throw();
             return more;

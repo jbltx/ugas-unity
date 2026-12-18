@@ -124,6 +124,33 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.True);
         }
 
+        // A region's instance is region-owned the moment it is inserted, queued or merged: an effect-event
+        // handler that saves during the application's flush must already leave it out (§17.4, §14).
+        [TestCase(ExecutionPolicy.RunInParallel, EffectEventKind.Applied)]
+        [TestCase(ExecutionPolicy.RunInSequence, EffectEventKind.Queued)]
+        [TestCase(ExecutionPolicy.RunInMerge, EffectEventKind.Merged)]
+        public void SnapshotFromEffectEventHandler_ExcludesRegionOnlyInstance(ExecutionPolicy policy, EffectEventKind kind)
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var fx = Policy("GE_Zone", policy, 30f);
+            // Two regions apply the same effect: the second one's application is new, queued or merged.
+            world.AddRegion(Region("Z1", 5f, new List<GameplayEffectDefinition> { fx }), Vector3.zero);
+            world.AddRegion(Region("Z2", 5f, new List<GameplayEffectDefinition> { fx }), Vector3.zero);
+
+            var saved = new List<int>();
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "GE_Zone" && e.Kind == kind)
+                    saved.Add(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == fx).Count);
+            };
+            world.Tick();
+
+            Assert.That(saved, Is.Not.Empty, $"a {kind} event was delivered");
+            Assert.That(saved, Has.All.EqualTo(0), "region-only instances are never persisted, even mid-flush");
+        }
+
         private GameplayEffectDefinition Policy(string name, ExecutionPolicy policy, float duration)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();

@@ -265,7 +265,7 @@ namespace Jbltx.Ugas.Runtime
         // soon as the instance is inserted (or merged), before any tag, cue, attribute or effect-event callback
         // runs, so a caller that must track the instance still gets it when one of those callbacks throws.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, out int handle)
+            IReadOnlyDictionary<string, float> setByCaller, out int handle, bool regionApplication = false)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
@@ -273,7 +273,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref handle);
+                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref handle, regionApplication);
                 AfterEvent();
             }
             finally { EndOp(); }
@@ -292,7 +292,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
-            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref int handle)
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref int handle, bool regionApplication)
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
@@ -346,6 +346,7 @@ namespace Jbltx.Ugas.Runtime
                         // period nor fires ExecuteOnApplication again. The existing handle is the result.
                         handle = existing.Handle;
                         existing.InstanceCount++;
+                        if (regionApplication) existing.RegionApplications++;
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
@@ -373,6 +374,7 @@ namespace Jbltx.Ugas.Runtime
                         var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
                         handle = queued.Handle;
+                        if (regionApplication) queued.RegionApplications++;
                         Emit(EffectEventKind.Queued, effect, queued.Handle, Now);
                         return queued;
 
@@ -380,7 +382,7 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
 
-            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref handle);
+            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref handle, regionApplication);
         }
 
         private ActiveGameplayEffect FindActive(GameplayEffectDefinition effect)
@@ -456,7 +458,7 @@ namespace Jbltx.Ugas.Runtime
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
         private ActiveGameplayEffect ActivateNew(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, double duration, ref int handle)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, ref int handle, bool regionApplication = false)
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Now);
@@ -464,6 +466,7 @@ namespace Jbltx.Ugas.Runtime
             _active.Add(active);
             // Report the handle now: the tag, execution and cue callbacks below may throw or pool the record.
             handle = active.Handle;
+            if (regionApplication) active.RegionApplications++;
             Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
             var granted = effect.GrantedTags;
@@ -618,17 +621,6 @@ namespace Jbltx.Ugas.Runtime
             _uncapturedRestores.Clear();
             for (int i = 0; i < records.Count; i++) records[i].PendingCapture = false;
             if (records.Count > 0) _runtime.RecalculateAttributes();
-        }
-
-        /// <summary>
-        /// Counts the application that just returned <paramref name="handle"/> as a §17.4 region's. A region
-        /// that merged into an instance something else applied does not make it region-owned: the instance
-        /// stays persisted, while the region's exit still removes it (§9.6, §17.4 rule 1).
-        /// </summary>
-        internal void MarkRegionApplied(int handle)
-        {
-            var a = FindByHandle(handle);
-            if (a != null) a.RegionApplications++;
         }
 
         private ActiveGameplayEffect FindByHandle(int handle)

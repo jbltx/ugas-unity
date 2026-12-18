@@ -1007,7 +1007,7 @@ namespace Jbltx.Ugas.Runtime
         // As ApplyEffect, but `handle` gets the committed instance's handle (0 for none) even when an
         // OnEffectEvent subscriber throws while the application's events are delivered.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out int handle)
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out int handle, bool regionApplication = false)
         {
             handle = 0;
             EnsureInitialized();
@@ -1016,10 +1016,8 @@ namespace Jbltx.Ugas.Runtime
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out handle);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out handle, regionApplication);
         }
-
-        internal void MarkRegionApplied(int handle) => _effects.MarkRegionApplied(handle);
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag
         // (hierarchical, §7). Names resolve non-interning against the owner's registry — an unknown
