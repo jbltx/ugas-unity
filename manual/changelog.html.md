@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- §17.4: regions apply Effects instead of loose tags. `RegionDefinition` gains `AppliedEffects`. On entry a region
+  applies them in listed order, then one generated Infinite effect for its `GrantedTags` (§9.7), at level 1 with no
+  instigator. On exit it removes exactly the instances it applied. `UgasSpatialWorld.RemoveRegion` and scene unload
+  now remove them from every GC still inside. A failed application is not retried until re-entry.
+- §17.4: a region must declare `AppliedEffects` or `GrantedTags`. `SpatialRegion` throws `UgasException` otherwise,
+  and `SceneLoader.Load` logs an error, unloads what it loaded and rethrows.
+
 - §11.4: the importer reads input mapping files into `InputMappingDefinition` assets and rejects a
   `Keyboard`, `Mouse`, `Gamepad` or `Gyro` input outside the closed catalogue, naming the value and the allowed
   list. The catalogue is copied from spec tag `1.0.0-draft.17` in `DeviceInputCatalogue`. Modifier references

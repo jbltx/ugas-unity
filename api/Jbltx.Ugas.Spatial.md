@@ -36,7 +36,9 @@ requirement for predicted target selection.
 A placed region (SPEC §17.4): binds a [RegionDefinition](Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
 tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
 included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
-is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+gets each of the region's <code>AppliedEffects</code>, in listed order, then the region's own generated
+Infinite effect for <code>GrantedTags</code> (§9.7). A GC that left loses exactly the instances this
+region applied to it, not other instances of the same effects. Tags follow the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 

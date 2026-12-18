@@ -100,6 +100,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed">Changed</h3>
 <ul>
+<li><p>§17.4: regions apply Effects instead of loose tags. <code>RegionDefinition</code> gains <code>AppliedEffects</code>. On entry a region
+applies them in listed order, then one generated Infinite effect for its <code>GrantedTags</code> (§9.7), at level 1 with no
+instigator. On exit it removes exactly the instances it applied. <code>UgasSpatialWorld.RemoveRegion</code> and scene unload
+now remove them from every GC still inside. A failed application is not retried until re-entry.</p>
+</li>
+<li><p>§17.4: a region must declare <code>AppliedEffects</code> or <code>GrantedTags</code>. <code>SpatialRegion</code> throws <code>UgasException</code> otherwise,
+and <code>SceneLoader.Load</code> logs an error, unloads what it loaded and rethrows.</p>
+</li>
 <li><p>§11.4: the importer reads input mapping files into <code>InputMappingDefinition</code> assets and rejects a
 <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input outside the closed catalogue, naming the value and the allowed
 list. The catalogue is copied from spec tag <code>1.0.0-draft.17</code> in <code>DeviceInputCatalogue</code>. Modifier references

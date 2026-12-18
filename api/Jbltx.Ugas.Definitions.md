@@ -59,12 +59,12 @@ observer — never hidden state (§17.5) — so gameplay reacts through the tag 
 
  [RegionDefinition](Jbltx.Ugas.Definitions.RegionDefinition.md)
 
-Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the
-GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to
-grant; the world placement (origin) is supplied at runtime by
-[SpatialRegion](Jbltx.Ugas.Spatial.SpatialRegion.md). Gameplay reacts to the granted tags — a
-<code>Zone.Hazard.Fire</code> tag gates a burning effect, a <code>Biome.Snow</code> tag gates cold exposure
-(§16.2) — never to the region directly (§3.1: state flows through tags and effects).
+Authored data for a zone/region (SPEC §17.4): a standing volume that applies Gameplay Effects to
+the GCs whose anchor is inside it and removes them on exit. On entry it applies each of its
+[AppliedEffects](Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects) in listed order, then one runtime-generated Infinite effect granting
+[GrantedTags](Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags) (§9.7). A region MUST declare at least one of the two
+([IsValid](Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_IsValid)). The world placement (origin) is supplied at runtime by
+[SpatialRegion](Jbltx.Ugas.Spatial.SpatialRegion.md).
 
 ### Structs
 

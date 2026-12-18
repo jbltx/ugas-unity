@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class RegionDefinition | UGAS for Unity ">
       
-      <meta name="description" content="Authored data for a zone/region (SPEC &#167;17.4): a standing volume that grants Gameplay Tags to the GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to grant; the world placement (origin) is supplied at runtime by . Gameplay reacts to the granted tags — a Zone.Hazard.Fire tag gates a burning effect, a Biome.Snow tag gates cold exposure (&#167;16.2) — never to the region directly (&#167;3.1: state flows through tags and effects).">
+      <meta name="description" content="Authored data for a zone/region (SPEC &#167;17.4): a standing volume that applies Gameplay Effects to the GCs whose anchor is inside it and removes them on exit. On entry it applies each of its  in listed order, then one runtime-generated Infinite effect granting  (&#167;9.7). A region MUST declare at least one of the two (). The world placement (origin) is supplied at runtime by .">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -105,12 +105,12 @@
   
   </div>
 
-  <div class="markdown summary"><p>Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the
-GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to
-grant; the world placement (origin) is supplied at runtime by
-<a class="xref" href="Jbltx.Ugas.Spatial.SpatialRegion.html">SpatialRegion</a>. Gameplay reacts to the granted tags — a
-<code>Zone.Hazard.Fire</code> tag gates a burning effect, a <code>Biome.Snow</code> tag gates cold exposure
-(§16.2) — never to the region directly (§3.1: state flows through tags and effects).</p>
+  <div class="markdown summary"><p>Authored data for a zone/region (SPEC §17.4): a standing volume that applies Gameplay Effects to
+the GCs whose anchor is inside it and removes them on exit. On entry it applies each of its
+<a class="xref" href="Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects">AppliedEffects</a> in listed order, then one runtime-generated Infinite effect granting
+<a class="xref" href="Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags">GrantedTags</a> (§9.7). A region MUST declare at least one of the two
+(<a class="xref" href="Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_IsValid">IsValid</a>). The world placement (origin) is supplied at runtime by
+<a class="xref" href="Jbltx.Ugas.Spatial.SpatialRegion.html">SpatialRegion</a>.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -271,11 +271,43 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 </h2>
 
 
+  <a id="Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects">
+    <span dir="auto">AppliedEffects</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Effects applied to a GC on entry, in listed order, and removed on exit (§17.4).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;GameplayEffectDefinition&gt; AppliedEffects { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags">
     <span dir="auto">ExcludeTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L64"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L82"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -306,7 +338,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.GrantedTags">
     <span dir="auto">GrantedTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L56"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -337,7 +369,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_HalfExtents" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents">
     <span dir="auto">HalfExtents</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L72"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -364,11 +396,43 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
 
 
+  <a id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.IsValid*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.IsValid">
+    <span dir="auto">IsValid</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§17.4: a region MUST declare at least one of <code>AppliedEffects</code> and <code>GrantedTags</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool IsValid { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.Orientation*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.Orientation">
     <span dir="auto">Orientation</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The box orientation; a zero (never set) quaternion reads as identity.</p>
@@ -400,7 +464,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_P0" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.P0">
     <span dir="auto">P0</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L79"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -431,7 +495,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_P1" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.P1">
     <span dir="auto">P1</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L80"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -462,7 +526,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_Radius" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.Radius">
     <span dir="auto">Radius</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -493,7 +557,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_RegionName" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.RegionName">
     <span dir="auto">RegionName</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L50"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -524,7 +588,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_RequireTags" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.RequireTags">
     <span dir="auto">RequireTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L81"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -555,7 +619,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_Shape" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.Shape">
     <span dir="auto">Shape</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L51"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -590,7 +654,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_Populate_System_String_Jbltx_Ugas_Definitions_RegionShape_System_Single_System_Collections_Generic_List_System_String__" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.Populate(System.String,Jbltx.Ugas.Definitions.RegionShape,System.Single,System.Collections.Generic.List{System.String})">
     <span dir="auto">Populate(string, RegionShape, float, List&lt;string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L67"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L85"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Populates the asset (editor importer / authoring / tests).</p>
@@ -624,11 +688,43 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
 
 
+  <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetAppliedEffects_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetAppliedEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayEffectDefinition__" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.GameplayEffectDefinition})">
+    <span dir="auto">SetAppliedEffects(List&lt;GameplayEffectDefinition&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the effects applied on entry, in order (§17.4).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void SetAppliedEffects(List&lt;GameplayEffectDefinition&gt; appliedEffects)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>appliedEffects</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetBox_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetBox*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetBox_UnityEngine_Vector3_UnityEngine_Quaternion_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetBox(UnityEngine.Vector3,UnityEngine.Quaternion)">
     <span dir="auto">SetBox(Vector3, Quaternion)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L76"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L98"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the Box shape fields (§17.4).</p>
@@ -662,7 +758,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetCapsule_UnityEngine_Vector3_UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule(UnityEngine.Vector3,UnityEngine.Vector3)">
     <span dir="auto">SetCapsule(Vector3, Vector3)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L83"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L105"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the Capsule end points, as offsets from the region's Origin (§17.4).</p>
@@ -696,7 +792,7 @@ public sealed class RegionDefinition : ScriptableObject</code></pre>
 
   <h3 id="Jbltx_Ugas_Definitions_RegionDefinition_SetFilter_System_Collections_Generic_List_System_String__System_Collections_Generic_List_System_String__" data-uid="Jbltx.Ugas.Definitions.RegionDefinition.SetFilter(System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String})">
     <span dir="auto">SetFilter(List&lt;string&gt;, List&lt;string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/RegionDefinition.cs/#L112"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the region's §17.2 filter; only RequireTags and ExcludeTags apply to a region (§17.4).</p>

@@ -3183,6 +3183,19 @@ references:
   commentId: T:Jbltx.Ugas.Definitions.RegionDefinition
   fullName: Jbltx.Ugas.Definitions.RegionDefinition
   nameWithType: RegionDefinition
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects
+  name: AppliedEffects
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects
+  nameWithType: RegionDefinition.AppliedEffects
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects*
+  name: AppliedEffects
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.AppliedEffects
+  nameWithType: RegionDefinition.AppliedEffects
 - uid: Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags
   name: ExcludeTags
   href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags
@@ -3222,6 +3235,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents
   nameWithType: RegionDefinition.HalfExtents
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.IsValid
+  name: IsValid
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_IsValid
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.IsValid
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.IsValid
+  nameWithType: RegionDefinition.IsValid
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.IsValid*
+  name: IsValid
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_IsValid_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.IsValid
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.IsValid
+  nameWithType: RegionDefinition.IsValid
 - uid: Jbltx.Ugas.Definitions.RegionDefinition.Orientation
   name: Orientation
   href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_Orientation
@@ -3316,6 +3342,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.RegionDefinition.RequireTags
   nameWithType: RegionDefinition.RequireTags
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.GameplayEffectDefinition})
+  name: SetAppliedEffects(List<GameplayEffectDefinition>)
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetAppliedEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayEffectDefinition__
+  commentId: M:Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.GameplayEffectDefinition})
+  name.vb: SetAppliedEffects(List(Of GameplayEffectDefinition))
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects(System.Collections.Generic.List<Jbltx.Ugas.Definitions.GameplayEffectDefinition>)
+  fullName.vb: Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects(System.Collections.Generic.List(Of Jbltx.Ugas.Definitions.GameplayEffectDefinition))
+  nameWithType: RegionDefinition.SetAppliedEffects(List<GameplayEffectDefinition>)
+  nameWithType.vb: RegionDefinition.SetAppliedEffects(List(Of GameplayEffectDefinition))
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects*
+  name: SetAppliedEffects
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetAppliedEffects_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetAppliedEffects
+  nameWithType: RegionDefinition.SetAppliedEffects
 - uid: Jbltx.Ugas.Definitions.RegionDefinition.SetBox(UnityEngine.Vector3,UnityEngine.Quaternion)
   name: SetBox(Vector3, Quaternion)
   href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetBox_UnityEngine_Vector3_UnityEngine_Quaternion_
@@ -11195,6 +11237,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Spatial.SpatialRegion.Evaluate
   nameWithType: SpatialRegion.Evaluate
+- uid: Jbltx.Ugas.Spatial.SpatialRegion.IsReleased
+  name: IsReleased
+  href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_IsReleased
+  commentId: P:Jbltx.Ugas.Spatial.SpatialRegion.IsReleased
+  fullName: Jbltx.Ugas.Spatial.SpatialRegion.IsReleased
+  nameWithType: SpatialRegion.IsReleased
+- uid: Jbltx.Ugas.Spatial.SpatialRegion.IsReleased*
+  name: IsReleased
+  href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_IsReleased_
+  commentId: Overload:Jbltx.Ugas.Spatial.SpatialRegion.IsReleased
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.SpatialRegion.IsReleased
+  nameWithType: SpatialRegion.IsReleased
 - uid: Jbltx.Ugas.Spatial.SpatialRegion.Occupants
   name: Occupants
   href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_Occupants
@@ -11221,6 +11276,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Spatial.SpatialRegion.Origin
   nameWithType: SpatialRegion.Origin
+- uid: Jbltx.Ugas.Spatial.SpatialRegion.Release
+  name: Release()
+  href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_Release
+  commentId: M:Jbltx.Ugas.Spatial.SpatialRegion.Release
+  fullName: Jbltx.Ugas.Spatial.SpatialRegion.Release()
+  nameWithType: SpatialRegion.Release()
+- uid: Jbltx.Ugas.Spatial.SpatialRegion.Release*
+  name: Release
+  href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_Release_
+  commentId: Overload:Jbltx.Ugas.Spatial.SpatialRegion.Release
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.SpatialRegion.Release
+  nameWithType: SpatialRegion.Release
 - uid: Jbltx.Ugas.Spatial.TeamRelation
   name: TeamRelation
   href: api/Jbltx.Ugas.Spatial.TeamRelation.html

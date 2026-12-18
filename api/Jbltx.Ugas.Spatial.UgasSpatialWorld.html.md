@@ -166,7 +166,8 @@ public bool RemoveObserver(Perception perception)
 
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveRegion_Jbltx_Ugas_Spatial_SpatialRegion_"></a> RemoveRegion\(SpatialRegion\)
 
-Stops evaluating a region (does not retroactively remove its granted tags).
+Stops evaluating a region and removes the effects (and generated tag effect) it applied from
+every GC still inside it (§17.4).
 
 ```csharp
 public bool RemoveRegion(SpatialRegion region)
@@ -182,7 +183,7 @@ public bool RemoveRegion(SpatialRegion region)
 
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick"></a> Tick\(\)
 
-Re-evaluates every region (occupancy → tag grants) and every observer's perception
+Re-evaluates every region (occupancy → effect applications) and every observer's perception
 (awareness) against the current world state. Call on the ambient §10.6 spatial cadence.
 
 ```csharp

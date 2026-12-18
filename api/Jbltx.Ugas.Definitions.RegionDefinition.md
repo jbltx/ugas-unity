@@ -2,12 +2,12 @@
 
 Namespace: [Jbltx.Ugas.Definitions](Jbltx.Ugas.Definitions.md)  
 
-Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the
-GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to
-grant; the world placement (origin) is supplied at runtime by
-[SpatialRegion](Jbltx.Ugas.Spatial.SpatialRegion.md). Gameplay reacts to the granted tags — a
-<code>Zone.Hazard.Fire</code> tag gates a burning effect, a <code>Biome.Snow</code> tag gates cold exposure
-(§16.2) — never to the region directly (§3.1: state flows through tags and effects).
+Authored data for a zone/region (SPEC §17.4): a standing volume that applies Gameplay Effects to
+the GCs whose anchor is inside it and removes them on exit. On entry it applies each of its
+[AppliedEffects](Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects) in listed order, then one runtime-generated Infinite effect granting
+[GrantedTags](Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags) (§9.7). A region MUST declare at least one of the two
+([IsValid](Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_IsValid)). The world placement (origin) is supplied at runtime by
+[SpatialRegion](Jbltx.Ugas.Spatial.SpatialRegion.md).
 
 ```csharp
 [CreateAssetMenu(menuName = "UGAS/Region", fileName = "RegionDefinition")]
@@ -22,6 +22,18 @@ public sealed class RegionDefinition : ScriptableObject
 [RegionDefinition](Jbltx.Ugas.Definitions.RegionDefinition.md)
 
 ## Properties
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects"></a> AppliedEffects
+
+Effects applied to a GC on entry, in listed order, and removed on exit (§17.4).
+
+```csharp
+public IReadOnlyList<GameplayEffectDefinition> AppliedEffects { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags"></a> ExcludeTags
 
@@ -52,6 +64,18 @@ public Vector3 HalfExtents { get; }
 #### Property Value
 
  Vector3
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid"></a> IsValid
+
+§17.4: a region MUST declare at least one of <code>AppliedEffects</code> and <code>GrantedTags</code>.
+
+```csharp
+public bool IsValid { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation"></a> Orientation
 
@@ -144,6 +168,18 @@ public void Populate(string regionName, RegionShape shape, float radius, List<st
 `radius` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 `grantedTags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetAppliedEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayEffectDefinition__"></a> SetAppliedEffects\(List<GameplayEffectDefinition\>\)
+
+Sets the effects applied on entry, in order (§17.4).
+
+```csharp
+public void SetAppliedEffects(List<GameplayEffectDefinition> appliedEffects)
+```
+
+#### Parameters
+
+`appliedEffects` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetBox_UnityEngine_Vector3_UnityEngine_Quaternion_"></a> SetBox\(Vector3, Quaternion\)
 

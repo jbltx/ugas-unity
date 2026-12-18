@@ -2043,12 +2043,12 @@ observer — never hidden state (§17.5) — so gameplay reacts through the tag 
 
  [RegionDefinition](api/Jbltx.Ugas.Definitions.RegionDefinition.md)
 
-Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the
-GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to
-grant; the world placement (origin) is supplied at runtime by
-[SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md). Gameplay reacts to the granted tags — a
-<code>Zone.Hazard.Fire</code> tag gates a burning effect, a <code>Biome.Snow</code> tag gates cold exposure
-(§16.2) — never to the region directly (§3.1: state flows through tags and effects).
+Authored data for a zone/region (SPEC §17.4): a standing volume that applies Gameplay Effects to
+the GCs whose anchor is inside it and removes them on exit. On entry it applies each of its
+[AppliedEffects](api/Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects) in listed order, then one runtime-generated Infinite effect granting
+[GrantedTags](api/Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags) (§9.7). A region MUST declare at least one of the two
+([IsValid](api/Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_IsValid)). The world placement (origin) is supplied at runtime by
+[SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md).
 
 ### Structs
 
@@ -4471,12 +4471,12 @@ public double Period
 
 Namespace: [Jbltx.Ugas.Definitions](api/Jbltx.Ugas.Definitions.md)  
 
-Authored data for a zone/region (SPEC §17.4): a standing volume that grants Gameplay Tags to the
-GCs whose anchor is inside it and removes them on exit. This asset holds the shape + the tags to
-grant; the world placement (origin) is supplied at runtime by
-[SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md). Gameplay reacts to the granted tags — a
-<code>Zone.Hazard.Fire</code> tag gates a burning effect, a <code>Biome.Snow</code> tag gates cold exposure
-(§16.2) — never to the region directly (§3.1: state flows through tags and effects).
+Authored data for a zone/region (SPEC §17.4): a standing volume that applies Gameplay Effects to
+the GCs whose anchor is inside it and removes them on exit. On entry it applies each of its
+[AppliedEffects](api/Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects) in listed order, then one runtime-generated Infinite effect granting
+[GrantedTags](api/Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags) (§9.7). A region MUST declare at least one of the two
+([IsValid](api/Jbltx.Ugas.Definitions.RegionDefinition.md#Jbltx_Ugas_Definitions_RegionDefinition_IsValid)). The world placement (origin) is supplied at runtime by
+[SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md).
 
 ```csharp
 [CreateAssetMenu(menuName = "UGAS/Region", fileName = "RegionDefinition")]
@@ -4491,6 +4491,18 @@ public sealed class RegionDefinition : ScriptableObject
 [RegionDefinition](api/Jbltx.Ugas.Definitions.RegionDefinition.md)
 
 ## Properties
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_AppliedEffects"></a> AppliedEffects
+
+Effects applied to a GC on entry, in listed order, and removed on exit (§17.4).
+
+```csharp
+public IReadOnlyList<GameplayEffectDefinition> AppliedEffects { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayEffectDefinition](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags"></a> ExcludeTags
 
@@ -4521,6 +4533,18 @@ public Vector3 HalfExtents { get; }
 #### Property Value
 
  Vector3
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_IsValid"></a> IsValid
+
+§17.4: a region MUST declare at least one of <code>AppliedEffects</code> and <code>GrantedTags</code>.
+
+```csharp
+public bool IsValid { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation"></a> Orientation
 
@@ -4613,6 +4637,18 @@ public void Populate(string regionName, RegionShape shape, float radius, List<st
 `radius` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 `grantedTags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetAppliedEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayEffectDefinition__"></a> SetAppliedEffects\(List<GameplayEffectDefinition\>\)
+
+Sets the effects applied on entry, in order (§17.4).
+
+```csharp
+public void SetAppliedEffects(List<GameplayEffectDefinition> appliedEffects)
+```
+
+#### Parameters
+
+`appliedEffects` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GameplayEffectDefinition](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetBox_UnityEngine_Vector3_UnityEngine_Quaternion_"></a> SetBox\(Vector3, Quaternion\)
 
@@ -14825,7 +14861,9 @@ requirement for predicted target selection.
 A placed region (SPEC §17.4): binds a [RegionDefinition](api/Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
 tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
 included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
-is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+gets each of the region's <code>AppliedEffects</code>, in listed order, then the region's own generated
+Infinite effect for <code>GrantedTags</code> (§9.7). A GC that left loses exactly the instances this
+region applied to it, not other instances of the same effects. Tags follow the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 
@@ -15780,7 +15818,9 @@ Namespace: [Jbltx.Ugas.Spatial](api/Jbltx.Ugas.Spatial.md)
 A placed region (SPEC §17.4): binds a [RegionDefinition](api/Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
 tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
 included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
-is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+gets each of the region's <code>AppliedEffects</code>, in listed order, then the region's own generated
+Infinite effect for <code>GrantedTags</code> (§9.7). A GC that left loses exactly the instances this
+region applied to it, not other instances of the same effects. Tags follow the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 
@@ -15802,7 +15842,12 @@ segment <code>Origin + P0</code> to <code>Origin + P1</code>. A point exactly on
 <p>
 [Tick()](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) evaluates all regions together so that every entry, across all
 regions, is processed before any exit (§17.4). [Evaluate(ISpatialQueryProvider)](api/Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) runs both phases for this
-region alone. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14).
+region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+</p>
+<p>
+Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried
+while the GC stays inside. [Release()](api/Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Release) removes every instance from the GCs inside, for a
+region that is removed or unloaded.
 </p>
 
 ## Constructors
@@ -15832,6 +15877,18 @@ public RegionDefinition Definition { get; }
 #### Property Value
 
  [RegionDefinition](api/Jbltx.Ugas.Definitions.RegionDefinition.md)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialRegion_IsReleased"></a> IsReleased
+
+Re-computes occupancy for this region alone: entries, then exits.
+
+```csharp
+public bool IsReleased { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Occupants"></a> Occupants
 
@@ -15877,8 +15934,6 @@ public bool ContainsPoint(Vector3 point)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_"></a> Evaluate\(ISpatialQueryProvider\)
 
-Re-computes occupancy for this region alone: entries, then exits.
-
 ```csharp
 public void Evaluate(ISpatialQueryProvider provider)
 ```
@@ -15886,6 +15941,15 @@ public void Evaluate(ISpatialQueryProvider provider)
 #### Parameters
 
 `provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Release"></a> Release\(\)
+
+Removes every instance this region applied from the GCs still inside, in GC creation order, and
+empties the occupancy. Called when the region is removed from its world or its scene unloads.
+
+```csharp
+public void Release()
+```
 
 ---
 
@@ -16081,7 +16145,8 @@ public bool RemoveObserver(Perception perception)
 
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveRegion_Jbltx_Ugas_Spatial_SpatialRegion_"></a> RemoveRegion\(SpatialRegion\)
 
-Stops evaluating a region (does not retroactively remove its granted tags).
+Stops evaluating a region and removes the effects (and generated tag effect) it applied from
+every GC still inside it (§17.4).
 
 ```csharp
 public bool RemoveRegion(SpatialRegion region)
@@ -16097,7 +16162,7 @@ public bool RemoveRegion(SpatialRegion region)
 
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick"></a> Tick\(\)
 
-Re-evaluates every region (occupancy → tag grants) and every observer's perception
+Re-evaluates every region (occupancy → effect applications) and every observer's perception
 (awareness) against the current world state. Call on the ambient §10.6 spatial cadence.
 
 ```csharp
@@ -16832,6 +16897,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+
+- §17.4: regions apply Effects instead of loose tags. `RegionDefinition` gains `AppliedEffects`. On entry a region
+  applies them in listed order, then one generated Infinite effect for its `GrantedTags` (§9.7), at level 1 with no
+  instigator. On exit it removes exactly the instances it applied. `UgasSpatialWorld.RemoveRegion` and scene unload
+  now remove them from every GC still inside. A failed application is not retried until re-entry.
+- §17.4: a region must declare `AppliedEffects` or `GrantedTags`. `SpatialRegion` throws `UgasException` otherwise,
+  and `SceneLoader.Load` logs an error, unloads what it loaded and rethrows.
 
 - §11.4: the importer reads input mapping files into `InputMappingDefinition` assets and rejects a
   `Keyboard`, `Mouse`, `Gamepad` or `Gyro` input outside the closed catalogue, naming the value and the allowed

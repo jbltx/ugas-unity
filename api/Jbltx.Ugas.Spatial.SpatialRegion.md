@@ -5,7 +5,9 @@ Namespace: [Jbltx.Ugas.Spatial](Jbltx.Ugas.Spatial.md)
 A placed region (SPEC §17.4): binds a [RegionDefinition](Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
 tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
 included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
-is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+gets each of the region's <code>AppliedEffects</code>, in listed order, then the region's own generated
+Infinite effect for <code>GrantedTags</code> (§9.7). A GC that left loses exactly the instances this
+region applied to it, not other instances of the same effects. Tags follow the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 
@@ -27,7 +29,12 @@ segment <code>Origin + P0</code> to <code>Origin + P1</code>. A point exactly on
 <p>
 [Tick()](Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) evaluates all regions together so that every entry, across all
 regions, is processed before any exit (§17.4). [Evaluate(ISpatialQueryProvider)](Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) runs both phases for this
-region alone. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14).
+region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+</p>
+<p>
+Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried
+while the GC stays inside. [Release()](Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Release) removes every instance from the GCs inside, for a
+region that is removed or unloaded.
 </p>
 
 ## Constructors
@@ -57,6 +64,18 @@ public RegionDefinition Definition { get; }
 #### Property Value
 
  [RegionDefinition](Jbltx.Ugas.Definitions.RegionDefinition.md)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialRegion_IsReleased"></a> IsReleased
+
+Re-computes occupancy for this region alone: entries, then exits.
+
+```csharp
+public bool IsReleased { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Occupants"></a> Occupants
 
@@ -102,8 +121,6 @@ public bool ContainsPoint(Vector3 point)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_"></a> Evaluate\(ISpatialQueryProvider\)
 
-Re-computes occupancy for this region alone: entries, then exits.
-
 ```csharp
 public void Evaluate(ISpatialQueryProvider provider)
 ```
@@ -111,3 +128,12 @@ public void Evaluate(ISpatialQueryProvider provider)
 #### Parameters
 
 `provider` [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Release"></a> Release\(\)
+
+Removes every instance this region applied from the GCs still inside, in GC creation order, and
+empties the occupancy. Called when the region is removed from its world or its scene unloads.
+
+```csharp
+public void Release()
+```

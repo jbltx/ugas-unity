@@ -308,7 +308,7 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
   <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_AddObserver_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Definitions_PerceptionDefinition_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.AddObserver(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Definitions.PerceptionDefinition)">
     <span dir="auto">AddObserver(UgasController, PerceptionDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L68"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an observer with a perception definition and starts evaluating it.</p>
@@ -386,7 +386,7 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
   <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_ApplyAreaEffect_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Definitions_GameplayEffectDefinition_UnityEngine_Vector3_System_Int32_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.ApplyAreaEffect(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Definitions.GameplayEffectDefinition,UnityEngine.Vector3,System.Int32)">
     <span dir="auto">ApplyAreaEffect(UgasController, GameplayEffectDefinition, Vector3, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L93"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L125"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Convenience for §17.3 area application through this world's provider: applies
@@ -462,7 +462,7 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
   <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveObserver_Jbltx_Ugas_Spatial_Perception_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.RemoveObserver(Jbltx.Ugas.Spatial.Perception)">
     <span dir="auto">RemoveObserver(Perception)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L68"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L76"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Stops evaluating an observer's perception.</p>
@@ -499,10 +499,11 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
   <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_RemoveRegion_Jbltx_Ugas_Spatial_SpatialRegion_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.RemoveRegion(Jbltx.Ugas.Spatial.SpatialRegion)">
     <span dir="auto">RemoveRegion(SpatialRegion)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Stops evaluating a region (does not retroactively remove its granted tags).</p>
+  <div class="markdown level1 summary"><p>Stops evaluating a region and removes the effects (and generated tag effect) it applied from
+every GC still inside it (§17.4).</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -536,10 +537,10 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
   <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Tick">
     <span dir="auto">Tick()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L89"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Re-evaluates every region (occupancy → tag grants) and every observer's perception
+  <div class="markdown level1 summary"><p>Re-evaluates every region (occupancy → effect applications) and every observer's perception
 (awareness) against the current world state. Call on the ambient §10.6 spatial cadence.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
