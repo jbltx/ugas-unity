@@ -167,9 +167,10 @@ namespace Jbltx.Ugas.Input
 
                 case InputModifierType.RadialScaling:
                 {
-                    float max = m.MaxRadius > 0f ? m.MaxRadius : 1f;
+                    // The schema puts no lower bound on MaxRadius: an authored 0 caps to zero, negatives clamp to 0.
+                    float max = Mathf.Max(0f, m.MaxRadius);
                     float mag = value.magnitude;
-                    return mag > max ? value * (max / mag) : value;
+                    return mag > max ? (max > 0f ? value * (max / mag) : Vector3.zero) : value;
                 }
 
                 case InputModifierType.Custom:
@@ -238,7 +239,8 @@ namespace Jbltx.Ugas.Input
             switch (m.CurveType)
             {
                 case ResponseCurveType.Exponential:
-                    return sign * Mathf.Pow(a, m.Exponent <= 0f ? 1f : m.Exponent);
+                    // The schema puts no bound on Exponent: honour it as authored; zero input stays zero.
+                    return a > 0f ? sign * Mathf.Pow(a, m.Exponent) : 0f;
                 case ResponseCurveType.Custom:
                     return sign * Piecewise(a, m.CurvePoints);
                 case ResponseCurveType.SCurve:

@@ -112,6 +112,18 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Modifiers_AuthoredZeroParameters_AreHonoured_NotReplacedByDefaults()
+        {
+            var v = new Vector3(0.3f, 0.4f, 0f);
+            Assert.That(InputModifiers.Apply(new InputModifierDefinition { Type = InputModifierType.RadialScaling, MaxRadius = 0f }, v), Is.EqualTo(Vector3.zero));
+            var curve = new InputModifierDefinition { Type = InputModifierType.ResponseCurve, CurveType = ResponseCurveType.Exponential, Exponent = 0f };
+            var r = InputModifiers.Apply(curve, new Vector3(0.25f, -0.5f, 0f));
+            Assert.That(r.x, Is.EqualTo(1f).Within(1e-5f));
+            Assert.That(r.y, Is.EqualTo(-1f).Within(1e-5f));
+            Assert.That(r.z, Is.EqualTo(0f));
+        }
+
+        [Test]
         public void CustomModifier_RunsRegisteredCalculator_OtherwisePassesThrough()
         {
             var m = new InputModifierDefinition { Type = InputModifierType.Custom, CalculatorClass = "Test_Halve" };
