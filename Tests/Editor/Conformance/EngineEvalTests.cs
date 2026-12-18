@@ -27,7 +27,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static readonly SortedDictionary<string, Dictionary<string, object>> Results =
             new SortedDictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
 
-        private static string TasksDir => Path.Combine(CorpusPaths.SpecRoot, "evals", "tasks");
+        // A spec checkout (UGAS_SPEC_DIR) keeps the tasks under evals/authoring/tasks; sync.sh vendors them as evals/tasks.
+        private static string TasksDir
+        {
+            get
+            {
+                string checkout = Path.Combine(CorpusPaths.SpecRoot, "evals", "authoring", "tasks");
+                return Directory.Exists(checkout) ? checkout : Path.Combine(CorpusPaths.SpecRoot, "evals", "tasks");
+            }
+        }
         private static string RunsDir
         {
             get
@@ -69,6 +77,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public void Tasks_AreVendored()
         {
             Assert.That(TaskIds(), Is.Not.Empty, $"no tasks under {TasksDir}; run ci/conformance~/sync.sh");
+        }
+
+        /// <summary>A run may hold a subset of the tasks, but not none: a wrong path would otherwise skip every task.</summary>
+        [Test]
+        public void Run_HoldsAtLeastOneTask()
+        {
+            if (RunsDir == null) Assert.Ignore("UGAS_EVAL_RUNS is not set");
+            Assert.That(Directory.Exists(RunsDir), $"UGAS_EVAL_RUNS: {RunsDir} does not exist");
+            Assert.That(TaskIds().Any(id => Directory.Exists(Path.Combine(RunsDir, id))),
+                $"UGAS_EVAL_RUNS: {RunsDir} holds none of the tasks under {TasksDir}");
         }
 
         /// <summary>Agent outputs name the spec release they were written against; the import does not grade it.</summary>

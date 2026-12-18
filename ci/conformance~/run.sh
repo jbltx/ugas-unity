@@ -69,11 +69,13 @@ else
   behavior_status=2
 fi
 
+eval_status=0
 if [ "${UGAS_EVALS:-0}" = 1 ]; then
   if [ -f "$UGAS_EVAL_OUT" ]; then
     "$python" -c 'import json, sys; r = json.load(open(sys.argv[1])); print("engine evals (%s): %d/%d tasks passed" % (r["mode"], r["passed"], r["total"]))' "$UGAS_EVAL_OUT"
   else
     echo "No engine eval report; see $out_dir/unity.log" >&2
+    eval_status=2
   fi
 fi
 
@@ -83,4 +85,5 @@ if [ "$unity_status" -ne 0 ]; then
   exit 1
 fi
 [ "$runner_status" -ne 0 ] && exit "$runner_status"
+[ "$eval_status" -ne 0 ] && exit "$eval_status"
 exit "$behavior_status"
