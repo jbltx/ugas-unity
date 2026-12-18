@@ -270,5 +270,35 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(events.FindAll(x => x == "Add:GameplayCue.C").Count, Is.EqualTo(1));
             Assert.That(events.FindAll(x => x == "Add:GameplayCue.A").Count, Is.EqualTo(1));
         }
+
+        private GameplayEffectDefinition InstantAdd(float magnitude)
+        {
+            var e = New<GameplayEffectDefinition>();
+            e.Populate("Startup.Plus", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Power", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(magnitude) } },
+                null, null, null);
+            return e;
+        }
+
+        [Test]
+        public void BaseValueOverrides_ApplyBeforeStartupEffects()
+        {
+            // §18.2 rule 3: override 100, then the configuration's Instant +5 writes over it: 105.
+            var gc = NewController();
+            gc.Bootstrap(Config(null, new List<StartupEffectConfig> { new StartupEffectConfig { Effect = InstantAdd(5f), Level = 1 } }),
+                null, new[] { new KeyValuePair<string, float>("Power", 100f) });
+            Assert.That(gc.GetBaseValue("Power"), Is.EqualTo(105f).Within(1e-4f));
+            Assert.That(gc.GetCurrentValue("Power"), Is.EqualTo(105f).Within(1e-4f));
+        }
+
+        [Test]
+        public void BaseValueOverride_OnUnregisteredAttribute_Throws_AndCreatesNothing()
+        {
+            // §18.2 rule 4: an override cannot add an Attribute.
+            var gc = NewController();
+            Assert.Throws<UgasException>(() => gc.Bootstrap(Config(null, null), null,
+                new[] { new KeyValuePair<string, float>("Mana", 50f) }));
+            Assert.That(gc.FindAttribute("Mana"), Is.Null);
+        }
     }
 }

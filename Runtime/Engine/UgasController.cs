@@ -168,8 +168,29 @@ namespace Jbltx.Ugas.Runtime
         /// configuration's <c>Team</c> when it is not null (a scene placement's or the creating code's, §17.2).
         /// A team already given with <see cref="AssignTeam"/> stays.
         /// </summary>
-        public void Bootstrap(GameplayControllerConfig config, string team)
+        public void Bootstrap(GameplayControllerConfig config, string team) => Bootstrap(config, team, null);
+
+        /// <summary>
+        /// As <see cref="Bootstrap(GameplayControllerConfig, string)"/>, with Base Value overrides (a scene
+        /// placement's <c>AttributeOverrides</c>, §18.2 rule 3). They replace the configuration's Base Values
+        /// once the attribute sets are registered, before any effect (the configuration's <c>OwnedTags</c>
+        /// effect and startup effects included) is applied. An initial Base Value is not a write (§5.2).
+        /// </summary>
+        /// <exception cref="UgasException">An override names an Attribute this controller does not register
+        /// (§18.2 rule 4); checked before anything is initialised, and no Attribute is created.</exception>
+        public void Bootstrap(GameplayControllerConfig config, string team,
+            IEnumerable<KeyValuePair<string, float>> baseValueOverrides)
         {
+            if (baseValueOverrides != null)
+            {
+                foreach (var o in baseValueOverrides)
+                {
+                    if (!ConfigRegisters(config, o.Key))
+                        throw new UgasException(
+                            $"UGAS: attribute override '{o.Key}' on '{name}' names an Attribute its controller '{config.name}' does not register (§18.2).");
+                }
+            }
+
             if (!_teamFixed) AssignTeam(team ?? config.Team);
             EnsureInitialized();
             foreach (var setDef in config.AttributeSets)
@@ -183,6 +204,12 @@ namespace Jbltx.Ugas.Runtime
                 {
                     attr.BaseValue = sv.BaseValue;
                 }
+            }
+
+            // §18.2 rule 3: placement overrides are Base Values, set before any effect is applied.
+            if (baseValueOverrides != null)
+            {
+                foreach (var o in baseValueOverrides) FindAttribute(o.Key).BaseValue = o.Value;
             }
 
             foreach (var grant in config.GrantedAbilities)
@@ -209,6 +236,18 @@ namespace Jbltx.Ugas.Runtime
                 }
                 ApplyEffect(effect, Mathf.Max(1, startup.Level));
             }
+        }
+
+        private static bool ConfigRegisters(GameplayControllerConfig config, string attributeName)
+        {
+            if (string.IsNullOrEmpty(attributeName)) return false;
+            foreach (var setDef in config.AttributeSets)
+            {
+                if (setDef == null) continue;
+                foreach (var a in setDef.Attributes)
+                    if (a.Name == attributeName) return true;
+            }
+            return false;
         }
 
         // ---- Attribute sets ----
