@@ -26,9 +26,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 "§4.5/§10.8: TryActivateAbility takes no target, so the supplied target cannot be the only candidate; " +
                 "§17.2: no team model (Team, Allied/Hostile/Neutral), so ApplyEffectToTarget ignores Affiliation and its " +
                 "nearest-in-range query can return the instigator; the rival is never hit",
-            ["E07-executions-of-every-controller-precede-expiries"] =
-                "§9.3 rule 4 (draft.17): each UgasController ticks its own effects, so an expiry on one controller is " +
-                "processed before a periodic execution due at the same instant on another, which then misses the buff",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

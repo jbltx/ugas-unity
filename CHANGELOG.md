@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §9.3 rule 4 and §10.7 rule 8 across controllers: `UgasWorld` is a clock shared by controllers that can
+  affect one another. At one instant it runs the due waits of all of them in the order they began waiting,
+  then every periodic execution in world-wide activation order, then every expiry. Each controller starts
+  in a world of its own, so a lone controller is unchanged; `UgasWorld.Add` joins one, keeping its time
+  left. `UgasController.Tick` advances its whole world, and Update advances it once per frame. The engine
+  driver runs each scenario's controllers in one world, and E07 passes at every step size.
 - Engine conformance (series E): `sync.sh` vendors `conformance/engine`, and `run.sh` replays it by default
   (`EngineConformance` category) and checks it with the spec runner's `--results`. The driver reads several
   controllers, inline `AttributeBased` magnitudes (with `Snapshot`) and pack ability activation.

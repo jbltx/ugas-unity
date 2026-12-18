@@ -28,10 +28,6 @@ namespace Jbltx.Ugas.Runtime
         private readonly List<ActiveGameplayEffect> _pending = new List<ActiveGameplayEffect>();
         private int _nextHandle = 1;
 
-        // Handle lists collected per instant, pooled to stay allocation-free. Each ProcessInstant call
-        // rents its own list, so a subscriber that re-enters (CloseInstant / Tick) cannot clobber it.
-        private readonly Stack<List<int>> _scratchPool = new Stack<List<int>>();
-
         // Every float timing input (durations, tick deltas, v1 snapshot accumulators) widens through
         // this one conversion, so the same float always maps to the same double: a Tick of exactly a
         // duration lands on its expiry. It goes through decimal, which keeps the float's shortest
@@ -51,23 +47,7 @@ namespace Jbltx.Ugas.Runtime
         // clock (at least 1e-15) for double rounding of absolute times. The clock term is a few ulps
         // (about 9 at any magnitude), so events that are distinct on one clock stay distinct when a
         // snapshot is restored onto an older one. It is fixed for the instance's whole run: it does not
-        // depend on elapsed time or execution count.
-        // The clock is a Neumaier compensated sum of the widened Tick deltas, so many small ticks land on
-        // the same time as one large tick (50,000 x 0.02 is 1000, not 999.99999999938). Plain summation
-        // drifts by more than the same-instant tolerance over long runs. Now is _clockSum + _clockComp.
-        private double _clockSum;
-        private double _clockComp;
-        // True while a positive-delta Tick is advancing the clock; a nested positive-delta Tick throws.
-        private bool _advancing;
-
-        private double AdvanceClock(double delta)
-        {
-            double t = _clockSum + delta;
-            if (Math.Abs(_clockSum) >= Math.Abs(delta)) _clockComp += (_clockSum - t) + delta;
-            else _clockComp += (delta - t) + _clockSum;
-            _clockSum = t;
-            return t + _clockComp;
-        }
+        // depend on elapsed time or execution count. The clock itself belongs to the UgasWorld (§9.3 rule 4).
 
         internal static double InstantTolerance(ActiveGameplayEffect a, double t)
         {
@@ -113,7 +93,13 @@ namespace Jbltx.Ugas.Runtime
         /// application or removal made at an instant come before that instant's executions and expiries
         /// (§9.3 rules 4 and 6). A read between two ticks can therefore show at most one instant pending.
         /// </remarks>
-        public double Now { get; private set; }
+        public double Now => World.Now;
+
+        /// <summary>
+        /// The world whose clock this system runs on (§9.3 rule 4). A new system has a world of its own;
+        /// <see cref="UgasWorld.Add(UgasController)"/> moves it into a shared one.
+        /// </summary>
+        public UgasWorld World { get; internal set; }
 
         // Events are buffered while a public operation mutates state and flushed once the outermost
         // operation has committed, so a subscriber that applies/removes effects never sees (or breaks)
@@ -145,11 +131,15 @@ namespace Jbltx.Ugas.Runtime
         /// subscribers, cue callbacks and wait continuations it runs before it commits) is in progress. False
         /// during the post-commit event flush.
         /// </summary>
-        public bool OperationInProgress => _opDepth > 0 || _advancing;
+        public bool OperationInProgress => World.OperationInProgress;
 
-        private void BeginOp() => _opDepth++;
+        // This system's own share of OperationInProgress: an operation of its own is open or flushing.
+        internal bool OwnOperationOpen => _opDepth > 0;
+        internal bool Flushing => _flushing;
 
-        private void EndOp()
+        internal void BeginOp() => _opDepth++;
+
+        internal void EndOp()
         {
             if (--_opDepth > 0 || _flushing) return;
             _flushing = true;
@@ -224,12 +214,15 @@ namespace Jbltx.Ugas.Runtime
         public GameplayEffectsSystem(IUgasRuntime runtime)
         {
             _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
+            new UgasWorld().Attach(this);
         }
+
+        internal IUgasRuntime Runtime => _runtime;
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
 
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
-        private UgasController Gate => _runtime as UgasController;
+        internal UgasController Gate => _runtime as UgasController;
 
         private bool IsLive(int handle)
         {
@@ -398,6 +391,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller);
             StartSchedule(active, Now);
+            active.ActivationOrder = World.NextActivationOrder();
             _active.Add(active);
             Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
@@ -707,6 +701,7 @@ namespace Jbltx.Ugas.Runtime
 
         private void FinishRestore(ActiveGameplayEffect a)
         {
+            a.ActivationOrder = World.NextActivationOrder();
             _active.Add(a);
             _restoredHandles.Add(a.Handle);
             var granted = a.Definition.GrantedTags;
@@ -732,72 +727,18 @@ namespace Jbltx.Ugas.Runtime
         /// deferred by the controller (see UgasController.DeferWhileCommitting) and run after it settles.
         /// Callbacks run from the post-commit event flush may advance time.
         /// </remarks>
-        public void Tick(float deltaSeconds)
-        {
-            if (Gate != null && Gate.DeferWhileCommitting(() => Tick(deltaSeconds))) return;
-            if (deltaSeconds > 0f && (_opDepth > 0 || _advancing))
-                throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
-            BeginOp();
-            try
-            {
-                if (_waitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
-                ProcessInstant(Now, double.PositiveInfinity);
-                if (deltaSeconds <= 0f) return;
-                _advancing = true;
-                bool completed = false;
-                try
-                {
-                    double target = AdvanceClock(ToTime(deltaSeconds));
-                    // One instant at a time, earliest first. Events within tolerance of target belong to
-                    // the target instant and stay pending, however close an earlier instant is.
-                    while (EarliestDue(target, out double due))
-                    {
-                        if (due > Now) Now = due;
-                        ProcessInstant(due, target);
-                    }
-                    Now = target;
-                    completed = true;
-                }
-                finally
-                {
-                    _advancing = false;
-                    // A callback threw before the target was reached: pull the accumulator back to the
-                    // last processed instant so it never runs ahead of Now.
-                    if (!completed) { _clockSum = Now; _clockComp = 0.0; }
-                }
-            }
-            finally { EndOp(); }
-        }
+        public void Tick(float deltaSeconds) => World.AdvanceEffects(deltaSeconds);
 
         /// <summary>
         /// Processes every execution and expiry due at <see cref="Now"/> without advancing time. Call it
         /// once every application and removal of the current instant has been made, before reading state
         /// that must include that instant's executions and expiries. The controller's frame update does
-        /// not call it; the next Tick does.
+        /// not call it; the next Tick does. In a shared <see cref="UgasWorld"/> it closes the instant of every
+        /// controller in it, in the one order of §9.3 rule 4.
         /// </summary>
-        public void CloseInstant()
-        {
-            if (Gate != null && Gate.DeferWhileCommitting(CloseInstant)) return;
-            // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
-            // here would let later waits and executions overtake the rest of this wait's task chain.
-            if (_waitDepth > 0) return;
-            // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
-            // effect), so repeat, flushing each pass, until nothing is due at Now.
-            for (int pass = 0; ; pass++)
-            {
-                if (pass >= MaxCloseInstantPasses)
-                    throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
-                BeginOp();
-                try { ProcessInstant(Now, double.PositiveInfinity); }
-                finally { EndOp(); }
-                // Inside an outer operation or flush, the outer one drains the rest.
-                if (_opDepth > 0 || _flushing || !AnyDueAt(Now)) return;
-            }
-        }
+        public void CloseInstant() => World.CloseInstant();
 
-        private const int MaxCloseInstantPasses = 1000;
-
-        private bool AnyDueAt(double t)
+        internal bool AnyDueAt(double t)
         {
             for (int i = 0; i < _active.Count; i++)
             {
@@ -807,11 +748,10 @@ namespace Jbltx.Ugas.Runtime
             return AnyWaitDueAt(t);
         }
 
-        // The earliest due time among executions and expiries that are not in the target instant
-        // (due + tol < target). False when every remaining event is at or after target.
-        private bool EarliestDue(double target, out double due)
+        // Lowers `due` to the earliest due time among this system's executions, expiries and waits that are not
+        // in the target instant (due + tol < target).
+        internal void EarliestDue(double target, ref double due)
         {
-            due = double.PositiveInfinity;
             for (int i = 0; i < _active.Count; i++)
             {
                 var a = _active[i];
@@ -820,7 +760,6 @@ namespace Jbltx.Ugas.Runtime
                 if (a.HasDuration && a.ExpiresAt < due && a.ExpiresAt + InstantTolerance(a, target) < target) due = a.ExpiresAt;
             }
             EarliestWait(target, ref due);
-            return !double.IsInfinity(due);
         }
 
         private int IndexOfHandle(int handle)
@@ -829,51 +768,60 @@ namespace Jbltx.Ugas.Runtime
             return -1;
         }
 
-        // One instant (§9.3 rule 4): every execution in the instant at t, in activation order, then every
-        // expiry in it. Events that belong to `target` (within tolerance of it) are left pending.
-        private void ProcessInstant(double t, double target)
+        // §9.3 rule 4, one system's share of an instant: the world collects the due executions (then expiries)
+        // of every member, sorts them by activation order, and runs each through RunExecution / RunExpiry.
+        internal void CollectDueExecutions(double t, double target, List<UgasWorld.DueEvent> due)
         {
-            var due = _scratchPool.Count > 0 ? _scratchPool.Pop() : new List<int>();
-            try { ProcessInstant(t, target, due); }
-            finally { due.Clear(); _scratchPool.Push(due); }
+            for (int i = 0; i < _active.Count; i++)
+                if (ExecutionDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Handle));
         }
 
-        private void ProcessInstant(double t, double target, List<int> due)
+        internal void CollectDueExpiries(double t, double target, List<UgasWorld.DueEvent> due)
         {
-            // §10.7 rule 8: ability waits due at t first, then executions, then expiries.
-            RunDueWaits(t, target);
-            due.Clear();
             for (int i = 0; i < _active.Count; i++)
-                if (ExecutionDue(_active[i], t, target)) due.Add(_active[i].Handle);
-            for (int k = 0; k < due.Count; k++)
-            {
-                // A subscriber or execution may have removed it since it was collected.
-                int idx = IndexOfHandle(due[k]);
-                if (idx < 0) continue;
-                var active = _active[idx];
-                double dueAt = active.NextExecutionAt;
-                if (!ExecutionDue(active, t, target)) continue;
-                active.ScheduledExecutions++;
-                active.ExecutionCount++;
-                // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
-                Emit(EffectEventKind.Executed, active.Definition, active.Handle, dueAt);
-                Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
-                AfterEvent();
-            }
+                if (ExpiryDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Handle));
+        }
 
-            due.Clear();
+        internal void RunExecution(int handle, double t, double target)
+        {
+            // A subscriber or execution may have removed it since it was collected.
+            int idx = IndexOfHandle(handle);
+            if (idx < 0) return;
+            var active = _active[idx];
+            double dueAt = active.NextExecutionAt;
+            if (!ExecutionDue(active, t, target)) return;
+            active.ScheduledExecutions++;
+            active.ExecutionCount++;
+            // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
+            Emit(EffectEventKind.Executed, active.Definition, active.Handle, dueAt);
+            Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
+            AfterEvent();
+        }
+
+        internal void RunExpiry(int handle, double t, double target)
+        {
+            int idx = IndexOfHandle(handle);
+            if (idx < 0) return;
+            var active = _active[idx];
+            if (!ExpiryDue(active, t, target)) return;
+            Emit(EffectEventKind.Expired, active.Definition, active.Handle, active.ExpiresAt);
+            RemoveAt(idx, t);
+            AfterEvent();
+        }
+
+        // Moves this system's schedule onto another world's clock (UgasWorld.Add): every absolute time shifts
+        // by `delta`, and the activation order and wait order are restamped from that world, in their current order.
+        internal void Rebase(double delta, UgasWorld world)
+        {
             for (int i = 0; i < _active.Count; i++)
-                if (ExpiryDue(_active[i], t, target)) due.Add(_active[i].Handle);
-            for (int k = 0; k < due.Count; k++)
             {
-                int idx = IndexOfHandle(due[k]);
-                if (idx < 0) continue;
-                var active = _active[idx];
-                if (!ExpiryDue(active, t, target)) continue;
-                Emit(EffectEventKind.Expired, active.Definition, active.Handle, active.ExpiresAt);
-                RemoveAt(idx, t);
-                AfterEvent();
+                var a = _active[i];
+                a.ActivatedAt += delta;
+                if (!double.IsNaN(a.FirstExecutionAt)) a.FirstExecutionAt += delta;
+                if (!double.IsInfinity(a.ExpiresAt)) a.ExpiresAt += delta;
+                a.ActivationOrder = world.NextActivationOrder();
             }
+            RebaseWaits(delta, world);
         }
 
         private void RemoveAt(int idx, double at)
@@ -936,6 +884,7 @@ namespace Jbltx.Ugas.Runtime
             _pending.RemoveAt(p);
             // It starts running when its predecessor ends: its schedule is anchored there.
             StartSchedule(next, at);
+            next.ActivationOrder = World.NextActivationOrder();
             _active.Add(next);
             handle = next.Handle;
             Emit(EffectEventKind.Applied, def, next.Handle, at);

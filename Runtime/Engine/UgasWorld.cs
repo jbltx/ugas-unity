@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+
+namespace Jbltx.Ugas.Runtime
+{
+    /// <summary>
+    /// The tick-time clock shared by controllers that can affect one another (SPEC §9.3 rule 4, §10.7 rule 8).
+    /// At one instant it processes the events of every member together: the calls made from outside first,
+    /// then the waits due at it in the order they began waiting, each followed by its tasks, then the periodic
+    /// executions of every member in the order their instances became active, then the expiries in that order.
+    /// The order in which the controllers were created or added plays no part.
+    /// </summary>
+    /// <remarks>
+    /// Every controller starts in a world of its own, so a lone controller behaves as it always did. Put
+    /// controllers that read or apply to one another in one world with <see cref="Add(UgasController)"/>, and
+    /// advance it once per step: <see cref="Tick"/> on the world, or <see cref="UgasController.Tick"/> on any one
+    /// member (it advances the whole world). Members that tick from Update advance the world on the first
+    /// Update of a frame; the others' Updates that frame do nothing.
+    /// <para>
+    /// The activation and wait orders are not part of a snapshot (§14.2): a snapshot captures one controller at
+    /// a closed instant, its records in the order their instances were applied (§14.3), and a restore re-applies
+    /// them in that order, so they take new places in the world's activation order, after every instance active
+    /// in the world at the time. In-progress ability activations, and so their waits, are not captured (§14.2).
+    /// </para>
+    /// </remarks>
+    public sealed class UgasWorld
+    {
+        // A due execution or expiry, keyed by its instance's place in the world's activation order.
+        internal readonly struct DueEvent
+        {
+            public readonly long Order;
+            public readonly GameplayEffectsSystem System;
+            public readonly int Handle;
+
+            public DueEvent(long order, GameplayEffectsSystem system, int handle)
+            {
+                Order = order;
+                System = system;
+                Handle = handle;
+            }
+        }
+
+        private static readonly Comparison<DueEvent> ByOrder = (a, b) => a.Order.CompareTo(b.Order);
+
+        private readonly List<GameplayEffectsSystem> _members = new List<GameplayEffectsSystem>();
+        // Due-event lists collected per instant, pooled to stay allocation-free. Each ProcessInstant call
+        // rents its own list, so a subscriber that re-enters (CloseInstant / Tick) cannot clobber it.
+        private readonly Stack<List<DueEvent>> _scratchPool = new Stack<List<DueEvent>>();
+        // _members as an array, rebuilt when membership changes, so a tick does not allocate.
+        private GameplayEffectsSystem[] _memberArray = Array.Empty<GameplayEffectsSystem>();
+
+        // The clock is a Neumaier compensated sum of the widened Tick deltas, so many small ticks land on
+        // the same time as one large tick (50,000 x 0.02 is 1000, not 999.99999999938). Plain summation
+        // drifts by more than the same-instant tolerance over long runs. Now is _clockSum + _clockComp.
+        private double _clockSum;
+        private double _clockComp;
+        // True while a positive-delta Tick is advancing the clock; a nested positive-delta Tick throws.
+        private bool _advancing;
+        private long _nextActivation = 1;
+        private long _nextWaitOrder = 1;
+        private int _lastFrame = -1;
+
+        /// <summary>The world's clock: the sum of every Tick delta, in tick-time units (§9.2).</summary>
+        public double Now { get; private set; }
+
+        /// <summary>The effects systems of the controllers in this world, in the order they were added.</summary>
+        public IReadOnlyList<GameplayEffectsSystem> Members => _members;
+
+        // Set while a timed wait's continuation runs: a nested CloseInstant / Tick(0) leaves the instant to it.
+        internal int WaitDepth;
+        internal bool InWaitContinuation => WaitDepth > 0;
+
+        internal long NextActivationOrder() => _nextActivation++;
+        internal long NextWaitOrder() => _nextWaitOrder++;
+
+        /// <summary>True while an effects operation of any member is in progress, or the clock is advancing.</summary>
+        public bool OperationInProgress
+        {
+            get
+            {
+                if (_advancing) return true;
+                for (int i = 0; i < _members.Count; i++) if (_members[i].OwnOperationOpen) return true;
+                return false;
+            }
+        }
+
+        internal void Attach(GameplayEffectsSystem system)
+        {
+            system.World = this;
+            _members.Add(system);
+            _memberArray = _members.ToArray();
+        }
+
+        /// <summary>
+        /// Moves <paramref name="controller"/> into this world. Its pending schedule moves onto this world's
+        /// clock unchanged in time left (an effect with 2 left still has 2 left), and its active instances and
+        /// waits take places after this world's in the activation and wait orders, keeping their own order.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Either world has an operation in progress.</exception>
+        public void Add(UgasController controller)
+        {
+            if (controller == null) throw new ArgumentNullException(nameof(controller));
+            Add(controller.Effects);
+        }
+
+        /// <inheritdoc cref="Add(UgasController)"/>
+        public void Add(GameplayEffectsSystem system)
+        {
+            if (system == null) throw new ArgumentNullException(nameof(system));
+            var from = system.World;
+            if (from == this) return;
+            if (OperationInProgress || InWaitContinuation || from.OperationInProgress || from.InWaitContinuation)
+                throw new InvalidOperationException("A controller cannot change worlds while an effects operation is in progress.");
+            from._members.Remove(system);
+            from._memberArray = from._members.ToArray();
+            system.Rebase(Now - from.Now, this);
+            Attach(system);
+        }
+
+        /// <summary>
+        /// Takes <paramref name="system"/> out of this world into one of its own, on a clock that reads the
+        /// same time, so nothing it has scheduled moves. A destroyed controller leaves its world this way.
+        /// </summary>
+        public void Remove(GameplayEffectsSystem system)
+        {
+            if (system == null || system.World != this) return;
+            if (_members.Count == 1) return; // already alone
+            if (OperationInProgress || InWaitContinuation)
+                throw new InvalidOperationException("A controller cannot leave its world while an effects operation is in progress.");
+            _members.Remove(system);
+            _memberArray = _members.ToArray();
+            var alone = new UgasWorld();
+            alone.SetClock(Now);
+            system.Rebase(0.0, alone);
+            alone.Attach(system);
+        }
+
+        private void SetClock(double now)
+        {
+            _clockSum = now;
+            _clockComp = 0.0;
+            Now = now;
+        }
+
+        private double AdvanceClock(double delta)
+        {
+            double t = _clockSum + delta;
+            if (Math.Abs(_clockSum) >= Math.Abs(delta)) _clockComp += (_clockSum - t) + delta;
+            else _clockComp += (delta - t) + _clockSum;
+            _clockSum = t;
+            return t + _clockComp;
+        }
+
+        // Defers `retry` past a member controller's in-flight commit (see UgasController.DeferWhileCommitting).
+        private bool DeferWhileCommitting(Action retry)
+        {
+            for (int i = 0; i < _members.Count; i++)
+            {
+                var gate = _members[i].Gate;
+                if (gate != null && gate.DeferWhileCommitting(retry)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Advances the world by <paramref name="deltaSeconds"/>: the effects of every member (see
+        /// <see cref="AdvanceEffects"/>), then each member controller's ability tasks and activation timeouts,
+        /// in the order the members were added.
+        /// </summary>
+        public void Tick(float deltaSeconds)
+        {
+            if (DeferWhileCommitting(() => Tick(deltaSeconds))) return;
+            AdvanceEffects(deltaSeconds);
+            var members = _memberArray;
+            for (int i = 0; i < members.Length; i++)
+                if (members[i].World == this) members[i].Gate?.TickTasks(deltaSeconds);
+        }
+
+        // Update of a member: the first one of a frame advances the world, the others that frame do nothing.
+        internal void TickFrame(int frame, float deltaSeconds)
+        {
+            if (frame == _lastFrame) return;
+            _lastFrame = frame;
+            Tick(deltaSeconds);
+        }
+
+        /// <summary>
+        /// Advances the effects clock by <paramref name="deltaSeconds"/> (§9.3). First closes the current
+        /// instant, then processes every instant due strictly before the new time, earliest first, across all
+        /// members. Events due exactly at the new time stay pending until the next Tick or
+        /// <see cref="CloseInstant"/>, so applications and removals made at that instant come first. The result
+        /// does not depend on how time is split into ticks (§9.3 rules 3 and 4, §10.7 rule 7).
+        /// </summary>
+        /// <exception cref="InvalidOperationException">A positive delta while an effects operation of any member
+        /// is in progress (see <see cref="GameplayEffectsSystem.Tick"/>).</exception>
+        public void AdvanceEffects(float deltaSeconds)
+        {
+            if (DeferWhileCommitting(() => AdvanceEffects(deltaSeconds))) return;
+            if (deltaSeconds > 0f && OperationInProgress)
+                throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
+            var members = BeginAll();
+            try
+            {
+                if (WaitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
+                ProcessInstant(Now, double.PositiveInfinity);
+                if (deltaSeconds <= 0f) return;
+                _advancing = true;
+                bool completed = false;
+                try
+                {
+                    double target = AdvanceClock(GameplayEffectsSystem.ToTime(deltaSeconds));
+                    // One instant at a time, earliest first. Events within tolerance of target belong to
+                    // the target instant and stay pending, however close an earlier instant is.
+                    while (EarliestDue(target, out double due))
+                    {
+                        if (due > Now) Now = due;
+                        ProcessInstant(due, target);
+                    }
+                    Now = target;
+                    completed = true;
+                }
+                finally
+                {
+                    _advancing = false;
+                    // A callback threw before the target was reached: pull the accumulator back to the
+                    // last processed instant so it never runs ahead of Now.
+                    if (!completed) { _clockSum = Now; _clockComp = 0.0; }
+                }
+            }
+            finally { EndAll(members); }
+        }
+
+        /// <summary>
+        /// Processes every wait, execution and expiry due at <see cref="Now"/> on every member, without
+        /// advancing time (see <see cref="GameplayEffectsSystem.CloseInstant"/>).
+        /// </summary>
+        public void CloseInstant()
+        {
+            if (DeferWhileCommitting(CloseInstant)) return;
+            // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
+            // here would let later waits and executions overtake the rest of this wait's task chain.
+            if (WaitDepth > 0) return;
+            // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
+            // effect), so repeat, flushing each pass, until nothing is due at Now.
+            for (int pass = 0; ; pass++)
+            {
+                if (pass >= MaxCloseInstantPasses)
+                    throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
+                var members = BeginAll();
+                try { ProcessInstant(Now, double.PositiveInfinity); }
+                finally { EndAll(members); }
+                // Inside an outer operation or flush, the outer one drains the rest.
+                if (_advancing || AnyOpenOrFlushing() || !AnyDueAt(Now)) return;
+            }
+        }
+
+        private const int MaxCloseInstantPasses = 1000;
+
+        private bool AnyOpenOrFlushing()
+        {
+            for (int i = 0; i < _members.Count; i++)
+                if (_members[i].OwnOperationOpen || _members[i].Flushing) return true;
+            return false;
+        }
+
+        // Opens an operation on every member, so each one's events flush once the whole instant has committed.
+        private GameplayEffectsSystem[] BeginAll()
+        {
+            var members = _memberArray;
+            for (int i = 0; i < members.Length; i++) members[i].BeginOp();
+            return members;
+        }
+
+        // Closes them in the same order. A throwing subscriber does not leave another member's operation open.
+        private static void EndAll(GameplayEffectsSystem[] members)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            for (int i = 0; i < members.Length; i++)
+            {
+                try { members[i].EndOp(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
+        private bool AnyDueAt(double t)
+        {
+            for (int i = 0; i < _members.Count; i++) if (_members[i].AnyDueAt(t)) return true;
+            return false;
+        }
+
+        // The earliest due time among the members' events that are not in the target instant.
+        private bool EarliestDue(double target, out double due)
+        {
+            due = double.PositiveInfinity;
+            for (int i = 0; i < _members.Count; i++) _members[i].EarliestDue(target, ref due);
+            return !double.IsInfinity(due);
+        }
+
+        // One instant (§9.3 rule 4, §10.7 rule 8), for every member together: the waits due at t in the order they
+        // began waiting, each followed by its tasks; then every execution, in activation order; then every expiry,
+        // in activation order. Events that belong to `target` (within tolerance of it) are left pending.
+        private void ProcessInstant(double t, double target)
+        {
+            RunDueWaits(t, target);
+            var due = _scratchPool.Count > 0 ? _scratchPool.Pop() : new List<DueEvent>();
+            try
+            {
+                due.Clear();
+                for (int i = 0; i < _members.Count; i++) _members[i].CollectDueExecutions(t, target, due);
+                due.Sort(ByOrder);
+                for (int k = 0; k < due.Count; k++) due[k].System.RunExecution(due[k].Handle, t, target);
+
+                due.Clear();
+                for (int i = 0; i < _members.Count; i++) _members[i].CollectDueExpiries(t, target, due);
+                due.Sort(ByOrder);
+                for (int k = 0; k < due.Count; k++) due[k].System.RunExpiry(due[k].Handle, t, target);
+            }
+            finally { due.Clear(); _scratchPool.Push(due); }
+        }
+
+        private void RunDueWaits(double t, double target)
+        {
+            while (true)
+            {
+                GameplayEffectsSystem first = null;
+                long firstOrder = long.MaxValue;
+                for (int i = 0; i < _members.Count; i++)
+                    if (_members[i].FirstDueWait(t, target, out long order) && order < firstOrder) { first = _members[i]; firstOrder = order; }
+                if (first == null) return;
+                first.RunFirstDueWait(t, target);
+            }
+        }
+    }
+}

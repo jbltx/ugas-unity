@@ -106,13 +106,17 @@ namespace Jbltx.Ugas.Runtime
             if (_committing) _afterCommit.Add(ReleaseLiveDependents);
             else ReleaseLiveDependents();
             if (_effects == null) return;
+            // Leave a shared world: a destroyed controller is no longer advanced with it.
+            if (!_effects.World.OperationInProgress && !_effects.World.InWaitContinuation) _effects.World.Remove(_effects);
             if (InTx) DeferRequest(() => RetireAttempts(_ => true));
             else RetireAttempts(_ => true);
         }
 
         private void Update()
         {
-            if (_tickFromUpdate) Tick(Time.deltaTime);
+            EnsureInitialized();
+            // In a shared world the first member's Update of a frame advances every member (§9.3 rule 4).
+            if (_tickFromUpdate) _effects.World.TickFrame(Time.frameCount, Time.deltaTime);
             else ProcessActivationTimeouts();
         }
 
@@ -1092,7 +1096,22 @@ namespace Jbltx.Ugas.Runtime
         {
             EnsureInitialized();
             if (DeferWhileCommitting(() => Tick(deltaSeconds))) return;
-            _effects.Tick(deltaSeconds);
+            // The world advances the effects of every controller in it, then ticks each one's tasks (TickTasks).
+            _effects.World.Tick(deltaSeconds);
+        }
+
+        /// <summary>
+        /// The world whose clock this controller runs on (§9.3 rule 4). A controller starts in a world of its
+        /// own; <see cref="UgasWorld.Add(UgasController)"/> puts controllers that can affect each other in one.
+        /// </summary>
+        public UgasWorld World
+        {
+            get { EnsureInitialized(); return _effects.World; }
+        }
+
+        // The per-controller part of a world Tick: ability tasks, then activation timeouts.
+        internal void TickTasks(float deltaSeconds)
+        {
             // Snapshot: an end callback may grant or ungrant abilities mid-tick.
             var ticking = new GameplayAbility[_abilities.Count];
             _abilities.Values.CopyTo(ticking, 0);

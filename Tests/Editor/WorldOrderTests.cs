@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// SPEC §9.3 rule 4 and §10.7 rule 8 across controllers: controllers in one <see cref="UgasWorld"/> share a
+    /// clock, and at one instant every wait (in the order it began waiting), then every periodic execution, then
+    /// every expiry is processed, each group in world-wide order, whatever controller owns it and whichever
+    /// controller was created first.
+    /// </summary>
+    [TestFixture]
+    public class WorldOrderTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private UgasController Controller(string name, float charisma = 10f, float health = 100f)
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Charisma", DefaultBaseValue = charisma, Category = AttributeCategory.Statistic },
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = health, Category = AttributeCategory.Statistic },
+            });
+            var go = new GameObject(name);
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            return gc;
+        }
+
+        private GameplayEffectDefinition Effect(string name, float duration, double period, string attribute, MagnitudeDefinition magnitude)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(duration),
+                new PeriodDefinition { Period = period }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = magnitude } },
+                null, null, null);
+            return e;
+        }
+
+        private GameplayEffectDefinition Instant(string name)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(1f) } },
+                null, null, null);
+            return e;
+        }
+
+        private static AbilityTaskDefinition Task(string type, string key, string value) =>
+            new AbilityTaskDefinition { Type = type, Params = new List<TaskParam> { new TaskParam { Key = key, Value = value } } };
+
+        private void Grant(UgasController gc, string name, params AbilityTaskDefinition[] tasks)
+        {
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, default, new List<AbilityTaskDefinition>(tasks), null, null);
+            gc.GrantAbility(so);
+        }
+
+        private static readonly MagnitudeDefinition SourceCharisma = new MagnitudeDefinition
+        {
+            Type = MagnitudeType.AttributeBased, BackingAttribute = "Charisma", Source = MagnitudeSource.Source, Coefficient = 1f,
+        };
+
+        // E07: Fanfare (+10 Charisma for 2) on the bard; Song (bard's Charisma to the ally's Health, every 1 for 3).
+        private (UgasController bard, UgasController ally, UgasWorld world) Song(bool allyFirst, bool share = true)
+        {
+            UgasController bard, ally;
+            if (allyFirst) { ally = Controller("ally"); bard = Controller("bard"); }
+            else { bard = Controller("bard"); ally = Controller("ally"); }
+            var world = new UgasWorld();
+            if (share) { world.Add(bard); world.Add(ally); }
+            var fanfare = Effect("Fanfare", 2f, 0, "Charisma", MagnitudeDefinition.Scalable(10f));
+            var song = Effect("Song", 3f, 1.0, "Health", SourceCharisma);
+            bard.ApplyEffect(fanfare);
+            ally.ApplyEffect(song, 1, bard, null);
+            return (bard, ally, world);
+        }
+
+        private static void Run(UgasWorld world, double total, string mode)
+        {
+            switch (mode)
+            {
+                case "One":
+                    world.Tick((float)total);
+                    break;
+                case "Tenths":
+                    for (int i = 0; i < (int)Math.Round(total * 10); i++) world.Tick(0.1f);
+                    break;
+                case "Landing":
+                    for (int i = 0; i < (int)Math.Round(total); i++) world.Tick(1f);
+                    break;
+            }
+            world.CloseInstant();
+        }
+
+        private static readonly string[] Modes = { "One", "Tenths", "Landing" };
+
+        [Test]
+        public void ExecutionOnOneController_PrecedesExpiryOnAnother_WhicheverWasCreatedFirst(
+            [ValueSource(nameof(Modes))] string mode, [Values(false, true)] bool allyFirst)
+        {
+            var (bard, ally, world) = Song(allyFirst);
+            Run(world, 2.5, mode);
+            Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(140f), "the execution at 2 reads Fanfare, expiring at 2");
+            Assert.That(bard.GetCurrentValue("Charisma"), Is.EqualTo(10f));
+            Run(world, 1.0, mode);
+            Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(150f));
+        }
+
+        [Test]
+        public void SeparateWorlds_KeepTheirOwnOrder()
+        {
+            // Without a shared world the bard, ticked first, expires Fanfare before the ally executes: the gap
+            // the shared world closes. Kept to pin that a lone controller is unchanged.
+            var (bard, ally, _) = Song(allyFirst: false, share: false);
+            bard.Tick(2f);
+            ally.Tick(2f);
+            bard.Effects.CloseInstant();
+            ally.Effects.CloseInstant();
+            Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(130f));
+        }
+
+        [Test]
+        public void ControllerTick_AdvancesTheWholeWorld()
+        {
+            var (bard, ally, world) = Song(allyFirst: false);
+            ally.Tick(2.5f);
+            Assert.That(world.Now, Is.EqualTo(2.5).Within(1e-12));
+            Assert.That(bard.Effects.Now, Is.EqualTo(2.5).Within(1e-12));
+            Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(140f));
+        }
+
+        [Test]
+        public void Executions_RunInWorldActivationOrder_AcrossControllers()
+        {
+            var a = Controller("a");
+            var b = Controller("b");
+            var world = new UgasWorld();
+            world.Add(a);
+            world.Add(b);
+            var log = new List<string>();
+            // OnEffectExecuted runs as each execution happens; OnEffectEvent is held until the instant commits.
+            a.Effects.OnEffectExecuted += (def, _) => log.Add("a:" + def.EffectName);
+            b.Effects.OnEffectExecuted += (def, _) => log.Add("b:" + def.EffectName);
+            var tick = Effect("Tick", 5f, 1.0, "Health", MagnitudeDefinition.Scalable(1f));
+            var tock = Effect("Tock", 5f, 1.0, "Health", MagnitudeDefinition.Scalable(1f));
+            b.ApplyEffect(tick);
+            a.ApplyEffect(tock);
+            b.ApplyEffect(tock);
+            world.Tick(1f);
+            world.CloseInstant();
+            CollectionAssert.AreEqual(new[] { "b:Tick", "a:Tock", "b:Tock" }, log);
+        }
+
+        [Test]
+        public void Waits_CompleteInTheOrderTheyBeganWaiting_AcrossControllers([ValueSource(nameof(Modes))] string mode)
+        {
+            var first = Controller("first");
+            var second = Controller("second");
+            var world = new UgasWorld();
+            world.Add(first);
+            world.Add(second);
+            var log = new List<string>();
+            foreach (var gc in new[] { first, second })
+            {
+                var who = gc.name;
+                var hit = Instant("Hit");
+                gc.RegisterEffect(hit);
+                // OnEffectExecuted runs as each execution happens; OnEffectEvent is held until the instant commits.
+                gc.Effects.OnEffectExecuted += (def, _) =>
+                {
+                    if (def.EffectName == "Hit") log.Add(who);
+                    if (def.EffectName == "Tick" && gc.Effects.Now > 1.5) log.Add("execution");
+                };
+                Grant(gc, "GA_Wait", Task("WaitDelay", "Duration", "2"), Task("ApplyEffectToOwner", "EffectClass", "Hit"));
+            }
+            // A periodic execution due at the same instant comes after both waits.
+            first.ApplyEffect(Effect("Tick", 5f, 1.0, "Health", MagnitudeDefinition.Scalable(1f)));
+            // The later-created controller begins waiting first.
+            Assert.That(second.TryActivateAbility("GA_Wait"), Is.True);
+            Assert.That(first.TryActivateAbility("GA_Wait"), Is.True);
+            Run(world, 2.0, mode);
+            CollectionAssert.AreEqual(new[] { "second", "first", "execution" }, log);
+        }
+
+        [Test]
+        public void Add_KeepsTimeLeft_AndOrdersAfterTheWorld()
+        {
+            var a = Controller("a");
+            var b = Controller("b");
+            var world = new UgasWorld();
+            world.Add(a);
+            world.Tick(1f); // the world's clock reads 1
+            var log = new List<string>();
+            a.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) log.Add("a @" + e.DueTime.ToString(CultureInfo.InvariantCulture)); };
+            b.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) log.Add("b @" + e.DueTime.ToString(CultureInfo.InvariantCulture)); };
+            var buff = Effect("Buff", 2f, 0, "Charisma", MagnitudeDefinition.Scalable(1f));
+            b.ApplyEffect(buff); // b's own clock reads 0: expires at 2 on it
+            a.ApplyEffect(buff); // expires at 3 on the world's clock
+            world.Add(b);        // 2 left on b: expires at 3 on the world's clock, after a's
+            world.Tick(2f);
+            world.CloseInstant();
+            CollectionAssert.AreEqual(new[] { "a @3", "b @3" }, log);
+        }
+
+        [Test]
+        public void Snapshot_CapturedInASharedWorld_ClosesTheWorldInstant_AndRestores()
+        {
+            var (bard, ally, world) = Song(allyFirst: false);
+            world.Tick(2f);
+            // Capturing the bard closes the instant of the whole world: the ally's execution at 2 still reads Fanfare.
+            var snap = ally.CaptureSnapshot();
+            bard.CaptureSnapshot();
+            Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(140f));
+            Assert.That(snap.ActiveEffects.Count, Is.EqualTo(1));
+
+            // Restore into a fresh ally in the same world: Song resumes with 1 left and reads the bard at 3.
+            var restored = Controller("restored");
+            world.Add(restored);
+            restored.RegisterEffect(ally.Effects.ActiveEffects[0].Definition);
+            ally.RemoveEffect(ally.Effects.ActiveEffects[0].Handle);
+            restored.RestoreSnapshot(snap);
+            Assert.That(restored.GetBaseValue("Health"), Is.EqualTo(140f));
+            world.Tick(1f);
+            world.CloseInstant();
+            Assert.That(restored.GetBaseValue("Health"), Is.EqualTo(150f), "the last execution, at Song's expiry, reads Charisma 10");
+            Assert.That(restored.Effects.ActiveEffects.Count, Is.EqualTo(0));
+        }
+    }
+}
