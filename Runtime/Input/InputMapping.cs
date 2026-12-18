@@ -160,7 +160,7 @@ namespace Jbltx.Ugas.Input
                     bool all = binding.Inputs != null && binding.Inputs.Count > 0;
                     if (all)
                         for (int i = 0; i < binding.Inputs.Count; i++)
-                            if (Mathf.Approximately(source.GetValue(binding.Inputs[i]), 0f)) { all = false; break; }
+                            if (!IsOn(source, binding.Inputs[i])) { all = false; break; }
                     raw = all ? new Vector3(1f, 0f, 0f) : Vector3.zero;
                     break;
                 }
@@ -192,5 +192,10 @@ namespace Jbltx.Ugas.Input
             bool oneComponent = binding.Kind == BindingKind.Simple || binding.Kind == BindingKind.Chord;
             return InputModifiers.Process(binding.Modifiers, raw, oneComponent);
         }
+
+        // §11.5: a chord input is "on" when it is non-zero. A vector input (e.g. a whole stick, §11.4) has no
+        // scalar value, so it counts as on when its vector is non-zero.
+        private static bool IsOn(IInputSource source, DeviceInput input)
+            => !Mathf.Approximately(source.GetValue(input), 0f) || source.GetVector(input).sqrMagnitude > 1e-12f;
     }
 }
