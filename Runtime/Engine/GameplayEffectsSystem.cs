@@ -287,6 +287,14 @@ namespace Jbltx.Ugas.Runtime
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
             IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller)
         {
+            // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
+            // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
+            if (!HasSetByCallerKeys(effect, setByCaller))
+            {
+                Emit(EffectEventKind.Rejected, effect, 0, Now);
+                return null;
+            }
+
             if (effect.DurationPolicy == DurationPolicy.Instant)
             {
                 Execute(effect, level, source, setByCaller);
@@ -372,6 +380,24 @@ namespace Jbltx.Ugas.Runtime
                 if (_active[i].Definition == effect) return _active[i];
             return null;
         }
+
+        // §9.1 test 3: every SetByCaller magnitude the application evaluates has its key. A Modifier on an
+        // Attribute the target does not register is skipped, so its magnitude is not evaluated and cannot fail.
+        private bool HasSetByCallerKeys(GameplayEffectDefinition effect, IReadOnlyDictionary<string, float> setByCaller)
+        {
+            var target = _runtime as UgasController;
+            var mods = effect.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                if (target != null && target.FindAttribute(mods[i].Attribute) == null) continue;
+                if (!HasSetByCallerKey(mods[i].Magnitude, setByCaller)) return false;
+            }
+            return effect.DurationPolicy != DurationPolicy.HasDuration || HasSetByCallerKey(effect.Duration, setByCaller);
+        }
+
+        private static bool HasSetByCallerKey(in MagnitudeDefinition magnitude, IReadOnlyDictionary<string, float> setByCaller) =>
+            magnitude.Type != MagnitudeType.SetByCaller
+            || (!string.IsNullOrEmpty(magnitude.DataTag) && setByCaller != null && setByCaller.ContainsKey(magnitude.DataTag));
 
         // §9.1: a usable Duration is finite and greater than zero.
         internal static bool IsValidDuration(double duration) => duration > 0.0 && !double.IsInfinity(duration);
