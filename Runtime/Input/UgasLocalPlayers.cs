@@ -31,7 +31,9 @@ namespace Jbltx.Ugas.Input
             // Destroyed GC: the player controls nothing, and handlers learn it like any release.
             Commit(playerIndex, null);
             Dispatch();
-            return null;
+            // A handler may have given the player a replacement; read the mapping once more. A replacement
+            // that is itself destroyed is not chased here (no loop): the next lookup releases it.
+            return _controlled.TryGetValue(playerIndex, out var replacement) && replacement != null ? replacement : null;
         }
 
         /// <summary>The index of the player controlling <paramref name="gc"/>, or -1 when none does.</summary>

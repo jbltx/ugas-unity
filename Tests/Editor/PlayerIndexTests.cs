@@ -133,6 +133,32 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void DestroyedControlledGc_LookupReturnsReplacementAssignedByHandler()
+        {
+            var players = new UgasLocalPlayers();
+            var log = new List<(int, UgasController, UgasController)>();
+            DestroyedGc(players, log);
+            var spare = new GameObject("spare").AddComponent<UgasController>();
+            _spawned.Add(spare.gameObject);
+            players.ControlChanged += (i, prev, cur) => { if (i == 0 && cur is null) players.SetControlled(0, spare); };
+
+            Assert.That(players.GetControlled(0), Is.SameAs(spare), "the respawned GC is returned to this lookup");
+        }
+
+        [Test]
+        public void DestroyedControlledGc_DestroyedReplacementReturnsNullWithoutLooping()
+        {
+            var players = new UgasLocalPlayers();
+            var log = new List<(int, UgasController, UgasController)>();
+            DestroyedGc(players, log);
+            var dead = new GameObject("dead").AddComponent<UgasController>();
+            Object.DestroyImmediate(dead.gameObject);
+            players.ControlChanged += (i, prev, cur) => { if (i == 0 && cur is null && !ReferenceEquals(prev, dead)) players.SetControlled(0, dead); };
+
+            Assert.That(players.GetControlled(0), Is.Null);
+        }
+
+        [Test]
         public void DestroyedControlledGc_ReleaseRaisesControlChanged()
         {
             var players = new UgasLocalPlayers();
