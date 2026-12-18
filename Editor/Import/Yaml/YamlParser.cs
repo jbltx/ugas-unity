@@ -17,10 +17,13 @@ namespace Jbltx.Ugas.Editor.Yaml
     /// <list type="bullet">
     /// <item>block mappings (<c>key: value</c>) with 2-space-style indentation,</item>
     /// <item>block sequences (<c>- item</c>), including <c>- key: value</c> maps inside sequences,</item>
-    /// <item>scalar values (bare or single/double quoted), <c>#</c> comments, and blank lines.</item>
+    /// <item>scalar values (bare or single/double quoted), <c>#</c> comments, and blank lines,</item>
+    /// <item>flow mappings (<c>{a: 1, b: 2}</c>) and flow sequences (<c>[a, b]</c>), nested, and
+    /// spanning several lines,</item>
+    /// <item>several documents separated by <c>---</c> (see <see cref="ParseAll"/>).</item>
     /// </list>
-    /// It deliberately rejects anchors, aliases, flow collections, multi-document streams, and
-    /// block scalars (<c>|</c>/<c>&gt;</c>) so unsupported input fails loudly rather than silently
+    /// It rejects anchors, aliases, tags, and block scalars (<c>|</c>/<c>&gt;</c>) with a
+    /// <see cref="YamlParseException"/> so unsupported input fails loudly rather than silently
     /// mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly instead.
     /// </summary>
     public static class YamlParser
@@ -96,10 +99,70 @@ namespace Jbltx.Ugas.Editor.Yaml
                 content = StripInlineComment(content).TrimEnd();
                 if (content.Length == 0) continue;
 
-                result.Add(new Line { Indent = indent, Content = content, Number = i + 1 });
+                // A flow collection left open on this line continues on the following ones.
+                int startLine = i + 1;
+                while (FlowDepth(content) > 0)
+                {
+                    if (++i >= rawLines.Length)
+                        throw new YamlParseException($"Unterminated flow collection starting at line {startLine}.");
+                    string next = StripInlineComment(rawLines[i].Trim()).Trim();
+                    if (next.Length > 0) content += " " + next;
+                }
+
+                result.Add(new Line { Indent = indent, Content = content, Number = startLine });
             }
             return documents;
         }
+
+        // Net count of open flow brackets in the value part of a line, outside quotes; 0 when the
+        // line holds no flow collection.
+        private static int FlowDepth(string content)
+        {
+            int start = FlowStart(content);
+            if (start < 0) return 0;
+            int depth = 0;
+            bool inSingle = false, inDouble = false;
+            for (int i = start; i < content.Length; i++)
+            {
+                char c = content[i];
+                if (inDouble)
+                {
+                    if (c == '\\') i++;
+                    else if (c == '"') inDouble = false;
+                }
+                else if (inSingle)
+                {
+                    if (c == '\'') inSingle = false;
+                }
+                else if (c == '"') inDouble = true;
+                else if (c == '\'') inSingle = true;
+                else if (c == '{' || c == '[') depth++;
+                else if (c == '}' || c == ']') depth--;
+            }
+            return depth;
+        }
+
+        // Index where a flow collection starts in a line's value ("{..." / "- [..." / "key: {..."), or -1.
+        private static int FlowStart(string content)
+        {
+            string s = content;
+            int offset = 0;
+            while (s.StartsWith("- "))
+            {
+                int skip = 2;
+                while (skip < s.Length && s[skip] == ' ') skip++;
+                offset += skip;
+                s = s.Substring(skip);
+            }
+            if (IsFlowStart(s)) return offset;
+            int colon = FindKeyColon(s);
+            if (colon < 0) return -1;
+            int v = colon + 1;
+            while (v < s.Length && s[v] == ' ') v++;
+            return v < s.Length && IsFlowStart(s.Substring(v)) ? offset + v : -1;
+        }
+
+        private static bool IsFlowStart(string s) => s.Length > 0 && (s[0] == '{' || s[0] == '[');
 
         // Strips an unquoted trailing "# comment". Respects single/double quotes so '#' inside a
         // quoted scalar is preserved.
@@ -109,7 +172,8 @@ namespace Jbltx.Ugas.Editor.Yaml
             for (int i = 0; i < s.Length; i++)
             {
                 char c = s[i];
-                if (c == '\'' && !inDouble) inSingle = !inSingle;
+                if (c == '\\' && inDouble) i++; // an escaped character never closes the quote
+                else if (c == '\'' && !inDouble) inSingle = !inSingle;
                 else if (c == '"' && !inSingle) inDouble = !inDouble;
                 else if (c == '#' && !inSingle && !inDouble)
                 {
@@ -127,6 +191,12 @@ namespace Jbltx.Ugas.Editor.Yaml
         private static YamlNode ParseBlock(List<Line> lines, ref int index, int indent)
         {
             if (index >= lines.Count) return new YamlMapping();
+
+            if (IsFlowStart(lines[index].Content))
+            {
+                var line = lines[index++];
+                return ParseValue(line.Content, line.Number);
+            }
 
             bool isSequence = lines[index].Content.StartsWith("- ") || lines[index].Content == "-";
             return isSequence
@@ -147,7 +217,7 @@ namespace Jbltx.Ugas.Editor.Yaml
                         $"Unexpected indentation at line {line.Number}: expected {indent}, found {line.Indent}.");
                 }
 
-                int colon = FindKeyColon(line.Content);
+                int colon = IsFlowStart(line.Content) ? -1 : FindKeyColon(line.Content);
                 if (colon < 0)
                 {
                     throw new YamlParseException(
@@ -160,7 +230,7 @@ namespace Jbltx.Ugas.Editor.Yaml
 
                 if (rest.Length > 0)
                 {
-                    map.Add(key, new YamlScalar(StripQuotes(rest, out bool q), q));
+                    map.Add(key, ParseValue(rest, line.Number));
                 }
                 else
                 {
@@ -217,7 +287,7 @@ namespace Jbltx.Ugas.Editor.Yaml
                     continue;
                 }
 
-                int colon = FindKeyColon(itemContent);
+                int colon = IsFlowStart(itemContent) ? -1 : FindKeyColon(itemContent);
                 if (colon >= 0)
                 {
                     // Inline-started mapping: "- key: value" (possibly with more keys indented below).
@@ -230,7 +300,7 @@ namespace Jbltx.Ugas.Editor.Yaml
 
                     if (rest.Length > 0)
                     {
-                        map.Add(key, new YamlScalar(StripQuotes(rest, out bool q), q));
+                        map.Add(key, ParseValue(rest, line.Number));
                     }
                     else if (index < lines.Count && lines[index].Indent > virtualIndent)
                     {
@@ -253,7 +323,7 @@ namespace Jbltx.Ugas.Editor.Yaml
                 else
                 {
                     // Scalar sequence item.
-                    seq.Items.Add(new YamlScalar(StripQuotes(itemContent, out bool q), q));
+                    seq.Items.Add(ParseValue(itemContent, line.Number));
                     index++;
                 }
             }
@@ -278,7 +348,7 @@ namespace Jbltx.Ugas.Editor.Yaml
 
                 if (rest.Length > 0)
                 {
-                    map.Add(key, new YamlScalar(StripQuotes(rest, out bool q), q));
+                    map.Add(key, ParseValue(rest, line.Number));
                 }
                 else if (index < lines.Count && lines[index].Indent > indent)
                 {
@@ -294,6 +364,174 @@ namespace Jbltx.Ugas.Editor.Yaml
                     map.Add(key, new YamlScalar(string.Empty, false));
                 }
             }
+        }
+
+        // Parses an inline value: a flow collection, or a scalar. Constructs outside the subset throw.
+        private static YamlNode ParseValue(string text, int lineNumber)
+        {
+            text = text.Trim();
+            if (IsFlowStart(text))
+            {
+                int pos = 0;
+                var node = ParseFlowNode(text, ref pos, lineNumber);
+                SkipSpaces(text, ref pos);
+                if (pos < text.Length)
+                    throw new YamlParseException(
+                        $"Unexpected '{text.Substring(pos)}' after flow collection at line {lineNumber}.");
+                return node;
+            }
+            RejectUnsupported(text, lineNumber);
+            return new YamlScalar(StripQuotes(text, out bool q), q);
+        }
+
+        private static void RejectUnsupported(string text, int lineNumber)
+        {
+            if (text.Length == 0) return;
+            switch (text[0])
+            {
+                case '&': throw new YamlParseException($"Anchors are not supported (line {lineNumber}): '{text}'.");
+                case '*': throw new YamlParseException($"Aliases are not supported (line {lineNumber}): '{text}'.");
+                case '!': throw new YamlParseException($"Tags are not supported (line {lineNumber}): '{text}'.");
+                case '|':
+                case '>': throw new YamlParseException($"Block scalars are not supported (line {lineNumber}): '{text}'.");
+                case '}':
+                case ']': throw new YamlParseException($"Unbalanced '{text[0]}' at line {lineNumber}.");
+            }
+        }
+
+        private static void SkipSpaces(string s, ref int pos)
+        {
+            while (pos < s.Length && s[pos] == ' ') pos++;
+        }
+
+        private static YamlNode ParseFlowNode(string s, ref int pos, int lineNumber)
+        {
+            SkipSpaces(s, ref pos);
+            if (pos >= s.Length)
+                throw new YamlParseException($"Unterminated flow collection at line {lineNumber}.");
+            if (s[pos] == '{') return ParseFlowMapping(s, ref pos, lineNumber);
+            if (s[pos] == '[') return ParseFlowSequence(s, ref pos, lineNumber);
+            return ParseFlowScalar(s, ref pos, lineNumber, isKey: false);
+        }
+
+        private static YamlMapping ParseFlowMapping(string s, ref int pos, int lineNumber)
+        {
+            var map = new YamlMapping();
+            pos++; // '{'
+            while (true)
+            {
+                SkipSpaces(s, ref pos);
+                if (pos >= s.Length) throw new YamlParseException($"Unterminated flow mapping at line {lineNumber}.");
+                if (s[pos] == '}') { pos++; return map; }
+
+                var key = ParseFlowScalar(s, ref pos, lineNumber, isKey: true);
+                if (key.Raw.Length == 0 && !key.WasQuoted)
+                    throw new YamlParseException($"Empty key in flow mapping at line {lineNumber}.");
+                SkipSpaces(s, ref pos);
+                YamlNode value;
+                if (pos < s.Length && s[pos] == ':')
+                {
+                    pos++;
+                    SkipSpaces(s, ref pos);
+                    value = pos < s.Length && (s[pos] == ',' || s[pos] == '}')
+                        ? new YamlScalar(string.Empty, false)
+                        : ParseFlowNode(s, ref pos, lineNumber);
+                }
+                else
+                {
+                    value = new YamlScalar(string.Empty, false); // "{a, b}": keys with null values
+                }
+                map.Add(key.Raw, value);
+
+                SkipSpaces(s, ref pos);
+                if (pos >= s.Length) throw new YamlParseException($"Unterminated flow mapping at line {lineNumber}.");
+                if (s[pos] == ',') { pos++; continue; }
+                if (s[pos] == '}') { pos++; return map; }
+                throw new YamlParseException(
+                    $"Expected ',' or '}}' in flow mapping at line {lineNumber}, found '{s.Substring(pos)}'.");
+            }
+        }
+
+        private static YamlSequence ParseFlowSequence(string s, ref int pos, int lineNumber)
+        {
+            var seq = new YamlSequence();
+            pos++; // '['
+            while (true)
+            {
+                SkipSpaces(s, ref pos);
+                if (pos >= s.Length) throw new YamlParseException($"Unterminated flow sequence at line {lineNumber}.");
+                if (s[pos] == ']') { pos++; return seq; }
+                if (s[pos] == ',') throw new YamlParseException($"Empty entry in flow sequence at line {lineNumber}.");
+
+                seq.Items.Add(ParseFlowNode(s, ref pos, lineNumber));
+
+                SkipSpaces(s, ref pos);
+                if (pos >= s.Length) throw new YamlParseException($"Unterminated flow sequence at line {lineNumber}.");
+                if (s[pos] == ',') { pos++; continue; }
+                if (s[pos] == ']') { pos++; return seq; }
+                if (s[pos] == ':')
+                    throw new YamlParseException(
+                        $"Single-pair mappings inside flow sequences are not supported (line {lineNumber}); use {{key: value}}.");
+                throw new YamlParseException(
+                    $"Expected ',' or ']' in flow sequence at line {lineNumber}, found '{s.Substring(pos)}'.");
+            }
+        }
+
+        // A quoted or plain scalar inside a flow collection. Plain scalars end at ',', ']', '}', and
+        // (for keys, or any ': ') at a ':' followed by a space or a flow indicator.
+        private static YamlScalar ParseFlowScalar(string s, ref int pos, int lineNumber, bool isKey)
+        {
+            char c = s[pos];
+            if (c == '"' || c == '\'')
+            {
+                int start = pos++;
+                var sb = new StringBuilder();
+                while (true)
+                {
+                    if (pos >= s.Length)
+                        throw new YamlParseException($"Unterminated quoted scalar at line {lineNumber}.");
+                    char d = s[pos];
+                    if (c == '"' && d == '\\' && pos + 1 < s.Length)
+                    {
+                        sb.Append(d).Append(s[pos + 1]);
+                        pos += 2;
+                        continue;
+                    }
+                    if (d == c)
+                    {
+                        if (c == '\'' && pos + 1 < s.Length && s[pos + 1] == '\'')
+                        {
+                            sb.Append('\'');
+                            pos += 2;
+                            continue;
+                        }
+                        pos++;
+                        break;
+                    }
+                    sb.Append(d);
+                    pos++;
+                }
+                return new YamlScalar(c == '"' ? UnescapeDouble(sb.ToString()) : sb.ToString(), true);
+            }
+
+            if (c == '{' || c == '[')
+                throw new YamlParseException($"Flow collections as mapping keys are not supported (line {lineNumber}).");
+
+            int begin = pos;
+            while (pos < s.Length)
+            {
+                char d = s[pos];
+                if (d == ',' || d == ']' || d == '}') break;
+                if (d == ':' && (pos + 1 >= s.Length || s[pos + 1] == ' ' || s[pos + 1] == ',' ||
+                                 s[pos + 1] == ']' || s[pos + 1] == '}'))
+                    break;
+                if (d == '{' || d == '[')
+                    throw new YamlParseException($"Unexpected '{d}' inside a flow scalar at line {lineNumber}.");
+                pos++;
+            }
+            string raw = s.Substring(begin, pos - begin).Trim();
+            RejectUnsupported(raw, lineNumber);
+            return new YamlScalar(raw, false);
         }
 
         // Finds the colon that separates a mapping key from its value, ignoring colons inside

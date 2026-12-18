@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Importer: a controller's `AttributeSets[].Attributes` entry without `BaseValue` now keeps the
+  attribute's `DefaultBaseValue` instead of starting at 0.
+- YAML import reads flow mappings and sequences (`{Type: ScalableFloat, Value: -30}`, `[A, B]`), nested,
+  quoted and across lines, instead of keeping them as plain strings and losing their values. Anchors,
+  aliases, tags, block scalars and malformed flow collections now fail the import with an error.
 - `UgasRandom` now implements the `ugas-pcg32-v1` profile (§9.5.1): PCG XSH-RR 64/32 with the spec's
   two-step seeding and `(Sub << 1) | 1` increment. It exposes `State`, `Increment` and `Draws`
   (rejected integer candidates included), restores with `FromState`, and `NextInt` uses rejection
