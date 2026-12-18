@@ -180,7 +180,16 @@ namespace Jbltx.Ugas.Runtime
             var effects = (runtime as UgasController)?.Effects;
             effects?.HoldConditions();
             try { Commit(runtime); }
-            finally { effects?.ReleaseConditions(false); }
+            catch
+            {
+                // No rollback on this path: what the commit applied is kept, so the waits it met still complete.
+                // The commit's exception wins over one from a continuation.
+                effects?.ReleaseConditions(false);
+                try { effects?.CheckConditionWaits(); }
+                catch (Exception) { }
+                throw;
+            }
+            effects?.ReleaseConditions(false);
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             try { effects?.CheckConditionWaits(); }
             catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }

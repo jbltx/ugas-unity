@@ -423,6 +423,33 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "its tasks ran");
         }
 
+        // Review: a subscriber that throws after a direct TryActivate's cost applied does not strand the waits it met.
+        [Test]
+        public void ThrowingEffectSubscriber_DuringDirectCommit_StillCompletesMetConditionWaits()
+        {
+            var gc = Owner();
+            var cost = Effect(gc, "GE_Cost", DurationPolicy.Infinite, grants: "State.Paid");
+            Effect(gc, "GE_Mark", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Grant(gc, "GA_W", TagAdded("State.Paid"), Apply("GE_Mark"));
+            gc.TryActivateAbility("GA_W");
+
+            var aso = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(aso);
+            aso.Populate("GA_A", default, new List<AbilityTaskDefinition> { Wait(1) }, "GE_Cost", null);
+            aso.BindEffects(cost, null);
+            var ability = new GameplayAbility(aso);
+            ability.Grant(gc);
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "GE_Cost") throw new InvalidOperationException("subscriber");
+            };
+
+            var ex = Assert.Throws<InvalidOperationException>(() => ability.TryActivate(gc));
+            Assert.That(ex.Message, Is.EqualTo("subscriber"), "the original exception is preserved");
+            Assert.That(gc.OwnedTags.HasTag("State.Paid"), Is.True, "the cost is kept");
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the wait the kept cost met completed");
+        }
+
         // Review: an ApplyEffectToOwner task whose application meets a throwing continuation still completes.
         [Test]
         public void ThrowingConditionContinuation_DuringApplyTask_StillCompletesTheTask()
