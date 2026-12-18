@@ -181,6 +181,71 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(80f).Within(1e-4f));
         }
 
+        // Review: a snapshot without captures takes them against the restored Current Values, not the pre-restore ones.
+        [Test]
+        public void SnapshotWithoutCaptures_CapturesAgainstTheRestoredValues()
+        {
+            var ally = Controller(10f, 50f);
+            ally.ApplyEffect(Effect("Attack", FromCharisma(MagnitudeSource.Target, snapshot: true)));
+            var snapshot = ally.CaptureSnapshot();
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                r.CapturedMagnitudes = null;
+                snapshot.ActiveEffects[i] = r;
+            }
+            ally.ApplyEffect(AddCharisma(15f)); // Charisma is now 25; the snapshot restores it to 10
+            ally.RestoreSnapshot(snapshot);
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(70f).Within(1e-4f), "captured 2 x 10, not 2 x 25");
+            ally.ApplyEffect(AddCharisma(5f));
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(70f).Within(1e-4f), "the capture stays fixed");
+        }
+
+        private sealed class DestroySourceCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext context)
+            {
+                var gc = (UgasController)context.Target;
+                gc.SetBaseValue("Charisma", 5f);
+                gc.RecalculateAttributes(); // the ally now reads the uncommitted 5
+                // EditMode does not call OnDestroy; invoke it as the engine would. A destroyed controller fails
+                // the commit gate, so the commit rolls back.
+                typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(gc, null);
+            }
+        }
+
+        // Review: a source destroyed during an ability commit that then rolls back leaves its dependents the
+        // settled value, not the uncommitted one.
+        [Test]
+        public void SourceDestroyedDuringRolledBackCommit_KeepsTheSettledValue()
+        {
+            var bard = Controller(10f, 0f);
+            var ally = Controller(0f, 50f);
+            ally.ApplyEffect(Effect("Attack", FromCharisma(MagnitudeSource.Source)), 1, bard, null);
+
+            var cost = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(cost);
+            cost.Populate("Song.Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, null, null, null);
+            cost.SetExecutionClass("DestroySource");
+            var song = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(song);
+            song.Populate("Song", new AbilityTagSet(), null, null, null);
+            song.BindEffects(cost, null);
+            bard.RegisterExecution("DestroySource", new DestroySourceCalc());
+            bard.GrantAbility(song);
+
+            bard.BeginActivation("A", "Song");
+            bard.ResolveActivation("A", true);
+            Assert.That(bard.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(bard.GetCurrentValue("Charisma"), Is.EqualTo(10f).Within(1e-4f), "the commit rolled back");
+            bard.SetBaseValue("Charisma", 1f);
+            bard.RecalculateAttributes(); // the bard is gone: the ally no longer follows it
+            ally.ApplyEffect(AddCharisma(100f)); // forces a recompute on the ally
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(70f).Within(1e-4f), "frozen at 2 x 10 after the rollback");
+        }
+
         [Test]
         public void Merge_ToANewSource_DropsTheFrozenValue_AndFollowsTheNewSource()
         {

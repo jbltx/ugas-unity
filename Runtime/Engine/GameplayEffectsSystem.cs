@@ -332,7 +332,7 @@ namespace Jbltx.Ugas.Runtime
 
         // Builds a pooled record without adding it to the active set.
         private ActiveGameplayEffect NewRecord(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller = null)
+            IReadOnlyDictionary<string, float> setByCaller = null, bool capture = true)
         {
             var a = Rent();
             a.Handle = _nextHandle++;
@@ -344,7 +344,7 @@ namespace Jbltx.Ugas.Runtime
             a.HasDuration = effect.DurationPolicy == DurationPolicy.HasDuration;
             a.Duration = a.HasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
             a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
-            CaptureSnapshots(a);
+            if (capture) CaptureSnapshots(a);
             return a;
         }
 
@@ -477,6 +477,7 @@ namespace Jbltx.Ugas.Runtime
                     _active.RemoveAt(i);
                 }
                 _restoredHandles.Clear();
+                _uncapturedRestores.Clear();
 
                 for (int p = pending.Count - 1; p >= 0; p--)
                 {
@@ -500,14 +501,43 @@ namespace Jbltx.Ugas.Runtime
         // Handles of the instances RestoreActive created since ClearForRestore, in restore order.
         private readonly List<int> _restoredHandles = new List<int>();
 
+        // Handles of the restored instances whose snapshot carried no captured magnitudes (§14.3).
+        private readonly List<int> _uncapturedRestores = new List<int>();
+
+        // §9.4.2 / §14.3: an older snapshot without captured magnitudes re-evaluates its Snapshot magnitudes
+        // once the restore has recomputed every Current Value, not against the pre-restore values.
+        private void CaptureUncapturedRestores()
+        {
+            if (_uncapturedRestores.Count == 0) return;
+            bool captured = false;
+            for (int i = 0; i < _uncapturedRestores.Count; i++)
+            {
+                var a = FindByHandle(_uncapturedRestores[i]);
+                if (a == null) continue;
+                CaptureSnapshots(a);
+                captured |= a.Captured != null;
+            }
+            _uncapturedRestores.Clear();
+            if (captured) _runtime.RecalculateAttributes();
+        }
+
+        private ActiveGameplayEffect FindByHandle(int handle)
+        {
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return _active[i];
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Handle == handle) return _pending[i];
+            return null;
+        }
+
         /// <summary>
-        /// Ends a restore (SPEC §14.4, §12.4): starts the looping cues of every instance restored since
+        /// Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
+        /// against the restored Current Values, then starts the looping cues of every instance restored since
         /// <see cref="ClearForRestore"/>, under its new handle. Nothing executes; no burst cue is replayed.
         /// An instance a cue subscriber removed before its turn is skipped.
         /// </summary>
         public void StartRestoredCues()
         {
             Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
+            CaptureUncapturedRestores();
             var handles = new List<int>(_restoredHandles);
             _restoredHandles.Clear();
             for (int i = 0; i < handles.Count; i++)
@@ -570,7 +600,7 @@ namespace Jbltx.Ugas.Runtime
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
-            var a = NewRecord(effect, level, instigatorId, source, setByCaller);
+            var a = NewRecord(effect, level, instigatorId, source, setByCaller, capture: false);
             RestoreCaptured(a, captured);
             if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
             _pending.Add(a);
@@ -630,16 +660,17 @@ namespace Jbltx.Ugas.Runtime
             a.Source = source;          // rebind instigator/source so §9.4.2 source-scaled magnitudes re-derive correctly (§14.3.2)
             a.InstigatorId = instigatorId;
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
-            CaptureSnapshots(a);
             RestoreCaptured(a, captured);
             return a;
         }
 
         // §14.3: the magnitudes captured at application come back as they were saved, not re-evaluated.
         // A snapshot without them (written before they were persisted) keeps the re-evaluated captures.
-        private static void RestoreCaptured(ActiveGameplayEffect a, float[] captured)
+        // Without them, the captures are taken when the restore ends (StartRestoredCues), once the restored
+        // attributes and effects have produced their Current Values.
+        private void RestoreCaptured(ActiveGameplayEffect a, float[] captured)
         {
-            if (captured == null) return;
+            if (captured == null) { _uncapturedRestores.Add(a.Handle); return; }
             int count = a.Definition.Modifiers.Count;
             for (int i = 0; i < count && i < captured.Length; i++)
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);

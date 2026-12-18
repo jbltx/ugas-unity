@@ -93,13 +93,18 @@ namespace Jbltx.Ugas.Runtime
         // Set once the GameObject is destroyed: no attempt can commit afterwards (§8.8.3).
         private bool _destroyed;
 
+        // Set once a destroyed controller released its live dependents (deferred past an in-flight commit).
+        private bool _liveReleased;
+
         // §8.8: a destroyed controller retires its live attempts (pending ones are Cancelled, an active one
         // ends) and rejects any later resolution, so a continuation holding it cannot spend through it.
         private void OnDestroy()
         {
             if (_destroyed) return;
             _destroyed = true;
-            ReleaseLiveDependents();
+            // During a commit the attributes may still roll back: dependents keep the settled value.
+            if (_committing) _afterCommit.Add(ReleaseLiveDependents);
+            else ReleaseLiveDependents();
             if (_effects == null) return;
             if (InTx) DeferRequest(() => RetireAttempts(_ => true));
             else RetireAttempts(_ => true);
@@ -1492,7 +1497,7 @@ namespace Jbltx.Ugas.Runtime
                 for (int e = 0; e < active.Count; e++)
                 {
                     var rec = active[e];
-                    if (rec.IsPeriodic || !(rec.Source is UgasController src) || src == this || src._destroyed) continue;
+                    if (rec.IsPeriodic || !(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
                     var mods = rec.Definition.Modifiers;
                     for (int m = 0; m < mods.Count; m++)
                     {
@@ -1558,6 +1563,7 @@ namespace Jbltx.Ugas.Runtime
         // current value of every live magnitude this controller backs, then drops its subscription.
         private void ReleaseLiveDependents()
         {
+            _liveReleased = true;
             foreach (var src in _liveSources) src._liveDependents.Remove(this);
             _liveSources.Clear();
             if (_liveDependents.Count == 0) return;
