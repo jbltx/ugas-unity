@@ -384,6 +384,11 @@ namespace Jbltx.Ugas.Tests.Editor
             CollectionAssert.AreEquivalent(new[] { "a False", "b False" }, seen);
         }
 
+        // Unity's Mono does not count allocations in GC.GetAllocatedBytesForCurrentThread (it reports 0), so
+        // the check uses the test framework's GC.Alloc recorder instead.
+        private static NUnit.Framework.Constraints.IResolveConstraint NotAllocating =>
+            new NUnit.Framework.Constraints.NotConstraint(new UnityEngine.TestTools.Constraints.AllocatingGCMemoryConstraint());
+
         [Test]
         public void IdleTick_DoesNotAllocate()
         {
@@ -393,18 +398,14 @@ namespace Jbltx.Ugas.Tests.Editor
             var world = new UgasWorld();
             world.Add(a);
             world.Add(b);
-            for (int i = 0; i < 100; i++) { solo.World.Tick(0.016f); world.Tick(0.016f); world.CloseInstant(); }
+            for (int i = 0; i < 100; i++) { solo.Tick(0.016f); solo.World.Tick(0.016f); world.Tick(0.016f); world.CloseInstant(); }
 
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 1000; i++) solo.World.Tick(0.016f);
-            long singleton = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 1000; i++) { world.Tick(0.016f); world.CloseInstant(); }
-            long shared = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            Assert.That(singleton, Is.EqualTo(0), "singleton world");
-            Assert.That(shared, Is.EqualTo(0), "two-member world");
+            Assert.That(() => { for (int i = 0; i < 1000; i++) solo.Tick(0.016f); },
+                NotAllocating, "controller Tick");
+            Assert.That(() => { for (int i = 0; i < 1000; i++) solo.World.Tick(0.016f); },
+                NotAllocating, "singleton world");
+            Assert.That(() => { for (int i = 0; i < 1000; i++) { world.Tick(0.016f); world.CloseInstant(); } },
+                NotAllocating, "two-member world");
         }
     }
 }

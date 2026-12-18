@@ -190,6 +190,11 @@ namespace Jbltx.Ugas.Runtime
             return false;
         }
 
+        // The retry closures live in their own methods: a lambda capturing a parameter makes the compiler
+        // allocate its closure at the entry of the enclosing method, so an idle Tick would allocate.
+        private bool DeferTick(float deltaSeconds) => DeferWhileCommitting(() => Tick(deltaSeconds));
+        private bool DeferAdvanceEffects(float deltaSeconds) => DeferWhileCommitting(() => AdvanceEffects(deltaSeconds));
+
         // Defers `retry` past a member controller's in-flight commit (see UgasController.DeferWhileCommitting).
         private bool DeferWhileCommitting(Action retry)
         {
@@ -208,7 +213,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void Tick(float deltaSeconds)
         {
-            if (AnyCommitting() && DeferWhileCommitting(() => Tick(deltaSeconds))) return;
+            if (AnyCommitting() && DeferTick(deltaSeconds)) return;
             AdvanceEffects(deltaSeconds);
             var members = _memberArray;
             for (int i = 0; i < members.Length; i++)
@@ -235,7 +240,7 @@ namespace Jbltx.Ugas.Runtime
         /// is in progress (see <see cref="GameplayEffectsSystem.Tick"/>).</exception>
         public void AdvanceEffects(float deltaSeconds)
         {
-            if (AnyCommitting() && DeferWhileCommitting(() => AdvanceEffects(deltaSeconds))) return;
+            if (AnyCommitting() && DeferAdvanceEffects(deltaSeconds)) return;
             DrainDeparting();
             if (deltaSeconds > 0f && OperationInProgress)
                 throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
