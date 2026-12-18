@@ -634,6 +634,28 @@ namespace Jbltx.Ugas.Editor.Yaml
             return fallback;
         }
 
+        /// <summary>Whether a node is absent or the YAML null (an omitted field, which takes its schema default).</summary>
+        public static bool IsAbsent(YamlNode node)
+            => node == null || node is YamlScalar s && !s.WasQuoted && (s.Raw.Length == 0 || s.Raw == "null" || s.Raw == "~");
+
+        /// <summary>
+        /// Strictly reads an unquoted numeric scalar, including the YAML forms <c>.nan</c>, <c>.inf</c>, <c>+.inf</c>
+        /// and <c>-.inf</c> (any case). False for a quoted or non-numeric scalar, a mapping or a sequence.
+        /// </summary>
+        public static bool TryParseNumber(YamlNode node, out double value)
+        {
+            value = double.NaN;
+            if (!(node is YamlScalar s) || s.WasQuoted) return false;
+            string r = s.Raw.Trim();
+            switch (r.ToLowerInvariant())
+            {
+                case ".nan": value = double.NaN; return true;
+                case ".inf": case "+.inf": value = double.PositiveInfinity; return true;
+                case "-.inf": value = double.NegativeInfinity; return true;
+            }
+            return double.TryParse(r, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        }
+
         /// <summary>Interprets a scalar node as an int using invariant culture.</summary>
         public static int AsInt(YamlNode node, int fallback = 0)
         {

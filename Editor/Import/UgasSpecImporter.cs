@@ -123,10 +123,18 @@ namespace Jbltx.Ugas.Editor
                     foreach (var e in inputErrors) errors.Add($"UGAS import: document {i + 1} in '{fileName}': {e}");
                     continue;
                 }
+                SpecEntityMapper.ResetNumberErrors();
                 var built = documents[i] is YamlMapping root ? Build(root, pack) : null;
+                var numberErrors = SpecEntityMapper.TakeNumberErrors();
                 if (built == null)
                 {
                     errors.Add($"UGAS import: could not determine entity kind of document {i + 1} in '{fileName}'.");
+                    continue;
+                }
+                if (numberErrors.Count > 0)
+                {
+                    foreach (var e in numberErrors) errors.Add($"UGAS import: document {i + 1} in '{fileName}': {e}.");
+                    Object.DestroyImmediate(built);
                     continue;
                 }
                 if (built is GameplayEffectDefinition effect && SpecEntityMapper.ValidateEffect(effect) is string invalid)

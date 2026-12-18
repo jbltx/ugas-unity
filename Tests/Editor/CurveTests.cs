@@ -228,6 +228,49 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.RegisterCurves(built.ConvertAll(o => (CurveDefinition)o)).Count, Is.EqualTo(1));
         }
 
+        [TestCase(".nan")]
+        [TestCase(".inf")]
+        [TestCase("-.inf")]
+        [TestCase("high")]
+        [TestCase("'3'")]
+        public void Importer_RefusesACurveWhosePointIsNotAFiniteNumber(string value)
+        {
+            string yaml = "Name: Bad\nPoints:\n  - { In: 0, Out: 1 }\n  - { In: 1, Out: " + value + " }\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "curve.ugasentity", out var errors);
+            foreach (var o in built) _spawned.Add(o);
+            Assert.That(errors.Count, Is.EqualTo(1), string.Join("\n", errors));
+            Assert.That(errors[0], Does.Contain("point 1 is not a finite number"));
+            var gc = NewController();
+            Assert.That(gc.RegisterCurves(built.ConvertAll(o => (CurveDefinition)o)).Count, Is.EqualTo(1));
+        }
+
+        [TestCase("Value: .nan")]
+        [TestCase("Value: lots")]
+        [TestCase("Coefficient: .inf")]
+        public void Importer_ReportsANonNumericMagnitudeInsteadOfDefaulting(string field)
+        {
+            string yaml = "Name: Hit\nDurationPolicy: Instant\nModifiers:\n  - Attribute: Health\n    Operation: Add\n"
+                + "    Magnitude:\n      Type: AttributeBased\n      BackingAttribute: Power\n      " + field + "\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "effect.ugasentity", out var errors);
+            foreach (var o in built) _spawned.Add(o);
+            Assert.That(built, Is.Empty);
+            Assert.That(errors.Count, Is.EqualTo(1), string.Join("\n", errors));
+            Assert.That(errors[0], Does.Contain("must be a finite number"));
+        }
+
+        [Test]
+        public void Importer_OmittedNumbersKeepTheirDefaults()
+        {
+            const string yaml = "Name: Hit\nDurationPolicy: Instant\nModifiers:\n  - Attribute: Health\n    Operation: Add\n"
+                + "    Magnitude:\n      Type: ScalableFloat\n      Value: 5\n      Coefficient: null\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "effect.ugasentity", out var errors);
+            foreach (var o in built) _spawned.Add(o);
+            Assert.That(errors, Is.Empty);
+            var m = ((GameplayEffectDefinition)built[0]).Modifiers[0].Magnitude;
+            Assert.That(m.Value, Is.EqualTo(5f));
+            Assert.That(m.Coefficient, Is.EqualTo(1f));
+        }
+
         [Test]
         public void Importer_ARepeatedNameRefusesEveryCurveOfThatName_EvenWhenOneIsInvalid()
         {

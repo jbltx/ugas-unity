@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   importer reads `curve` entity files and a magnitude's `Curve` and `CurveInput` (`Value` defaults to 1 with a
   `Curve`). The importer judges a file's curves together with the same rules, reports every curve of a repeated
   `Name` (valid or not) and keeps refused curves, so registering the imported set still refuses their names.
+- Import: numbers are read strictly. A curve point `In` or `Out` that is not a finite number (`.nan`, `.inf`,
+  `-.inf`, a word, a quoted string) refuses the curve instead of reading as 0. Any other numeric field (magnitudes,
+  durations, periods, priorities, attribute values, input modifier `Params`) that is present but not a number is
+  an import error and the entity is not imported; omitted or `null` fields keep their schema defaults.
 - Scene load (§17.4, §18.2, §18.3): `ScenePlacement.HasPosition` marks a non-spatial placement, which is not
   registered spatially. `SceneLoader.Load` takes an `onCreated` hook, called before a placement's startup state
   applies. Authoring errors (unknown controller, duplicate `InstanceId` including disabled placements, unresolved
