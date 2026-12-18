@@ -108,7 +108,11 @@ namespace Jbltx.Ugas.Spatial
             var perceptions = _perceptions.ToArray();
             for (int i = 0; i < perceptions.Length; i++)
             {
-                try { perceptions[i].Evaluate(_provider); }
+                // Skip a perception removed mid-tick (by an earlier observer's tag callback) or whose
+                // observer was destroyed: it must not grant awareness tags after removal.
+                var perception = perceptions[i];
+                if (!perception.Observer || !_perceptions.Contains(perception)) continue;
+                try { perception.Evaluate(_provider); }
                 catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
             first?.Throw();

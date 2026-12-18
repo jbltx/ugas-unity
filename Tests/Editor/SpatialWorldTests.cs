@@ -88,5 +88,25 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(affected, Has.Count.EqualTo(1));
             Assert.That(affected[0].name, Is.EqualTo("Near")); // Far (30) is outside radius 5
         }
+
+        [Test]
+        public void Tick_PerceptionRemovedMidTick_IsNotEvaluated()
+        {
+            var world = new UgasSpatialWorld();
+            var a = Actor("A", Vector3.zero);
+            var b = Actor("B", new Vector3(0, 0, 3));
+            world.Register(a);
+            world.Register(b);
+
+            world.AddObserver(a, Perception(10f, "State.PerceivingA"));
+            var pb = world.AddObserver(b, Perception(10f, "State.PerceivingB"));
+            _ = a.Effects; _ = b.Effects; // initialize before Awake (EditMode) so OwnedTags exists
+            a.OwnedTags.OnTagChanged += (tag, added) => { if (added) world.RemoveObserver(pb); };
+
+            world.Tick();
+
+            Assert.That(a.OwnedTags.HasTag("State.PerceivingA"), Is.True, "A perceives B");
+            Assert.That(b.OwnedTags.HasTag("State.PerceivingB"), Is.False, "B's perception was removed mid-tick");
+        }
     }
 }
