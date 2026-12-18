@@ -108,6 +108,9 @@ namespace Jbltx.Ugas.Definitions
 
         [Tooltip("Cap on affected targets after nearest-first ordering (0 = unbounded).")]
         public int MaxTargets;
+
+        [Tooltip("Affiliation relative to the instigator (§17.2). Default ExcludeSelf: the instigator is not hit (§17.3).")]
+        public Jbltx.Ugas.Spatial.Affiliation Affiliation;
     }
 
     /// <summary>

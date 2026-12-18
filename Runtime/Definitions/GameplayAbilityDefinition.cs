@@ -54,6 +54,8 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private GameplayEffectDefinition _cost;
         [SerializeField] private GameplayEffectDefinition _cooldown;
         [SerializeField] private List<AbilityTaskDefinition> _tasks = new List<AbilityTaskDefinition>();
+        [Tooltip("Targeting range (§8.7, §17.3). 0 = self-targeted or no range gate.")]
+        [SerializeField, Min(0f)] private float _maxRange;
 
         [Header("Provenance")]
         [Tooltip("Original Cost effect name from the spec pack (resolved to an asset at import time).")]
@@ -69,6 +71,15 @@ namespace Jbltx.Ugas.Definitions
         public GameplayEffectDefinition Cost => _cost;
         public GameplayEffectDefinition Cooldown => _cooldown;
         public IReadOnlyList<AbilityTaskDefinition> Tasks => _tasks;
+
+        /// <summary>
+        /// The ability's <c>MaxRange</c> (§8.7): the range of §8.3 check 8 when an activation names a target, and the
+        /// fallback range of its <c>ApplyEffectToTarget</c> tasks (§10.8). 0 means no range gate.
+        /// </summary>
+        public float MaxRange => _maxRange;
+
+        /// <summary>Sets <see cref="MaxRange"/> (importer / authoring / tests). Negative values mean 0.</summary>
+        public void SetMaxRange(float maxRange) => _maxRange = Mathf.Max(0f, maxRange);
 
         /// <summary>Spec-pack reference names, kept for late binding when the asset isn't resolved yet.</summary>
         public string CostRef => _costRef;

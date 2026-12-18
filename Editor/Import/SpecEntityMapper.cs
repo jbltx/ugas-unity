@@ -216,7 +216,11 @@ namespace Jbltx.Ugas.Editor
                             foreach (var key in pm.Keys)
                             {
                                 var v = pm.Children[key];
-                                task.Params.Add(new TaskParam { Key = key, Value = v is YamlScalar sc ? sc.Raw : v?.ToString() });
+                                // A list param (RequireTags, ExcludeTags) is kept as its items joined by ','.
+                                string value = v is YamlScalar sc ? sc.Raw
+                                    : v is YamlSequence seq ? string.Join(",", seq.Items.ConvertAll(i => (i as YamlScalar)?.Raw))
+                                    : v?.ToString();
+                                task.Params.Add(new TaskParam { Key = key, Value = value });
                             }
                         }
                         tasks.Add(task);
@@ -232,6 +236,7 @@ namespace Jbltx.Ugas.Editor
             }
 
             so.Populate(Str(m.Get("Name")), tagSet, tasks, Str(m.Get("Cost")), Str(m.Get("Cooldown")), display, desc);
+            so.SetMaxRange(F(m.Get("MaxRange")));
         }
 
         // ---- Gameplay tag registry ----
@@ -295,6 +300,7 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(StrList(m.Get("OwnedTags")), startingValues,
                 ParseControllerReplication(Str(m.Get("ReplicationMode"))), display);
+            so.SetTeam(Str(m.Get("Team"))); // §4.6 / §17.2: the team every GC created from this configuration is on
 
             // §4.3 step 6: initial effects, by name; the runtime resolves them through RegisterEffect.
             var startup = new List<StartupEffectConfig>();

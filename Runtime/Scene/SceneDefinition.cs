@@ -29,6 +29,9 @@ namespace Jbltx.Ugas.Scene
         public Vector3 Position;
         public Vector3 EulerRotation;
 
+        [Tooltip("The instance's team (§17.2, §18.2): replaces the controller configuration's Team when set.")]
+        public string Team;
+
         [Tooltip("Tags granted to the instance on spawn (§7).")]
         public List<string> StartupTags = new List<string>();
 

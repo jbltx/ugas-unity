@@ -8,8 +8,9 @@ namespace Jbltx.Ugas.Abilities
 {
     /// <summary>
     /// The execution context a task needs beyond its authored definition (SPEC §10): the instigating
-    /// controller, the spatial provider it queries (§17), and the ability level. Supplied by
-    /// <c>GameplayAbility.OnActivate</c>; <c>default</c> for context-free tasks.
+    /// controller, the spatial provider it queries (§17), the ability level, the activation's target data
+    /// (§4.5) and the ability's <c>MaxRange</c> (§8.7). Supplied by <c>GameplayAbility.OnActivate</c>;
+    /// <c>default</c> for context-free tasks.
     /// </summary>
     public readonly struct AbilityTaskContext
     {
@@ -17,11 +18,23 @@ namespace Jbltx.Ugas.Abilities
         public readonly ISpatialQueryProvider Provider;
         public readonly int Level;
 
+        /// <summary>The target the activation carries (§4.5), or null: the supplied target of §10.8 rule 1.</summary>
+        public readonly UgasController Target;
+
+        /// <summary>The ability's <c>MaxRange</c> (§8.7), the fallback of a task's own; 0 = unbounded.</summary>
+        public readonly float AbilityMaxRange;
+
         public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level)
+            : this(instigator, provider, level, null, 0f) { }
+
+        public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level,
+            UgasController target, float abilityMaxRange)
         {
             Instigator = instigator;
             Provider = provider;
             Level = level;
+            Target = target;
+            AbilityMaxRange = abilityMaxRange;
         }
     }
 
@@ -58,18 +71,19 @@ namespace Jbltx.Ugas.Abilities
                         ctx.Provider,
                         ctx.Instigator != null ? ctx.Instigator.ResolveEffect(GetString(def.Params, "EffectClass", null)) : null,
                         GetFloat(def.Params, "Radius", 0f),
-                        GetString(def.Params, "IgnoreTargetsWithTag", null),
+                        Filter(def.Params),
                         ctx.Level,
                         def.TickInterval,
                         def.Priority);
                 case "ApplyEffectToTarget":
+                    // §10.8: the task's MaxRange, falling back to the ability's; 0 or neither = unbounded.
                     return new ApplyEffectToTargetTask(
                         ctx.Instigator,
                         ctx.Provider,
                         ctx.Instigator != null ? ctx.Instigator.ResolveEffect(GetString(def.Params, "EffectClass", null)) : null,
-                        GetFloat(def.Params, "MaxRange", GetFloat(def.Params, "Range", GetFloat(def.Params, "Radius", 0f))),
-                        GetString(def.Params, "RequireTag", GetString(def.Params, "TargetTag", null)),
-                        GetString(def.Params, "IgnoreTargetsWithTag", GetString(def.Params, "IgnoreTag", null)),
+                        GetFloat(def.Params, "MaxRange", GetFloat(def.Params, "Range", GetFloat(def.Params, "Radius", ctx.AbilityMaxRange))),
+                        Filter(def.Params),
+                        ctx.Target,
                         ctx.Level,
                         def.TickInterval,
                         def.Priority);
@@ -94,6 +108,29 @@ namespace Jbltx.Ugas.Abilities
                 default:
                     return new NoOpTask(def.Type, def.TickInterval, def.Priority);
             }
+        }
+
+        // §10.8 Target selection: RequireTags, ExcludeTags and Affiliation (default ExcludeSelf). The singular
+        // RequireTag/TargetTag and IgnoreTargetsWithTag/IgnoreTag of older data are read when the list is absent.
+        private static SpatialFilter Filter(List<TaskParam> p) => new SpatialFilter
+        {
+            RequireTags = GetList(p, "RequireTags") ?? GetList(p, "RequireTag") ?? GetList(p, "TargetTag"),
+            ExcludeTags = GetList(p, "ExcludeTags") ?? GetList(p, "IgnoreTargetsWithTag") ?? GetList(p, "IgnoreTag"),
+            Affiliation = SpatialFilter.ParseAffiliation(GetString(p, "Affiliation", null)),
+        };
+
+        // A list param, imported as its items joined by ',' (see SpecEntityMapper); null when absent or empty.
+        private static string[] GetList(List<TaskParam> p, string key)
+        {
+            string raw = GetString(p, key, null);
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var items = new List<string>();
+            foreach (var part in raw.Trim('[', ']').Split(','))
+            {
+                string t = part.Trim().Trim('"', '\'');
+                if (t.Length > 0) items.Add(t);
+            }
+            return items.Count > 0 ? items.ToArray() : null;
         }
 
         private static string GetString(List<TaskParam> p, string key, string fallback)
