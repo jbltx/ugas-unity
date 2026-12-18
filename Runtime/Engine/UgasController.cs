@@ -99,6 +99,7 @@ namespace Jbltx.Ugas.Runtime
         {
             if (_destroyed) return;
             _destroyed = true;
+            ReleaseLiveDependents();
             if (_effects == null) return;
             if (InTx) DeferRequest(() => RetireAttempts(_ => true));
             else RetireAttempts(_ => true);
@@ -1415,6 +1416,7 @@ namespace Jbltx.Ugas.Runtime
             const int MaxPasses = 8;
             const float Eps = 1e-5f;
             bool changed = true;
+            bool anyChanged = false;
             for (int pass = 0; pass < MaxPasses && changed; pass++)
             {
                 changed = false;
@@ -1436,7 +1438,113 @@ namespace Jbltx.Ugas.Runtime
                         attr.CurrentValue = next;
                     }
                 }
+                anyChanged |= changed;
             }
+
+            SyncLiveSources();
+            if (anyChanged) NotifyLiveDependents();
+        }
+
+        // ---- Live AttributeBased magnitudes across controllers (§9.4.2) ----
+
+        // Controllers whose active effects hold a live magnitude backed by one of this controller's attributes.
+        private readonly HashSet<UgasController> _liveDependents = new HashSet<UgasController>();
+        // Source controllers this controller is subscribed to, and a scratch set for the next subscription.
+        private HashSet<UgasController> _liveSources = new HashSet<UgasController>();
+        private HashSet<UgasController> _liveSourcesNext = new HashSet<UgasController>();
+        private readonly List<UgasController> _notifyScratch = new List<UgasController>();
+
+        // Live dependencies MUST NOT form a cycle (§9.4.2). Content that breaks that rule is bounded here
+        // instead of recursing without end: past this depth a change stops propagating.
+        private const int MaxLiveDepth = 16;
+        private static int s_liveDepth;
+
+        // Subscribes to every source GC a live AttributeBased magnitude of an active, non-periodic effect
+        // reads from, and unsubscribes from the ones no effect reads any more. Every change of the active
+        // set ends in RecalculateAttributes, so this is the one place the subscriptions follow it.
+        private void SyncLiveSources()
+        {
+            _liveSourcesNext.Clear();
+            if (!_destroyed)
+            {
+                var active = _effects.ActiveEffects;
+                for (int e = 0; e < active.Count; e++)
+                {
+                    var rec = active[e];
+                    if (rec.IsPeriodic || !(rec.Source is UgasController src) || src == this || src._destroyed) continue;
+                    var mods = rec.Definition.Modifiers;
+                    for (int m = 0; m < mods.Count; m++)
+                    {
+                        var mag = mods[m].Magnitude;
+                        if (mag.Type == MagnitudeType.AttributeBased && mag.Source == MagnitudeSource.Source
+                            && !rec.TryGetCaptured(m, out _))
+                        {
+                            _liveSourcesNext.Add(src);
+                            break;
+                        }
+                    }
+                }
+            }
+            foreach (var src in _liveSources) if (!_liveSourcesNext.Contains(src)) src._liveDependents.Remove(this);
+            foreach (var src in _liveSourcesNext) src._liveDependents.Add(this);
+            (_liveSources, _liveSourcesNext) = (_liveSourcesNext, _liveSources);
+        }
+
+        // A Current Value of this controller changed: every controller whose live magnitudes read it recalculates.
+        private void NotifyLiveDependents()
+        {
+            if (_liveDependents.Count == 0 || s_liveDepth >= MaxLiveDepth) return;
+            int start = _notifyScratch.Count;
+            _notifyScratch.AddRange(_liveDependents);
+            int end = _notifyScratch.Count;
+            s_liveDepth++;
+            try
+            {
+                for (int i = start; i < end; i++)
+                {
+                    var d = _notifyScratch[i];
+                    if (d != null && !d._destroyed) d.RecalculateAttributes();
+                }
+            }
+            finally
+            {
+                s_liveDepth--;
+                _notifyScratch.RemoveRange(start, end - start);
+            }
+        }
+
+        // §9.4.2: "If the source GC is destroyed, the last value is kept." Each dependent captures the
+        // current value of every live magnitude this controller backs, then drops its subscription.
+        private void ReleaseLiveDependents()
+        {
+            foreach (var src in _liveSources) src._liveDependents.Remove(this);
+            _liveSources.Clear();
+            if (_liveDependents.Count == 0) return;
+            _notifyScratch.Clear();
+            _notifyScratch.AddRange(_liveDependents);
+            for (int i = 0; i < _notifyScratch.Count; i++) _notifyScratch[i].FreezeLiveMagnitudesFrom(this);
+            _notifyScratch.Clear();
+            _liveDependents.Clear();
+        }
+
+        private void FreezeLiveMagnitudesFrom(UgasController source)
+        {
+            if (_effects == null) return;
+            var active = _effects.ActiveEffects;
+            for (int e = 0; e < active.Count; e++)
+            {
+                var rec = active[e];
+                if (rec.IsPeriodic || !ReferenceEquals(rec.Source, source)) continue;
+                var mods = rec.Definition.Modifiers;
+                for (int m = 0; m < mods.Count; m++)
+                {
+                    var mag = mods[m].Magnitude;
+                    if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source
+                        || rec.TryGetCaptured(m, out _)) continue;
+                    rec.Capture(m, mods.Count, ResolveMagnitude(mag, rec.Level, rec.Source, rec.SetByCaller));
+                }
+            }
+            _liveSources.Remove(source);
         }
 
         private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();
@@ -1516,7 +1624,11 @@ namespace Jbltx.Ugas.Runtime
                     var mod = mods[m];
                     if (mod.Attribute != attributeName) continue;
 
-                    float magnitude = ResolveMagnitude(mod.Magnitude, rec.Level, rec.Source, rec.SetByCaller);
+                    // §9.4.2: a Snapshot magnitude (or one frozen when its source was destroyed) keeps its
+                    // captured value; any other is re-evaluated, so a live one follows its backing attribute.
+                    float magnitude = rec.TryGetCaptured(m, out float captured)
+                        ? captured
+                        : ResolveMagnitude(mod.Magnitude, rec.Level, rec.Source, rec.SetByCaller);
                     int channelId = _channels.GetOrAdd(mod.Channel);
 
                     // §9.6: a merged instance's modifiers are present once, however many applications it holds.

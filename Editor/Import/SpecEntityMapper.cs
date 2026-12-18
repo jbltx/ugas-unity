@@ -166,6 +166,7 @@ namespace Jbltx.Ugas.Editor
                 Coefficient = F(m.Get("Coefficient"), 1f),
                 PreMultiplyAdditive = F(m.Get("PreMultiplyAdditive")),
                 PostMultiplyAdditive = F(m.Get("PostMultiplyAdditive")),
+                Snapshot = B(m.Get("Snapshot")),
                 CalculatorClass = Str(m.Get("CalculatorClass")),
                 DataTag = Str(m.Get("DataTag"))
             };

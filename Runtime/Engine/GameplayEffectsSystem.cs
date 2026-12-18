@@ -339,7 +339,23 @@ namespace Jbltx.Ugas.Runtime
             a.HasDuration = effect.DurationPolicy == DurationPolicy.HasDuration;
             a.Duration = a.HasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
             a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
+            CaptureSnapshots(a);
             return a;
+        }
+
+        // §9.4.2: a Snapshot AttributeBased magnitude is evaluated once, when the application is made (also
+        // when the instance then waits in a RunInSequence queue), and kept for the instance's lifetime.
+        // Periodic modifiers are evaluated at each execution, so Snapshot changes nothing on them.
+        private void CaptureSnapshots(ActiveGameplayEffect a)
+        {
+            if (a.IsPeriodic) return;
+            var mods = a.Definition.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot) continue;
+                a.Capture(i, mods.Count, _runtime.ResolveMagnitude(mag, a.Level, a.Source, a.SetByCaller));
+            }
         }
 
         // Starts a record's absolute schedule at `at`: periodic executions at at + k * Period, expiry at at + Duration.
@@ -605,6 +621,7 @@ namespace Jbltx.Ugas.Runtime
             a.Source = source;          // rebind instigator/source so §9.4.2 source-scaled magnitudes re-derive correctly (§14.3.2)
             a.InstigatorId = instigatorId;
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
+            CaptureSnapshots(a);         // the captured value is not persisted yet: it is re-evaluated on restore
             return a;
         }
 

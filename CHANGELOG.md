@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `MagnitudeDefinition.Snapshot`, imported from an AttributeBased magnitude's `Snapshot` (§9.4.2): the
+  magnitude is evaluated once at application and kept for the instance's lifetime.
 - `EngineEvals` EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
   imported and its checks are replayed on this runtime, from the references (19/19 pass) or from an agent
   run (`UGAS_EVAL_RUNS`), with a JSON report in the `run_authoring_evals.py` format (`UGAS_EVAL_OUT`).
@@ -37,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A durational AttributeBased modifier backed by the source controller's attribute now follows it (§9.4.2):
+  the target subscribes to the source and recalculates when the source's Current Values change, and
+  unsubscribes when the effect goes. A destroyed source leaves the last value in place.
 - `UgasRandom` now implements the `ugas-pcg32-v1` profile (§9.5.1): PCG XSH-RR 64/32 with the spec's
   two-step seeding and `(Sub << 1) | 1` increment. It exposes `State`, `Increment` and `Draws`
   (rejected integer candidates included), restores with `FromState`, and `NextInt` uses rejection
