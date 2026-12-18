@@ -30,8 +30,9 @@ match the vendored corpus; set `UGAS_SPEC_REPO` to a spec checkout to use its ru
 
 - Each scenario runs at three step sizes; a difference between them fails the case.
 - `observed.json` holds every scenario, known failures included, so the runner's report is the real status.
-- `KnownFailures` in `CoreConformanceTests` lists what fails today and why. It only keeps the Unity
-  suite green; a known failure that starts passing fails the suite until it is removed from the list.
+- `KnownFailures` in `CoreConformanceTests` lists what fails today and why. It is the single source of
+  truth for both the Unity suite and `run.sh`: the runner may fail only on observation mismatches of those
+  scenarios. A known failure that starts passing fails the suite until it is removed from the list.
 - The tolerance is 1e-6: the runtime stores floats, and the largest float residue on the corpus is
   about 2.4e-8.
 - `UGAS_SPEC_DIR=/path/to/ugas` replays a spec checkout instead of the vendored copy.
@@ -41,9 +42,9 @@ match the vendored corpus; set `UGAS_SPEC_REPO` to a spec checkout to use its ru
 `run.sh` also runs `BehaviorConformanceTests`, which replays `conformance/behavior` (the `rng`, `async`
 and `prediction` models) through an `IBehaviorAdapter` per model and writes
 `ci/conformance~/out/behavior-observed.json`. It is checked with
-`scripts/run_behavior_conformance.py --results`, which compares exactly (no tolerance) and stops at the
-first failing scenario. All three adapters are stubs that report unsupported today, so every scenario is
-in `KnownFailures` (baseline 0/83). `run.sh` fails if either runner or Unity fails.
+`scripts/run_behavior_conformance.py --results`, which compares exactly (no tolerance, except
+`state.period.elapsed`) and lists every failing scenario. `run.sh` fails on any failure outside
+`BehaviorConformanceTests.KnownFailures`, or if Unity fails.
 
 ## Engine evals
 

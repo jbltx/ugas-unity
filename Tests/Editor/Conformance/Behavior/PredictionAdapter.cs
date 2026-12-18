@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Jbltx.Ugas.Prediction;
+using Jbltx.Ugas.Runtime;
 
 namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
 {
@@ -13,28 +15,58 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
     internal sealed class PredictionAdapter : IBehaviorAdapter
     {
         private readonly List<string> _trace = new List<string>();
-        private PredictionClient<ModelState, double> _client;
+        private PredictionClient<ModelState, NodePayload> _client;
         private long _periodMs;
         private double _tickMana;
 
-        internal sealed class ModelState : IPredictedState<ModelState, double>
+        /// <summary>
+        /// A node's payload: its cost, its <c>blocked_by</c> labels (the §8.3 checks other than cost), and the raw
+        /// words it draws from the stream of (<c>seed</c>, its Sub) each time it is applied (§9.5 rule 3).
+        /// </summary>
+        internal sealed class NodePayload : IEquatable<NodePayload>
+        {
+            public double Cost;
+            public IReadOnlyList<string> BlockedBy = Array.Empty<string>();
+            public int Draws;
+            public ulong Seed = 42;
+
+            public bool Equals(NodePayload o) => o != null && Cost.Equals(o.Cost) && Draws == o.Draws && Seed == o.Seed
+                && BlockedBy.SequenceEqual(o.BlockedBy, StringComparer.Ordinal);
+            public override bool Equals(object obj) => Equals(obj as NodePayload);
+            public override int GetHashCode() => Cost.GetHashCode() ^ Draws ^ Seed.GetHashCode();
+        }
+
+        internal sealed class ModelState : IPredictedState<ModelState, NodePayload>
         {
             public double Mana;
             public List<object> Cooldowns = new List<object>(), Tags = new List<object>(), Effects = new List<object>();
             public bool HasPeriod;
             public long Elapsed, Count, PeriodMs;
             public double TickMana;
+            /// <summary>Raw words drawn by each applied speculative node, by <c>Base:Sub</c>.</summary>
+            public Dictionary<string, object> Rolls = new Dictionary<string, object>();
 
             public ModelState Clone() => new ModelState
             {
                 Mana = Mana, Cooldowns = new List<object>(Cooldowns), Tags = new List<object>(Tags), Effects = new List<object>(Effects),
                 HasPeriod = HasPeriod, Elapsed = Elapsed, Count = Count, PeriodMs = PeriodMs, TickMana = TickMana,
+                Rolls = new Dictionary<string, object>(Rolls),
             };
 
-            public bool TryApply(PredictionKey key, double cost)
+            public bool TryApply(PredictionKey key, NodePayload node)
             {
-                if (Mana < cost) return false;
-                Mana -= cost;
+                if (Mana < node.Cost) return false;
+                foreach (var label in node.BlockedBy)
+                    if (Tags.Contains(label) || Cooldowns.Contains(label) || Effects.Contains(label)) return false;
+                Mana -= node.Cost;
+                if (node.Draws > 0)
+                {
+                    // The stream starts again from (Seed, Sub) each time the node is applied, so a replay draws the same words.
+                    var rng = new UgasRandom(node.Seed, (uint)key.Sub);
+                    var words = new List<object>();
+                    for (int i = 0; i < node.Draws; i++) words.Add((long)rng.NextUInt32());
+                    Rolls[key.ToString()] = words;
+                }
                 Cooldowns.Add(key.ToString());
                 Tags.Add(key.ToString());
                 return true;
@@ -72,7 +104,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 MaxMillis = Long(initial, "max_millis", 250), MaxFrames = Long(initial, "max_frames", 16),
                 MaxActions = (int)Long(initial, "max_actions", 8), MaxRequests = (int)Long(initial, "max_requests", 64),
             };
-            _client = new PredictionClient<ModelState, double>(state, limits, Long(initial, "epoch", 1), Str(initial, "owner", "player"));
+            _client = new PredictionClient<ModelState, NodePayload>(state, limits, Long(initial, "epoch", 1), Str(initial, "owner", "player"));
             _client.Event += e => _trace.Add(Format(e));
         }
 
@@ -111,6 +143,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             ["watermark"] = _client.Watermark,
             ["epoch"] = _client.Epoch,
             ["trace"] = _trace.Select(t => (object)t).ToList(),
+            ["rolls"] = new Dictionary<string, object>(_client.State.Rolls),
         };
 
         private static string Message(PredictionError e)
@@ -158,23 +191,28 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             }
         }
 
-        private static PredictionRequest<double> Request(Dictionary<string, object> args)
+        private static PredictionRequest<NodePayload> Request(Dictionary<string, object> args)
         {
-            var nodes = new List<PredictionNode<double>>();
+            ulong seed = ulong.Parse(Str(args, "seed", "42"), NumberStyles.None, CultureInfo.InvariantCulture);
+            var nodes = new List<PredictionNode<NodePayload>>();
             if (args.TryGetValue("nodes", out var raw) && raw is List<object> list)
                 foreach (var o in list)
                 {
                     var n = (Dictionary<string, object>)o;
-                    nodes.Add(new PredictionNode<double>
+                    nodes.Add(new PredictionNode<NodePayload>
                     {
                         Sub = (int)Long(n, "sub", -1),
                         Parent = n.TryGetValue("parent", out var p) && p != null ? (int?)Convert.ToInt64(p) : null,
-                        Payload = Num(n, "cost", 0),
+                        Payload = new NodePayload
+                        {
+                            Cost = Num(n, "cost", 0), Draws = (int)Long(n, "draws", 0), Seed = seed,
+                            BlockedBy = List(n, "blocked_by").Select(x => (string)x).ToList(),
+                        },
                         Target = Str(n, "target", null),
                         AuthorityOnly = Bool(n, "authority_only", false),
                     });
                 }
-            return new PredictionRequest<double>
+            return new PredictionRequest<NodePayload>
             {
                 Base = Long(args, "base", 0), Nodes = nodes, Predictable = Bool(args, "predictable", true),
                 LocalFailure = Bool(args, "local_failure", false), LateNonPredictable = Bool(args, "late_nonpredictable", false),

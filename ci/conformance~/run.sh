@@ -91,15 +91,69 @@ if [ -z "$python" ]; then
 fi
 # Keep the runners from writing __pycache__ into the vendored spec.
 export PYTHONDONTWRITEBYTECODE=1
-"$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
-  --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" ${tol[@]+"${tol[@]}"} "$@"
-runner_status=$?
+# A suite's runner may fail only on observation mismatches of the scenarios in its test class's KnownFailures
+# (the single source of truth, shared with the Unity tests). The run must also have completed: exit 1 with the
+# runner's summary line, whose failure count equals the accepted FAIL lines. A crash, startup error, corpus,
+# schema or results error (any other FAIL line) fails the run.
+only_known() { # <suite> <KnownFailures .cs> <runner log> <runner exit>
+  "$python" - "$@" <<'PY'
+import re, sys
+suite, cs, log, status = sys.argv[1:5]
+src = open(cs, encoding="utf-8").read()
+block = re.search(r"KnownFailures\s*=\s*new[^{]*\{(.*?)\n\s*\};", src, re.S)
+known = set(re.findall(r'\["([^"]+)"\]\s*=', block.group(1))) if block else set()
+if suite == "behaviour":
+    summary_re = r"Behavior conformance failed: \d+ of \d+ scenarios passed, (\d+) failure\(s\)$"
+    fail_re = r"FAIL (\S+)\.json: step \d+ "
+else:
+    summary_re = r"core conformance \(results[^)]*\): FAILED .*, (\d+) failure\(s\)$"
+    fail_re = r"FAIL (\S+): expect\[\d+\] "
+unexpected, accepted, summary = [], 0, None
+for line in open(log, encoding="utf-8"):
+    s = re.match(summary_re, line.rstrip())
+    if s:
+        summary = int(s.group(1))
+        continue
+    if not line.startswith("FAIL "):
+        continue
+    m = re.match(fail_re, line)
+    if m and m.group(1) in known:
+        accepted += 1
+    else:
+        unexpected.append(line.rstrip())
+cls = {"core": "CoreConformanceTests", "behaviour": "BehaviorConformanceTests", "engine": "EngineConformanceTests"}[suite]
+if unexpected:
+    print("%s runner failures outside %s.KnownFailures:" % (suite, cls), file=sys.stderr)
+    print("\n".join(unexpected), file=sys.stderr)
+    sys.exit(1)
+if status != "1" or summary is None or summary != accepted or accepted == 0:
+    print("%s runner did not complete (exit %s, summary failures %s, known FAIL lines %d); see the log above"
+          % (suite, status, summary, accepted), file=sys.stderr)
+    sys.exit(1)
+print("%s conformance: only known failures (%s)" % (suite, ", ".join(sorted(known))))
+PY
+}
+tests="$repo/Tests/Editor/Conformance"
 
-# Behaviour corpus: exact comparison, so no tolerance flags. The runner stops at the first failing scenario.
+core_log="$out_dir/core-runner.log"
+"$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
+  --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" ${tol[@]+"${tol[@]}"} "$@" 2>&1 | tee "$core_log"
+runner_status=${PIPESTATUS[0]}
+if [ "$runner_status" -ne 0 ]; then
+  only_known core "$tests/CoreConformanceTests.cs" "$core_log" "$runner_status"
+  runner_status=$?
+fi
+
+# Behaviour corpus: exact comparison, so no tolerance flags. The runner lists every failing scenario.
 if [ -f "$UGAS_BEHAVIOR_OUT" ]; then
+  behavior_log="$out_dir/behavior-runner.log"
   "$python" "$spec_repo/scripts/run_behavior_conformance.py" --corpus "$spec_root/conformance/behavior" \
-    --results "$UGAS_BEHAVIOR_OUT"
-  behavior_status=$?
+    --results "$UGAS_BEHAVIOR_OUT" 2>&1 | tee "$behavior_log"
+  behavior_status=${PIPESTATUS[0]}
+  if [ "$behavior_status" -ne 0 ]; then
+    only_known behaviour "$tests/Behavior/BehaviorConformanceTests.cs" "$behavior_log" "$behavior_status"
+    behavior_status=$?
+  fi
 else
   echo "No behavior-observed.json; see $out_dir/unity.log" >&2
   behavior_status=2
@@ -110,40 +164,10 @@ if [ -d "$engine_corpus" ]; then
   if [ -f "$UGAS_ENGINE_OUT" ]; then
     engine_log="$out_dir/engine-runner.log"
     "$python" "$engine_spec/scripts/run_core_conformance.py" --corpus "$engine_corpus" \
-      --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" ${tol[@]+"${tol[@]}"} "$@" | tee "$engine_log"
+      --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" ${tol[@]+"${tol[@]}"} "$@" 2>&1 | tee "$engine_log"
     engine_status=${PIPESTATUS[0]}
     if [ "$engine_status" -ne 0 ]; then
-      # Only observation mismatches of scenarios in EngineConformanceTests.KnownFailures may fail. The run must
-      # also have completed: exit 1 with the runner's summary line, whose failure count equals the accepted FAIL
-      # lines. A crash, startup error, corpus, schema or results error (any other FAIL line) fails the run.
-      "$python" - "$repo/Tests/Editor/Conformance/EngineConformanceTests.cs" "$engine_log" "$engine_status" <<'PY'
-import re, sys
-src = open(sys.argv[1], encoding="utf-8").read()
-block = re.search(r"KnownFailures\s*=\s*new[^{]*\{(.*?)\n\s*\};", src, re.S)
-known = set(re.findall(r'\["([^"]+)"\]\s*=', block.group(1))) if block else set()
-unexpected, accepted, summary = [], 0, None
-for line in open(sys.argv[2], encoding="utf-8"):
-    s = re.match(r"core conformance \(results[^)]*\): FAILED .*, (\d+) failure\(s\)$", line.rstrip())
-    if s:
-        summary = int(s.group(1))
-        continue
-    if not line.startswith("FAIL "):
-        continue
-    m = re.match(r"FAIL (\S+): expect\[\d+\] ", line)
-    if m and m.group(1) in known:
-        accepted += 1
-    else:
-        unexpected.append(line.rstrip())
-if unexpected:
-    print("Engine runner failures outside EngineConformanceTests.KnownFailures:", file=sys.stderr)
-    print("\n".join(unexpected), file=sys.stderr)
-    sys.exit(1)
-if sys.argv[3] != "1" or summary is None or summary != accepted or accepted == 0:
-    print("Engine runner did not complete (exit %s, summary failures %s, known FAIL lines %d); see the log above"
-          % (sys.argv[3], summary, accepted), file=sys.stderr)
-    sys.exit(1)
-print("engine conformance: only known failures (%s)" % ", ".join(sorted(known)))
-PY
+      only_known engine "$tests/EngineConformanceTests.cs" "$engine_log" "$engine_status"
       engine_status=$?
     fi
   else
@@ -168,8 +192,8 @@ if [ "$unity_status" -ne 0 ]; then
   exit 1
 fi
 [ "$runner_status" -ne 0 ] && exit "$runner_status"
-# Series E: the runner lists every failing scenario, known ones included; the check above lets through only
-# observation mismatches of EngineConformanceTests.KnownFailures.
+# Each runner lists every failing scenario, known ones included; only_known lets through only observation
+# mismatches of the suite's KnownFailures.
 [ "$engine_status" -ne 0 ] && exit "$engine_status"
 [ "$eval_status" -ne 0 ] && exit "$eval_status"
 exit "$behavior_status"
