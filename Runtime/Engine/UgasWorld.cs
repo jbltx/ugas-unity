@@ -295,13 +295,18 @@ namespace Jbltx.Ugas.Runtime
             return members;
         }
 
-        // Closes them in the same order. A throwing subscriber does not leave another member's operation open.
+        // Closes every member's operation first, then flushes their held events in member order, so a post-commit
+        // subscriber sees the same committed world whichever member it listens on. A throwing subscriber does not
+        // stop the other members' flushes; the first failure is rethrown once all ran.
         private static void EndAll(GameplayEffectsSystem[] members)
         {
+            var flush = new bool[members.Length];
+            for (int i = 0; i < members.Length; i++) flush[i] = members[i].CloseOp();
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             for (int i = 0; i < members.Length; i++)
             {
-                try { members[i].EndOp(); }
+                if (!flush[i]) continue;
+                try { members[i].FlushHeld(); }
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
             first?.Throw();

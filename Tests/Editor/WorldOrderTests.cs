@@ -297,5 +297,33 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(restored.GetBaseValue("Health"), Is.EqualTo(150f), "the last execution, at Song's expiry, reads Charisma 10");
             Assert.That(restored.Effects.ActiveEffects.Count, Is.EqualTo(0));
         }
+
+        [Test]
+        public void PostCommitSubscribers_OnEveryMember_SeeNoOperationInProgress([Values(false, true)] bool bFirst)
+        {
+            var a = Controller("a");
+            var b = Controller("b");
+            var world = new UgasWorld();
+            if (bFirst) { world.Add(b); world.Add(a); } else { world.Add(a); world.Add(b); }
+            var buff = Effect("Buff", 1f, 0, "Charisma", MagnitudeDefinition.Scalable(1f));
+            a.ApplyEffect(buff);
+            b.ApplyEffect(buff);
+            var seen = new List<string>();
+            a.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind != EffectEventKind.Expired) return;
+                seen.Add("a " + world.OperationInProgress);
+                a.CaptureSnapshot();
+            };
+            b.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind != EffectEventKind.Expired) return;
+                seen.Add("b " + world.OperationInProgress);
+                b.CaptureSnapshot();
+            };
+            world.Tick(1f);
+            world.CloseInstant();
+            CollectionAssert.AreEquivalent(new[] { "a False", "b False" }, seen);
+        }
     }
 }

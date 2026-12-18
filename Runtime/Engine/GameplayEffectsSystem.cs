@@ -145,8 +145,21 @@ namespace Jbltx.Ugas.Runtime
 
         internal void EndOp()
         {
-            if (--_opDepth > 0 || _flushing) return;
+            if (CloseOp()) FlushHeld();
+        }
+
+        // Closes one level of the operation. True when this closed the last level and the held events are now
+        // this system's to flush (marked flushing, so events raised meanwhile queue behind them).
+        internal bool CloseOp()
+        {
+            if (--_opDepth > 0 || _flushing) return false;
             _flushing = true;
+            return true;
+        }
+
+        // Runs the held events after CloseOp returned true.
+        internal void FlushHeld()
+        {
             try
             {
                 // A throwing subscriber must not drop the notifications still held behind it: every one runs,
