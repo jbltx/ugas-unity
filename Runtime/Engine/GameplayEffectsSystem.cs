@@ -886,7 +886,14 @@ namespace Jbltx.Ugas.Runtime
                 catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 if (FindActive(endedDef) == null) PromoteNext(endedDef, at);
                 _runtime.RecalculateAttributes();
-                first?.Throw();
+                if (first != null)
+                {
+                    // The rethrow skips the caller's AfterEvent: the waits the promotion met complete here.
+                    // The first failure wins over one from these continuations.
+                    try { AfterEvent(); }
+                    catch (Exception) { }
+                    first.Throw();
+                }
                 return;
             }
 

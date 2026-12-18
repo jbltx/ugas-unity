@@ -491,6 +491,34 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
 
+        // Review: a continuation that throws at a RunInSequence expiry does not strand the waits the promoted successor meets.
+        [Test]
+        public void ThrowingContinuationAtSequenceExpiry_StillCompletesWaitsTheSuccessorMeets()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            Grant(gc, "GA_A", TagRemoved("State.X"), TagAdded("State.X"), Apply("GE_P"));
+            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_T", default, new List<AbilityTaskDefinition> { TagRemoved("State.X") }, null, null);
+            var thrower = new ThrowOnEnd(so);
+            thrower.Grant(gc);
+            Assert.That(thrower.TryActivate(gc), Is.True);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => gc.Tick(1.5f));
+            Assert.That(ex.Message, Is.EqualTo("boom"));
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor started");
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the tag-added wait the successor met completed");
+        }
+
         // Review: a CloseInstant from a callback inside one wait's chain does not run a later wait of the same instant first.
         [Test]
         public void CloseInstant_InsideAWaitChain_DoesNotLetALaterWaitOvertakeIt()
