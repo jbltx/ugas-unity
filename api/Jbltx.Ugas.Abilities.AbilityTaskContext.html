@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Struct AbilityTaskContext | UGAS for Unity ">
       
-      <meta name="description" content="The execution context a task needs beyond its authored definition (SPEC &#167;10): the instigating controller, the spatial provider it queries (&#167;17), and the ability level. Supplied by GameplayAbility.OnActivate; default for context-free tasks.">
+      <meta name="description" content="The execution context a task needs beyond its authored definition (SPEC &#167;10): the instigating controller, the spatial provider it queries (&#167;17), the ability level, the activation&#39;s target data (&#167;4.5) and the ability&#39;s MaxRange (&#167;8.7). Supplied by GameplayAbility.OnActivate; default for context-free tasks.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Abilities_AbilityTaskContext" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext" class="text-break">
     <span dir="auto">Struct AbilityTaskContext</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -106,8 +106,9 @@
   </div>
 
   <div class="markdown summary"><p>The execution context a task needs beyond its authored definition (SPEC §10): the instigating
-controller, the spatial provider it queries (§17), and the ability level. Supplied by
-<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.</p>
+controller, the spatial provider it queries (§17), the ability level, the activation's target data
+(§4.5) and the ability's <code>MaxRange</code> (§8.7). Supplied by <code>GameplayAbility.OnActivate</code>;
+<code>default</code> for context-free tasks.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -157,7 +158,7 @@ controller, the spatial provider it queries (§17), and the ability level. Suppl
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32)">
     <span dir="auto">AbilityTaskContext(UgasController, ISpatialQueryProvider, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -188,14 +189,84 @@ controller, the spatial provider it queries (§17), and the ability level. Suppl
 
 
 
+  <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32,Jbltx.Ugas.Runtime.UgasController,System.Single)">
+    <span dir="auto">AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level, UgasController target, float abilityMaxRange)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>instigator</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+    <dt><code>provider</code> <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a></dt>
+    <dd></dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>target</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+    <dt><code>abilityMaxRange</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
   <h2 class="section" id="fields">Fields
 </h2>
 
 
 
+  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityMaxRange" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityMaxRange">
+    <span dir="auto">AbilityMaxRange</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The ability's <code>MaxRange</code> (§8.7), the fallback of a task's own; 0 = unbounded.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public readonly float AbilityMaxRange</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskContext_Instigator" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.Instigator">
     <span dir="auto">Instigator</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L17"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -225,7 +296,7 @@ controller, the spatial provider it queries (§17), and the ability level. Suppl
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskContext_Level" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.Level">
     <span dir="auto">Level</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L18"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -255,7 +326,7 @@ controller, the spatial provider it queries (§17), and the ability level. Suppl
 
   <h3 id="Jbltx_Ugas_Abilities_AbilityTaskContext_Provider" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.Provider">
     <span dir="auto">Provider</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L17"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -283,10 +354,41 @@ controller, the spatial provider it queries (§17), and the ability level. Suppl
 
 
 
+  <h3 id="Jbltx_Ugas_Abilities_AbilityTaskContext_Target" data-uid="Jbltx.Ugas.Abilities.AbilityTaskContext.Target">
+    <span dir="auto">Target</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The target the activation carries (§4.5), or null: the supplied target of §10.8 rule 1.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public readonly UgasController Target</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L14" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/AbilityTaskFactory.cs/#L15" class="edit-link">Edit this page</a>
         </div>
 
 

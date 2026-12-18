@@ -30,10 +30,13 @@ against the instigator's effect registry and applies it, with the owner as the s
 
  [ApplyEffectToTargetTask](Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.md)
 
-Applies an effect to a single acquired target (SPEC §10.3, the "spatial / WaitForTarget" family):
-the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
-<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter
-(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.
+Applies an effect to one target (SPEC §10.8 <code>ApplyEffectToTarget</code>), with the instigator as source
+(§9.4.2). The target is selected when the task activates, by the first §10.8 rule that applies:
+
+<ol><li><b>Supplied target.</b> When the activation carries target data (§4.5), that target is the only
+candidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and
+rule 2 does not apply.</li><li><b>Nearest candidate.</b> Without target data, the first result of <code>Nearest(ownerAnchor, 1, filter)</code>
+(§17.2) that lies within range.</li></ol>
 
  [NoOpTask](Jbltx.Ugas.Abilities.NoOpTask.md)
 
@@ -45,6 +48,10 @@ Removes an active effect from the ability's owner by effect class (SPEC §10.3):
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
 Removes the first active effect whose definition name matches; a no-op if none is active.
 Instantaneous: it completes during its own activation (§10.7 rule 2).
+
+ [TargetSelection](Jbltx.Ugas.Abilities.TargetSelection.md)
+
+Anchor and range tests shared by §8.3 check 8 and §10.8 target selection.
 
  [WaitDelayTask](Jbltx.Ugas.Abilities.WaitDelayTask.md)
 
@@ -79,8 +86,9 @@ A tag changed outside an effect event (a loose tag) is seen on the owner's next 
  [AbilityTaskContext](Jbltx.Ugas.Abilities.AbilityTaskContext.md)
 
 The execution context a task needs beyond its authored definition (SPEC §10): the instigating
-controller, the spatial provider it queries (§17), and the ability level. Supplied by
-<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.
+controller, the spatial provider it queries (§17), the ability level, the activation's target data
+(§4.5) and the ability's <code>MaxRange</code> (§8.7). Supplied by <code>GameplayAbility.OnActivate</code>;
+<code>default</code> for context-free tasks.
 
 ### Interfaces
 

@@ -15,6 +15,17 @@ public struct AreaDefinition
 
 ## Fields
 
+### <a id="Jbltx_Ugas_Definitions_AreaDefinition_Affiliation"></a> Affiliation
+
+```csharp
+[Tooltip("Affiliation relative to the instigator (§17.2). Default ExcludeSelf: the instigator is not hit (§17.3).")]
+public Affiliation Affiliation
+```
+
+#### Field Value
+
+ [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)
+
 ### <a id="Jbltx_Ugas_Definitions_AreaDefinition_Enabled"></a> Enabled
 
 ```csharp

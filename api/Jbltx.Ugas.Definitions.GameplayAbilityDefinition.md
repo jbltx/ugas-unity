@@ -72,6 +72,19 @@ public string CostRef { get; }
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_MaxRange"></a> MaxRange
+
+The ability's <code>MaxRange</code> (§8.7): the range of §8.3 check 8 when an activation names a target, and the
+fallback range of its <code>ApplyEffectToTarget</code> tasks (§10.8). 0 means no range gate.
+
+```csharp
+public float MaxRange { get; }
+```
+
+#### Property Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Tags"></a> Tags
 
 ```csharp
@@ -131,3 +144,15 @@ public void Populate(string abilityName, AbilityTagSet tags, List<AbilityTaskDef
 `displayName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `description` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetMaxRange_System_Single_"></a> SetMaxRange\(float\)
+
+Sets [MaxRange](Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_MaxRange) (importer / authoring / tests). Negative values mean 0.
+
+```csharp
+public void SetMaxRange(float maxRange)
+```
+
+#### Parameters
+
+`maxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)

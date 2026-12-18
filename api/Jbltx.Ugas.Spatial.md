@@ -2,6 +2,12 @@
 
 ### Classes
 
+ [DefaultTeamModel](Jbltx.Ugas.Spatial.DefaultTeamModel.md)
+
+The default team model every runtime provides (SPEC §17.2): two controllers are Allied when both have a
+[Team](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Team) and the two are equal (compared exactly), Hostile when both have one and
+they differ, and Neutral when at least one has none.
+
  [GridSpatialProvider](Jbltx.Ugas.Spatial.GridSpatialProvider.md)
 
 A uniform-grid [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.6): anchors are bucketed by
@@ -22,7 +28,7 @@ hidden state (§17.5). Perception is per-observer: A perceiving B does not imply
 The baseline [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.2): a correct O(n) linear scan over
 registered controllers. Positions are read live from each controller's transform at query time,
 so it never holds stale coordinates. Results are ordered nearest-first with a deterministic
-tie-break by registration order — reproducible across runs, satisfying §17.7's stability
+tie-break by controller creation order ([CreationOrder](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_CreationOrder)) — reproducible across runs, satisfying §17.7's stability
 requirement for predicted target selection.
 
  [SpatialRegion](Jbltx.Ugas.Spatial.SpatialRegion.md)
@@ -58,3 +64,20 @@ nearest queries over the spatially-present controllers registered with it. UGAS 
 contract; the implementation supplies the index. This package ships a baseline
 [SimpleSpatialProvider](Jbltx.Ugas.Spatial.SimpleSpatialProvider.md); a uniform-grid / DOTS-accelerated provider is the optional
 follow-up (§17.6), swappable behind this interface.
+
+ [ITeamModel](Jbltx.Ugas.Spatial.ITeamModel.md)
+
+The team model that answers <code>Allied</code>, <code>Hostile</code> and <code>Neutral</code> (SPEC §17.2). This is the §15.5
+"Spatial queries and affiliation" seam: a title whose relations are not a partition into teams installs its
+own through [TeamModel](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TeamModel). It is only asked about two <i>different</i> controllers;
+self handling stays with the filter and is not the model's to change.
+
+### Enums
+
+ [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)
+
+The affiliation a [SpatialFilter](Jbltx.Ugas.Spatial.SpatialFilter.md) asks for, relative to the querying controller (SPEC §17.2).
+
+ [TeamRelation](Jbltx.Ugas.Spatial.TeamRelation.md)
+
+How two different controllers relate (SPEC §17.2 Relation).

@@ -163,7 +163,7 @@ recommends, behind the same §17.2 interface as <a class="xref" href="Jbltx.Ugas
 
   <h2 id="Jbltx_Ugas_Spatial_GridSpatialProvider_remarks">Remarks</h2>
   <div class="markdown level0 remarks"><p>Results are identical to <a class="xref" href="Jbltx.Ugas.Spatial.SimpleSpatialProvider.html">SimpleSpatialProvider</a> for the same inputs — nearest-first
-with the same registration-order tie-break — so the two are interchangeable and parity-testable.
+with the same creation-order tie-break (UgasController.CreationOrder) — so the two are interchangeable and parity-testable.
 Positions are snapshotted at <a class="xref" href="Jbltx.Ugas.Spatial.GridSpatialProvider.html#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild">Rebuild()</a> (driven by <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick">Tick()</a>
 on the ambient §10.6 cadence); queries between rebuilds see positions as of the last one (§17.6
 bounded staleness). <a class="xref" href="Jbltx.Ugas.Spatial.GridSpatialProvider.html#Jbltx_Ugas_Spatial_GridSpatialProvider_Nearest_UnityEngine_Vector3_System_Int32_Jbltx_Ugas_Spatial_SpatialFilter__">Nearest(Vector3, int, in SpatialFilter)</a> is unbounded and scans all anchors — grid ring-expansion

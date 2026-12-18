@@ -23,7 +23,7 @@ public sealed class GridSpatialProvider : ISpatialQueryProvider
 ## Remarks
 
 Results are identical to [SimpleSpatialProvider](Jbltx.Ugas.Spatial.SimpleSpatialProvider.md) for the same inputs — nearest-first
-with the same registration-order tie-break — so the two are interchangeable and parity-testable.
+with the same creation-order tie-break (UgasController.CreationOrder) — so the two are interchangeable and parity-testable.
 Positions are snapshotted at [Rebuild()](Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild) (driven by [Tick()](Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick)
 on the ambient §10.6 cadence); queries between rebuilds see positions as of the last one (§17.6
 bounded staleness). [Nearest(Vector3, int, in SpatialFilter)](Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Nearest_UnityEngine_Vector3_System_Int32_Jbltx_Ugas_Spatial_SpatialFilter__) is unbounded and scans all anchors — grid ring-expansion

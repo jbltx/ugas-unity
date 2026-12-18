@@ -244,6 +244,15 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.AbilityTaskContext.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Integer)
   nameWithType: AbilityTaskContext.AbilityTaskContext(UgasController, ISpatialQueryProvider, int)
   nameWithType.vb: AbilityTaskContext.New(UgasController, ISpatialQueryProvider, Integer)
+- uid: Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32,Jbltx.Ugas.Runtime.UgasController,System.Single)
+  name: AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float)
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_
+  commentId: M:Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32,Jbltx.Ugas.Runtime.UgasController,System.Single)
+  name.vb: New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single)
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityTaskContext(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, int, Jbltx.Ugas.Runtime.UgasController, float)
+  fullName.vb: Jbltx.Ugas.Abilities.AbilityTaskContext.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Integer, Jbltx.Ugas.Runtime.UgasController, Single)
+  nameWithType: AbilityTaskContext.AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float)
+  nameWithType.vb: AbilityTaskContext.New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single)
 - uid: Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor*
   name: AbilityTaskContext
   href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_
@@ -254,6 +263,12 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.AbilityTaskContext.New
   nameWithType: AbilityTaskContext.AbilityTaskContext
   nameWithType.vb: AbilityTaskContext.New
+- uid: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityMaxRange
+  name: AbilityMaxRange
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityMaxRange
+  commentId: F:Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityMaxRange
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityMaxRange
+  nameWithType: AbilityTaskContext.AbilityMaxRange
 - uid: Jbltx.Ugas.Abilities.AbilityTaskContext.Instigator
   name: Instigator
   href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext_Instigator
@@ -272,6 +287,12 @@ references:
   commentId: F:Jbltx.Ugas.Abilities.AbilityTaskContext.Provider
   fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.Provider
   nameWithType: AbilityTaskContext.Provider
+- uid: Jbltx.Ugas.Abilities.AbilityTaskContext.Target
+  name: Target
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext_Target
+  commentId: F:Jbltx.Ugas.Abilities.AbilityTaskContext.Target
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.Target
+  nameWithType: AbilityTaskContext.Target
 - uid: Jbltx.Ugas.Abilities.AbilityTaskFactory
   name: AbilityTaskFactory
   href: api/Jbltx.Ugas.Abilities.AbilityTaskFactory.html
@@ -345,6 +366,15 @@ references:
   commentId: T:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask
   fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask
   nameWithType: ApplyEffectInRadiusTask
+- uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,Jbltx.Ugas.Spatial.SpatialFilter,System.Int32,System.Single,System.Int32)
+  name: ApplyEffectInRadiusTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, int, float, int)
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_System_Int32_System_Single_System_Int32_
+  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,Jbltx.Ugas.Spatial.SpatialFilter,System.Int32,System.Single,System.Int32)
+  name.vb: New(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, Single, SpatialFilter, Integer, Single, Integer)
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.ApplyEffectInRadiusTask(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Jbltx.Ugas.Definitions.GameplayEffectDefinition, float, Jbltx.Ugas.Spatial.SpatialFilter, int, float, int)
+  fullName.vb: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Jbltx.Ugas.Definitions.GameplayEffectDefinition, Single, Jbltx.Ugas.Spatial.SpatialFilter, Integer, Single, Integer)
+  nameWithType: ApplyEffectInRadiusTask.ApplyEffectInRadiusTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, int, float, int)
+  nameWithType.vb: ApplyEffectInRadiusTask.New(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, Single, SpatialFilter, Integer, Single, Integer)
 - uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,System.String,System.Int32,System.Single,System.Int32)
   name: ApplyEffectInRadiusTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, int, float, int)
   href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_Int32_System_Single_System_Int32_
@@ -460,6 +490,15 @@ references:
   commentId: T:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask
   fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask
   nameWithType: ApplyEffectToTargetTask
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,Jbltx.Ugas.Spatial.SpatialFilter,Jbltx.Ugas.Runtime.UgasController,System.Int32,System.Single,System.Int32)
+  name: ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, UgasController, int, float, int)
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_Jbltx_Ugas_Runtime_UgasController_System_Int32_System_Single_System_Int32_
+  commentId: M:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,Jbltx.Ugas.Spatial.SpatialFilter,Jbltx.Ugas.Runtime.UgasController,System.Int32,System.Single,System.Int32)
+  name.vb: New(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, Single, SpatialFilter, UgasController, Integer, Single, Integer)
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.ApplyEffectToTargetTask(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Jbltx.Ugas.Definitions.GameplayEffectDefinition, float, Jbltx.Ugas.Spatial.SpatialFilter, Jbltx.Ugas.Runtime.UgasController, int, float, int)
+  fullName.vb: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Jbltx.Ugas.Definitions.GameplayEffectDefinition, Single, Jbltx.Ugas.Spatial.SpatialFilter, Jbltx.Ugas.Runtime.UgasController, Integer, Single, Integer)
+  nameWithType: ApplyEffectToTargetTask.ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, UgasController, int, float, int)
+  nameWithType.vb: ApplyEffectToTargetTask.New(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, Single, SpatialFilter, UgasController, Integer, Single, Integer)
 - uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,System.String,System.String,System.Int32,System.Single,System.Int32)
   name: ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, string, int, float, int)
   href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_String_System_Int32_System_Single_System_Int32_
@@ -720,6 +759,28 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.Type
   nameWithType: RemoveEffectFromOwnerTask.Type
+- uid: Jbltx.Ugas.Abilities.TargetSelection
+  name: TargetSelection
+  href: api/Jbltx.Ugas.Abilities.TargetSelection.html
+  commentId: T:Jbltx.Ugas.Abilities.TargetSelection
+  fullName: Jbltx.Ugas.Abilities.TargetSelection
+  nameWithType: TargetSelection
+- uid: Jbltx.Ugas.Abilities.TargetSelection.WithinRange(Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Runtime.UgasController,System.Single)
+  name: WithinRange(ISpatialQueryProvider, UgasController, UgasController, float)
+  href: api/Jbltx.Ugas.Abilities.TargetSelection.html#Jbltx_Ugas_Abilities_TargetSelection_WithinRange_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_UgasController_System_Single_
+  commentId: M:Jbltx.Ugas.Abilities.TargetSelection.WithinRange(Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Runtime.UgasController,System.Single)
+  name.vb: WithinRange(ISpatialQueryProvider, UgasController, UgasController, Single)
+  fullName: Jbltx.Ugas.Abilities.TargetSelection.WithinRange(Jbltx.Ugas.Spatial.ISpatialQueryProvider, Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Runtime.UgasController, float)
+  fullName.vb: Jbltx.Ugas.Abilities.TargetSelection.WithinRange(Jbltx.Ugas.Spatial.ISpatialQueryProvider, Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Runtime.UgasController, Single)
+  nameWithType: TargetSelection.WithinRange(ISpatialQueryProvider, UgasController, UgasController, float)
+  nameWithType.vb: TargetSelection.WithinRange(ISpatialQueryProvider, UgasController, UgasController, Single)
+- uid: Jbltx.Ugas.Abilities.TargetSelection.WithinRange*
+  name: WithinRange
+  href: api/Jbltx.Ugas.Abilities.TargetSelection.html#Jbltx_Ugas_Abilities_TargetSelection_WithinRange_
+  commentId: Overload:Jbltx.Ugas.Abilities.TargetSelection.WithinRange
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.TargetSelection.WithinRange
+  nameWithType: TargetSelection.WithinRange
 - uid: Jbltx.Ugas.Abilities.WaitDelayTask
   name: WaitDelayTask
   href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html
@@ -1400,6 +1461,12 @@ references:
   commentId: T:Jbltx.Ugas.Definitions.AreaDefinition
   fullName: Jbltx.Ugas.Definitions.AreaDefinition
   nameWithType: AreaDefinition
+- uid: Jbltx.Ugas.Definitions.AreaDefinition.Affiliation
+  name: Affiliation
+  href: api/Jbltx.Ugas.Definitions.AreaDefinition.html#Jbltx_Ugas_Definitions_AreaDefinition_Affiliation
+  commentId: F:Jbltx.Ugas.Definitions.AreaDefinition.Affiliation
+  fullName: Jbltx.Ugas.Definitions.AreaDefinition.Affiliation
+  nameWithType: AreaDefinition.Affiliation
 - uid: Jbltx.Ugas.Definitions.AreaDefinition.Enabled
   name: Enabled
   href: api/Jbltx.Ugas.Definitions.AreaDefinition.html#Jbltx_Ugas_Definitions_AreaDefinition_Enabled
@@ -1866,6 +1933,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.CostRef
   nameWithType: GameplayAbilityDefinition.CostRef
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.MaxRange
+  name: MaxRange
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_MaxRange
+  commentId: P:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.MaxRange
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.MaxRange
+  nameWithType: GameplayAbilityDefinition.MaxRange
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.MaxRange*
+  name: MaxRange
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_MaxRange_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.MaxRange
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.MaxRange
+  nameWithType: GameplayAbilityDefinition.MaxRange
 - uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Populate(System.String,Jbltx.Ugas.Definitions.AbilityTagSet,System.Collections.Generic.List{Jbltx.Ugas.Definitions.AbilityTaskDefinition},System.String,System.String,System.String,System.String)
   name: Populate(string, AbilityTagSet, List<AbilityTaskDefinition>, string, string, string, string)
   href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Populate_System_String_Jbltx_Ugas_Definitions_AbilityTagSet_System_Collections_Generic_List_Jbltx_Ugas_Definitions_AbilityTaskDefinition__System_String_System_String_System_String_System_String_
@@ -1882,6 +1962,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Populate
   nameWithType: GameplayAbilityDefinition.Populate
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange(System.Single)
+  name: SetMaxRange(float)
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetMaxRange_System_Single_
+  commentId: M:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange(System.Single)
+  name.vb: SetMaxRange(Single)
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange(float)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange(Single)
+  nameWithType: GameplayAbilityDefinition.SetMaxRange(float)
+  nameWithType.vb: GameplayAbilityDefinition.SetMaxRange(Single)
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange*
+  name: SetMaxRange
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetMaxRange_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange
+  nameWithType: GameplayAbilityDefinition.SetMaxRange
 - uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Tags
   name: Tags
   href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Tags
@@ -2056,6 +2152,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTagRegistry
   nameWithType: GameplayControllerConfig.SetTagRegistry
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTeam(System.String)
+  name: SetTeam(string)
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetTeam_System_String_
+  commentId: M:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTeam(System.String)
+  name.vb: SetTeam(String)
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTeam(string)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTeam(String)
+  nameWithType: GameplayControllerConfig.SetTeam(string)
+  nameWithType.vb: GameplayControllerConfig.SetTeam(String)
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTeam*
+  name: SetTeam
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetTeam_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTeam
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTeam
+  nameWithType: GameplayControllerConfig.SetTeam
 - uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute
   name: GameplayControllerConfig.StartingAttribute
   href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.html
@@ -2119,6 +2231,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.TagRegistry
   nameWithType: GameplayControllerConfig.TagRegistry
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.Team
+  name: Team
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_Team
+  commentId: P:Jbltx.Ugas.Definitions.GameplayControllerConfig.Team
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.Team
+  nameWithType: GameplayControllerConfig.Team
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.Team*
+  name: Team
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_Team_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayControllerConfig.Team
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.Team
+  nameWithType: GameplayControllerConfig.Team
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition
   name: GameplayEffectDefinition
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html
@@ -7323,6 +7448,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayAbility.AbilityTags
   nameWithType: GameplayAbility.AbilityTags
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.ActivationTarget
+  name: ActivationTarget
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_ActivationTarget
+  commentId: P:Jbltx.Ugas.Runtime.GameplayAbility.ActivationTarget
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.ActivationTarget
+  nameWithType: GameplayAbility.ActivationTarget
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.ActivationTarget*
+  name: ActivationTarget
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_ActivationTarget_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayAbility.ActivationTarget
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.ActivationTarget
+  nameWithType: GameplayAbility.ActivationTarget
 - uid: Jbltx.Ugas.Runtime.GameplayAbility.BlockAbilitiesWithTags
   name: BlockAbilitiesWithTags
   href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_BlockAbilitiesWithTags
@@ -7410,6 +7548,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayAbility.CheckCost
   nameWithType: GameplayAbility.CheckCost
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.CheckRange(Jbltx.Ugas.Runtime.IUgasRuntime,Jbltx.Ugas.Runtime.UgasController)
+  name: CheckRange(IUgasRuntime, UgasController)
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_CheckRange_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Runtime.GameplayAbility.CheckRange(Jbltx.Ugas.Runtime.IUgasRuntime,Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.CheckRange(Jbltx.Ugas.Runtime.IUgasRuntime, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: GameplayAbility.CheckRange(IUgasRuntime, UgasController)
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.CheckRange*
+  name: CheckRange
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_CheckRange_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayAbility.CheckRange
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.CheckRange
+  nameWithType: GameplayAbility.CheckRange
 - uid: Jbltx.Ugas.Runtime.GameplayAbility.Commit(Jbltx.Ugas.Runtime.IUgasRuntime)
   name: Commit(IUgasRuntime)
   href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_
@@ -8584,6 +8735,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.ApplyEffect
   nameWithType: UgasController.ApplyEffect
+- uid: Jbltx.Ugas.Runtime.UgasController.AssignTeam(System.String)
+  name: AssignTeam(string)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.AssignTeam(System.String)
+  name.vb: AssignTeam(String)
+  fullName: Jbltx.Ugas.Runtime.UgasController.AssignTeam(string)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.AssignTeam(String)
+  nameWithType: UgasController.AssignTeam(string)
+  nameWithType.vb: UgasController.AssignTeam(String)
+- uid: Jbltx.Ugas.Runtime.UgasController.AssignTeam*
+  name: AssignTeam
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_AssignTeam_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.AssignTeam
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.AssignTeam
+  nameWithType: UgasController.AssignTeam
 - uid: Jbltx.Ugas.Runtime.UgasController.AttributeSets
   name: AttributeSets
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_AttributeSets
@@ -8619,6 +8786,15 @@ references:
   commentId: M:Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig)
   fullName: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig)
   nameWithType: UgasController.Bootstrap(GameplayControllerConfig)
+- uid: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig,System.String)
+  name: Bootstrap(GameplayControllerConfig, string)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig,System.String)
+  name.vb: Bootstrap(GameplayControllerConfig, String)
+  fullName: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig, string)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig, String)
+  nameWithType: UgasController.Bootstrap(GameplayControllerConfig, string)
+  nameWithType.vb: UgasController.Bootstrap(GameplayControllerConfig, String)
 - uid: Jbltx.Ugas.Runtime.UgasController.Bootstrap*
   name: Bootstrap
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Bootstrap_
@@ -8680,6 +8856,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.CaptureSnapshot
   nameWithType: UgasController.CaptureSnapshot
+- uid: Jbltx.Ugas.Runtime.UgasController.CreationOrder
+  name: CreationOrder
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_CreationOrder
+  commentId: P:Jbltx.Ugas.Runtime.UgasController.CreationOrder
+  fullName: Jbltx.Ugas.Runtime.UgasController.CreationOrder
+  nameWithType: UgasController.CreationOrder
+- uid: Jbltx.Ugas.Runtime.UgasController.CreationOrder*
+  name: CreationOrder
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_CreationOrder_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.CreationOrder
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.CreationOrder
+  nameWithType: UgasController.CreationOrder
 - uid: Jbltx.Ugas.Runtime.UgasController.DefaultActivationTimeoutMs
   name: DefaultActivationTimeoutMs
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_DefaultActivationTimeoutMs
@@ -9217,6 +9406,32 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.TagRegistry
   nameWithType: UgasController.TagRegistry
+- uid: Jbltx.Ugas.Runtime.UgasController.Team
+  name: Team
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Team
+  commentId: P:Jbltx.Ugas.Runtime.UgasController.Team
+  fullName: Jbltx.Ugas.Runtime.UgasController.Team
+  nameWithType: UgasController.Team
+- uid: Jbltx.Ugas.Runtime.UgasController.Team*
+  name: Team
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Team_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.Team
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.Team
+  nameWithType: UgasController.Team
+- uid: Jbltx.Ugas.Runtime.UgasController.TeamModel
+  name: TeamModel
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TeamModel
+  commentId: P:Jbltx.Ugas.Runtime.UgasController.TeamModel
+  fullName: Jbltx.Ugas.Runtime.UgasController.TeamModel
+  nameWithType: UgasController.TeamModel
+- uid: Jbltx.Ugas.Runtime.UgasController.TeamModel*
+  name: TeamModel
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TeamModel_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.TeamModel
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.TeamModel
+  nameWithType: UgasController.TeamModel
 - uid: Jbltx.Ugas.Runtime.UgasController.Tick(System.Single)
   name: Tick(float)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Tick_System_Single_
@@ -9242,6 +9457,15 @@ references:
   fullName.vb: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(String)
   nameWithType: UgasController.TryActivateAbility(string)
   nameWithType.vb: UgasController.TryActivateAbility(String)
+- uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(System.String,Jbltx.Ugas.Runtime.UgasController)
+  name: TryActivateAbility(string, UgasController)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(System.String,Jbltx.Ugas.Runtime.UgasController)
+  name.vb: TryActivateAbility(String, UgasController)
+  fullName: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(string, Jbltx.Ugas.Runtime.UgasController)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(String, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasController.TryActivateAbility(string, UgasController)
+  nameWithType.vb: UgasController.TryActivateAbility(String, UgasController)
 - uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility*
   name: TryActivateAbility
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_
@@ -9607,6 +9831,12 @@ references:
   commentId: F:Jbltx.Ugas.Scene.ScenePlacement.StartupTags
   fullName: Jbltx.Ugas.Scene.ScenePlacement.StartupTags
   nameWithType: ScenePlacement.StartupTags
+- uid: Jbltx.Ugas.Scene.ScenePlacement.Team
+  name: Team
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_Team
+  commentId: F:Jbltx.Ugas.Scene.ScenePlacement.Team
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.Team
+  nameWithType: ScenePlacement.Team
 - uid: Jbltx.Ugas.Scene.SceneRegionPlacement
   name: SceneRegionPlacement
   href: api/Jbltx.Ugas.Scene.SceneRegionPlacement.html
@@ -9661,6 +9891,73 @@ references:
   commentId: N:Jbltx.Ugas.Spatial
   fullName: Jbltx.Ugas.Spatial
   nameWithType: Jbltx.Ugas.Spatial
+- uid: Jbltx.Ugas.Spatial.Affiliation
+  name: Affiliation
+  href: api/Jbltx.Ugas.Spatial.Affiliation.html
+  commentId: T:Jbltx.Ugas.Spatial.Affiliation
+  fullName: Jbltx.Ugas.Spatial.Affiliation
+  nameWithType: Affiliation
+- uid: Jbltx.Ugas.Spatial.Affiliation.Allied
+  name: Allied
+  href: api/Jbltx.Ugas.Spatial.Affiliation.html#Jbltx_Ugas_Spatial_Affiliation_Allied
+  commentId: F:Jbltx.Ugas.Spatial.Affiliation.Allied
+  fullName: Jbltx.Ugas.Spatial.Affiliation.Allied
+  nameWithType: Affiliation.Allied
+- uid: Jbltx.Ugas.Spatial.Affiliation.Any
+  name: Any
+  href: api/Jbltx.Ugas.Spatial.Affiliation.html#Jbltx_Ugas_Spatial_Affiliation_Any
+  commentId: F:Jbltx.Ugas.Spatial.Affiliation.Any
+  fullName: Jbltx.Ugas.Spatial.Affiliation.Any
+  nameWithType: Affiliation.Any
+- uid: Jbltx.Ugas.Spatial.Affiliation.ExcludeSelf
+  name: ExcludeSelf
+  href: api/Jbltx.Ugas.Spatial.Affiliation.html#Jbltx_Ugas_Spatial_Affiliation_ExcludeSelf
+  commentId: F:Jbltx.Ugas.Spatial.Affiliation.ExcludeSelf
+  fullName: Jbltx.Ugas.Spatial.Affiliation.ExcludeSelf
+  nameWithType: Affiliation.ExcludeSelf
+- uid: Jbltx.Ugas.Spatial.Affiliation.Hostile
+  name: Hostile
+  href: api/Jbltx.Ugas.Spatial.Affiliation.html#Jbltx_Ugas_Spatial_Affiliation_Hostile
+  commentId: F:Jbltx.Ugas.Spatial.Affiliation.Hostile
+  fullName: Jbltx.Ugas.Spatial.Affiliation.Hostile
+  nameWithType: Affiliation.Hostile
+- uid: Jbltx.Ugas.Spatial.Affiliation.Neutral
+  name: Neutral
+  href: api/Jbltx.Ugas.Spatial.Affiliation.html#Jbltx_Ugas_Spatial_Affiliation_Neutral
+  commentId: F:Jbltx.Ugas.Spatial.Affiliation.Neutral
+  fullName: Jbltx.Ugas.Spatial.Affiliation.Neutral
+  nameWithType: Affiliation.Neutral
+- uid: Jbltx.Ugas.Spatial.Affiliation.SelfOnly
+  name: SelfOnly
+  href: api/Jbltx.Ugas.Spatial.Affiliation.html#Jbltx_Ugas_Spatial_Affiliation_SelfOnly
+  commentId: F:Jbltx.Ugas.Spatial.Affiliation.SelfOnly
+  fullName: Jbltx.Ugas.Spatial.Affiliation.SelfOnly
+  nameWithType: Affiliation.SelfOnly
+- uid: Jbltx.Ugas.Spatial.DefaultTeamModel
+  name: DefaultTeamModel
+  href: api/Jbltx.Ugas.Spatial.DefaultTeamModel.html
+  commentId: T:Jbltx.Ugas.Spatial.DefaultTeamModel
+  fullName: Jbltx.Ugas.Spatial.DefaultTeamModel
+  nameWithType: DefaultTeamModel
+- uid: Jbltx.Ugas.Spatial.DefaultTeamModel.Instance
+  name: Instance
+  href: api/Jbltx.Ugas.Spatial.DefaultTeamModel.html#Jbltx_Ugas_Spatial_DefaultTeamModel_Instance
+  commentId: F:Jbltx.Ugas.Spatial.DefaultTeamModel.Instance
+  fullName: Jbltx.Ugas.Spatial.DefaultTeamModel.Instance
+  nameWithType: DefaultTeamModel.Instance
+- uid: Jbltx.Ugas.Spatial.DefaultTeamModel.Relation(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Runtime.UgasController)
+  name: Relation(UgasController, UgasController)
+  href: api/Jbltx.Ugas.Spatial.DefaultTeamModel.html#Jbltx_Ugas_Spatial_DefaultTeamModel_Relation_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Spatial.DefaultTeamModel.Relation(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Spatial.DefaultTeamModel.Relation(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: DefaultTeamModel.Relation(UgasController, UgasController)
+- uid: Jbltx.Ugas.Spatial.DefaultTeamModel.Relation*
+  name: Relation
+  href: api/Jbltx.Ugas.Spatial.DefaultTeamModel.html#Jbltx_Ugas_Spatial_DefaultTeamModel_Relation_
+  commentId: Overload:Jbltx.Ugas.Spatial.DefaultTeamModel.Relation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.DefaultTeamModel.Relation
+  nameWithType: DefaultTeamModel.Relation
 - uid: Jbltx.Ugas.Spatial.GridSpatialProvider
   name: GridSpatialProvider
   href: api/Jbltx.Ugas.Spatial.GridSpatialProvider.html
@@ -9892,6 +10189,25 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Spatial.ISpatialQueryProvider.Unregister
   nameWithType: ISpatialQueryProvider.Unregister
+- uid: Jbltx.Ugas.Spatial.ITeamModel
+  name: ITeamModel
+  href: api/Jbltx.Ugas.Spatial.ITeamModel.html
+  commentId: T:Jbltx.Ugas.Spatial.ITeamModel
+  fullName: Jbltx.Ugas.Spatial.ITeamModel
+  nameWithType: ITeamModel
+- uid: Jbltx.Ugas.Spatial.ITeamModel.Relation(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Runtime.UgasController)
+  name: Relation(UgasController, UgasController)
+  href: api/Jbltx.Ugas.Spatial.ITeamModel.html#Jbltx_Ugas_Spatial_ITeamModel_Relation_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Spatial.ITeamModel.Relation(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Spatial.ITeamModel.Relation(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: ITeamModel.Relation(UgasController, UgasController)
+- uid: Jbltx.Ugas.Spatial.ITeamModel.Relation*
+  name: Relation
+  href: api/Jbltx.Ugas.Spatial.ITeamModel.html#Jbltx_Ugas_Spatial_ITeamModel_Relation_
+  commentId: Overload:Jbltx.Ugas.Spatial.ITeamModel.Relation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.ITeamModel.Relation
+  nameWithType: ITeamModel.Relation
 - uid: Jbltx.Ugas.Spatial.Perception
   name: Perception
   href: api/Jbltx.Ugas.Spatial.Perception.html
@@ -10113,6 +10429,25 @@ references:
   commentId: T:Jbltx.Ugas.Spatial.SpatialFilter
   fullName: Jbltx.Ugas.Spatial.SpatialFilter
   nameWithType: SpatialFilter
+- uid: Jbltx.Ugas.Spatial.SpatialFilter.Admits(Jbltx.Ugas.Runtime.UgasController)
+  name: Admits(UgasController)
+  href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Admits_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Spatial.SpatialFilter.Admits(Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Spatial.SpatialFilter.Admits(Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: SpatialFilter.Admits(UgasController)
+- uid: Jbltx.Ugas.Spatial.SpatialFilter.Admits*
+  name: Admits
+  href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Admits_
+  commentId: Overload:Jbltx.Ugas.Spatial.SpatialFilter.Admits
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.SpatialFilter.Admits
+  nameWithType: SpatialFilter.Admits
+- uid: Jbltx.Ugas.Spatial.SpatialFilter.Affiliation
+  name: Affiliation
+  href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Affiliation
+  commentId: F:Jbltx.Ugas.Spatial.SpatialFilter.Affiliation
+  fullName: Jbltx.Ugas.Spatial.SpatialFilter.Affiliation
+  nameWithType: SpatialFilter.Affiliation
 - uid: Jbltx.Ugas.Spatial.SpatialFilter.ExcludeTags
   name: ExcludeTags
   href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_ExcludeTags
@@ -10138,6 +10473,28 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Spatial.SpatialFilter.None
   nameWithType: SpatialFilter.None
+- uid: Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation(System.String,Jbltx.Ugas.Spatial.Affiliation)
+  name: ParseAffiliation(string, Affiliation)
+  href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_ParseAffiliation_System_String_Jbltx_Ugas_Spatial_Affiliation_
+  commentId: M:Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation(System.String,Jbltx.Ugas.Spatial.Affiliation)
+  name.vb: ParseAffiliation(String, Affiliation)
+  fullName: Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation(string, Jbltx.Ugas.Spatial.Affiliation)
+  fullName.vb: Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation(String, Jbltx.Ugas.Spatial.Affiliation)
+  nameWithType: SpatialFilter.ParseAffiliation(string, Affiliation)
+  nameWithType.vb: SpatialFilter.ParseAffiliation(String, Affiliation)
+- uid: Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation*
+  name: ParseAffiliation
+  href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_ParseAffiliation_
+  commentId: Overload:Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation
+  nameWithType: SpatialFilter.ParseAffiliation
+- uid: Jbltx.Ugas.Spatial.SpatialFilter.Querier
+  name: Querier
+  href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Querier
+  commentId: F:Jbltx.Ugas.Spatial.SpatialFilter.Querier
+  fullName: Jbltx.Ugas.Spatial.SpatialFilter.Querier
+  nameWithType: SpatialFilter.Querier
 - uid: Jbltx.Ugas.Spatial.SpatialFilter.Require(System.String[])
   name: Require(params string[])
   href: api/Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Require_System_String___
@@ -10237,6 +10594,30 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Spatial.SpatialRegion.Origin
   nameWithType: SpatialRegion.Origin
+- uid: Jbltx.Ugas.Spatial.TeamRelation
+  name: TeamRelation
+  href: api/Jbltx.Ugas.Spatial.TeamRelation.html
+  commentId: T:Jbltx.Ugas.Spatial.TeamRelation
+  fullName: Jbltx.Ugas.Spatial.TeamRelation
+  nameWithType: TeamRelation
+- uid: Jbltx.Ugas.Spatial.TeamRelation.Allied
+  name: Allied
+  href: api/Jbltx.Ugas.Spatial.TeamRelation.html#Jbltx_Ugas_Spatial_TeamRelation_Allied
+  commentId: F:Jbltx.Ugas.Spatial.TeamRelation.Allied
+  fullName: Jbltx.Ugas.Spatial.TeamRelation.Allied
+  nameWithType: TeamRelation.Allied
+- uid: Jbltx.Ugas.Spatial.TeamRelation.Hostile
+  name: Hostile
+  href: api/Jbltx.Ugas.Spatial.TeamRelation.html#Jbltx_Ugas_Spatial_TeamRelation_Hostile
+  commentId: F:Jbltx.Ugas.Spatial.TeamRelation.Hostile
+  fullName: Jbltx.Ugas.Spatial.TeamRelation.Hostile
+  nameWithType: TeamRelation.Hostile
+- uid: Jbltx.Ugas.Spatial.TeamRelation.Neutral
+  name: Neutral
+  href: api/Jbltx.Ugas.Spatial.TeamRelation.html#Jbltx_Ugas_Spatial_TeamRelation_Neutral
+  commentId: F:Jbltx.Ugas.Spatial.TeamRelation.Neutral
+  fullName: Jbltx.Ugas.Spatial.TeamRelation.Neutral
+  nameWithType: TeamRelation.Neutral
 - uid: Jbltx.Ugas.Spatial.UgasSpatialWorld
   name: UgasSpatialWorld
   href: api/Jbltx.Ugas.Spatial.UgasSpatialWorld.html

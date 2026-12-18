@@ -72,6 +72,19 @@ public IReadOnlyDictionary<string, RuntimeAttributeSet> AttributeSets { get; }
 
  [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [RuntimeAttributeSet](Jbltx.Ugas.Runtime.RuntimeAttributeSet.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_CreationOrder"></a> CreationOrder
+
+Creation order of this controller in the process: a strictly increasing number taken when the component
+is constructed. Spatial queries break distance ties by it (nearest-first, earliest created first).
+
+```csharp
+public long CreationOrder { get; }
+```
+
+#### Property Value
+
+ [long](https://learn.microsoft.com/dotnet/api/system.int64)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_DefaultActivationTimeoutMs"></a> DefaultActivationTimeoutMs
 
 The documented default for an omitted timeout (§8.8.1): 5000 ms. Must be finite and positive.
@@ -199,6 +212,35 @@ public GameplayTagRegistryRuntime TagRegistry { get; }
 
  [GameplayTagRegistryRuntime](Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_Team"></a> Team
+
+This controller's team (§17.2), or null for none. It comes from the configuration's <code>Team</code> (§4.6),
+replaced by a scene placement's <code>Team</code> (§18.2) or by the creating code through
+[Bootstrap(GameplayControllerConfig, string)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_). Fixed for the controller's lifetime: no
+effect changes it and it is not part of a snapshot (§14.2).
+
+```csharp
+public string Team { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TeamModel"></a> TeamModel
+
+The team model that answers Allied, Hostile and Neutral for this controller's queries (§17.2). Null uses
+[DefaultTeamModel](Jbltx.Ugas.Spatial.DefaultTeamModel.md). This is the §15.5 seam a title replaces when its
+relations are not a partition into teams; data that relies on a replaced model is not portable.
+
+```csharp
+public ITeamModel TeamModel { get; set; }
+```
+
+#### Property Value
+
+ [ITeamModel](Jbltx.Ugas.Spatial.ITeamModel.md)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_AddToBaseValue_System_String_System_Single_"></a> AddToBaseValue\(string, float\)
@@ -293,6 +335,26 @@ public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int lev
 
  [ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_"></a> AssignTeam\(string\)
+
+Sets [Team](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Team) for a controller created outside a configuration or a scene (§17.2: "a team given
+by the code that creates a GC"). Allowed once, before [Bootstrap(GameplayControllerConfig)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_);
+the team is fixed after that. An empty string means no team.
+
+```csharp
+public void AssignTeam(string team)
+```
+
+#### Parameters
+
+`team` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Exceptions
+
+ [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
+
+The team is already fixed.
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> BeginActivation\(string, string, double?, IReadOnlyDictionary<string, float\>\)
 
 Starts an asynchronous activation (§8.8.1, §8.8.3) under the immutable <code class="paramref">attemptId</code>.
@@ -338,6 +400,22 @@ public void Bootstrap(GameplayControllerConfig config)
 #### Parameters
 
 `config` [GameplayControllerConfig](Jbltx.Ugas.Definitions.GameplayControllerConfig.md)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_"></a> Bootstrap\(GameplayControllerConfig, string\)
+
+As [Bootstrap(GameplayControllerConfig)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_), on <code class="paramref">team</code> in place of the
+configuration's <code>Team</code> when it is not null (a scene placement's or the creating code's, §17.2).
+A team already given with [AssignTeam(string)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_) stays.
+
+```csharp
+public void Bootstrap(GameplayControllerConfig config, string team)
+```
+
+#### Parameters
+
+`config` [GameplayControllerConfig](Jbltx.Ugas.Definitions.GameplayControllerConfig.md)
+
+`team` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_"></a> CanAfford\(GameplayEffectDefinition, int\)
 
@@ -817,6 +895,26 @@ public bool TryActivateAbility(string abilityName)
 #### Parameters
 
 `abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_Jbltx_Ugas_Runtime_UgasController_"></a> TryActivateAbility\(string, UgasController\)
+
+Attempts to activate the ability granted under <code class="paramref">abilityName</code> (§4.5), carrying
+<code class="paramref">target</code> as its target data: the target of the §8.3 range check (check 8) and the
+supplied target of its tasks (§10.8 target selection rule 1). Null carries no target data.
+
+```csharp
+public bool TryActivateAbility(string abilityName, UgasController target)
+```
+
+#### Parameters
+
+`abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
 
 #### Returns
 

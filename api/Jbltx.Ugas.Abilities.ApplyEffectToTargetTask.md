@@ -2,10 +2,13 @@
 
 Namespace: [Jbltx.Ugas.Abilities](Jbltx.Ugas.Abilities.md)  
 
-Applies an effect to a single acquired target (SPEC §10.3, the "spatial / WaitForTarget" family):
-the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
-<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter
-(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.
+Applies an effect to one target (SPEC §10.8 <code>ApplyEffectToTarget</code>), with the instigator as source
+(§9.4.2). The target is selected when the task activates, by the first §10.8 rule that applies:
+
+<ol><li><b>Supplied target.</b> When the activation carries target data (§4.5), that target is the only
+candidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and
+rule 2 does not apply.</li><li><b>Nearest candidate.</b> Without target data, the first result of <code>Nearest(ownerAnchor, 1, filter)</code>
+(§17.2) that lies within range.</li></ol>
 
 ```csharp
 public sealed class ApplyEffectToTargetTask : AbilityTaskBase, IAbilityTask
@@ -23,15 +26,16 @@ public sealed class ApplyEffectToTargetTask : AbilityTaskBase, IAbilityTask
 
 ## Remarks
 
-This is the engine-agnostic reference model: auto-acquire the nearest matching target via a §17.2
-query. A title with real hit resolution (raycast / projectile) supplies the target through an
-<code>ExecCalc_HitResolution</code> seam instead; here the nearest-in-range query keeps the verb
-deterministically verifiable. Tag matching is by name (sound across registries, §7). Completes on
-its first evaluation whether or not a target was found, so the ability never hangs.
+The filter is the task's <code>RequireTags</code>, <code>ExcludeTags</code> and <code>Affiliation</code>, relative to the
+instigator and <code>ExcludeSelf</code> by default, so the instigator never matches unless the data asks for it.
+Range is the task's <code>MaxRange</code>, falling back to the ability's; 0 or neither means unbounded. If no
+target is selected nothing is applied, and the task completes either way, so the sequence continues.
 
 ## Constructors
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_String_System_Int32_System_Single_System_Int32_"></a> ApplyEffectToTargetTask\(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, string, int, float, int\)
+
+Legacy form: one required and one excluded tag, nearest selection, default affiliation.
 
 ```csharp
 public ApplyEffectToTargetTask(UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect, float range, string requireTag, string ignoreTag, int level, float tickInterval = 0, int priority = 0)
@@ -57,11 +61,43 @@ public ApplyEffectToTargetTask(UgasController instigator, ISpatialQueryProvider 
 
 `priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_Jbltx_Ugas_Runtime_UgasController_System_Int32_System_Single_System_Int32_"></a> ApplyEffectToTargetTask\(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, UgasController, int, float, int\)
+
+```csharp
+public ApplyEffectToTargetTask(UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect, float range, SpatialFilter filter, UgasController suppliedTarget, int level, float tickInterval = 0, int priority = 0)
+```
+
+#### Parameters
+
+`instigator` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`effect` [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+`range` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+The resolved range (task's, else ability's); 0 or less = unbounded.
+
+`filter` [SpatialFilter](Jbltx.Ugas.Spatial.SpatialFilter.md)
+
+Tags and Affiliation; its Querier is set to <code class="paramref">instigator</code> here.
+
+`suppliedTarget` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+The activation's target data (§4.5), or null.
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ## Properties
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_LastTarget"></a> LastTarget
 
-The controller hit by the most recent execution, or null if none matched (for inspection/tests).
+The controller hit by the most recent execution, or null if none was selected (for inspection/tests).
 
 ```csharp
 public UgasController LastTarget { get; }

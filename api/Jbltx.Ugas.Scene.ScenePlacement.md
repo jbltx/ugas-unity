@@ -102,3 +102,14 @@ public List<string> StartupTags
 #### Field Value
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_Team"></a> Team
+
+```csharp
+[Tooltip("The instance's team (§17.2, §18.2): replaces the controller configuration's Team when set.")]
+public string Team
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)

@@ -53,6 +53,33 @@ public ApplyEffectInRadiusTask(UgasController instigator, ISpatialQueryProvider 
 
 `priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_System_Int32_System_Single_System_Int32_"></a> ApplyEffectInRadiusTask\(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, int, float, int\)
+
+With the §10.8 filter: <code class="paramref">filter</code>'s tags and <code>Affiliation</code> (relative to the instigator,
+default ExcludeSelf, so the instigator is never hit by default). Its <code>Querier</code> is set here.
+
+```csharp
+public ApplyEffectInRadiusTask(UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect, float radius, SpatialFilter filter, int level, float tickInterval = 0, int priority = 0)
+```
+
+#### Parameters
+
+`instigator` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`effect` [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+`radius` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`filter` [SpatialFilter](Jbltx.Ugas.Spatial.SpatialFilter.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ## Properties
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_LastAffected"></a> LastAffected

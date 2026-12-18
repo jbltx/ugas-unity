@@ -5,7 +5,7 @@ Namespace: [Jbltx.Ugas.Dots](Jbltx.Ugas.Dots.md)
 A Burst-accelerated [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.6): anchor positions are packed
 into a native array at [Rebuild()](Jbltx.Ugas.Dots.DotsSpatialProvider.md#Jbltx_Ugas_Dots_DotsSpatialProvider_Rebuild), and each overlap query runs a <code>[BurstCompile]</code>
 job that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then
-applies the §7 tag filter and orders results — nearest-first with the same registration-order
+applies the §7 tag filter and orders results — nearest-first with the same creation-order
 tie-break as [SimpleSpatialProvider](Jbltx.Ugas.Spatial.SimpleSpatialProvider.md), so the two are interchangeable and parity-tested.
 
 ```csharp

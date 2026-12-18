@@ -5,7 +5,7 @@ Namespace: [Jbltx.Ugas.Spatial](Jbltx.Ugas.Spatial.md)
 The baseline [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.2): a correct O(n) linear scan over
 registered controllers. Positions are read live from each controller's transform at query time,
 so it never holds stale coordinates. Results are ordered nearest-first with a deterministic
-tie-break by registration order — reproducible across runs, satisfying §17.7's stability
+tie-break by controller creation order ([CreationOrder](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_CreationOrder)) — reproducible across runs, satisfying §17.7's stability
 requirement for predicted target selection.
 
 ```csharp

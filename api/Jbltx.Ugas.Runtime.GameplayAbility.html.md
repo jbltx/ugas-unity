@@ -45,6 +45,19 @@ public IReadOnlyList<GameplayTag> AbilityTags { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayTag](Jbltx.Ugas.Tags.GameplayTag.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_ActivationTarget"></a> ActivationTarget
+
+The target data the running activation carries (§4.5 <code>TryActivateAbility(handle, target)</code>), or null.
+Its tasks read it as their supplied target (§10.8 target selection rule 1). Cleared when the ability ends.
+
+```csharp
+public UgasController ActivationTarget { get; }
+```
+
+#### Property Value
+
+ [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_BlockAbilitiesWithTags"></a> BlockAbilitiesWithTags
 
 Ability-identity tags this ability blocks from activating while it is active (§8.7 BlockAbilitiesWithTags).
@@ -194,6 +207,28 @@ protected virtual bool CheckCost(IUgasRuntime runtime, IReadOnlyDictionary<strin
 `runtime` [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
 
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_CheckRange_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_"></a> CheckRange\(IUgasRuntime, UgasController\)
+
+§8.3 check 8 (§17.3 Targeting range): when the ability declares a <code>MaxRange</code> and the activation names
+a target, the target's anchor must be within <code>MaxRange</code> of the owner's. An owner or target without an
+anchor is out of range. Without a <code>MaxRange</code> or without a target there is nothing to check. A supplied
+reference to a destroyed controller is still a target (Unity's <code>==</code> calls it null): it has no anchor,
+so it is out of range.
+
+```csharp
+protected virtual bool CheckRange(IUgasRuntime runtime, UgasController target)
+```
+
+#### Parameters
+
+`runtime` [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
 
 #### Returns
 

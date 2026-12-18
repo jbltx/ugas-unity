@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class SimpleSpatialProvider | UGAS for Unity ">
       
-      <meta name="description" content="The baseline  (SPEC &#167;17.2): a correct O(n) linear scan over registered controllers. Positions are read live from each controller&#39;s transform at query time, so it never holds stale coordinates. Results are ordered nearest-first with a deterministic tie-break by registration order — reproducible across runs, satisfying &#167;17.7&#39;s stability requirement for predicted target selection.">
+      <meta name="description" content="The baseline  (SPEC &#167;17.2): a correct O(n) linear scan over registered controllers. Positions are read live from each controller&#39;s transform at query time, so it never holds stale coordinates. Results are ordered nearest-first with a deterministic tie-break by controller creation order () — reproducible across runs, satisfying &#167;17.7&#39;s stability requirement for predicted target selection.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -108,7 +108,7 @@
   <div class="markdown summary"><p>The baseline <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a> (SPEC §17.2): a correct O(n) linear scan over
 registered controllers. Positions are read live from each controller's transform at query time,
 so it never holds stale coordinates. Results are ordered nearest-first with a deterministic
-tie-break by registration order — reproducible across runs, satisfying §17.7's stability
+tie-break by controller creation order (<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_CreationOrder">CreationOrder</a>) — reproducible across runs, satisfying §17.7's stability
 requirement for predicted target selection.</p>
 </div>
   <div class="markdown conceptual"></div>

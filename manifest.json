@@ -55,7 +55,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.AbilityTaskContext",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.AbilityTaskContext.yml\" sourcestartlinenumber=\"1\">The execution context a task needs beyond its authored definition (SPEC §10): the instigating\ncontroller, the spatial provider it queries (§17), and the ability level. Supplied by\n<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.AbilityTaskContext.yml\" sourcestartlinenumber=\"1\">The execution context a task needs beyond its authored definition (SPEC §10): the instigating\ncontroller, the spatial provider it queries (§17), the ability level, the activation's target data\n(§4.5) and the ability's <code>MaxRange</code> (§8.7). Supplied by <code>GameplayAbility.OnActivate</code>;\n<code>default</code> for context-free tasks.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -125,7 +125,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.ApplyEffectToTargetTask",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.yml\" sourcestartlinenumber=\"1\">Applies an effect to a single acquired target (SPEC §10.3, the &quot;spatial / WaitForTarget&quot; family):\nthe payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the\n<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter\n(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.yml\" sourcestartlinenumber=\"1\">Applies an effect to one target (SPEC §10.8 <code>ApplyEffectToTarget</code>), with the instigator as source\n(§9.4.2). The target is selected when the task activates, by the first §10.8 rule that applies:</p>\n<ol><li><b>Supplied target.</b> When the activation carries target data (§4.5), that target is the only\ncandidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and\nrule 2 does not apply.</li><li><b>Nearest candidate.</b> Without target data, the first result of <code>Nearest(ownerAnchor, 1, filter)</code>\n(§17.2) that lies within range.</li></ol>\n"
     },
     {
       "type": "ManagedReference",
@@ -168,6 +168,20 @@
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask",
       "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.yml\" sourcestartlinenumber=\"1\">Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of\nverbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.\nRemoves the first active effect whose definition name matches; a no-op if none is active.\nInstantaneous: it completes during its own activation (§10.7 rule 2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.TargetSelection.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.TargetSelection.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.TargetSelection",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.TargetSelection.yml\" sourcestartlinenumber=\"1\">Anchor and range tests shared by §8.3 check 8 and §10.8 target selection.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -853,7 +867,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Dots.DotsSpatialProvider",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Dots.DotsSpatialProvider.yml\" sourcestartlinenumber=\"1\">A Burst-accelerated <xref href=\"Jbltx.Ugas.Spatial.ISpatialQueryProvider\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §17.6): anchor positions are packed\ninto a native array at <xref href=\"Jbltx.Ugas.Dots.DotsSpatialProvider.Rebuild\" data-throw-if-not-resolved=\"false\"></xref>, and each overlap query runs a <code>[BurstCompile]</code>\njob that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then\napplies the §7 tag filter and orders results — nearest-first with the same registration-order\ntie-break as <xref href=\"Jbltx.Ugas.Spatial.SimpleSpatialProvider\" data-throw-if-not-resolved=\"false\"></xref>, so the two are interchangeable and parity-tested.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Dots.DotsSpatialProvider.yml\" sourcestartlinenumber=\"1\">A Burst-accelerated <xref href=\"Jbltx.Ugas.Spatial.ISpatialQueryProvider\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §17.6): anchor positions are packed\ninto a native array at <xref href=\"Jbltx.Ugas.Dots.DotsSpatialProvider.Rebuild\" data-throw-if-not-resolved=\"false\"></xref>, and each overlap query runs a <code>[BurstCompile]</code>\njob that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then\napplies the §7 tag filter and orders results — nearest-first with the same creation-order\ntie-break as <xref href=\"Jbltx.Ugas.Spatial.SimpleSpatialProvider\" data-throw-if-not-resolved=\"false\"></xref>, so the two are interchangeable and parity-tested.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2173,6 +2187,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.Affiliation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.Affiliation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.Affiliation",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.Affiliation.yml\" sourcestartlinenumber=\"1\">The affiliation a <xref href=\"Jbltx.Ugas.Spatial.SpatialFilter\" data-throw-if-not-resolved=\"false\"></xref> asks for, relative to the querying controller (SPEC §17.2).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.DefaultTeamModel.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.DefaultTeamModel.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.DefaultTeamModel",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.DefaultTeamModel.yml\" sourcestartlinenumber=\"1\">The default team model every runtime provides (SPEC §17.2): two controllers are Allied when both have a\n<xref href=\"Jbltx.Ugas.Runtime.UgasController.Team\" data-throw-if-not-resolved=\"false\"></xref> and the two are equal (compared exactly), Hostile when both have one and\nthey differ, and Neutral when at least one has none.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Spatial.GridSpatialProvider.yml",
       "output": {
         ".html": {
@@ -2201,6 +2243,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.ITeamModel.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.ITeamModel.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.ITeamModel",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.ITeamModel.yml\" sourcestartlinenumber=\"1\">The team model that answers <code>Allied</code>, <code>Hostile</code> and <code>Neutral</code> (SPEC §17.2). This is the §15.5\n&quot;Spatial queries and affiliation&quot; seam: a title whose relations are not a partition into teams installs its\nown through <xref href=\"Jbltx.Ugas.Runtime.UgasController.TeamModel\" data-throw-if-not-resolved=\"false\"></xref>. It is only asked about two <i>different</i> controllers;\nself handling stays with the filter and is not the model's to change.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Spatial.Perception.yml",
       "output": {
         ".html": {
@@ -2225,7 +2281,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Spatial.SimpleSpatialProvider",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.yml\" sourcestartlinenumber=\"1\">The baseline <xref href=\"Jbltx.Ugas.Spatial.ISpatialQueryProvider\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §17.2): a correct O(n) linear scan over\nregistered controllers. Positions are read live from each controller's transform at query time,\nso it never holds stale coordinates. Results are ordered nearest-first with a deterministic\ntie-break by registration order — reproducible across runs, satisfying §17.7's stability\nrequirement for predicted target selection.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.yml\" sourcestartlinenumber=\"1\">The baseline <xref href=\"Jbltx.Ugas.Spatial.ISpatialQueryProvider\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §17.2): a correct O(n) linear scan over\nregistered controllers. Positions are read live from each controller's transform at query time,\nso it never holds stale coordinates. Results are ordered nearest-first with a deterministic\ntie-break by controller creation order (<xref href=\"Jbltx.Ugas.Runtime.UgasController.CreationOrder\" data-throw-if-not-resolved=\"false\"></xref>) — reproducible across runs, satisfying §17.7's stability\nrequirement for predicted target selection.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2254,6 +2310,20 @@
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Spatial.SpatialRegion",
       "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SpatialRegion.yml\" sourcestartlinenumber=\"1\">A placed region (SPEC §17.4): binds a <xref href=\"Jbltx.Ugas.Definitions.RegionDefinition\" data-throw-if-not-resolved=\"false\"></xref> to a world origin and\ntracks occupancy. Each <xref href=\"Jbltx.Ugas.Spatial.SpatialRegion.Evaluate(Jbltx.Ugas.Spatial.ISpatialQueryProvider)\" data-throw-if-not-resolved=\"false\"></xref> is a standing §17.2 query — a GC that entered the\nvolume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2\nreference-counted container, so a GC inside two overlapping regions granting the same tag holds\nit once per region and keeps it until it leaves both.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Spatial.TeamRelation.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Spatial.TeamRelation.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Spatial.TeamRelation",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.TeamRelation.yml\" sourcestartlinenumber=\"1\">How two different controllers relate (SPEC §17.2 Relation).</p>\n"
     },
     {
       "type": "ManagedReference",

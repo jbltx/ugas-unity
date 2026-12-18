@@ -93,6 +93,18 @@ public GameplayTagRegistry TagRegistry { get; }
 
  [GameplayTagRegistry](Jbltx.Ugas.Definitions.GameplayTagRegistry.md)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_Team"></a> Team
+
+The configuration's <code>Team</code> (§4.6, §17.2), or null. Never part of a snapshot.
+
+```csharp
+public string Team { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_GetOwnedTagsEffect"></a> GetOwnedTagsEffect\(\)
@@ -165,3 +177,15 @@ public void SetTagRegistry(GameplayTagRegistry registry)
 #### Parameters
 
 `registry` [GameplayTagRegistry](Jbltx.Ugas.Definitions.GameplayTagRegistry.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetTeam_System_String_"></a> SetTeam\(string\)
+
+Sets [Team](Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_Team) (importer / authoring / tests). Null or empty means no team.
+
+```csharp
+public void SetTeam(string team)
+```
+
+#### Parameters
+
+`team` [string](https://learn.microsoft.com/dotnet/api/system.string)

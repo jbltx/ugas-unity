@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class ApplyEffectToTargetTask | UGAS for Unity ">
       
-      <meta name="description" content="Applies an effect to a single acquired target (SPEC &#167;10.3, the &amp;quot;spatial / WaitForTarget&amp;quot; family): the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the nearest controller within MaxRange of the instigator that matches the tag filter (e.g. RequireTag: Faction.Hostile), then applies the effect with the instigator as source.">
+      <meta name="description" content="Applies an effect to one target (SPEC &#167;10.8 ApplyEffectToTarget), with the instigator as source (&#167;9.4.2). The target is selected when the task activates, by the first &#167;10.8 rule that applies: Supplied target. When the activation carries target data (&#167;4.5), that target is the only candidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and rule 2 does not apply.Nearest candidate. Without target data, the first result of Nearest(ownerAnchor, 1, filter) (&#167;17.2) that lies within range.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask" class="text-break">
     <span dir="auto">Class ApplyEffectToTargetTask</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -105,10 +105,12 @@
   
   </div>
 
-  <div class="markdown summary"><p>Applies an effect to a single acquired target (SPEC §10.3, the &quot;spatial / WaitForTarget&quot; family):
-the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
-<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter
-(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.</p>
+  <div class="markdown summary"><p>Applies an effect to one target (SPEC §10.8 <code>ApplyEffectToTarget</code>), with the instigator as source
+(§9.4.2). The target is selected when the task activates, by the first §10.8 rule that applies:</p>
+<ol><li><b>Supplied target.</b> When the activation carries target data (§4.5), that target is the only
+candidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and
+rule 2 does not apply.</li><li><b>Nearest candidate.</b> Without target data, the first result of <code>Nearest(ownerAnchor, 1, filter)</code>
+(§17.2) that lies within range.</li></ol>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -184,11 +186,10 @@ the payload of a directed verb like a shot, a bolt, or a single-target debuff. A
 
 
   <h2 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_remarks">Remarks</h2>
-  <div class="markdown level0 remarks"><p>This is the engine-agnostic reference model: auto-acquire the nearest matching target via a §17.2
-query. A title with real hit resolution (raycast / projectile) supplies the target through an
-<code>ExecCalc_HitResolution</code> seam instead; here the nearest-in-range query keeps the verb
-deterministically verifiable. Tag matching is by name (sound across registries, §7). Completes on
-its first evaluation whether or not a target was found, so the ability never hangs.</p>
+  <div class="markdown level0 remarks"><p>The filter is the task's <code>RequireTags</code>, <code>ExcludeTags</code> and <code>Affiliation</code>, relative to the
+instigator and <code>ExcludeSelf</code> by default, so the instigator never matches unless the data asks for it.
+Range is the task's <code>MaxRange</code>, falling back to the ability's; 0 or neither means unbounded. If no
+target is selected nothing is applied, and the task completes either way, so the sequence continues.</p>
 </div>
 
 
@@ -198,12 +199,63 @@ its first evaluation whether or not a target was found, so the ability never han
 
   <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_String_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,System.String,System.String,System.Int32,System.Single,System.Int32)">
-    <span dir="auto">ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, string, int, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_Jbltx_Ugas_Runtime_UgasController_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,Jbltx.Ugas.Spatial.SpatialFilter,Jbltx.Ugas.Runtime.UgasController,System.Int32,System.Single,System.Int32)">
+    <span dir="auto">ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, UgasController, int, float, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ApplyEffectToTargetTask(UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect, float range, SpatialFilter filter, UgasController suppliedTarget, int level, float tickInterval = 0, int priority = 0)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>instigator</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+    <dt><code>provider</code> <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a></dt>
+    <dd></dd>
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+    <dt><code>range</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd><p>The resolved range (task's, else ability's); 0 or less = unbounded.</p>
+</dd>
+    <dt><code>filter</code> <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html">SpatialFilter</a></dt>
+    <dd><p>Tags and Affiliation; its Querier is set to <code class="paramref">instigator</code> here.</p>
+</dd>
+    <dt><code>suppliedTarget</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd><p>The activation's target data (§4.5), or null.</p>
+</dd>
+    <dt><code>level</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>tickInterval</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+    <dt><code>priority</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_String_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,System.String,System.String,System.Int32,System.Single,System.Int32)">
+    <span dir="auto">ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, string, int, float, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Legacy form: one required and one excluded tag, nearest selection, default affiliation.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -251,10 +303,10 @@ its first evaluation whether or not a target was found, so the ability never han
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_LastTarget" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.LastTarget">
     <span dir="auto">LastTarget</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L37"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The controller hit by the most recent execution, or null if none matched (for inspection/tests).</p>
+  <div class="markdown level1 summary"><p>The controller hit by the most recent execution, or null if none was selected (for inspection/tests).</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -283,7 +335,7 @@ its first evaluation whether or not a target was found, so the ability never han
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_Type" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.Type">
     <span dir="auto">Type</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Task type identifier (matches the schema <code>Type</code>).</p>
@@ -319,7 +371,7 @@ its first evaluation whether or not a target was found, so the ability never han
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnActivate" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate">
     <span dir="auto">OnActivate()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L70"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called once on Ready → Active. An instantaneous task does its work and completes here.</p>
@@ -346,7 +398,7 @@ its first evaluation whether or not a target was found, so the ability never han
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L20" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L24" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -102,6 +102,13 @@
 Classes
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Spatial.DefaultTeamModel.html">DefaultTeamModel</a></dt>
+      <dd><p>The default team model every runtime provides (SPEC §17.2): two controllers are Allied when both have a
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Team">Team</a> and the two are equal (compared exactly), Hostile when both have one and
+they differ, and Neutral when at least one has none.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Spatial.GridSpatialProvider.html">GridSpatialProvider</a></dt>
       <dd><p>A uniform-grid <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a> (SPEC §17.6): anchors are bucketed by
 <code>floor(position / cellSize)</code> at <a class="xref" href="Jbltx.Ugas.Spatial.GridSpatialProvider.html#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild">Rebuild()</a> time, so radius queries scan only the
@@ -123,7 +130,7 @@ hidden state (§17.5). Perception is per-observer: A perceiving B does not imply
       <dd><p>The baseline <a class="xref" href="Jbltx.Ugas.Spatial.ISpatialQueryProvider.html">ISpatialQueryProvider</a> (SPEC §17.2): a correct O(n) linear scan over
 registered controllers. Positions are read live from each controller's transform at query time,
 so it never holds stale coordinates. Results are ordered nearest-first with a deterministic
-tie-break by registration order — reproducible across runs, satisfying §17.7's stability
+tie-break by controller creation order (<a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_CreationOrder">CreationOrder</a>) — reproducible across runs, satisfying §17.7's stability
 requirement for predicted target selection.</p>
 </dd>
     </dl>
@@ -165,6 +172,27 @@ nearest queries over the spatially-present controllers registered with it. UGAS 
 contract; the implementation supplies the index. This package ships a baseline
 <a class="xref" href="Jbltx.Ugas.Spatial.SimpleSpatialProvider.html">SimpleSpatialProvider</a>; a uniform-grid / DOTS-accelerated provider is the optional
 follow-up (§17.6), swappable behind this interface.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Spatial.ITeamModel.html">ITeamModel</a></dt>
+      <dd><p>The team model that answers <code>Allied</code>, <code>Hostile</code> and <code>Neutral</code> (SPEC §17.2). This is the §15.5
+&quot;Spatial queries and affiliation&quot; seam: a title whose relations are not a partition into teams installs its
+own through <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TeamModel">TeamModel</a>. It is only asked about two <i>different</i> controllers;
+self handling stays with the filter and is not the model's to change.</p>
+</dd>
+    </dl>
+    <h3 id="enums">
+Enums
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Spatial.Affiliation.html">Affiliation</a></dt>
+      <dd><p>The affiliation a <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html">SpatialFilter</a> asks for, relative to the querying controller (SPEC §17.2).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Spatial.TeamRelation.html">TeamRelation</a></dt>
+      <dd><p>How two different controllers relate (SPEC §17.2 Relation).</p>
 </dd>
     </dl>
 

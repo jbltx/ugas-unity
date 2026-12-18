@@ -205,10 +205,13 @@ against the instigator's effect registry and applies it, with the owner as the s
 
  [ApplyEffectToTargetTask](api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.md)
 
-Applies an effect to a single acquired target (SPEC §10.3, the "spatial / WaitForTarget" family):
-the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
-<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter
-(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.
+Applies an effect to one target (SPEC §10.8 <code>ApplyEffectToTarget</code>), with the instigator as source
+(§9.4.2). The target is selected when the task activates, by the first §10.8 rule that applies:
+
+<ol><li><b>Supplied target.</b> When the activation carries target data (§4.5), that target is the only
+candidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and
+rule 2 does not apply.</li><li><b>Nearest candidate.</b> Without target data, the first result of <code>Nearest(ownerAnchor, 1, filter)</code>
+(§17.2) that lies within range.</li></ol>
 
  [NoOpTask](api/Jbltx.Ugas.Abilities.NoOpTask.md)
 
@@ -220,6 +223,10 @@ Removes an active effect from the ability's owner by effect class (SPEC §10.3):
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
 Removes the first active effect whose definition name matches; a no-op if none is active.
 Instantaneous: it completes during its own activation (§10.7 rule 2).
+
+ [TargetSelection](api/Jbltx.Ugas.Abilities.TargetSelection.md)
+
+Anchor and range tests shared by §8.3 check 8 and §10.8 target selection.
 
  [WaitDelayTask](api/Jbltx.Ugas.Abilities.WaitDelayTask.md)
 
@@ -254,8 +261,9 @@ A tag changed outside an effect event (a loose tag) is seen on the owner's next 
  [AbilityTaskContext](api/Jbltx.Ugas.Abilities.AbilityTaskContext.md)
 
 The execution context a task needs beyond its authored definition (SPEC §10): the instigating
-controller, the spatial provider it queries (§17), and the ability level. Supplied by
-<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.
+controller, the spatial provider it queries (§17), the ability level, the activation's target data
+(§4.5) and the ability's <code>MaxRange</code> (§8.7). Supplied by <code>GameplayAbility.OnActivate</code>;
+<code>default</code> for context-free tasks.
 
 ### Interfaces
 
@@ -511,8 +519,9 @@ public event Action<IAbilityTask> Completed
 Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
 
 The execution context a task needs beyond its authored definition (SPEC §10): the instigating
-controller, the spatial provider it queries (§17), and the ability level. Supplied by
-<code>GameplayAbility.OnActivate</code>; <code>default</code> for context-free tasks.
+controller, the spatial provider it queries (§17), the ability level, the activation's target data
+(§4.5) and the ability's <code>MaxRange</code> (§8.7). Supplied by <code>GameplayAbility.OnActivate</code>;
+<code>default</code> for context-free tasks.
 
 ```csharp
 public readonly struct AbilityTaskContext
@@ -535,7 +544,37 @@ public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provi
 
 `level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float\)
+
+```csharp
+public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level, UgasController target, float abilityMaxRange)
+```
+
+#### Parameters
+
+`instigator` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ## Fields
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityMaxRange"></a> AbilityMaxRange
+
+The ability's <code>MaxRange</code> (§8.7), the fallback of a task's own; 0 = unbounded.
+
+```csharp
+public readonly float AbilityMaxRange
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Instigator"></a> Instigator
 
@@ -566,6 +605,18 @@ public readonly ISpatialQueryProvider Provider
 #### Field Value
 
  [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Target"></a> Target
+
+The target the activation carries (§4.5), or null: the supplied target of §10.8 rule 1.
+
+```csharp
+public readonly UgasController Target
+```
+
+#### Field Value
+
+ [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
 
 ---
 
@@ -717,6 +768,33 @@ public ApplyEffectInRadiusTask(UgasController instigator, ISpatialQueryProvider 
 
 `priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_System_Int32_System_Single_System_Int32_"></a> ApplyEffectInRadiusTask\(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, int, float, int\)
+
+With the §10.8 filter: <code class="paramref">filter</code>'s tags and <code>Affiliation</code> (relative to the instigator,
+default ExcludeSelf, so the instigator is never hit by default). Its <code>Querier</code> is set here.
+
+```csharp
+public ApplyEffectInRadiusTask(UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect, float radius, SpatialFilter filter, int level, float tickInterval = 0, int priority = 0)
+```
+
+#### Parameters
+
+`instigator` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`effect` [GameplayEffectDefinition](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+`radius` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`filter` [SpatialFilter](api/Jbltx.Ugas.Spatial.SpatialFilter.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ## Properties
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_LastAffected"></a> LastAffected
@@ -832,10 +910,13 @@ protected override void OnActivate()
 
 Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
 
-Applies an effect to a single acquired target (SPEC §10.3, the "spatial / WaitForTarget" family):
-the payload of a directed verb like a shot, a bolt, or a single-target debuff. Acquires the
-<b>nearest</b> controller within <code>MaxRange</code> of the instigator that matches the tag filter
-(e.g. <code>RequireTag: Faction.Hostile</code>), then applies the effect with the instigator as source.
+Applies an effect to one target (SPEC §10.8 <code>ApplyEffectToTarget</code>), with the instigator as source
+(§9.4.2). The target is selected when the task activates, by the first §10.8 rule that applies:
+
+<ol><li><b>Supplied target.</b> When the activation carries target data (§4.5), that target is the only
+candidate: it is selected when it passes the filter and is within range, otherwise nothing is selected and
+rule 2 does not apply.</li><li><b>Nearest candidate.</b> Without target data, the first result of <code>Nearest(ownerAnchor, 1, filter)</code>
+(§17.2) that lies within range.</li></ol>
 
 ```csharp
 public sealed class ApplyEffectToTargetTask : AbilityTaskBase, IAbilityTask
@@ -853,15 +934,16 @@ public sealed class ApplyEffectToTargetTask : AbilityTaskBase, IAbilityTask
 
 ## Remarks
 
-This is the engine-agnostic reference model: auto-acquire the nearest matching target via a §17.2
-query. A title with real hit resolution (raycast / projectile) supplies the target through an
-<code>ExecCalc_HitResolution</code> seam instead; here the nearest-in-range query keeps the verb
-deterministically verifiable. Tag matching is by name (sound across registries, §7). Completes on
-its first evaluation whether or not a target was found, so the ability never hangs.
+The filter is the task's <code>RequireTags</code>, <code>ExcludeTags</code> and <code>Affiliation</code>, relative to the
+instigator and <code>ExcludeSelf</code> by default, so the instigator never matches unless the data asks for it.
+Range is the task's <code>MaxRange</code>, falling back to the ability's; 0 or neither means unbounded. If no
+target is selected nothing is applied, and the task completes either way, so the sequence continues.
 
 ## Constructors
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_String_System_Int32_System_Single_System_Int32_"></a> ApplyEffectToTargetTask\(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, string, int, float, int\)
+
+Legacy form: one required and one excluded tag, nearest selection, default affiliation.
 
 ```csharp
 public ApplyEffectToTargetTask(UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect, float range, string requireTag, string ignoreTag, int level, float tickInterval = 0, int priority = 0)
@@ -887,11 +969,43 @@ public ApplyEffectToTargetTask(UgasController instigator, ISpatialQueryProvider 
 
 `priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_Jbltx_Ugas_Runtime_UgasController_System_Int32_System_Single_System_Int32_"></a> ApplyEffectToTargetTask\(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, UgasController, int, float, int\)
+
+```csharp
+public ApplyEffectToTargetTask(UgasController instigator, ISpatialQueryProvider provider, GameplayEffectDefinition effect, float range, SpatialFilter filter, UgasController suppliedTarget, int level, float tickInterval = 0, int priority = 0)
+```
+
+#### Parameters
+
+`instigator` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`effect` [GameplayEffectDefinition](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+`range` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+The resolved range (task's, else ability's); 0 or less = unbounded.
+
+`filter` [SpatialFilter](api/Jbltx.Ugas.Spatial.SpatialFilter.md)
+
+Tags and Affiliation; its Querier is set to <code class="paramref">instigator</code> here.
+
+`suppliedTarget` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+The activation's target data (§4.5), or null.
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ## Properties
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_LastTarget"></a> LastTarget
 
-The controller hit by the most recent execution, or null if none matched (for inspection/tests).
+The controller hit by the most recent execution, or null if none was selected (for inspection/tests).
 
 ```csharp
 public UgasController LastTarget { get; }
@@ -1158,6 +1272,52 @@ Called once on Ready → Active. An instantaneous task does its work and complet
 ```csharp
 protected override void OnActivate()
 ```
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.TargetSelection.md -->
+
+# <a id="Jbltx_Ugas_Abilities_TargetSelection"></a> Class TargetSelection
+
+Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
+
+Anchor and range tests shared by §8.3 check 8 and §10.8 target selection.
+
+```csharp
+public static class TargetSelection
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[TargetSelection](api/Jbltx.Ugas.Abilities.TargetSelection.md)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Abilities_TargetSelection_WithinRange_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_UgasController_System_Single_"></a> WithinRange\(ISpatialQueryProvider, UgasController, UgasController, float\)
+
+Whether <code class="paramref">target</code>'s anchor is within <code class="paramref">range</code> of <code class="paramref">owner</code>'s
+(§17.3, measured by the provider's §17.2 query, a distance equal to the range included). The owner's anchor
+is its Avatar's world position (§17.1), here its transform, so an owner that queries through a provider
+need not be registered with it; the target must be an anchor the provider returns.
+
+```csharp
+public static bool WithinRange(ISpatialQueryProvider provider, UgasController owner, UgasController target, float range)
+```
+
+#### Parameters
+
+`provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`owner` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`range` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ---
 
@@ -2274,6 +2434,17 @@ public struct AreaDefinition
 
 ## Fields
 
+### <a id="Jbltx_Ugas_Definitions_AreaDefinition_Affiliation"></a> Affiliation
+
+```csharp
+[Tooltip("Affiliation relative to the instigator (§17.2). Default ExcludeSelf: the instigator is not hit (§17.3).")]
+public Affiliation Affiliation
+```
+
+#### Field Value
+
+ [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)
+
 ### <a id="Jbltx_Ugas_Definitions_AreaDefinition_Enabled"></a> Enabled
 
 ```csharp
@@ -2857,6 +3028,19 @@ public string CostRef { get; }
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_MaxRange"></a> MaxRange
+
+The ability's <code>MaxRange</code> (§8.7): the range of §8.3 check 8 when an activation names a target, and the
+fallback range of its <code>ApplyEffectToTarget</code> tasks (§10.8). 0 means no range gate.
+
+```csharp
+public float MaxRange { get; }
+```
+
+#### Property Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Tags"></a> Tags
 
 ```csharp
@@ -2916,6 +3100,18 @@ public void Populate(string abilityName, AbilityTagSet tags, List<AbilityTaskDef
 `displayName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `description` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetMaxRange_System_Single_"></a> SetMaxRange\(float\)
+
+Sets [MaxRange](api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_MaxRange) (importer / authoring / tests). Negative values mean 0.
+
+```csharp
+public void SetMaxRange(float maxRange)
+```
+
+#### Parameters
+
+`maxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ---
 
@@ -3016,6 +3212,18 @@ public GameplayTagRegistry TagRegistry { get; }
 
  [GameplayTagRegistry](api/Jbltx.Ugas.Definitions.GameplayTagRegistry.md)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_Team"></a> Team
+
+The configuration's <code>Team</code> (§4.6, §17.2), or null. Never part of a snapshot.
+
+```csharp
+public string Team { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_GetOwnedTagsEffect"></a> GetOwnedTagsEffect\(\)
@@ -3088,6 +3296,18 @@ public void SetTagRegistry(GameplayTagRegistry registry)
 #### Parameters
 
 `registry` [GameplayTagRegistry](api/Jbltx.Ugas.Definitions.GameplayTagRegistry.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetTeam_System_String_"></a> SetTeam\(string\)
+
+Sets [Team](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_Team) (importer / authoring / tests). Null or empty means no team.
+
+```csharp
+public void SetTeam(string team)
+```
+
+#### Parameters
+
+`team` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ---
 
@@ -4457,7 +4677,7 @@ public string Value
 A Burst-accelerated [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.6): anchor positions are packed
 into a native array at [Rebuild()](api/Jbltx.Ugas.Dots.DotsSpatialProvider.md#Jbltx_Ugas_Dots_DotsSpatialProvider_Rebuild), and each overlap query runs a <code>[BurstCompile]</code>
 job that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then
-applies the §7 tag filter and orders results — nearest-first with the same registration-order
+applies the §7 tag filter and orders results — nearest-first with the same creation-order
 tie-break as [SimpleSpatialProvider](api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.md), so the two are interchangeable and parity-tested.
 
  [UgasDotsConversion](api/Jbltx.Ugas.Dots.UgasDotsConversion.md)
@@ -4703,7 +4923,7 @@ Namespace: [Jbltx.Ugas.Dots](api/Jbltx.Ugas.Dots.md)
 A Burst-accelerated [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.6): anchor positions are packed
 into a native array at [Rebuild()](api/Jbltx.Ugas.Dots.DotsSpatialProvider.md#Jbltx_Ugas_Dots_DotsSpatialProvider_Rebuild), and each overlap query runs a <code>[BurstCompile]</code>
 job that culls them geometrically in tight, GC-free, vectorised code. A managed post-step then
-applies the §7 tag filter and orders results — nearest-first with the same registration-order
+applies the §7 tag filter and orders results — nearest-first with the same creation-order
 tie-break as [SimpleSpatialProvider](api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.md), so the two are interchangeable and parity-tested.
 
 ```csharp
@@ -10603,6 +10823,19 @@ public IReadOnlyList<GameplayTag> AbilityTags { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayTag](api/Jbltx.Ugas.Tags.GameplayTag.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_ActivationTarget"></a> ActivationTarget
+
+The target data the running activation carries (§4.5 <code>TryActivateAbility(handle, target)</code>), or null.
+Its tasks read it as their supplied target (§10.8 target selection rule 1). Cleared when the ability ends.
+
+```csharp
+public UgasController ActivationTarget { get; }
+```
+
+#### Property Value
+
+ [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_BlockAbilitiesWithTags"></a> BlockAbilitiesWithTags
 
 Ability-identity tags this ability blocks from activating while it is active (§8.7 BlockAbilitiesWithTags).
@@ -10752,6 +10985,28 @@ protected virtual bool CheckCost(IUgasRuntime runtime, IReadOnlyDictionary<strin
 `runtime` [IUgasRuntime](api/Jbltx.Ugas.Runtime.IUgasRuntime.md)
 
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_CheckRange_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_"></a> CheckRange\(IUgasRuntime, UgasController\)
+
+§8.3 check 8 (§17.3 Targeting range): when the ability declares a <code>MaxRange</code> and the activation names
+a target, the target's anchor must be within <code>MaxRange</code> of the owner's. An owner or target without an
+anchor is out of range. Without a <code>MaxRange</code> or without a target there is nothing to check. A supplied
+reference to a destroyed controller is still a target (Unity's <code>==</code> calls it null): it has no anchor,
+so it is out of range.
+
+```csharp
+protected virtual bool CheckRange(IUgasRuntime runtime, UgasController target)
+```
+
+#### Parameters
+
+`runtime` [IUgasRuntime](api/Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
 
 #### Returns
 
@@ -12104,6 +12359,19 @@ public IReadOnlyDictionary<string, RuntimeAttributeSet> AttributeSets { get; }
 
  [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [RuntimeAttributeSet](api/Jbltx.Ugas.Runtime.RuntimeAttributeSet.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_CreationOrder"></a> CreationOrder
+
+Creation order of this controller in the process: a strictly increasing number taken when the component
+is constructed. Spatial queries break distance ties by it (nearest-first, earliest created first).
+
+```csharp
+public long CreationOrder { get; }
+```
+
+#### Property Value
+
+ [long](https://learn.microsoft.com/dotnet/api/system.int64)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_DefaultActivationTimeoutMs"></a> DefaultActivationTimeoutMs
 
 The documented default for an omitted timeout (§8.8.1): 5000 ms. Must be finite and positive.
@@ -12231,6 +12499,35 @@ public GameplayTagRegistryRuntime TagRegistry { get; }
 
  [GameplayTagRegistryRuntime](api/Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_Team"></a> Team
+
+This controller's team (§17.2), or null for none. It comes from the configuration's <code>Team</code> (§4.6),
+replaced by a scene placement's <code>Team</code> (§18.2) or by the creating code through
+[Bootstrap(GameplayControllerConfig, string)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_). Fixed for the controller's lifetime: no
+effect changes it and it is not part of a snapshot (§14.2).
+
+```csharp
+public string Team { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TeamModel"></a> TeamModel
+
+The team model that answers Allied, Hostile and Neutral for this controller's queries (§17.2). Null uses
+[DefaultTeamModel](api/Jbltx.Ugas.Spatial.DefaultTeamModel.md). This is the §15.5 seam a title replaces when its
+relations are not a partition into teams; data that relies on a replaced model is not portable.
+
+```csharp
+public ITeamModel TeamModel { get; set; }
+```
+
+#### Property Value
+
+ [ITeamModel](api/Jbltx.Ugas.Spatial.ITeamModel.md)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_AddToBaseValue_System_String_System_Single_"></a> AddToBaseValue\(string, float\)
@@ -12325,6 +12622,26 @@ public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int lev
 
  [ActiveGameplayEffect](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_"></a> AssignTeam\(string\)
+
+Sets [Team](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Team) for a controller created outside a configuration or a scene (§17.2: "a team given
+by the code that creates a GC"). Allowed once, before [Bootstrap(GameplayControllerConfig)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_);
+the team is fixed after that. An empty string means no team.
+
+```csharp
+public void AssignTeam(string team)
+```
+
+#### Parameters
+
+`team` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Exceptions
+
+ [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
+
+The team is already fixed.
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> BeginActivation\(string, string, double?, IReadOnlyDictionary<string, float\>\)
 
 Starts an asynchronous activation (§8.8.1, §8.8.3) under the immutable <code class="paramref">attemptId</code>.
@@ -12370,6 +12687,22 @@ public void Bootstrap(GameplayControllerConfig config)
 #### Parameters
 
 `config` [GameplayControllerConfig](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_"></a> Bootstrap\(GameplayControllerConfig, string\)
+
+As [Bootstrap(GameplayControllerConfig)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_), on <code class="paramref">team</code> in place of the
+configuration's <code>Team</code> when it is not null (a scene placement's or the creating code's, §17.2).
+A team already given with [AssignTeam(string)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_) stays.
+
+```csharp
+public void Bootstrap(GameplayControllerConfig config, string team)
+```
+
+#### Parameters
+
+`config` [GameplayControllerConfig](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md)
+
+`team` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_"></a> CanAfford\(GameplayEffectDefinition, int\)
 
@@ -12849,6 +13182,26 @@ public bool TryActivateAbility(string abilityName)
 #### Parameters
 
 `abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_Jbltx_Ugas_Runtime_UgasController_"></a> TryActivateAbility\(string, UgasController\)
+
+Attempts to activate the ability granted under <code class="paramref">abilityName</code> (§4.5), carrying
+<code class="paramref">target</code> as its target data: the target of the §8.3 range check (check 8) and the
+supplied target of its tasks (§10.8 target selection rule 1). Null carries no target data.
+
+```csharp
+public bool TryActivateAbility(string abilityName, UgasController target)
+```
+
+#### Parameters
+
+`abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
 
 #### Returns
 
@@ -13436,6 +13789,17 @@ public List<string> StartupTags
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_Team"></a> Team
+
+```csharp
+[Tooltip("The instance's team (§17.2, §18.2): replaces the controller configuration's Team when set.")]
+public string Team
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.SceneRegionPlacement.md -->
@@ -13548,6 +13912,12 @@ public List<string> Tags
 
 ### Classes
 
+ [DefaultTeamModel](api/Jbltx.Ugas.Spatial.DefaultTeamModel.md)
+
+The default team model every runtime provides (SPEC §17.2): two controllers are Allied when both have a
+[Team](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Team) and the two are equal (compared exactly), Hostile when both have one and
+they differ, and Neutral when at least one has none.
+
  [GridSpatialProvider](api/Jbltx.Ugas.Spatial.GridSpatialProvider.md)
 
 A uniform-grid [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.6): anchors are bucketed by
@@ -13568,7 +13938,7 @@ hidden state (§17.5). Perception is per-observer: A perceiving B does not imply
 The baseline [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.2): a correct O(n) linear scan over
 registered controllers. Positions are read live from each controller's transform at query time,
 so it never holds stale coordinates. Results are ordered nearest-first with a deterministic
-tie-break by registration order — reproducible across runs, satisfying §17.7's stability
+tie-break by controller creation order ([CreationOrder](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_CreationOrder)) — reproducible across runs, satisfying §17.7's stability
 requirement for predicted target selection.
 
  [SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md)
@@ -13605,6 +13975,125 @@ contract; the implementation supplies the index. This package ships a baseline
 [SimpleSpatialProvider](api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.md); a uniform-grid / DOTS-accelerated provider is the optional
 follow-up (§17.6), swappable behind this interface.
 
+ [ITeamModel](api/Jbltx.Ugas.Spatial.ITeamModel.md)
+
+The team model that answers <code>Allied</code>, <code>Hostile</code> and <code>Neutral</code> (SPEC §17.2). This is the §15.5
+"Spatial queries and affiliation" seam: a title whose relations are not a partition into teams installs its
+own through [TeamModel](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TeamModel). It is only asked about two <i>different</i> controllers;
+self handling stays with the filter and is not the model's to change.
+
+### Enums
+
+ [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)
+
+The affiliation a [SpatialFilter](api/Jbltx.Ugas.Spatial.SpatialFilter.md) asks for, relative to the querying controller (SPEC §17.2).
+
+ [TeamRelation](api/Jbltx.Ugas.Spatial.TeamRelation.md)
+
+How two different controllers relate (SPEC §17.2 Relation).
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.Affiliation.md -->
+
+# <a id="Jbltx_Ugas_Spatial_Affiliation"></a> Enum Affiliation
+
+Namespace: [Jbltx.Ugas.Spatial](api/Jbltx.Ugas.Spatial.md)  
+
+The affiliation a [SpatialFilter](api/Jbltx.Ugas.Spatial.SpatialFilter.md) asks for, relative to the querying controller (SPEC §17.2).
+
+```csharp
+public enum Affiliation
+```
+
+## Fields
+
+<a id="Jbltx_Ugas_Spatial_Affiliation_ExcludeSelf"></a> `ExcludeSelf = 0` 
+
+Every GC except the querier, whatever its team (§17.2 Self handling).
+
+<a id="Jbltx_Ugas_Spatial_Affiliation_Any"></a> `Any = 1` 
+
+Every GC, the querier included.
+
+<a id="Jbltx_Ugas_Spatial_Affiliation_Allied"></a> `Allied = 2` 
+
+GCs the team model calls Allied, and the querier (a GC is allied with itself).
+
+<a id="Jbltx_Ugas_Spatial_Affiliation_Hostile"></a> `Hostile = 3` 
+
+GCs the team model calls Hostile. Never the querier.
+
+<a id="Jbltx_Ugas_Spatial_Affiliation_Neutral"></a> `Neutral = 4` 
+
+GCs the team model calls Neutral. Never the querier.
+
+<a id="Jbltx_Ugas_Spatial_Affiliation_SelfOnly"></a> `SelfOnly = 5` 
+
+The querier only.
+
+## Remarks
+
+[ExcludeSelf](api/Jbltx.Ugas.Spatial.Affiliation.md#Jbltx_Ugas_Spatial_Affiliation_ExcludeSelf) is the zero value: it is the §10.8 and §17.3 default, and a filter with no
+[Querier](api/Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Querier) admits every candidate, so a default filter behaves as before.
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.DefaultTeamModel.md -->
+
+# <a id="Jbltx_Ugas_Spatial_DefaultTeamModel"></a> Class DefaultTeamModel
+
+Namespace: [Jbltx.Ugas.Spatial](api/Jbltx.Ugas.Spatial.md)  
+
+The default team model every runtime provides (SPEC §17.2): two controllers are Allied when both have a
+[Team](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Team) and the two are equal (compared exactly), Hostile when both have one and
+they differ, and Neutral when at least one has none.
+
+```csharp
+public sealed class DefaultTeamModel : ITeamModel
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[DefaultTeamModel](api/Jbltx.Ugas.Spatial.DefaultTeamModel.md)
+
+#### Implements
+
+[ITeamModel](api/Jbltx.Ugas.Spatial.ITeamModel.md)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Spatial_DefaultTeamModel_Instance"></a> Instance
+
+```csharp
+public static readonly DefaultTeamModel Instance
+```
+
+#### Field Value
+
+ [DefaultTeamModel](api/Jbltx.Ugas.Spatial.DefaultTeamModel.md)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Spatial_DefaultTeamModel_Relation_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_UgasController_"></a> Relation\(UgasController, UgasController\)
+
+How <code class="paramref">other</code> relates to <code class="paramref">self</code>. Never called with the same controller twice.
+
+```csharp
+public TeamRelation Relation(UgasController self, UgasController other)
+```
+
+#### Parameters
+
+`self` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`other` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [TeamRelation](api/Jbltx.Ugas.Spatial.TeamRelation.md)
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.GridSpatialProvider.md -->
@@ -13634,7 +14123,7 @@ public sealed class GridSpatialProvider : ISpatialQueryProvider
 ## Remarks
 
 Results are identical to [SimpleSpatialProvider](api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.md) for the same inputs — nearest-first
-with the same registration-order tie-break — so the two are interchangeable and parity-testable.
+with the same creation-order tie-break (UgasController.CreationOrder) — so the two are interchangeable and parity-testable.
 Positions are snapshotted at [Rebuild()](api/Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild) (driven by [Tick()](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick)
 on the ambient §10.6 cadence); queries between rebuilds see positions as of the last one (§17.6
 bounded staleness). [Nearest(Vector3, int, in SpatialFilter)](api/Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Nearest_UnityEngine_Vector3_System_Int32_Jbltx_Ugas_Spatial_SpatialFilter__) is unbounded and scans all anchors — grid ring-expansion
@@ -13919,6 +14408,43 @@ void Unregister(UgasController gc)
 
 ---
 
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.ITeamModel.md -->
+
+# <a id="Jbltx_Ugas_Spatial_ITeamModel"></a> Interface ITeamModel
+
+Namespace: [Jbltx.Ugas.Spatial](api/Jbltx.Ugas.Spatial.md)  
+
+The team model that answers <code>Allied</code>, <code>Hostile</code> and <code>Neutral</code> (SPEC §17.2). This is the §15.5
+"Spatial queries and affiliation" seam: a title whose relations are not a partition into teams installs its
+own through [TeamModel](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TeamModel). It is only asked about two <i>different</i> controllers;
+self handling stays with the filter and is not the model's to change.
+
+```csharp
+public interface ITeamModel
+```
+
+## Methods
+
+### <a id="Jbltx_Ugas_Spatial_ITeamModel_Relation_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_UgasController_"></a> Relation\(UgasController, UgasController\)
+
+How <code class="paramref">other</code> relates to <code class="paramref">self</code>. Never called with the same controller twice.
+
+```csharp
+TeamRelation Relation(UgasController self, UgasController other)
+```
+
+#### Parameters
+
+`self` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`other` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [TeamRelation](api/Jbltx.Ugas.Spatial.TeamRelation.md)
+
+---
+
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.Perception.md -->
 
 # <a id="Jbltx_Ugas_Spatial_Perception"></a> Class Perception
@@ -14048,7 +14574,7 @@ Namespace: [Jbltx.Ugas.Spatial](api/Jbltx.Ugas.Spatial.md)
 The baseline [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md) (SPEC §17.2): a correct O(n) linear scan over
 registered controllers. Positions are read live from each controller's transform at query time,
 so it never holds stale coordinates. Results are ordered nearest-first with a deterministic
-tie-break by registration order — reproducible across runs, satisfying §17.7's stability
+tie-break by controller creation order ([CreationOrder](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_CreationOrder)) — reproducible across runs, satisfying §17.7's stability
 requirement for predicted target selection.
 
 ```csharp
@@ -14231,12 +14757,24 @@ bug the shooter eval surfaced. Matching by name is sound across registries with 
 requirement.
 
 <p>
-Affiliation (Allied/Hostile/…) from §17.2 is deferred: it depends on a title's team model, which
-this reference implementation does not prescribe. Express team membership as tags for now
-(e.g. <code>Faction.Enemy</code> in [RequireTags](api/Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_RequireTags)).
+[Affiliation](api/Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Affiliation) is resolved relative to [Querier](api/Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Querier) by the querier's team model
+(§17.2, [TeamModel](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TeamModel)). Without a querier there is no one to be relative to, and
+every candidate passes the affiliation test.
 </p>
 
 ## Fields
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Affiliation"></a> Affiliation
+
+The candidate's affiliation relative to [Querier](api/Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Querier) (§17.2). Default [ExcludeSelf](api/Jbltx.Ugas.Spatial.Affiliation.md#Jbltx_Ugas_Spatial_Affiliation_ExcludeSelf).
+
+```csharp
+public Affiliation Affiliation
+```
+
+#### Field Value
+
+ [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialFilter_ExcludeTags"></a> ExcludeTags
 
@@ -14261,6 +14799,18 @@ public int MaxResults
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Querier"></a> Querier
+
+The querying controller [Affiliation](api/Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Affiliation) is relative to. Null: affiliation admits everyone.
+
+```csharp
+public UgasController Querier
+```
+
+#### Field Value
+
+ [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialFilter_RequireTags"></a> RequireTags
 
@@ -14289,6 +14839,41 @@ public static SpatialFilter None { get; }
  [SpatialFilter](api/Jbltx.Ugas.Spatial.SpatialFilter.md)
 
 ## Methods
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Admits_Jbltx_Ugas_Runtime_UgasController_"></a> Admits\(UgasController\)
+
+Whether <code class="paramref">candidate</code> passes the tag and affiliation tests (not the shape or distance).
+Every provider calls this, so the rules are the same whatever the index.
+
+```csharp
+public bool Admits(UgasController candidate)
+```
+
+#### Parameters
+
+`candidate` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_ParseAffiliation_System_String_Jbltx_Ugas_Spatial_Affiliation_"></a> ParseAffiliation\(string, Affiliation\)
+
+Parses a §17.2 affiliation name; unknown or empty gives <code class="paramref">fallback</code>.
+
+```csharp
+public static Affiliation ParseAffiliation(string name, Affiliation fallback = Affiliation.ExcludeSelf)
+```
+
+#### Parameters
+
+`name` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`fallback` [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)
+
+#### Returns
+
+ [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Require_System_String___"></a> Require\(params string\[\]\)
 
@@ -14403,6 +14988,28 @@ public void Evaluate(ISpatialQueryProvider provider)
 #### Parameters
 
 `provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.TeamRelation.md -->
+
+# <a id="Jbltx_Ugas_Spatial_TeamRelation"></a> Enum TeamRelation
+
+Namespace: [Jbltx.Ugas.Spatial](api/Jbltx.Ugas.Spatial.md)  
+
+How two different controllers relate (SPEC §17.2 Relation).
+
+```csharp
+public enum TeamRelation
+```
+
+## Fields
+
+<a id="Jbltx_Ugas_Spatial_TeamRelation_Neutral"></a> `Neutral = 0` 
+
+<a id="Jbltx_Ugas_Spatial_TeamRelation_Allied"></a> `Allied = 1` 
+
+<a id="Jbltx_Ugas_Spatial_TeamRelation_Hostile"></a> `Hostile = 2`
 
 ---
 
@@ -15320,6 +15927,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The instigator is no longer hit by `ApplyEffectToTarget`, `ApplyEffectToActorsInRadius` or an area effect
+  unless their `Affiliation` includes self (§17.2, §17.3 default `ExcludeSelf`).
+- Spatial queries break distance ties by controller creation order (`UgasController.CreationOrder`), not by
+  registration order.
 - CI: `ci/conformance~/sync.sh` also vendors the spec's conformance runners at the pinned tag, and `run.sh`
   uses them by default, so a spec checkout past the tag no longer breaks the check. `UGAS_SPEC_REPO` still
   selects a checkout's runners.
@@ -15331,6 +15942,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   attribute the owner does not register.
 
 ### Added
+
+- §17.2 default team model: an optional `Team` on a controller configuration (imported from `Team`) and on a
+  scene placement (`ScenePlacement.Team`, which wins), or given by code through `Bootstrap(config, team)` /
+  `AssignTeam`. Same team is Allied, different teams Hostile, no team Neutral; the team is fixed for the
+  controller's lifetime and not saved. `UgasController.TeamModel` is the §15.5 seam to replace the model.
+- `SpatialFilter.Affiliation` and `Querier` (§17.2), honoured by every provider: self handling per
+  affiliation, `ExcludeSelf` by default. `ApplyEffectToTarget` and `ApplyEffectToActorsInRadius` read
+  `Affiliation`, `RequireTags` and `ExcludeTags`; area effects take an `Affiliation` too.
+- §4.5 `TryActivateAbility(name, target)`: the target is the §8.3 range check's (new ability `MaxRange`,
+  imported) and the §10.8 supplied target. `ApplyEffectToTarget` selects the supplied target only (nothing
+  if it fails the filter or range), else the nearest in range; the task's `MaxRange` falls back to the
+  ability's, and 0 is unbounded. Engine scenario `E04` passes.
 
 - Engine conformance (series E): `sync.sh` vendors `conformance/engine`, and `run.sh` replays it by default
   (`EngineConformance` category) and checks it with the spec runner's `--results`. The driver reads several

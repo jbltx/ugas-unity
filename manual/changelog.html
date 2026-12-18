@@ -100,6 +100,12 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed">Changed</h3>
 <ul>
+<li><p>The instigator is no longer hit by <code>ApplyEffectToTarget</code>, <code>ApplyEffectToActorsInRadius</code> or an area effect
+unless their <code>Affiliation</code> includes self (§17.2, §17.3 default <code>ExcludeSelf</code>).</p>
+</li>
+<li><p>Spatial queries break distance ties by controller creation order (<code>UgasController.CreationOrder</code>), not by
+registration order.</p>
+</li>
 <li><p>CI: <code>ci/conformance~/sync.sh</code> also vendors the spec's conformance runners at the pinned tag, and <code>run.sh</code>
 uses them by default, so a spec checkout past the tag no longer breaks the check. <code>UGAS_SPEC_REPO</code> still
 selects a checkout's runners.</p>
@@ -114,6 +120,20 @@ attribute the owner does not register.</p>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><p>§17.2 default team model: an optional <code>Team</code> on a controller configuration (imported from <code>Team</code>) and on a
+scene placement (<code>ScenePlacement.Team</code>, which wins), or given by code through <code>Bootstrap(config, team)</code> /
+<code>AssignTeam</code>. Same team is Allied, different teams Hostile, no team Neutral; the team is fixed for the
+controller's lifetime and not saved. <code>UgasController.TeamModel</code> is the §15.5 seam to replace the model.</p>
+</li>
+<li><p><code>SpatialFilter.Affiliation</code> and <code>Querier</code> (§17.2), honoured by every provider: self handling per
+affiliation, <code>ExcludeSelf</code> by default. <code>ApplyEffectToTarget</code> and <code>ApplyEffectToActorsInRadius</code> read
+<code>Affiliation</code>, <code>RequireTags</code> and <code>ExcludeTags</code>; area effects take an <code>Affiliation</code> too.</p>
+</li>
+<li><p>§4.5 <code>TryActivateAbility(name, target)</code>: the target is the §8.3 range check's (new ability <code>MaxRange</code>,
+imported) and the §10.8 supplied target. <code>ApplyEffectToTarget</code> selects the supplied target only (nothing
+if it fails the filter or range), else the nearest in range; the task's <code>MaxRange</code> falls back to the
+ability's, and 0 is unbounded. Engine scenario <code>E04</code> passes.</p>
+</li>
 <li><p>Engine conformance (series E): <code>sync.sh</code> vendors <code>conformance/engine</code>, and <code>run.sh</code> replays it by default
 (<code>EngineConformance</code> category) and checks it with the spec runner's <code>--results</code>. The driver reads several
 controllers, inline <code>AttributeBased</code> magnitudes (with <code>Snapshot</code>) and pack ability activation.

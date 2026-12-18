@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Spatial_SpatialFilter" data-uid="Jbltx.Ugas.Spatial.SpatialFilter" class="text-break">
     <span dir="auto">Struct SpatialFilter</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L23"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -154,9 +154,9 @@ in the querier's registry is meaningless against a candidate that owns a differe
 bug the shooter eval surfaced. Matching by name is sound across registries with no shared-registry
 requirement.</p>
 <p>
-Affiliation (Allied/Hostile/…) from §17.2 is deferred: it depends on a title's team model, which
-this reference implementation does not prescribe. Express team membership as tags for now
-(e.g. <code>Faction.Enemy</code> in <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_RequireTags">RequireTags</a>).
+<a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Affiliation">Affiliation</a> is resolved relative to <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Querier">Querier</a> by the querier's team model
+(§17.2, <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TeamModel">TeamModel</a>). Without a querier there is no one to be relative to, and
+every candidate passes the affiliation test.
 </p>
 </div>
 
@@ -166,9 +166,40 @@ this reference implementation does not prescribe. Express team membership as tag
 
 
 
+  <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_Affiliation" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.Affiliation">
+    <span dir="auto">Affiliation</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The candidate's affiliation relative to <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Querier">Querier</a> (§17.2). Default <a class="xref" href="Jbltx.Ugas.Spatial.Affiliation.html#Jbltx_Ugas_Spatial_Affiliation_ExcludeSelf">ExcludeSelf</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Affiliation Affiliation</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Spatial.Affiliation.html">Affiliation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_ExcludeTags" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.ExcludeTags">
     <span dir="auto">ExcludeTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Candidate must own NONE of these tags, by name.</p>
@@ -199,7 +230,7 @@ this reference implementation does not prescribe. Express team membership as tag
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_MaxResults" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.MaxResults">
     <span dir="auto">MaxResults</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L32"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Hard cap on results (0 = unbounded), applied after nearest-first ordering.</p>
@@ -228,9 +259,40 @@ this reference implementation does not prescribe. Express team membership as tag
 
 
 
+  <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_Querier" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.Querier">
+    <span dir="auto">Querier</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The querying controller <a class="xref" href="Jbltx.Ugas.Spatial.SpatialFilter.html#Jbltx_Ugas_Spatial_SpatialFilter_Affiliation">Affiliation</a> is relative to. Null: affiliation admits everyone.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public UgasController Querier</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_RequireTags" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.RequireTags">
     <span dir="auto">RequireTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Candidate must own ALL of these tags, by name (§7, hierarchical). Null/empty = no requirement.</p>
@@ -266,7 +328,7 @@ this reference implementation does not prescribe. Express team membership as tag
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_None" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.None">
     <span dir="auto">None</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>An empty filter that matches every spatial candidate.</p>
@@ -298,11 +360,88 @@ this reference implementation does not prescribe. Express team membership as tag
 </h2>
 
 
+  <a id="Jbltx_Ugas_Spatial_SpatialFilter_Admits_" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.Admits*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_Admits_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.Admits(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">Admits(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether <code class="paramref">candidate</code> passes the tag and affiliation tests (not the shape or distance).
+Every provider calls this, so the rules are the same whatever the index.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Admits(UgasController candidate)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>candidate</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Spatial_SpatialFilter_ParseAffiliation_" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_ParseAffiliation_System_String_Jbltx_Ugas_Spatial_Affiliation_" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.ParseAffiliation(System.String,Jbltx.Ugas.Spatial.Affiliation)">
+    <span dir="auto">ParseAffiliation(string, Affiliation)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Parses a §17.2 affiliation name; unknown or empty gives <code class="paramref">fallback</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Affiliation ParseAffiliation(string name, Affiliation fallback = Affiliation.ExcludeSelf)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>fallback</code> <a class="xref" href="Jbltx.Ugas.Spatial.Affiliation.html">Affiliation</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Spatial.Affiliation.html">Affiliation</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Spatial_SpatialFilter_Require_" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.Require*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialFilter_Require_System_String___" data-uid="Jbltx.Ugas.Spatial.SpatialFilter.Require(System.String[])">
     <span dir="auto">Require(params string[])</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L36"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -338,7 +477,7 @@ this reference implementation does not prescribe. Express team membership as tag
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L22" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialFilter.cs/#L23" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -20,12 +20,24 @@ bug the shooter eval surfaced. Matching by name is sound across registries with 
 requirement.
 
 <p>
-Affiliation (Allied/Hostile/…) from §17.2 is deferred: it depends on a title's team model, which
-this reference implementation does not prescribe. Express team membership as tags for now
-(e.g. <code>Faction.Enemy</code> in [RequireTags](Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_RequireTags)).
+[Affiliation](Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Affiliation) is resolved relative to [Querier](Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Querier) by the querier's team model
+(§17.2, [TeamModel](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TeamModel)). Without a querier there is no one to be relative to, and
+every candidate passes the affiliation test.
 </p>
 
 ## Fields
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Affiliation"></a> Affiliation
+
+The candidate's affiliation relative to [Querier](Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Querier) (§17.2). Default [ExcludeSelf](Jbltx.Ugas.Spatial.Affiliation.md#Jbltx_Ugas_Spatial_Affiliation_ExcludeSelf).
+
+```csharp
+public Affiliation Affiliation
+```
+
+#### Field Value
+
+ [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialFilter_ExcludeTags"></a> ExcludeTags
 
@@ -50,6 +62,18 @@ public int MaxResults
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Querier"></a> Querier
+
+The querying controller [Affiliation](Jbltx.Ugas.Spatial.SpatialFilter.md#Jbltx_Ugas_Spatial_SpatialFilter_Affiliation) is relative to. Null: affiliation admits everyone.
+
+```csharp
+public UgasController Querier
+```
+
+#### Field Value
+
+ [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialFilter_RequireTags"></a> RequireTags
 
@@ -78,6 +102,41 @@ public static SpatialFilter None { get; }
  [SpatialFilter](Jbltx.Ugas.Spatial.SpatialFilter.md)
 
 ## Methods
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Admits_Jbltx_Ugas_Runtime_UgasController_"></a> Admits\(UgasController\)
+
+Whether <code class="paramref">candidate</code> passes the tag and affiliation tests (not the shape or distance).
+Every provider calls this, so the rules are the same whatever the index.
+
+```csharp
+public bool Admits(UgasController candidate)
+```
+
+#### Parameters
+
+`candidate` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Spatial_SpatialFilter_ParseAffiliation_System_String_Jbltx_Ugas_Spatial_Affiliation_"></a> ParseAffiliation\(string, Affiliation\)
+
+Parses a §17.2 affiliation name; unknown or empty gives <code class="paramref">fallback</code>.
+
+```csharp
+public static Affiliation ParseAffiliation(string name, Affiliation fallback = Affiliation.ExcludeSelf)
+```
+
+#### Parameters
+
+`name` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`fallback` [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)
+
+#### Returns
+
+ [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialFilter_Require_System_String___"></a> Require\(params string\[\]\)
 
