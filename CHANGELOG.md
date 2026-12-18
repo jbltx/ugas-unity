@@ -81,6 +81,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `HasDuration` application whose Duration resolves to a value that is not finite and greater than zero
+  (including `SetByCaller`, queued `RunInSequence` and `RunInMerge` applications) now fails: no instance, nothing
+  granted, a `Rejected` event (§9.1 test 3). The importer reports an effect with such a static Duration `Value`
+  as an error and skips it.
 - An idle `UgasWorld.Tick`, `AdvanceEffects` or `UgasController.Tick` no longer allocates: the commit-deferral
   closures are only created while a commit is in progress. `IdleTick_DoesNotAllocate` now measures with the test
   framework's GC.Alloc recorder, since Unity's Mono reports 0 from `GC.GetAllocatedBytesForCurrentThread`.

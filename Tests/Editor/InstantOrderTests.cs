@@ -563,13 +563,13 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Run(true), Is.EqualTo(51f), "restored: B then A");
         }
 
-        // An expiry subscriber that applies a zero-duration effect adds work due at Now; CloseInstant
+        // An expiry subscriber that applies an effect whose duration is within the clock tolerance (0 is refused, §9.1) adds work due at Now; CloseInstant
         // processes it too, so a snapshot can be captured.
         [Test]
         public void CloseInstant_SettlesWorkAddedByEventSubscribers()
         {
             var gc = NewController();
-            var blip = Effect("Blip", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0f);
+            var blip = Effect("Blip", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1e-16f);
             gc.ApplyEffect(Effect("Vigor", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f));
             bool applied = false;
             gc.Effects.OnEffectEvent += e =>
@@ -584,12 +584,12 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f));
         }
 
-        // A queued zero-duration RunInSequence instance promoted at Now is processed by the same close.
+        // A queued RunInSequence instance whose duration is within the clock tolerance promoted at Now is processed by the same close.
         [Test]
         public void CloseInstant_SettlesAPromotedZeroDurationInstance()
         {
             var gc = NewController();
-            var seq = Effect("Seq", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0f,
+            var seq = Effect("Seq", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1e-16f,
                 executionPolicy: ExecutionPolicy.RunInSequence);
             gc.ApplyEffect(seq);
             gc.ApplyEffect(seq);
@@ -603,7 +603,7 @@ namespace Jbltx.Ugas.Tests.Editor
         public void CloseInstant_ThrowsOnARunawaySubscriber()
         {
             var gc = NewController();
-            var blip = Effect("Blip", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 0f);
+            var blip = Effect("Blip", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1e-16f); // within the instant's clock tolerance; 0 is refused (§9.1)
             gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) gc.ApplyEffect(blip); };
             gc.ApplyEffect(blip);
             Assert.Throws<UgasException>(() => gc.Effects.CloseInstant());

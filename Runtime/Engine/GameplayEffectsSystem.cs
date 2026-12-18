@@ -294,6 +294,20 @@ namespace Jbltx.Ugas.Runtime
                 return null;
             }
 
+            // §9.1 test 3 (ahead of the MaxInstances test): a HasDuration effect's Duration is evaluated once,
+            // when the application is made (also for an instance that then waits in a RunInSequence queue or
+            // merges), and must come out finite and greater than zero, or the application fails.
+            double duration = 0.0;
+            if (effect.DurationPolicy == DurationPolicy.HasDuration)
+            {
+                duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
+                if (!IsValidDuration(duration))
+                {
+                    Emit(EffectEventKind.Rejected, effect, 0, Now);
+                    return null;
+                }
+            }
+
             // Execution policy (§9.6) governs how re-applying an already-active effect combines.
             var existing = FindActive(effect);
 
@@ -328,7 +342,6 @@ namespace Jbltx.Ugas.Runtime
                         existing.PendingCapture = false;
                         if (existing.HasDuration)
                         {
-                            double duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
                             double end = Now + duration;
                             if (end > existing.ExpiresAt)
                             {
@@ -341,7 +354,7 @@ namespace Jbltx.Ugas.Runtime
 
                     case ExecutionPolicy.RunInSequence:
                         // Queue behind the active instance; promoted when it ends (see RemoveAt).
-                        var queued = NewRecord(effect, level, instigatorId, source, setByCaller);
+                        var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
                         Emit(EffectEventKind.Queued, effect, queued.Handle, Now);
                         return queued;
@@ -350,7 +363,7 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
 
-            return ActivateNew(effect, level, instigatorId, source, setByCaller);
+            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration);
         }
 
         private ActiveGameplayEffect FindActive(GameplayEffectDefinition effect)
@@ -360,9 +373,13 @@ namespace Jbltx.Ugas.Runtime
             return null;
         }
 
-        // Builds a pooled record without adding it to the active set.
+        // §9.1: a usable Duration is finite and greater than zero.
+        internal static bool IsValidDuration(double duration) => duration > 0.0 && !double.IsInfinity(duration);
+
+        // Builds a pooled record without adding it to the active set. `duration` is the already-resolved
+        // Duration of a HasDuration effect (ignored otherwise).
         private ActiveGameplayEffect NewRecord(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller = null, bool capture = true)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, bool capture = true)
         {
             var a = Rent();
             a.Handle = _nextHandle++;
@@ -372,7 +389,7 @@ namespace Jbltx.Ugas.Runtime
             a.Source = source;
             a.SetByCaller = setByCaller;
             a.HasDuration = effect.DurationPolicy == DurationPolicy.HasDuration;
-            a.Duration = a.HasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
+            a.Duration = a.HasDuration ? duration : 0.0;
             a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
             if (capture) CaptureSnapshots(a);
             return a;
@@ -404,9 +421,9 @@ namespace Jbltx.Ugas.Runtime
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
         private ActiveGameplayEffect ActivateNew(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller = null)
+            IReadOnlyDictionary<string, float> setByCaller, double duration)
         {
-            var active = NewRecord(effect, level, instigatorId, source, setByCaller);
+            var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Now);
             active.ActivationOrder = World.NextActivationOrder();
             _active.Add(active);
@@ -623,7 +640,10 @@ namespace Jbltx.Ugas.Runtime
                 a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, remainingDuration) : double.PositiveInfinity;
                 // The resolved duration sets the instance's same-instant resolution when it is not periodic;
                 // re-resolve it like an application does, so the restored instance keeps the same resolution.
-                a.Duration = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
+                // A Duration that no longer resolves to a valid value (§9.1) falls back to 0, the resolution an
+                // Infinite instance uses, instead of a NaN or negative scale.
+                double resolved = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
+                a.Duration = IsValidDuration(resolved) ? resolved : 0.0;
                 FinishRestore(a);
             }
             finally { EndOp(); }
@@ -640,9 +660,8 @@ namespace Jbltx.Ugas.Runtime
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
-            var a = NewRecord(effect, level, instigatorId, source, setByCaller, capture: false);
+            var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false);
             RestoreCaptured(a, captured);
-            if (a.HasDuration) a.Duration = Math.Max(0.0, duration);
             _pending.Add(a);
         }
 
