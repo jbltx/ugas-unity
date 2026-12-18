@@ -114,7 +114,7 @@ namespace Jbltx.Ugas.Runtime
                 throw new InvalidOperationException("A controller cannot change worlds while an effects operation is in progress.");
             from._members.Remove(system);
             from._memberArray = from._members.ToArray();
-            system.Rebase(Now - from.Now, this);
+            system.Rebase(from.Now, Now, this);
             Attach(system);
         }
 
@@ -133,7 +133,7 @@ namespace Jbltx.Ugas.Runtime
             _memberArray = _members.ToArray();
             var alone = new UgasWorld();
             alone.SetClock(Now);
-            system.Rebase(0.0, alone);
+            system.Rebase(Now, Now, alone);
             alone.Attach(system);
         }
 

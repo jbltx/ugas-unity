@@ -168,6 +168,53 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(110f), "the first execution, after the expiry, reads Charisma 10");
         }
 
+        // Applies a buff (+10 Charisma for buffDuration) and a song (reads Charisma into Health every period for
+        // songDuration) at clock `age`, optionally moves the controller to a fresh world, then runs to the end.
+        // Returns the executions and expiries in order, each with the Health it left, and the final Health.
+        private List<string> CoincidenceRun(float age, float buffDuration, float songDuration, double period, bool rebase)
+        {
+            var gc = Controller("c");
+            if (age > 0f) { gc.World.Tick(age); gc.World.CloseInstant(); }
+            gc.ApplyEffect(Effect("Buff", buffDuration, 0, "Charisma", MagnitudeDefinition.Scalable(10f)));
+            gc.ApplyEffect(Effect("Song", songDuration, period, "Health", SourceCharisma), 1, gc, null);
+            var world = gc.World;
+            if (rebase) { world = new UgasWorld(); world.Add(gc); }
+            var log = new List<string>();
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Executed || e.Kind == EffectEventKind.Expired)
+                    log.Add(e.Kind + ":" + e.EffectName);
+            };
+            float step = (float)(period / 4);
+            int steps = (int)Math.Ceiling((songDuration + period) / step);
+            for (int i = 0; i < steps; i++) world.Tick(step);
+            world.CloseInstant();
+            log.Add("Health=" + gc.GetBaseValue("Health").ToString(CultureInfo.InvariantCulture));
+            return log;
+        }
+
+        [Test]
+        public void MovingToAFreshWorld_KeepsALaterExecutionInAnotherEffectsExpiryInstant()
+        {
+            // At clock 1e6 a 0.016 buff expires in the same instant as the second execution (0.016) of a song
+            // every 0.008: that execution reads the buff. Rebasing only the next execution let the second one
+            // drift past the buff's expiry on the new clock.
+            var reference = CoincidenceRun(1_000_000f, 0.016f, 0.024f, 0.008, false);
+            var moved = CoincidenceRun(1_000_000f, 0.016f, 0.024f, 0.008, true);
+            Assert.That(moved, Is.EqualTo(reference));
+        }
+
+        [Test]
+        public void MovingToAFreshWorld_KeepsEveryLaterExecutionsRelationToAnotherEffectsExpiry(
+            [Values(0f, 1_000f, 1_000_000f)] float age, [Values(0.008, 0.1, 0.25)] double period, [Values(1, 2, 3, 4, 5)] int k)
+        {
+            float buff = (float)(k * period);
+            float song = (float)((k + 2) * period);
+            var reference = CoincidenceRun(age, buff, song, period, false);
+            var moved = CoincidenceRun(age, buff, song, period, true);
+            Assert.That(moved, Is.EqualTo(reference), string.Join(", ", reference));
+        }
+
         [Test]
         public void MovingToAFreshWorld_KeepsAnExpiryWithAnotherEffectsSameInstantExecution()
         {
