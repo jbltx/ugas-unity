@@ -24,10 +24,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         {
             ["E15-application-that-closes-a-cycle-fails"] = "§9.4.2: no cycle check; an application whose AttributeBased magnitudes close a dependency cycle must be rejected, it is applied",
             ["E16-merge-that-closes-a-cycle-fails"] = "§9.4.2: no cycle check; a merge that closes a dependency cycle must be rejected, it merges",
-            ["E17-placements-are-the-controllers"] = "§17.1/§18.2 rule 2: a placement without Position must be non-spatial; ScenePlacement cannot say so and SceneLoader registers it at the origin, so it enters regions",
-            ["E18-overrides-precede-the-configuration-effects"] = "§18.3: SceneLoader bootstraps placements inside Load with no hook to observe them, so the startup effects' events at load are not observable",
-            ["E20-startup-tags-come-between-the-configuration-and-the-placement"] = "§18.3: SceneLoader bootstraps placements inside Load with no hook to observe them, so the startup effects' events at load are not observable",
-            ["E21-startup-effects-in-listed-order-at-level-1"] = "§18.3: curves can only be registered on a controller after SceneLoader created it, so startup effects that read a curve resolve flat",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

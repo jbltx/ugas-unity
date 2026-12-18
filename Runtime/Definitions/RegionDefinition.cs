@@ -71,10 +71,24 @@ namespace Jbltx.Ugas.Definitions
         }
         public Vector3 HalfExtents => _halfExtents;
 
-        /// <summary>The box orientation; a zero (never set) quaternion reads as identity.</summary>
-        public Quaternion Orientation =>
-            _orientation.x == 0f && _orientation.y == 0f && _orientation.z == 0f && _orientation.w == 0f
-                ? Quaternion.identity : _orientation;
+        /// <summary>
+        /// The box orientation, normalised to unit length (§17.4). The zero quaternion reads as identity here;
+        /// on a Box it is an authoring error (see <see cref="HasZeroOrientation"/>), refused when the region is placed.
+        /// </summary>
+        public Quaternion Orientation
+        {
+            get
+            {
+                if (HasZeroOrientation) return Quaternion.identity;
+                var q = _orientation;
+                float n = Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+                return new Quaternion(q.x / n, q.y / n, q.z / n, q.w / n);
+            }
+        }
+
+        /// <summary>True when the authored orientation is the zero quaternion: an authoring error on a Box (§17.4).</summary>
+        public bool HasZeroOrientation =>
+            _orientation.x == 0f && _orientation.y == 0f && _orientation.z == 0f && _orientation.w == 0f;
 
         public Vector3 P0 => _p0;
         public Vector3 P1 => _p1;
