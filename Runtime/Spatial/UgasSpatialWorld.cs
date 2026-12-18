@@ -66,6 +66,12 @@ namespace Jbltx.Ugas.Spatial
             return true;
         }
 
+        /// <summary>
+        /// Upper bound on the queued passes a <see cref="Tick"/> still runs once a pass has thrown; the first
+        /// exception is rethrown after them.
+        /// </summary>
+        private const int MaxPassesAfterException = 8;
+
         /// <summary>Registers an observer with a perception definition and starts evaluating it.</summary>
         public Perception AddObserver(UgasController observer, PerceptionDefinition definition)
         {
@@ -94,6 +100,10 @@ namespace Jbltx.Ugas.Spatial
         /// before exits again), repeating while nested calls keep arriving. So a nested call can never run
         /// exits in the middle of the outer pass's entries.
         /// </para>
+        /// <para>
+        /// If a pass throws, queued passes still run (at most a few more, in case every pass throws and
+        /// re-queues), then the first exception is rethrown.
+        /// </para>
         /// </remarks>
         public void Tick()
         {
@@ -101,11 +111,18 @@ namespace Jbltx.Ugas.Spatial
             _ticking = true;
             try
             {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                var passes = 0;
                 do
                 {
                     _tickAgain = false;
-                    EvaluatePass();
-                } while (_tickAgain);
+                    try { EvaluatePass(); }
+                    catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    // A pass that threw still honours a queued nested Tick, so a region added by a handler gets
+                    // its entries applied. Once a pass has thrown, cap the extra passes: a handler that throws and
+                    // re-queues on every pass would otherwise loop forever.
+                } while (_tickAgain && (first == null || ++passes < MaxPassesAfterException));
+                first?.Throw();
             }
             finally
             {

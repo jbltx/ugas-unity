@@ -164,6 +164,59 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Tick_NestedTickQueuedThenHandlerThrows_StillRunsQueuedPass_ThenRethrows()
+        {
+            var world = new UgasSpatialWorld();
+            var gc = Actor("Runner", Vector3.zero);
+            world.Register(gc);
+            var marker = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(marker);
+            marker.Populate("GE_Marker", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string> { "Zone.A.Marker" }, null, null);
+            var a = Def("A", RegionShape.Sphere, 1f, "Zone.A");
+            a.SetAppliedEffects(new List<GameplayEffectDefinition> { marker });
+            world.AddRegion(a, Vector3.zero);
+            var lateRegion = Def("Late", RegionShape.Sphere, 1f, "Zone.Late");
+            _ = gc.Effects; // initialises the tag container before subscribing
+
+            // The marker's handler adds a region (first evaluated next pass), queues a nested Tick, then throws.
+            gc.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (tag != gc.TagRegistry.Find("Zone.A.Marker") || !present) return;
+                world.AddRegion(lateRegion, Vector3.zero);
+                world.Tick();
+                throw new System.InvalidOperationException("handler failed");
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => world.Tick());
+            Assert.That(gc.OwnedTags.HasTag("Zone.Late"), Is.True, "the queued pass must still apply the new region");
+        }
+
+        [Test]
+        public void Tick_HandlerThrowsAndRequeuesEveryPass_Terminates()
+        {
+            var world = new UgasSpatialWorld();
+            var gc = Actor("Runner", Vector3.zero);
+            world.Register(gc);
+            world.AddRegion(Def("A", RegionShape.Sphere, 1f, "Zone.A"), Vector3.zero);
+            world.Tick(); // inside A: initialises the tag container before subscribing
+            var calls = 0;
+            gc.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (tag != gc.TagRegistry.Find("Zone.A")) return;
+                calls++;
+                // Move so every pass changes occupancy and fires this handler again.
+                gc.transform.position = present ? new Vector3(10, 0, 0) : Vector3.zero;
+                world.Tick();
+                throw new System.InvalidOperationException("always");
+            };
+
+            gc.transform.position = new Vector3(10, 0, 0);
+            Assert.Throws<System.InvalidOperationException>(() => world.Tick());
+            Assert.That(calls, Is.LessThan(20), "a throwing, re-queuing handler must not loop forever");
+        }
+
+        [Test]
         public void Tick_FilterSeesTagGrantedEarlierInSameEvaluation()
         {
             var world = new UgasSpatialWorld();
