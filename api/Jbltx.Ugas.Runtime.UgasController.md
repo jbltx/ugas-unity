@@ -430,6 +430,32 @@ public void Bootstrap(GameplayControllerConfig config, string team)
 
 `team` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_System_Collections_Generic_IEnumerable_System_Collections_Generic_KeyValuePair_System_String_System_Single___"></a> Bootstrap\(GameplayControllerConfig, string, IEnumerable<KeyValuePair<string, float\>\>\)
+
+As [Bootstrap(GameplayControllerConfig, string)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_), with Base Value overrides (a scene
+placement's <code>AttributeOverrides</code>, §18.2 rule 3). They replace the configuration's Base Values
+once the attribute sets are registered, before any effect (the configuration's <code>OwnedTags</code>
+effect and startup effects included) is applied. An initial Base Value is not a write (§5.2).
+
+```csharp
+public void Bootstrap(GameplayControllerConfig config, string team, IEnumerable<KeyValuePair<string, float>> baseValueOverrides)
+```
+
+#### Parameters
+
+`config` [GameplayControllerConfig](Jbltx.Ugas.Definitions.GameplayControllerConfig.md)
+
+`team` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`baseValueOverrides` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[KeyValuePair](https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>\>
+
+#### Exceptions
+
+ [UgasException](Jbltx.Ugas.Runtime.UgasException.md)
+
+An override names an Attribute this controller does not register
+(§18.2 rule 4); checked before anything is initialised, and no Attribute is created.
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_"></a> CanAfford\(GameplayEffectDefinition, int\)
 
 The §8.3 cost check: true when applying <code class="paramref">cost</code>'s modifiers to each Base Value,

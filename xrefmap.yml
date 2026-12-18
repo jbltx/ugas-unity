@@ -8814,6 +8814,15 @@ references:
   fullName.vb: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig, String)
   nameWithType: UgasController.Bootstrap(GameplayControllerConfig, string)
   nameWithType.vb: UgasController.Bootstrap(GameplayControllerConfig, String)
+- uid: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig,System.String,System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.Single}})
+  name: Bootstrap(GameplayControllerConfig, string, IEnumerable<KeyValuePair<string, float>>)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_System_String_System_Collections_Generic_IEnumerable_System_Collections_Generic_KeyValuePair_System_String_System_Single___
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig,System.String,System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.Single}})
+  name.vb: Bootstrap(GameplayControllerConfig, String, IEnumerable(Of KeyValuePair(Of String, Single)))
+  fullName: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig, string, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, float>>)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.Bootstrap(Jbltx.Ugas.Definitions.GameplayControllerConfig, String, System.Collections.Generic.IEnumerable(Of System.Collections.Generic.KeyValuePair(Of String, Single)))
+  nameWithType: UgasController.Bootstrap(GameplayControllerConfig, string, IEnumerable<KeyValuePair<string, float>>)
+  nameWithType.vb: UgasController.Bootstrap(GameplayControllerConfig, String, IEnumerable(Of KeyValuePair(Of String, Single)))
 - uid: Jbltx.Ugas.Runtime.UgasController.Bootstrap*
   name: Bootstrap
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Bootstrap_

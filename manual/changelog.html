@@ -100,6 +100,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed">Changed</h3>
 <ul>
+<li><p>§18.2 rule 3: a placement's <code>AttributeOverrides</code> become Base Values before the configuration's <code>OwnedTags</code>
+effect and startup effects, so an Instant startup effect writes over an override. <code>UgasController.Bootstrap</code>
+takes the overrides.</p>
+</li>
+<li><p>§18.2 rule 4: an override naming an Attribute the controller does not register makes the scene invalid.
+<code>SceneLoader.Load</code> logs an error, unloads what it loaded and throws <code>UgasException</code>; <code>Bootstrap</code> throws
+before initialising anything.</p>
+</li>
 <li><p>The instigator is no longer hit by <code>ApplyEffectToTarget</code>, <code>ApplyEffectToActorsInRadius</code> or an area effect
 unless their <code>Affiliation</code> includes self (§17.2, §17.3 default <code>ExcludeSelf</code>).</p>
 </li>
