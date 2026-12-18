@@ -185,6 +185,10 @@ now pass.</p>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li><p>An idle <code>UgasWorld.Tick</code>, <code>AdvanceEffects</code> or <code>UgasController.Tick</code> no longer allocates: the commit-deferral
+closures are only created while a commit is in progress. <code>IdleTick_DoesNotAllocate</code> now measures with the test
+framework's GC.Alloc recorder, since Unity's Mono reports 0 from <code>GC.GetAllocatedBytesForCurrentThread</code>.</p>
+</li>
 <li><p>A condition continuation that throws no longer strands its caller: a synchronous <code>TryActivate</code> whose
 cost or cooldown meets the condition still reaches Active and runs its tasks, and an
 <code>ApplyEffectToOwner</code> / <code>RemoveEffectFromOwner</code> task still completes and the sequence goes on (§10.7

@@ -16232,6 +16232,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An idle `UgasWorld.Tick`, `AdvanceEffects` or `UgasController.Tick` no longer allocates: the commit-deferral
+  closures are only created while a commit is in progress. `IdleTick_DoesNotAllocate` now measures with the test
+  framework's GC.Alloc recorder, since Unity's Mono reports 0 from `GC.GetAllocatedBytesForCurrentThread`.
 - A condition continuation that throws no longer strands its caller: a synchronous `TryActivate` whose
   cost or cooldown meets the condition still reaches Active and runs its tasks, and an
   `ApplyEffectToOwner` / `RemoveEffectFromOwner` task still completes and the sequence goes on (§10.7
