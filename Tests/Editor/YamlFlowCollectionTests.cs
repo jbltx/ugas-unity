@@ -89,6 +89,35 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(x.Has("Last"), Is.True);
         }
 
+        [Test]
+        public void ApostropheInsidePlainScalar_IsText()
+        {
+            var m = Map("Metadata: {Description: Hero's attack, Tags: [It's, ok]}  # note\nNote: Hero's # gone\n");
+            var meta = m.Get("Metadata").AsMapping;
+            Assert.That(YamlParser.AsString(meta.Get("Description")), Is.EqualTo("Hero's attack"));
+            Assert.That(YamlParser.AsStringList(meta.Get("Tags")), Is.EqualTo(new[] { "It's", "ok" }));
+            Assert.That(YamlParser.AsString(m.Get("Note")), Is.EqualTo("Hero's"));
+        }
+
+        [Test]
+        public void QuotedScalarSpanningLines_KeepsHashAndStripsLaterComment()
+        {
+            var m = Map("X: {A: \"hello\n  # world\", B: 'x\n  y'}  # c\nY: [\"a\n  b\" # c\n  ]\n");
+            var x = m.Get("X").AsMapping;
+            Assert.That(YamlParser.AsString(x.Get("A")), Is.EqualTo("hello # world"));
+            Assert.That(YamlParser.AsString(x.Get("B")), Is.EqualTo("x y"));
+            Assert.That(YamlParser.AsStringList(m.Get("Y")), Is.EqualTo(new[] { "a b" }));
+        }
+
+        [Test]
+        public void TwoRootFlowMappingsWithoutSeparator_Throws()
+        {
+            Assert.Throws<YamlParseException>(() => YamlParser.ParseAll("{Name: A}\n{Name: B}\n"));
+            Assert.That(YamlParser.ParseAll("{Name: A}\n---\n{Name: B}\n"), Has.Count.EqualTo(2));
+        }
+
+        [TestCase("Tags: [A\n---\nB]\n")]
+        [TestCase("Tags: {A: 1,\n...\n}\n")]
         [TestCase("X: {A: 1\n")]
         [TestCase("X: [1, 2\n")]
         [TestCase("X: {A: 1} junk\n")]

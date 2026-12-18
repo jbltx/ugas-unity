@@ -62,6 +62,9 @@ namespace Jbltx.Ugas.Editor.Yaml
                 if (lines.Count == 0) continue;
                 int index = 0;
                 result.Add(ParseBlock(lines, ref index, lines[0].Indent));
+                if (index < lines.Count)
+                    throw new YamlParseException(
+                        $"Unexpected content at line {lines[index].Number}: '{lines[index].Content}'. Separate documents with '---'.");
             }
             return result;
         }
@@ -89,24 +92,38 @@ namespace Jbltx.Ugas.Editor.Yaml
                 // Skip blank lines and full-line comments; a document marker starts the next document.
                 if (content.Length == 0) continue;
                 if (content[0] == '#') continue;
-                if (indent == 0 && (content == "---" || content.StartsWith("--- ") || content == "..."))
+                if (IsDocumentMarker(raw))
                 {
                     result = new List<Line>();
                     documents.Add(result);
                     continue;
                 }
 
-                content = StripInlineComment(content).TrimEnd();
+                var state = new ScanState();
+                int cut = Scan(content, 0, ref state, false);
+                if (cut >= 0) content = content.Substring(0, cut);
+                content = content.TrimEnd();
                 if (content.Length == 0) continue;
 
-                // A flow collection left open on this line continues on the following ones.
+                // A flow collection left open on this line continues on the following ones. Quote
+                // state carries across lines, so a quoted scalar may span them.
                 int startLine = i + 1;
-                while (FlowDepth(content) > 0)
+                int flowStart = FlowStart(content);
+                if (flowStart >= 0)
                 {
-                    if (++i >= rawLines.Length)
-                        throw new YamlParseException($"Unterminated flow collection starting at line {startLine}.");
-                    string next = StripInlineComment(rawLines[i].Trim()).Trim();
-                    if (next.Length > 0) content += " " + next;
+                    state = new ScanState();
+                    Scan(content, flowStart, ref state, true);
+                    while (state.Depth > 0 || state.InSingle || state.InDouble)
+                    {
+                        if (++i >= rawLines.Length || IsDocumentMarker(rawLines[i]))
+                            throw new YamlParseException($"Unterminated flow collection starting at line {startLine}.");
+                        string next = rawLines[i].Trim();
+                        if (!state.InSingle && !state.InDouble && next.StartsWith("#")) continue;
+                        int nextCut = Scan(next, 0, ref state, true);
+                        if (nextCut >= 0) next = next.Substring(0, nextCut);
+                        next = next.Trim();
+                        if (next.Length > 0) content += " " + next;
+                    }
                 }
 
                 result.Add(new Line { Indent = indent, Content = content, Number = startLine });
@@ -114,32 +131,59 @@ namespace Jbltx.Ugas.Editor.Yaml
             return documents;
         }
 
-        // Net count of open flow brackets in the value part of a line, outside quotes; 0 when the
-        // line holds no flow collection.
-        private static int FlowDepth(string content)
+        private static bool IsDocumentMarker(string raw) =>
+            raw == "---" || raw.StartsWith("--- ") || raw.TrimEnd() == "---" || raw.TrimEnd() == "...";
+
+        private struct ScanState
         {
-            int start = FlowStart(content);
-            if (start < 0) return 0;
-            int depth = 0;
-            bool inSingle = false, inDouble = false;
-            for (int i = start; i < content.Length; i++)
+            public bool InSingle, InDouble;
+            public int Depth;
+        }
+
+        // Scans s from the given index, carrying quote state (and, when countBrackets, the net count
+        // of open flow brackets) in state. A quote opens a quoted scalar only at a token boundary, so
+        // an apostrophe inside a plain scalar ("Hero's") is text. Returns the index of an unquoted
+        // "# comment", or -1.
+        private static int Scan(string s, int from, ref ScanState state, bool countBrackets)
+        {
+            for (int i = from; i < s.Length; i++)
             {
-                char c = content[i];
-                if (inDouble)
+                char c = s[i];
+                if (state.InDouble)
                 {
-                    if (c == '\\') i++;
-                    else if (c == '"') inDouble = false;
+                    if (c == '\\') i++; // an escaped character never closes the quote
+                    else if (c == '"') state.InDouble = false;
                 }
-                else if (inSingle)
+                else if (state.InSingle)
                 {
-                    if (c == '\'') inSingle = false;
+                    if (c == '\'')
+                    {
+                        if (i + 1 < s.Length && s[i + 1] == '\'') i++; // '' is an escaped quote
+                        else state.InSingle = false;
+                    }
                 }
-                else if (c == '"') inDouble = true;
-                else if (c == '\'') inSingle = true;
-                else if (c == '{' || c == '[') depth++;
-                else if (c == '}' || c == ']') depth--;
+                else if ((c == '"' || c == '\'') && IsTokenBoundary(s, from, i))
+                {
+                    if (c == '"') state.InDouble = true;
+                    else state.InSingle = true;
+                }
+                else if (c == '#' && (i == 0 || s[i - 1] == ' ')) return i;
+                else if (countBrackets && (c == '{' || c == '[')) state.Depth++;
+                else if (countBrackets && (c == '}' || c == ']')) state.Depth--;
             }
-            return depth;
+            return -1;
+        }
+
+        // True when a scalar may start at index i: at the start, or after '{', '[', ',', ':', or a
+        // "- " / "? " indicator.
+        private static bool IsTokenBoundary(string s, int from, int i)
+        {
+            int p = i - 1;
+            while (p >= from && s[p] == ' ') p--;
+            if (p < from) return true;
+            char c = s[p];
+            if (c == '{' || c == '[' || c == ',' || c == ':') return true;
+            return (c == '-' || c == '?') && (p == from || s[p - 1] == ' ');
         }
 
         // Index where a flow collection starts in a line's value ("{..." / "- [..." / "key: {..."), or -1.
@@ -163,29 +207,6 @@ namespace Jbltx.Ugas.Editor.Yaml
         }
 
         private static bool IsFlowStart(string s) => s.Length > 0 && (s[0] == '{' || s[0] == '[');
-
-        // Strips an unquoted trailing "# comment". Respects single/double quotes so '#' inside a
-        // quoted scalar is preserved.
-        private static string StripInlineComment(string s)
-        {
-            bool inSingle = false, inDouble = false;
-            for (int i = 0; i < s.Length; i++)
-            {
-                char c = s[i];
-                if (c == '\\' && inDouble) i++; // an escaped character never closes the quote
-                else if (c == '\'' && !inDouble) inSingle = !inSingle;
-                else if (c == '"' && !inSingle) inDouble = !inDouble;
-                else if (c == '#' && !inSingle && !inDouble)
-                {
-                    // A comment must be preceded by whitespace (or start of line).
-                    if (i == 0 || s[i - 1] == ' ')
-                    {
-                        return s.Substring(0, i);
-                    }
-                }
-            }
-            return s;
-        }
 
         // Parses a block (mapping or sequence) whose entries share the given indent.
         private static YamlNode ParseBlock(List<Line> lines, ref int index, int indent)
