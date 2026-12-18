@@ -45,6 +45,12 @@ namespace Jbltx.Ugas.Input
         /// A GC is controlled by at most one player, so a player that controlled <paramref name="gc"/> before
         /// is released.
         /// </summary>
+        /// <remarks>
+        /// Every mapping change of one call is committed before any <see cref="ControlChanged"/> is raised;
+        /// notifications are queued and raised in order (the released player first, then the assigned one).
+        /// A change a handler makes runs after the outer call's mappings are committed, and its notifications
+        /// are raised after the ones already queued.
+        /// </remarks>
         public void SetControlled(int playerIndex, UgasController gc)
         {
             if (playerIndex < 0) throw new ArgumentOutOfRangeException(nameof(playerIndex), "A PlayerIndex is numbered from 0 (§11.9).");
@@ -52,24 +58,56 @@ namespace Jbltx.Ugas.Input
             {
                 int other = PlayerIndexOf(gc);
                 if (other == playerIndex) return;
-                if (other >= 0) Set(other, null);
+                if (other >= 0) Commit(other, null);
             }
-            Set(playerIndex, gc);
+            Commit(playerIndex, gc);
+            Dispatch();
         }
 
         /// <summary>Releases <paramref name="gc"/> from the player controlling it, if any.</summary>
         public void Release(UgasController gc)
         {
             int index = PlayerIndexOf(gc);
-            if (index >= 0) Set(index, null);
+            if (index < 0) return;
+            Commit(index, null);
+            Dispatch();
         }
 
-        private void Set(int playerIndex, UgasController gc)
+        private struct Change
+        {
+            public int PlayerIndex;
+            public UgasController Previous;
+            public UgasController Current;
+        }
+
+        private readonly Queue<Change> _pending = new Queue<Change>();
+        private bool _dispatching;
+
+        private void Commit(int playerIndex, UgasController gc)
         {
             _controlled.TryGetValue(playerIndex, out var previous);
             if (gc == null) _controlled.Remove(playerIndex);
             else _controlled[playerIndex] = gc;
-            if (previous != gc) ControlChanged?.Invoke(playerIndex, previous, gc);
+            if (previous != gc) _pending.Enqueue(new Change { PlayerIndex = playerIndex, Previous = previous, Current = gc });
+        }
+
+        private void Dispatch()
+        {
+            if (_dispatching) return; // the outer dispatch raises it after the ones already queued
+            _dispatching = true;
+            try
+            {
+                while (_pending.Count > 0)
+                {
+                    var c = _pending.Dequeue();
+                    ControlChanged?.Invoke(c.PlayerIndex, c.Previous, c.Current);
+                }
+            }
+            finally
+            {
+                _dispatching = false;
+                _pending.Clear();
+            }
         }
     }
 }

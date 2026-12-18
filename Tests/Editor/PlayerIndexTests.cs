@@ -173,5 +173,34 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(players.GetControlled(0), Is.Null, "a despawned GC is controlled by nobody");
             Assert.That(released, Is.EqualTo(1), "the release is notified");
         }
+
+        [Test]
+        public void HandlerReassigningDuringATransfer_RunsAfterTheTransferCommits()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "car", PlayerIndex = 0 }), players);
+            var car = _loaded.Instance("car");
+            var seen = new List<string>();
+            bool reassigned = false;
+            players.ControlChanged += (index, previous, current) =>
+            {
+                seen.Add($"{index}:{(current == null ? "-" : "car")}:{players.PlayerIndexOf(car)}");
+                if (!reassigned && index == 0 && current == null)
+                {
+                    reassigned = true;
+                    players.SetControlled(2, car); // reentrant: must run after the outer transfer commits
+                }
+            };
+
+            players.SetControlled(1, car); // transfer from player 0 to player 1
+
+            Assert.That(players.GetControlled(1), Is.Null, "the handler's later assignment wins");
+            Assert.That(players.GetControlled(0), Is.Null);
+            Assert.That(players.GetControlled(2), Is.SameAs(car));
+            Assert.That(players.PlayerIndexOf(car), Is.EqualTo(2));
+            Assert.That(seen, Is.EqualTo(new[] { "0:-:1", "1:car:2", "1:-:2", "2:car:2" }),
+                "notifications follow commit order, each after the whole outer operation committed");
+        }
     }
 }
