@@ -104,6 +104,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ci/conformance~/run.sh` no longer fails with `tol[@]: unbound variable` under macOS bash 3.2 when `--rel-tol` or `--abs-tol` is passed.
 - A `HasDuration` application whose Duration resolves to a value that is not finite and greater than zero
   (including `SetByCaller`, queued `RunInSequence` and `RunInMerge` applications) now fails: no instance, nothing
   granted, a `Rejected` event (§9.1 test 3). The importer reports an effect with such a static Duration `Value`
