@@ -333,12 +333,20 @@ namespace Jbltx.Ugas.Editor
 
         // §11.5 binding types. A Digital action makes several Inputs a chord; an Axis2D/Axis3D action makes them
         // the X, Y, Z components. When the pack does not declare the action, the inputs decide: catalogued analog
-        // inputs form an axis binding, buttons a chord. A lone 2D input (whole stick, Mouse.Axis) is read as a vector.
+        // inputs form an axis binding, buttons a chord. A lone catalogued 2D input (whole stick, Mouse.Axis), or a lone
+        // uncatalogued input of a declared Axis2D/Axis3D action, is read as a vector.
         private static BindingKind KindOf(string action, YamlSequence inputs, InputPackContext pack)
         {
+            bool declared = pack.TryGetActionValueType(action, out var vt);
             if (inputs.Items.Count == 1)
-                return Classify(inputs.Items[0]) == InputClass.Axis2D ? BindingKind.Axis : BindingKind.Simple;
-            if (pack.TryGetActionValueType(action, out var vt))
+            {
+                var c = Classify(inputs.Items[0]);
+                if (c == InputClass.Axis2D) return BindingKind.Axis;
+                // Uncatalogued (Touch, Custom): only the action's declared type says the input reports a vector.
+                bool vectorAction = declared && (vt == InputValueType.Axis2D || vt == InputValueType.Axis3D);
+                return c == null && vectorAction ? BindingKind.Axis : BindingKind.Simple;
+            }
+            if (declared)
                 return vt == InputValueType.Digital ? BindingKind.Chord : BindingKind.Axis;
             return inputs.Items.All(IsAnalog) ? BindingKind.Axis : BindingKind.Chord;
         }

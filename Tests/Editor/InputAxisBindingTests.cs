@@ -166,6 +166,23 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(mods[2].PressThreshold, Is.EqualTo(0.5f), "schema default");
         }
 
+        [Test]
+        public void SingleUncataloguedInput_OfADeclaredAxis2DAction_IsReadAsAVector()
+        {
+            var pack = InputPackContext.FromFiles(new[] { ("input_actions.yaml", "Name: Pan\nValueType: Axis2D\n") });
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Pan\n    Inputs:\n" +
+                          "      - Device: Touch\n        Input: Touch.Drag\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
+            _spawned.AddRange(built);
+            Assert.That(errors, Is.Empty);
+            var pan = ((InputMappingDefinition)built.Single()).Bindings.Single();
+            Assert.That(pan.Kind, Is.EqualTo(BindingKind.Axis));
+
+            var src = new DictionaryInputSource();
+            src.SetVector("Touch", "Touch.Drag", new Vector2(0.4f, -0.7f));
+            Assert.That(InputMappingResolver.Resolve(pan, src), Is.EqualTo(new Vector3(0.4f, -0.7f, 0f)));
+        }
+
         [TestCase("Name: M\nType: Wobble\n", "unknown modifier Type 'Wobble'")]
         [TestCase("Name: M\nType: Custom\n", "CalculatorClass")]
         [TestCase("Name: M\nType: AxisSwizzle\nParams:\n  SwizzleOrder: XXZ\n", "SwizzleOrder")]
