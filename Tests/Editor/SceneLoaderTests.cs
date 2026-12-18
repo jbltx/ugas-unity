@@ -178,6 +178,22 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Load_PlacementOnlyScene_EvaluatesExistingWorldRegions()
+        {
+            // §18.3 First evaluation: an instance placed inside a region already in the world has its tags at load.
+            var world = new UgasSpatialWorld();
+            world.AddRegion(FireRegion(), Vector3.zero);
+            var cfg = Config("Unit", RpgSet());
+            var scene = Scene(new List<ScenePlacement>
+            {
+                new ScenePlacement { Controller = cfg, InstanceId = "u1", Position = Vector3.zero },
+            });
+            var loaded = SceneLoader.Load(scene, world);
+            Assert.That(loaded.Instance("u1").OwnedTags.HasTag("Zone.Hazard.Fire"), Is.True);
+            loaded.Unload();
+        }
+
+        [Test]
         public void Load_CallsHookBeforeStartupState()
         {
             var cfg = Config("Unit", RpgSet());

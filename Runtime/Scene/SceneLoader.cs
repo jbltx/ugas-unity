@@ -220,8 +220,10 @@ namespace Jbltx.Ugas.Scene
                 var spawns = scene.SpawnPoints;
                 for (int i = 0; i < spawns.Count; i++) loaded.AddSpawnPoint(spawns[i]);
 
-                // 4. First evaluation: region membership once, after the last placement (§17.4, §18.3).
-                if (loaded.Regions.Count > 0) world.Tick();
+                // 4. First evaluation: region membership once, after the last placement (§17.4, §18.3). Any
+                // region in the world counts, so a placement-only scene loaded into a world that already has
+                // regions still gets their tags before the world first advances.
+                if (world.Regions.Count > 0) world.Tick();
             }
             catch
             {
