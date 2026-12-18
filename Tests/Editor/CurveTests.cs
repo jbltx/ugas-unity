@@ -185,6 +185,23 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void CurveDefinition_KeepsSmallEndpointNextToALargeOne()
+        {
+            var c = Curve("Steep", 1, 1e20f, 2, 1, 3, 1);
+            Assert.That(c.Validate(), Is.Null);
+            Assert.That(c.Evaluate(1f), Is.EqualTo(1e20f));
+            Assert.That(c.Evaluate(2f), Is.EqualTo(1f));
+            Assert.That(c.Evaluate(3f), Is.EqualTo(1f));
+            Assert.That(c.Evaluate(1.5f), Is.EqualTo(5e19f).Within(1e13f));
+            Assert.That(c.Evaluate(1.75f), Is.EqualTo(2.5e19f).Within(1e13f));
+            Assert.That(c.Evaluate(2.5f), Is.EqualTo(1f));
+            var big = Curve("Big", 0, 0, 1e20f, 1e20f);
+            Assert.That(big.Evaluate(0f), Is.EqualTo(0f));
+            Assert.That(big.Evaluate(1e20f), Is.EqualTo(1e20f));
+            Assert.That(big.Evaluate(5e19f), Is.EqualTo(5e19f).Within(1e13f));
+        }
+
+        [Test]
         public void Importer_ReadsTheCurveEntity()
         {
             const string yaml = "Name: DamageCurve\nPoints:\n  - { In: 1, Out: 25 }\n  - { In: 5, Out: 60 }\nMetadata:\n  DisplayName: Damage\n";

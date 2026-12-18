@@ -102,8 +102,12 @@ namespace Jbltx.Ugas.Definitions
                     var a = pts[i - 1]; var b = pts[i];
                     // In double: with finite float points the differences cannot overflow, and the result lies
                     // between Out0 and Out1, so it converts back to a finite float (§9.4.2 rule 5).
+                    // Exact at the knot, and interpolated from the nearer endpoint so neither endpoint's Out is
+                    // lost to rounding when the two Outs differ greatly in magnitude.
+                    if (x == b.In) return b.Out;
                     double t = ((double)x - a.In) / ((double)b.In - a.In);
-                    return (float)(a.Out + ((double)b.Out - a.Out) * t);
+                    double d = (double)b.Out - a.Out;
+                    return t <= 0.5 ? (float)(a.Out + d * t) : (float)(b.Out - d * (1.0 - t));
                 }
             return pts[pts.Count - 1].Out;
         }
