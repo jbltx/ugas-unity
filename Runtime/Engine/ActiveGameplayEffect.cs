@@ -102,6 +102,15 @@ namespace Jbltx.Ugas.Runtime
             Captured[index] = value;
         }
 
+        /// <summary>
+        /// Set on an instance a §17.4 region applied. Region-applied instances are derived from occupancy and,
+        /// like runtime-generated effects (§9.7), are neither serialized nor cleared by a restore (§14.4 step 4).
+        /// </summary>
+        internal bool RegionApplied;
+
+        /// <summary>Whether this instance is derived state that a §14 snapshot leaves out.</summary>
+        internal bool IsDerived => RegionApplied || (Definition != null && Definition.IsGenerated);
+
         public bool IsInfinite => Definition != null && Definition.DurationPolicy == DurationPolicy.Infinite;
         public bool IsPeriodic => Definition != null && Definition.IsPeriodic;
 
@@ -126,6 +135,7 @@ namespace Jbltx.Ugas.Runtime
             SetByCaller = null;
             Captured = null;
             PendingCapture = false;
+            RegionApplied = false;
         }
     }
 }

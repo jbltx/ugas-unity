@@ -1019,6 +1019,8 @@ namespace Jbltx.Ugas.Runtime
             return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out handle);
         }
 
+        internal void MarkRegionApplied(int handle) => _effects.MarkRegionApplied(handle);
+
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag
         // (hierarchical, §7). Names resolve non-interning against the owner's registry — an unknown
         // required tag is, by definition, not owned, so the application is refused.
@@ -1272,8 +1274,9 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < active.Count; i++)
             {
                 var ae = active[i];
-                // Generated effects (§9.7) are re-created from the configuration, never serialized (§4.3, §14).
-                if (ae.Definition.IsGenerated) continue;
+                // Generated effects (§9.7) are re-created from the configuration, and region-applied ones by the
+                // next region evaluation; neither is serialized (§4.3, §14, §17.4).
+                if (ae.IsDerived) continue;
                 _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
@@ -1301,6 +1304,7 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < queued.Count; i++)
             {
                 var q = queued[i];
+                if (q.IsDerived) continue;
                 nextIndex.TryGetValue(q.Definition, out int index);
                 index++;
                 nextIndex[q.Definition] = index;

@@ -97,6 +97,34 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Snapshot_ExcludesRegionAppliedInstances_RestoreKeepsThemRemovableOnExit()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+
+            var own = gc.ApplyEffect(mud); // applied independently: must be saved
+            world.Tick();
+
+            var snapshot = gc.CaptureSnapshot();
+            var saved = snapshot.ActiveEffects.FindAll(r => r.Effect == mud);
+            Assert.That(saved.Count, Is.EqualTo(1), "only the independent instance is persisted (§17.4, §14)");
+
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(ActiveNames(gc).FindAll(n => n == "GE_Mud").Count, Is.EqualTo(2),
+                "the region's instance survives the restore, the independent one is restored");
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick();
+
+            Assert.That(ActiveNames(gc).FindAll(n => n == "GE_Mud").Count, Is.EqualTo(1),
+                "exit removes the region's instance; nothing region-applied is left behind");
+            Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.True);
+        }
+
+        [Test]
         public void InstantEffect_AppliedOncePerEntry_NothingRemovedOnExit()
         {
             var gc = Actor("A", Vector3.zero);

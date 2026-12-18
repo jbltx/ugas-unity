@@ -557,12 +557,17 @@ namespace Jbltx.Ugas.Runtime
             {
                 // Detach every record first: tag and cue callbacks fire synchronously and may remove
                 // other effects, so nothing is released while the lists are still being walked.
-                var pending = new List<ActiveGameplayEffect>(_pending);
-                _pending.Clear();
+                var pending = new List<ActiveGameplayEffect>(_pending.Count);
+                for (int p = _pending.Count - 1; p >= 0; p--)
+                {
+                    if (_pending[p].IsDerived) continue;
+                    pending.Insert(0, _pending[p]);
+                    _pending.RemoveAt(p);
+                }
                 var cleared = new List<ActiveGameplayEffect>(_active.Count);
                 for (int i = _active.Count - 1; i >= 0; i--)
                 {
-                    if (_active[i].Definition.IsGenerated) continue;
+                    if (_active[i].IsDerived) continue;
                     cleared.Add(_active[i]);
                     _active.RemoveAt(i);
                 }
@@ -613,6 +618,13 @@ namespace Jbltx.Ugas.Runtime
             _uncapturedRestores.Clear();
             for (int i = 0; i < records.Count; i++) records[i].PendingCapture = false;
             if (records.Count > 0) _runtime.RecalculateAttributes();
+        }
+
+        /// <summary>Marks the instance with <paramref name="handle"/> as applied by a §17.4 region.</summary>
+        internal void MarkRegionApplied(int handle)
+        {
+            var a = FindByHandle(handle);
+            if (a != null) a.RegionApplied = true;
         }
 
         private ActiveGameplayEffect FindByHandle(int handle)

@@ -157,6 +157,8 @@ namespace Jbltx.Ugas.Spatial
             try { gc.ApplyEffect(effect, 1, null, null, out handle); }
             catch (Exception e) { thrown = ExceptionDispatchInfo.Capture(e); }
             if (effect.DurationPolicy == DurationPolicy.Instant) handle = 0;
+            // Derived from occupancy: not persisted, and kept across a restore so exit still removes it (§17.4).
+            if (handle != 0 && gc != null) gc.MarkRegionApplied(handle);
             bool more = Track(gc, handle, handles);
             thrown?.Throw();
             return more;
