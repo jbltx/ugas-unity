@@ -34,8 +34,9 @@ requirement for predicted target selection.
  [SpatialRegion](Jbltx.Ugas.Spatial.SpatialRegion.md)
 
 A placed region (SPEC §17.4): binds a [RegionDefinition](Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
-tracks occupancy. Each [Evaluate(ISpatialQueryProvider)](Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) is a standing §17.2 query — a GC that entered the
-volume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
+included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
+is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 

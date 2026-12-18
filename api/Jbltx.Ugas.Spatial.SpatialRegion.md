@@ -3,8 +3,9 @@
 Namespace: [Jbltx.Ugas.Spatial](Jbltx.Ugas.Spatial.md)  
 
 A placed region (SPEC §17.4): binds a [RegionDefinition](Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
-tracks occupancy. Each [Evaluate(ISpatialQueryProvider)](Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) is a standing §17.2 query — a GC that entered the
-volume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
+included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
+is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 
@@ -19,13 +20,15 @@ public sealed class SpatialRegion
 
 ## Remarks
 
-Re-evaluate on the ambient §10.6 spatial cadence (50–100 ms is enough for entry/exit); an engine
-binding MAY instead drive it from trigger-volume callbacks provided the grant/remove semantics
-match. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14) — on load,
-re-evaluate and the correct tags are re-granted. Current limitations (follow-ups): the region
-acts on every spatial GC in range (a §17.2 filter to restrict membership by tag shares the
-shared-registry story with area filters); Box/Capsule shapes resolve as a bounding sphere until
-the provider gains those overlaps.
+Shapes: <code>Sphere</code> is <code>OverlapSphere(Origin, Radius)</code>; <code>Box</code> is an oriented box of
+<code>HalfExtents</code> centred on <code>Origin</code>; <code>Capsule</code> is the anchors within <code>Radius</code> of the
+segment <code>Origin + P0</code> to <code>Origin + P1</code>. A point exactly on the surface is inside.
+
+<p>
+[Tick()](Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) evaluates all regions together so that every entry, across all
+regions, is processed before any exit (§17.4). [Evaluate(ISpatialQueryProvider)](Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) runs both phases for this
+region alone. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14).
+</p>
 
 ## Constructors
 
@@ -57,7 +60,7 @@ public RegionDefinition Definition { get; }
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Occupants"></a> Occupants
 
-The GCs currently inside the region, as of the last [Evaluate(ISpatialQueryProvider)](Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_).
+The GCs currently inside the region, as of the last evaluation.
 
 ```csharp
 public IReadOnlyCollection<UgasController> Occupants { get; }
@@ -69,7 +72,7 @@ public IReadOnlyCollection<UgasController> Occupants { get; }
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Origin"></a> Origin
 
-The region's world placement (its shape's centre); may be moved between evaluations.
+The region's world placement (§17.4 <code>Origin</code>); may be moved between evaluations.
 
 ```csharp
 public Vector3 Origin { get; set; }
@@ -81,10 +84,25 @@ public Vector3 Origin { get; set; }
 
 ## Methods
 
+### <a id="Jbltx_Ugas_Spatial_SpatialRegion_ContainsPoint_UnityEngine_Vector3_"></a> ContainsPoint\(Vector3\)
+
+Whether a world point is inside the region's shape; a point on the surface is inside (§17.2).
+
+```csharp
+public bool ContainsPoint(Vector3 point)
+```
+
+#### Parameters
+
+`point` Vector3
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_"></a> Evaluate\(ISpatialQueryProvider\)
 
-Re-computes occupancy against <code class="paramref">provider</code> and reconciles tag grants: grants
-the region's tags to GCs that just entered and removes them from GCs that just left.
+Re-computes occupancy for this region alone: entries, then exits.
 
 ```csharp
 public void Evaluate(ISpatialQueryProvider provider)

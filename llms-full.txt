@@ -4492,6 +4492,16 @@ public sealed class RegionDefinition : ScriptableObject
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags"></a> ExcludeTags
+
+```csharp
+public IReadOnlyList<string> ExcludeTags { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags"></a> GrantedTags
 
 ```csharp
@@ -4501,6 +4511,48 @@ public IReadOnlyList<string> GrantedTags { get; }
 #### Property Value
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_HalfExtents"></a> HalfExtents
+
+```csharp
+public Vector3 HalfExtents { get; }
+```
+
+#### Property Value
+
+ Vector3
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_Orientation"></a> Orientation
+
+The box orientation; a zero (never set) quaternion reads as identity.
+
+```csharp
+public Quaternion Orientation { get; }
+```
+
+#### Property Value
+
+ Quaternion
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_P0"></a> P0
+
+```csharp
+public Vector3 P0 { get; }
+```
+
+#### Property Value
+
+ Vector3
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_P1"></a> P1
+
+```csharp
+public Vector3 P1 { get; }
+```
+
+#### Property Value
+
+ Vector3
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_Radius"></a> Radius
 
@@ -4521,6 +4573,16 @@ public string RegionName { get; }
 #### Property Value
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_RequireTags"></a> RequireTags
+
+```csharp
+public IReadOnlyList<string> RequireTags { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ### <a id="Jbltx_Ugas_Definitions_RegionDefinition_Shape"></a> Shape
 
@@ -4551,6 +4613,48 @@ public void Populate(string regionName, RegionShape shape, float radius, List<st
 `radius` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 `grantedTags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetBox_UnityEngine_Vector3_UnityEngine_Quaternion_"></a> SetBox\(Vector3, Quaternion\)
+
+Sets the Box shape fields (§17.4).
+
+```csharp
+public void SetBox(Vector3 halfExtents, Quaternion orientation)
+```
+
+#### Parameters
+
+`halfExtents` Vector3
+
+`orientation` Quaternion
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetCapsule_UnityEngine_Vector3_UnityEngine_Vector3_"></a> SetCapsule\(Vector3, Vector3\)
+
+Sets the Capsule end points, as offsets from the region's Origin (§17.4).
+
+```csharp
+public void SetCapsule(Vector3 p0, Vector3 p1)
+```
+
+#### Parameters
+
+`p0` Vector3
+
+`p1` Vector3
+
+### <a id="Jbltx_Ugas_Definitions_RegionDefinition_SetFilter_System_Collections_Generic_List_System_String__System_Collections_Generic_List_System_String__"></a> SetFilter\(List<string\>, List<string\>\)
+
+Sets the region's §17.2 filter; only RequireTags and ExcludeTags apply to a region (§17.4).
+
+```csharp
+public void SetFilter(List<string> requireTags, List<string> excludeTags)
+```
+
+#### Parameters
+
+`requireTags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+`excludeTags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ---
 
@@ -14203,8 +14307,9 @@ requirement for predicted target selection.
  [SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md)
 
 A placed region (SPEC §17.4): binds a [RegionDefinition](api/Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
-tracks occupancy. Each [Evaluate(ISpatialQueryProvider)](api/Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) is a standing §17.2 query — a GC that entered the
-volume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
+included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
+is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 
@@ -15157,8 +15262,9 @@ public static SpatialFilter Require(params string[] tags)
 Namespace: [Jbltx.Ugas.Spatial](api/Jbltx.Ugas.Spatial.md)  
 
 A placed region (SPEC §17.4): binds a [RegionDefinition](api/Jbltx.Ugas.Definitions.RegionDefinition.md) to a world origin and
-tracks occupancy. Each [Evaluate(ISpatialQueryProvider)](api/Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) is a standing §17.2 query — a GC that entered the
-volume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
+included) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered
+is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
 reference-counted container, so a GC inside two overlapping regions granting the same tag holds
 it once per region and keeps it until it leaves both.
 
@@ -15173,13 +15279,15 @@ public sealed class SpatialRegion
 
 ## Remarks
 
-Re-evaluate on the ambient §10.6 spatial cadence (50–100 ms is enough for entry/exit); an engine
-binding MAY instead drive it from trigger-volume callbacks provided the grant/remove semantics
-match. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14) — on load,
-re-evaluate and the correct tags are re-granted. Current limitations (follow-ups): the region
-acts on every spatial GC in range (a §17.2 filter to restrict membership by tag shares the
-shared-registry story with area filters); Box/Capsule shapes resolve as a bounding sphere until
-the provider gains those overlaps.
+Shapes: <code>Sphere</code> is <code>OverlapSphere(Origin, Radius)</code>; <code>Box</code> is an oriented box of
+<code>HalfExtents</code> centred on <code>Origin</code>; <code>Capsule</code> is the anchors within <code>Radius</code> of the
+segment <code>Origin + P0</code> to <code>Origin + P1</code>. A point exactly on the surface is inside.
+
+<p>
+[Tick()](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) evaluates all regions together so that every entry, across all
+regions, is processed before any exit (§17.4). [Evaluate(ISpatialQueryProvider)](api/Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) runs both phases for this
+region alone. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14).
+</p>
 
 ## Constructors
 
@@ -15211,7 +15319,7 @@ public RegionDefinition Definition { get; }
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Occupants"></a> Occupants
 
-The GCs currently inside the region, as of the last [Evaluate(ISpatialQueryProvider)](api/Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_).
+The GCs currently inside the region, as of the last evaluation.
 
 ```csharp
 public IReadOnlyCollection<UgasController> Occupants { get; }
@@ -15223,7 +15331,7 @@ public IReadOnlyCollection<UgasController> Occupants { get; }
 
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Origin"></a> Origin
 
-The region's world placement (its shape's centre); may be moved between evaluations.
+The region's world placement (§17.4 <code>Origin</code>); may be moved between evaluations.
 
 ```csharp
 public Vector3 Origin { get; set; }
@@ -15235,10 +15343,25 @@ public Vector3 Origin { get; set; }
 
 ## Methods
 
+### <a id="Jbltx_Ugas_Spatial_SpatialRegion_ContainsPoint_UnityEngine_Vector3_"></a> ContainsPoint\(Vector3\)
+
+Whether a world point is inside the region's shape; a point on the surface is inside (§17.2).
+
+```csharp
+public bool ContainsPoint(Vector3 point)
+```
+
+#### Parameters
+
+`point` Vector3
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_"></a> Evaluate\(ISpatialQueryProvider\)
 
-Re-computes occupancy against <code class="paramref">provider</code> and reconciles tag grants: grants
-the region's tags to GCs that just entered and removes them from GCs that just left.
+Re-computes occupancy for this region alone: entries, then exits.
 
 ```csharp
 public void Evaluate(ISpatialQueryProvider provider)
@@ -15464,6 +15587,14 @@ Re-evaluates every region (occupancy → tag grants) and every observer's percep
 ```csharp
 public void Tick()
 ```
+
+#### Remarks
+
+§17.4: every region entry is processed before any exit. Entries go region by region in the
+order regions were added (scene declaration order), and within a region GC by GC in creation
+order; exits follow in the same order. A region's filter therefore sees tags another region
+granted earlier in this tick, and a GC stepping between two regions that grant the same tag
+keeps it throughout.
 
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Unregister_Jbltx_Ugas_Runtime_UgasController_"></a> Unregister\(UgasController\)
 
@@ -16206,6 +16337,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - §8.3 (draft.17): `CanAfford` answers `false`, without an error, when a cost magnitude cannot be
   evaluated: a `SetByCaller` magnitude whose key was not supplied, or an `AttributeBased` one whose backing
   attribute the owner does not register.
+- §17.4 (draft.17): a world tick processes every region entry before any exit, across all regions
+  (regions in the order they were added, GCs in creation order), so a GC stepping between two regions that
+  grant the same tag keeps it throughout.
+- §17.4: `RegionDefinition` gains a filter (`RequireTags`, `ExcludeTags`). It reads every tag the GC holds,
+  including tags another region granted earlier in the same tick; a GC that stops matching is treated as
+  having left.
+- §17.2/§17.4: `Box` (`HalfExtents`, `Orientation`) and `Capsule` (`P0`/`P1` as offsets from `Origin`) are
+  real shapes instead of bounding spheres. A point exactly on a region's surface is inside.
 
 ### Added
 

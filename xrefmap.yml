@@ -3183,6 +3183,19 @@ references:
   commentId: T:Jbltx.Ugas.Definitions.RegionDefinition
   fullName: Jbltx.Ugas.Definitions.RegionDefinition
   nameWithType: RegionDefinition
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags
+  name: ExcludeTags
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags
+  nameWithType: RegionDefinition.ExcludeTags
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags*
+  name: ExcludeTags
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_ExcludeTags_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.ExcludeTags
+  nameWithType: RegionDefinition.ExcludeTags
 - uid: Jbltx.Ugas.Definitions.RegionDefinition.GrantedTags
   name: GrantedTags
   href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_GrantedTags
@@ -3196,6 +3209,58 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.RegionDefinition.GrantedTags
   nameWithType: RegionDefinition.GrantedTags
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents
+  name: HalfExtents
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_HalfExtents
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents
+  nameWithType: RegionDefinition.HalfExtents
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents*
+  name: HalfExtents
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_HalfExtents_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.HalfExtents
+  nameWithType: RegionDefinition.HalfExtents
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.Orientation
+  name: Orientation
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_Orientation
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.Orientation
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.Orientation
+  nameWithType: RegionDefinition.Orientation
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.Orientation*
+  name: Orientation
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_Orientation_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.Orientation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.Orientation
+  nameWithType: RegionDefinition.Orientation
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.P0
+  name: P0
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_P0
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.P0
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.P0
+  nameWithType: RegionDefinition.P0
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.P0*
+  name: P0
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_P0_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.P0
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.P0
+  nameWithType: RegionDefinition.P0
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.P1
+  name: P1
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_P1
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.P1
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.P1
+  nameWithType: RegionDefinition.P1
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.P1*
+  name: P1
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_P1_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.P1
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.P1
+  nameWithType: RegionDefinition.P1
 - uid: Jbltx.Ugas.Definitions.RegionDefinition.Populate(System.String,Jbltx.Ugas.Definitions.RegionShape,System.Single,System.Collections.Generic.List{System.String})
   name: Populate(string, RegionShape, float, List<string>)
   href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_Populate_System_String_Jbltx_Ugas_Definitions_RegionShape_System_Single_System_Collections_Generic_List_System_String__
@@ -3238,6 +3303,61 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.RegionDefinition.RegionName
   nameWithType: RegionDefinition.RegionName
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.RequireTags
+  name: RequireTags
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_RequireTags
+  commentId: P:Jbltx.Ugas.Definitions.RegionDefinition.RequireTags
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.RequireTags
+  nameWithType: RegionDefinition.RequireTags
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.RequireTags*
+  name: RequireTags
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_RequireTags_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.RequireTags
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.RequireTags
+  nameWithType: RegionDefinition.RequireTags
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetBox(UnityEngine.Vector3,UnityEngine.Quaternion)
+  name: SetBox(Vector3, Quaternion)
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetBox_UnityEngine_Vector3_UnityEngine_Quaternion_
+  commentId: M:Jbltx.Ugas.Definitions.RegionDefinition.SetBox(UnityEngine.Vector3,UnityEngine.Quaternion)
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetBox(UnityEngine.Vector3, UnityEngine.Quaternion)
+  nameWithType: RegionDefinition.SetBox(Vector3, Quaternion)
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetBox*
+  name: SetBox
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetBox_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.SetBox
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetBox
+  nameWithType: RegionDefinition.SetBox
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule(UnityEngine.Vector3,UnityEngine.Vector3)
+  name: SetCapsule(Vector3, Vector3)
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetCapsule_UnityEngine_Vector3_UnityEngine_Vector3_
+  commentId: M:Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule(UnityEngine.Vector3,UnityEngine.Vector3)
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule(UnityEngine.Vector3, UnityEngine.Vector3)
+  nameWithType: RegionDefinition.SetCapsule(Vector3, Vector3)
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule*
+  name: SetCapsule
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetCapsule_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetCapsule
+  nameWithType: RegionDefinition.SetCapsule
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetFilter(System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String})
+  name: SetFilter(List<string>, List<string>)
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetFilter_System_Collections_Generic_List_System_String__System_Collections_Generic_List_System_String__
+  commentId: M:Jbltx.Ugas.Definitions.RegionDefinition.SetFilter(System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String})
+  name.vb: SetFilter(List(Of String), List(Of String))
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetFilter(System.Collections.Generic.List<string>, System.Collections.Generic.List<string>)
+  fullName.vb: Jbltx.Ugas.Definitions.RegionDefinition.SetFilter(System.Collections.Generic.List(Of String), System.Collections.Generic.List(Of String))
+  nameWithType: RegionDefinition.SetFilter(List<string>, List<string>)
+  nameWithType.vb: RegionDefinition.SetFilter(List(Of String), List(Of String))
+- uid: Jbltx.Ugas.Definitions.RegionDefinition.SetFilter*
+  name: SetFilter
+  href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_SetFilter_
+  commentId: Overload:Jbltx.Ugas.Definitions.RegionDefinition.SetFilter
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.RegionDefinition.SetFilter
+  nameWithType: RegionDefinition.SetFilter
 - uid: Jbltx.Ugas.Definitions.RegionDefinition.Shape
   name: Shape
   href: api/Jbltx.Ugas.Definitions.RegionDefinition.html#Jbltx_Ugas_Definitions_RegionDefinition_Shape
@@ -10705,6 +10825,19 @@ references:
   fullName.vb: Jbltx.Ugas.Spatial.SpatialRegion.New
   nameWithType: SpatialRegion.SpatialRegion
   nameWithType.vb: SpatialRegion.New
+- uid: Jbltx.Ugas.Spatial.SpatialRegion.ContainsPoint(UnityEngine.Vector3)
+  name: ContainsPoint(Vector3)
+  href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_ContainsPoint_UnityEngine_Vector3_
+  commentId: M:Jbltx.Ugas.Spatial.SpatialRegion.ContainsPoint(UnityEngine.Vector3)
+  fullName: Jbltx.Ugas.Spatial.SpatialRegion.ContainsPoint(UnityEngine.Vector3)
+  nameWithType: SpatialRegion.ContainsPoint(Vector3)
+- uid: Jbltx.Ugas.Spatial.SpatialRegion.ContainsPoint*
+  name: ContainsPoint
+  href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_ContainsPoint_
+  commentId: Overload:Jbltx.Ugas.Spatial.SpatialRegion.ContainsPoint
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.SpatialRegion.ContainsPoint
+  nameWithType: SpatialRegion.ContainsPoint
 - uid: Jbltx.Ugas.Spatial.SpatialRegion.Definition
   name: Definition
   href: api/Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_Definition

@@ -189,6 +189,14 @@ Re-evaluates every region (occupancy → tag grants) and every observer's percep
 public void Tick()
 ```
 
+#### Remarks
+
+§17.4: every region entry is processed before any exit. Entries go region by region in the
+order regions were added (scene declaration order), and within a region GC by GC in creation
+order; exits follow in the same order. A region's filter therefore sees tags another region
+granted earlier in this tick, and a GC stepping between two regions that grant the same tag
+keeps it throughout.
+
 ### <a id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Unregister_Jbltx_Ugas_Runtime_UgasController_"></a> Unregister\(UgasController\)
 
 Removes a controller from the spatial index.

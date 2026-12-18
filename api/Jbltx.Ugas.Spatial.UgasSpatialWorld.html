@@ -386,7 +386,7 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
   <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_ApplyAreaEffect_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Definitions_GameplayEffectDefinition_UnityEngine_Vector3_System_Int32_" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.ApplyAreaEffect(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Definitions.GameplayEffectDefinition,UnityEngine.Vector3,System.Int32)">
     <span dir="auto">ApplyAreaEffect(UgasController, GameplayEffectDefinition, Vector3, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L85"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L93"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Convenience for §17.3 area application through this world's provider: applies
@@ -536,7 +536,7 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
   <h3 id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick" data-uid="Jbltx.Ugas.Spatial.UgasSpatialWorld.Tick">
     <span dir="auto">Tick()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/UgasSpatialWorld.cs/#L81"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Re-evaluates every region (occupancy → tag grants) and every observer's perception
@@ -556,6 +556,13 @@ swap it behind the §17.2 interface without touching regions, perception, or gam
 
 
 
+  <h4 class="section" id="Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>§17.4: every region entry is processed before any exit. Entries go region by region in the
+order regions were added (scene declaration order), and within a region GC by GC in creation
+order; exits follow in the same order. A region's filter therefore sees tags another region
+granted earlier in this tick, and a GC stepping between two regions that grant the same tag
+keeps it throughout.</p>
+</div>
 
 
 

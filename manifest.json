@@ -2323,7 +2323,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Spatial.SpatialRegion",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SpatialRegion.yml\" sourcestartlinenumber=\"1\">A placed region (SPEC §17.4): binds a <xref href=\"Jbltx.Ugas.Definitions.RegionDefinition\" data-throw-if-not-resolved=\"false\"></xref> to a world origin and\ntracks occupancy. Each <xref href=\"Jbltx.Ugas.Spatial.SpatialRegion.Evaluate(Jbltx.Ugas.Spatial.ISpatialQueryProvider)\" data-throw-if-not-resolved=\"false\"></xref> is a standing §17.2 query — a GC that entered the\nvolume is granted the region's tags; a GC that left has them removed. Grants go through the §7.2\nreference-counted container, so a GC inside two overlapping regions granting the same tag holds\nit once per region and keeps it until it leaves both.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Spatial.SpatialRegion.yml\" sourcestartlinenumber=\"1\">A placed region (SPEC §17.4): binds a <xref href=\"Jbltx.Ugas.Definitions.RegionDefinition\" data-throw-if-not-resolved=\"false\"></xref> to a world origin and\ntracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface\nincluded) that match the region's <code>RequireTags</code>/<code>ExcludeTags</code> filter. A GC that entered\nis granted the region's tags; a GC that left has them removed. Grants go through the §7.2\nreference-counted container, so a GC inside two overlapping regions granting the same tag holds\nit once per region and keeps it until it leaves both.</p>\n"
     },
     {
       "type": "ManagedReference",

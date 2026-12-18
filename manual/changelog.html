@@ -125,6 +125,17 @@ scenarios (<code>B15</code>, <code>B16</code>, <code>X20</code>, <code>X21</code
 evaluated: a <code>SetByCaller</code> magnitude whose key was not supplied, or an <code>AttributeBased</code> one whose backing
 attribute the owner does not register.</p>
 </li>
+<li><p>§17.4 (draft.17): a world tick processes every region entry before any exit, across all regions
+(regions in the order they were added, GCs in creation order), so a GC stepping between two regions that
+grant the same tag keeps it throughout.</p>
+</li>
+<li><p>§17.4: <code>RegionDefinition</code> gains a filter (<code>RequireTags</code>, <code>ExcludeTags</code>). It reads every tag the GC holds,
+including tags another region granted earlier in the same tick; a GC that stops matching is treated as
+having left.</p>
+</li>
+<li><p>§17.2/§17.4: <code>Box</code> (<code>HalfExtents</code>, <code>Orientation</code>) and <code>Capsule</code> (<code>P0</code>/<code>P1</code> as offsets from <code>Origin</code>) are
+real shapes instead of bounding spheres. A point exactly on a region's surface is inside.</p>
+</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
