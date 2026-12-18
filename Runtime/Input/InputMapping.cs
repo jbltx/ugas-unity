@@ -26,6 +26,16 @@ namespace Jbltx.Ugas.Input
     public interface IInputSource
     {
         float GetValue(DeviceInput input);
+
+        /// <summary>
+        /// The value of an input that reports a vector (§11.4 Axis, e.g. <c>Gamepad.LeftStick</c> or
+        /// <c>Mouse.Axis</c>). By default it is read from the input's catalogued <c>.X</c> and <c>.Y</c>
+        /// components; a source with native vector reads may override it.
+        /// </summary>
+        Vector3 GetVector(DeviceInput input) => new Vector3(
+            GetValue(new DeviceInput(input.Device, input.Input + ".X")),
+            GetValue(new DeviceInput(input.Device, input.Input + ".Y")),
+            0f);
     }
 
     /// <summary>A dictionary-backed <see cref="IInputSource"/> — the engine binding pushes values in; tests set them directly.</summary>
@@ -35,6 +45,13 @@ namespace Jbltx.Ugas.Input
 
         public void Set(string device, string input, float value) => _values[(device, input)] = value;
         public void Set(DeviceInput input, float value) => _values[(input.Device, input.Input)] = value;
+
+        /// <summary>Sets a 2D input (e.g. <c>Gamepad.LeftStick</c>) through its <c>.X</c> and <c>.Y</c> components.</summary>
+        public void SetVector(string device, string input, Vector2 value)
+        {
+            Set(device, input + ".X", value.x);
+            Set(device, input + ".Y", value.y);
+        }
         public void Clear() => _values.Clear();
 
         public float GetValue(DeviceInput input)
@@ -52,6 +69,12 @@ namespace Jbltx.Ugas.Input
 
         /// <summary>Directional slots compose into an axis vector (e.g. WASD → 2D movement).</summary>
         Composite = 2,
+
+        /// <summary>
+        /// Axis binding (§11.5): <see cref="InputBinding.Inputs"/> supply the X, Y, Z components in order,
+        /// each read independently; a single entry is an input that reports a vector (e.g. <c>Gamepad.RightStick</c>).
+        /// </summary>
+        Axis = 3,
     }
 
     /// <summary>
@@ -82,6 +105,12 @@ namespace Jbltx.Ugas.Input
 
         [Tooltip("Whether this binding may be remapped at runtime (§11.5).")]
         public bool Rebindable = true;
+
+        [Tooltip("Seconds the input must be held before the binding activates; 0 = immediately (§11.5).")]
+        public float HoldThreshold;
+
+        [Tooltip("Tags the owning GC must all have for this binding to apply, beyond the action set's ActivationTags (§11.5).")]
+        public List<string> RequiredTags = new List<string>();
     }
 
     /// <summary>
@@ -131,8 +160,20 @@ namespace Jbltx.Ugas.Input
                     bool all = binding.Inputs != null && binding.Inputs.Count > 0;
                     if (all)
                         for (int i = 0; i < binding.Inputs.Count; i++)
-                            if (Mathf.Approximately(source.GetValue(binding.Inputs[i]), 0f)) { all = false; break; }
+                            if (!IsOn(source, binding.Inputs[i])) { all = false; break; }
                     raw = all ? new Vector3(1f, 0f, 0f) : Vector3.zero;
+                    break;
+                }
+
+                case BindingKind.Axis:
+                {
+                    var inputs = binding.Inputs;
+                    if (inputs == null || inputs.Count == 0) raw = Vector3.zero;
+                    else if (inputs.Count == 1) raw = source.GetVector(inputs[0]);
+                    else raw = new Vector3(
+                        source.GetValue(inputs[0]),
+                        source.GetValue(inputs[1]),
+                        inputs.Count > 2 ? source.GetValue(inputs[2]) : 0f);
                     break;
                 }
 
@@ -148,7 +189,13 @@ namespace Jbltx.Ugas.Input
                     break;
             }
 
-            return InputModifiers.Process(binding.Modifiers, raw);
+            bool oneComponent = binding.Kind == BindingKind.Simple || binding.Kind == BindingKind.Chord;
+            return InputModifiers.Process(binding.Modifiers, raw, oneComponent);
         }
+
+        // §11.5: a chord input is "on" when it is non-zero. A vector input (e.g. a whole stick, §11.4) has no
+        // scalar value, so it counts as on when its vector is non-zero.
+        private static bool IsOn(IInputSource source, DeviceInput input)
+            => !Mathf.Approximately(source.GetValue(input), 0f) || source.GetVector(input).sqrMagnitude > 1e-12f;
     }
 }

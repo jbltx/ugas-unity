@@ -128,6 +128,24 @@ namespace Jbltx.Ugas.Input
             return best;
         }
 
+        /// <summary>
+        /// True when the current owner has every tag in <paramref name="tags"/>: a binding's
+        /// <c>Tags.RequiredTags</c> (§11.5). An empty list passes; no owner, or a tag the owner's registry
+        /// does not know, fails.
+        /// </summary>
+        public bool OwnerHasAllTags(IReadOnlyList<string> tags)
+        {
+            if (tags == null || tags.Count == 0) return true;
+            var owner = Owner;
+            if (owner == null || owner.OwnedTags == null || owner.TagRegistry == null) return false;
+            for (int i = 0; i < tags.Count; i++)
+            {
+                var t = owner.TagRegistry.Find(tags[i]);
+                if (!t.IsValid || !owner.OwnedTags.HasTag(t)) return false;
+            }
+            return true;
+        }
+
         // Tag gate only (no exclusivity): all RequiredTags present and no BlockedTags present.
         private bool PassesTags(ActionSetDefinition set)
         {

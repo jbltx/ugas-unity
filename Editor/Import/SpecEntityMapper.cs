@@ -284,11 +284,13 @@ namespace Jbltx.Ugas.Editor
         // ---- Input mapping ----
 
         /// <summary>
-        /// Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
-        /// not resolved here; validate the inputs first with <see cref="ValidateInputMapping"/>.
+        /// Fills an input mapping (§11.5). Binding <c>Modifiers</c> are resolved by name, and the binding kind
+        /// (chord or axis) is chosen from the Action's value type, through <paramref name="pack"/>; validate first
+        /// with <see cref="ValidateInputMapping(YamlMapping, InputPackContext)"/>.
         /// </summary>
-        public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)
+        public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m, InputPackContext pack = null)
         {
+            pack ??= InputPackContext.Empty;
             var bindings = new List<InputBinding>();
             if (m.Get("Bindings") is YamlSequence seq)
             {
@@ -299,7 +301,9 @@ namespace Jbltx.Ugas.Editor
                     {
                         Action = Str(bm.Get("Action")),
                         Priority = I(bm.Get("Priority")),
-                        Rebindable = B(bm.Get("bIsRebindable"), true)
+                        Rebindable = B(bm.Get("bIsRebindable"), true),
+                        HoldThreshold = F(bm.Get("HoldThreshold")),
+                        RequiredTags = bm.Get("Tags") is YamlMapping tm ? StrList(tm.Get("RequiredTags")) : new List<string>()
                     };
                     if (bm.Get("CompositeInputs") is YamlMapping cm)
                     {
@@ -314,8 +318,10 @@ namespace Jbltx.Ugas.Editor
                     else if (bm.Get("Inputs") is YamlSequence inputs)
                     {
                         foreach (var i in inputs.Items) b.Inputs.Add(MapDeviceInput(i));
-                        b.Kind = b.Inputs.Count > 1 ? BindingKind.Chord : BindingKind.Simple;
+                        b.Kind = KindOf(b.Action, inputs, pack);
                     }
+                    foreach (var name in StrList(bm.Get("Modifiers")))
+                        if (pack.TryGetModifier(name, out var mod, out _)) b.Modifiers.Add(mod);
                     bindings.Add(b);
                 }
             }
@@ -325,14 +331,59 @@ namespace Jbltx.Ugas.Editor
         private static DeviceInput MapDeviceInput(YamlNode n)
             => n is YamlMapping m ? new DeviceInput(Str(m.Get("Device")), Str(m.Get("Input"))) : default;
 
+        // §11.5 binding types. A Digital action makes several Inputs a chord; an Axis2D/Axis3D action makes them
+        // the X, Y, Z components. When the pack does not declare the action, the inputs decide: catalogued analog
+        // inputs form an axis binding, buttons a chord. A lone catalogued 2D input (whole stick, Mouse.Axis), or a lone
+        // uncatalogued input of a declared Axis2D/Axis3D action, is read as a vector.
+        private static BindingKind KindOf(string action, YamlSequence inputs, InputPackContext pack)
+        {
+            bool declared = pack.TryGetActionValueType(action, out var vt);
+            if (inputs.Items.Count == 1)
+                return SingleInputKind(declared, vt, Classify(inputs.Items[0]), out _) ?? BindingKind.Simple;
+            if (declared)
+                return vt == InputValueType.Digital ? BindingKind.Chord : BindingKind.Axis;
+            return inputs.Items.All(IsAnalog) ? BindingKind.Axis : BindingKind.Chord;
+        }
+
+        // §11.5, one entry of 'Inputs': declared ValueType x input class -> binding kind, or null with the error.
+        // Digital / Axis1D / undeclared: a scalar (key, button, analog axis) or uncatalogued input is Simple, a 2D input
+        // a vector. Axis2D: a 2D input or an uncatalogued input (assumed to report a vector). Axis3D: only an
+        // uncatalogued input; a catalogued 2D input lacks Z. A scalar never feeds an Axis2D/Axis3D action alone.
+        private static BindingKind? SingleInputKind(bool declared, InputValueType vt, InputClass? c, out string error)
+        {
+            error = null;
+            bool vector = declared && (vt == InputValueType.Axis2D || vt == InputValueType.Axis3D);
+            if (c == null) return vector ? BindingKind.Axis : BindingKind.Simple;
+            if (c == InputClass.Axis2D)
+            {
+                if (declared && vt == InputValueType.Axis3D)
+                {
+                    error = "an Axis3D action needs three single-axis Inputs or one 3D input; a 2D input supplies only X and Y (§11.5).";
+                    return null;
+                }
+                return BindingKind.Axis;
+            }
+            if (vector)
+            {
+                error = vt == InputValueType.Axis2D
+                    ? "an Axis2D action needs two single-axis Inputs (X, Y) or one 2D input (e.g. a whole stick or Mouse.Axis); " +
+                      $"a single {(c == InputClass.Button ? "digital" : "single-axis")} input supplies only one component (§11.5)."
+                    : "an Axis3D action needs three single-axis Inputs (X, Y, Z) or one 3D input; " +
+                      $"a single {(c == InputClass.Button ? "digital" : "single-axis")} input supplies only one component (§11.5).";
+                return null;
+            }
+            return BindingKind.Simple;
+        }
+
         /// <summary>
         /// The errors of an input mapping: a <c>Keyboard</c>, <c>Mouse</c>, <c>Gamepad</c> or <c>Gyro</c> input
-        /// must be a name of the closed catalogue (<see cref="DeviceInputCatalogue"/>), and a binding must not use a
-        /// field the runtime cannot honour yet (<see cref="UnsupportedBindingFields"/>), since importing it without
-        /// that field would change the binding's behaviour. Empty when every binding is valid.
+        /// must be a name of the closed catalogue (<see cref="DeviceInputCatalogue"/>), an axis binding must have one
+        /// entry per component or a single vector input (§11.5), and every <c>Modifiers</c> name must resolve to a
+        /// valid Input Modifier of <paramref name="pack"/> (§11.6). Empty when every binding is valid.
         /// </summary>
-        public static List<string> ValidateInputMapping(YamlMapping m)
+        public static List<string> ValidateInputMapping(YamlMapping m, InputPackContext pack = null)
         {
+            pack ??= InputPackContext.Empty;
             var errors = new List<string>();
             if (!(m.Get("Bindings") is YamlSequence seq) || seq.Items.Count == 0)
             {
@@ -363,25 +414,12 @@ namespace Jbltx.Ugas.Editor
                 if (hasComposite && !(bm.Get("CompositeInputs") is YamlMapping))
                     errors.Add($"binding '{action}': 'CompositeInputs' must be a mapping of slots ({string.Join(", ", CompositeSlots)}) " +
                                "to {Device, Input} mappings (§11.5).");
-                foreach (var field in UnsupportedBindingFields)
-                    if (bm.Has(field))
-                        errors.Add($"binding '{action}': '{field}' (§11.5) is not supported yet by the Unity runtime; " +
-                                   "remove it or wait for runtime support rather than import a binding that behaves differently.");
-                if (bm.Get("Inputs") is YamlSequence inputs)
+                CheckHoldAndTags(bm, action, errors);
+                CheckModifiers(bm, action, pack, errors);
+                if (bm.Get("Inputs") is YamlSequence inputs && inputs.Items.Count > 0)
                 {
                     for (int k = 0; k < inputs.Items.Count; k++) CheckDeviceInput(inputs.Items[k], action, $"Inputs[{k}]", errors);
-                    var unclassified = inputs.Items.Count > 1 ? inputs.Items.FirstOrDefault(i => Classify(i) == null) : null;
-                    if (unclassified is YamlMapping um)
-                        errors.Add($"binding '{action}': several 'Inputs' including '{Str(um.Get("Input"))}' ({Str(um.Get("Device"))}), " +
-                                   "an input outside the closed catalogue, is not supported yet by the Unity runtime: a chord needs " +
-                                   "every input to be a catalogued button, and this one may be analog (e.g. a touch axis). " +
-                                   "Bind it alone, or use catalogued buttons for the chord.");
-                    else if (inputs.Items.Count > 1 && inputs.Items.Any(IsAnalog))
-                        errors.Add($"binding '{action}': several 'Inputs' including an analog (§11.4 Axis) input form an axis binding " +
-                                   "(§11.5), which is not supported yet by the Unity runtime; " +
-                                   "importing it as a chord would lose direction and magnitude.");
-                    else if (inputs.Items.Count == 1)
-                        CheckInputClass(inputs.Items[0], action, "Inputs[0]", false, errors);
+                    CheckInputsShape(inputs, action, pack, errors);
                 }
                 if (bm.Get("CompositeInputs") is YamlMapping cm)
                     foreach (var key in cm.Keys)
@@ -392,18 +430,96 @@ namespace Jbltx.Ugas.Editor
                         else
                         {
                             CheckDeviceInput(cm.Get(key), action, $"CompositeInputs.{key}", errors);
-                            CheckInputClass(cm.Get(key), action, $"CompositeInputs.{key}", true, errors);
+                            if (Classify(cm.Get(key)) is InputClass c && c != InputClass.Button)
+                                errors.Add($"binding '{action}': 'CompositeInputs.{key}' is an analog input (§11.4 Axis); a CompositeInputs slot takes " +
+                                           "a digital input (§11.5). Bind a key or button, or bind the analog input under 'Inputs'.");
                         }
                     }
             }
             return errors;
         }
 
-        /// <summary>
-        /// Binding fields of the §11.5 schema that <see cref="InputBinding"/> has no runtime support for:
-        /// <c>HoldThreshold</c> (hold-to-activate) and <c>Tags</c> (per-binding <c>RequiredTags</c>).
-        /// </summary>
-        public static readonly string[] UnsupportedBindingFields = { "HoldThreshold", "Tags" };
+        private static void CheckHoldAndTags(YamlMapping bm, string action, List<string> errors)
+        {
+            if (bm.Has("HoldThreshold") &&
+                !(float.TryParse(Str(bm.Get("HoldThreshold")), NumberStyles.Float, CultureInfo.InvariantCulture, out var hold) &&
+                  hold >= 0f && !float.IsInfinity(hold)))
+                errors.Add($"binding '{action}': 'HoldThreshold' must be a number of seconds >= 0 (§11.5).");
+            if (!bm.Has("Tags")) return;
+            if (!(bm.Get("Tags") is YamlMapping tm))
+            {
+                errors.Add($"binding '{action}': 'Tags' must be a mapping with 'RequiredTags' (§11.5).");
+                return;
+            }
+            foreach (var key in tm.Keys)
+                if (key != "RequiredTags")
+                    errors.Add($"binding '{action}': unknown Tags field '{key}' (§11.5). Allowed fields: RequiredTags.");
+            if (tm.Has("RequiredTags") && !(tm.Get("RequiredTags") is YamlSequence))
+                errors.Add($"binding '{action}': 'Tags.RequiredTags' must be a sequence of tag names (§11.5).");
+        }
+
+        private static void CheckModifiers(YamlMapping bm, string action, InputPackContext pack, List<string> errors)
+        {
+            if (!bm.Has("Modifiers")) return;
+            if (!(bm.Get("Modifiers") is YamlSequence ms))
+            {
+                errors.Add($"binding '{action}': 'Modifiers' must be a sequence of Input Modifier names (§11.6).");
+                return;
+            }
+            foreach (var n in ms.Items)
+            {
+                string name = Str(n);
+                if (!pack.TryGetModifier(name, out _, out var why))
+                    errors.Add($"binding '{action}': modifier '{name}': {why}.");
+            }
+        }
+
+        // §11.5: several Inputs are a chord (Digital action) or an axis binding (Axis2D/Axis3D: one entry per
+        // component, each a single-axis input, or exactly one entry reporting a vector of that size).
+        private static void CheckInputsShape(YamlSequence inputs, string action, InputPackContext pack, List<string> errors)
+        {
+            int count = inputs.Items.Count;
+            bool known = pack.TryGetActionValueType(action, out var vt);
+            var classes = inputs.Items.Select(Classify).ToList();
+            if (count == 1)
+            {
+                if (SingleInputKind(known, vt, classes[0], out var why) == null)
+                    errors.Add($"binding '{action}': {why}");
+                return;
+            }
+            if (known && vt == InputValueType.Axis1D)
+            {
+                errors.Add($"binding '{action}': an Axis1D action takes its value from a single entry of 'Inputs' (§11.5); got {count}.");
+                return;
+            }
+            if (known && vt == InputValueType.Digital) return; // chord: every input must be active (non-zero)
+            if (classes.Any(c => c == InputClass.Axis2D))
+            {
+                errors.Add($"binding '{action}': a 2D input (§11.4, e.g. a whole stick or Mouse.Axis) must be the only entry of " +
+                           "an axis binding's 'Inputs' (§11.5); bind its X/Y components instead to list several.");
+                return;
+            }
+            if (known)
+            {
+                int want = vt == InputValueType.Axis2D ? 2 : 3;
+                if (count != want)
+                    errors.Add($"binding '{action}': an {vt} action's axis binding needs {want} 'Inputs' (X, Y{(want == 3 ? ", Z" : "")}) " +
+                               $"or one input reporting a vector (§11.5); got {count}.");
+                return;
+            }
+            // Action not declared in the pack: the inputs must say whether this is a chord or an axis binding.
+            int unknown = classes.IndexOf(null);
+            if (unknown >= 0)
+                errors.Add($"binding '{action}': several 'Inputs' including '{Str((inputs.Items[unknown] as YamlMapping)?.Get("Input"))}', " +
+                           "outside the closed catalogue (e.g. Touch or Custom), " +
+                           "and the pack does not declare the action's ValueType (§11.2), so a chord cannot be told from an " +
+                           "axis binding (§11.5). Add the action to the pack's input_actions file.");
+            else if (classes.Any(c => c == InputClass.Button) && classes.Any(c => c == InputClass.Axis))
+                errors.Add($"binding '{action}': 'Inputs' mixes buttons and analog (§11.4 Axis) inputs, and the pack does not declare " +
+                           "the action's ValueType (§11.2), so a chord cannot be told from an axis binding (§11.5).");
+            else if (classes.All(c => c == InputClass.Axis) && count > 3)
+                errors.Add($"binding '{action}': an axis binding has at most 3 'Inputs' (X, Y, Z) (§11.5); got {count}.");
+        }
 
         private static readonly string[] BindingFields =
             { "Action", "Inputs", "CompositeInputs", "Modifiers", "Priority", "HoldThreshold", "bIsRebindable", "Tags" };
@@ -412,35 +528,11 @@ namespace Jbltx.Ugas.Editor
 
         private static readonly string[] DeviceInputFields = { "Device", "Input", "CustomDeviceName" };
 
-        /// <summary>
-        /// Whether an input is in the §11.4 "Axis" class (stick, stick component, trigger, scroll, mouse motion, gyro).
-        /// The importer cannot see the bound action's value type, so a multi-input binding holding such an input is
-        /// taken to be an §11.5 axis binding, not a chord.
-        /// </summary>
         private static bool IsAnalog(YamlNode n)
             => Classify(n) is InputClass c && (c == InputClass.Axis || c == InputClass.Axis2D);
 
         private static InputClass? Classify(YamlNode n)
             => n is YamlMapping m ? DeviceInputCatalogue.Classify(Str(m.Get("Device")), Str(m.Get("Input"))) : null;
-
-        /// <summary>
-        /// The input-class rule shared by a lone <c>Inputs</c> entry and a <c>CompositeInputs</c> slot: the runtime
-        /// reads one scalar per input, so a 2D input (whole stick, <c>Mouse.Axis</c>) is rejected in both. A composite
-        /// slot also takes only digital inputs (§11.5: "composes multiple digital inputs"), so a catalogued scalar
-        /// analog input (trigger, stick component, scroll, gyro) is rejected there. Touch and Custom inputs are not
-        /// catalogued and pass, as a lone input does.
-        /// </summary>
-        private static void CheckInputClass(YamlNode n, string action, string slot, bool compositeSlot, List<string> errors)
-        {
-            var c = Classify(n);
-            if (c == InputClass.Axis2D)
-                errors.Add($"binding '{action}': '{slot}' is a 2D input (§11.4 Axis, e.g. a whole stick or Mouse.Axis), " +
-                           "not supported yet by the Unity runtime, which reads one scalar per input; " +
-                           "importing it would lose the second axis. Bind the X/Y components instead.");
-            else if (compositeSlot && c == InputClass.Axis)
-                errors.Add($"binding '{action}': '{slot}' is an analog input (§11.4 Axis); a CompositeInputs slot takes " +
-                           "a digital input (§11.5). Bind a key or button, or bind the analog input under 'Inputs'.");
-        }
 
         private static void CheckDeviceInput(YamlNode n, string action, string slot, List<string> errors)
         {
