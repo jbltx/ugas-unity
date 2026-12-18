@@ -124,6 +124,95 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.True);
         }
 
+        private GameplayEffectDefinition Policy(string name, ExecutionPolicy policy, float duration)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(duration), default, policy, 0, null,
+                new List<string>(), null, null);
+            return e;
+        }
+
+        private static int Count(UgasController gc, string name) => ActiveNames(gc).FindAll(n => n == name).Count;
+
+        [Test]
+        public void RegionMergingIntoIndependentRunInMerge_StaysPersisted_RestoreKeepsOneInstance()
+        {
+            var gc = Actor("A", new Vector3(20, 0, 0));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var haste = Policy("GE_Haste", ExecutionPolicy.RunInMerge, 30f);
+            world.AddRegion(Region("Haste", 5f, new List<GameplayEffectDefinition> { haste }), Vector3.zero);
+
+            gc.ApplyEffect(haste); // independent application
+            world.Tick();
+            var before = gc.CaptureSnapshot();
+
+            gc.transform.position = Vector3.zero;
+            world.Tick(); // the region merges into the independent instance (§9.6)
+            Assert.That(Count(gc, "GE_Haste"), Is.EqualTo(1));
+            Assert.That(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == haste).Count, Is.EqualTo(1),
+                "a shared merged instance is still persisted (§14.3.4)");
+
+            gc.RestoreSnapshot(before);
+            Assert.That(Count(gc, "GE_Haste"), Is.EqualTo(1), "a RunInMerge key never holds two instances (§9.6)");
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick();
+            Assert.That(Count(gc, "GE_Haste"), Is.LessThanOrEqualTo(1));
+        }
+
+        [Test]
+        public void RegionOwnedRunInMerge_RestoredRecordFoldsIntoRetainedInstance()
+        {
+            var gc = Actor("A", new Vector3(20, 0, 0));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var haste = Policy("GE_Haste", ExecutionPolicy.RunInMerge, 30f);
+            world.AddRegion(Region("Haste", 5f, new List<GameplayEffectDefinition> { haste }), Vector3.zero);
+
+            gc.ApplyEffect(haste);
+            var before = gc.CaptureSnapshot();
+            gc.RemoveEffect(gc.Effects.ActiveEffects[0].Handle);
+
+            gc.transform.position = Vector3.zero;
+            world.Tick(); // the region creates its own instance
+            Assert.That(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == haste), Is.Empty);
+
+            gc.RestoreSnapshot(before); // the region's instance is kept; the record must fold into it
+            Assert.That(Count(gc, "GE_Haste"), Is.EqualTo(1), "a RunInMerge key never holds two instances (§9.6)");
+            Assert.That(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == haste).Count, Is.EqualTo(1),
+                "the restored independent application keeps it persisted");
+        }
+
+        [Test]
+        public void RunInSequence_RegionRunningIndependentQueued_CaptureIsRestorable()
+        {
+            var gc = Actor("A", new Vector3(20, 0, 0));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var stun = Policy("GE_Stun", ExecutionPolicy.RunInSequence, 10f);
+            world.AddRegion(Region("Stun", 5f, new List<GameplayEffectDefinition> { stun }), Vector3.zero);
+
+            gc.transform.position = Vector3.zero;
+            world.Tick(); // the region's instance runs
+            gc.ApplyEffect(stun); // an independent one waits behind it
+
+            var snapshot = gc.CaptureSnapshot();
+            var saved = snapshot.ActiveEffects.FindAll(r => r.Effect == stun);
+            Assert.That(saved.Count, Is.EqualTo(1));
+            Assert.That(saved[0].ExecutionPolicyState?.QueueIndex, Is.EqualTo(0), "QueueIndex starts at 0 (§14.3.4)");
+
+            Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
+            Assert.That(Count(gc, "GE_Stun"), Is.EqualTo(1), "one running instance per RunInSequence key");
+            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(1), "the independent one waits behind the region's");
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick(); // exit removes the region's instance; the independent one is promoted
+            Assert.That(Count(gc, "GE_Stun"), Is.EqualTo(1));
+            Assert.That(gc.Effects.QueuedEffects, Is.Empty);
+        }
+
         [Test]
         public void InstantEffect_AppliedOncePerEntry_NothingRemovedOnExit()
         {

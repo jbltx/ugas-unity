@@ -620,11 +620,15 @@ namespace Jbltx.Ugas.Runtime
             if (records.Count > 0) _runtime.RecalculateAttributes();
         }
 
-        /// <summary>Marks the instance with <paramref name="handle"/> as applied by a §17.4 region.</summary>
+        /// <summary>
+        /// Counts the application that just returned <paramref name="handle"/> as a §17.4 region's. A region
+        /// that merged into an instance something else applied does not make it region-owned: the instance
+        /// stays persisted, while the region's exit still removes it (§9.6, §17.4 rule 1).
+        /// </summary>
         internal void MarkRegionApplied(int handle)
         {
             var a = FindByHandle(handle);
-            if (a != null) a.RegionApplied = true;
+            if (a != null) a.RegionApplications++;
         }
 
         private ActiveGameplayEffect FindByHandle(int handle)
@@ -682,6 +686,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured)) return;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
@@ -696,6 +701,39 @@ namespace Jbltx.Ugas.Runtime
                 FinishRestore(a);
             }
             finally { EndOp(); }
+        }
+
+        // §9.6 single-instance keys across a restore: ClearForRestore keeps region-applied instances (§17.4),
+        // so a restored record of the same key must not add a second one.
+        //  - RunInMerge: the record folds into the retained instance as a merge does (end at the later end,
+        //    schedule kept, no event or cue). It now carries an independent application, so it is persisted.
+        //  - RunInSequence: the retained instance keeps running; the record's instance waits behind it with
+        //    the time it had left, like any queued instance (§14.3.4: queued instances have no period progress).
+        // Returns true when the record was absorbed this way.
+        private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
+            int level, int instanceCount, IUgasRuntime source, int instigatorId,
+            IReadOnlyDictionary<string, float> setByCaller, float[] captured)
+        {
+            if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
+                return false;
+            var retained = FindActive(effect);
+            if (retained == null) return false;
+            if (effect.ExecutionPolicy == ExecutionPolicy.RunInMerge)
+            {
+                retained.InstanceCount += instanceCount < 1 ? 1 : instanceCount;
+                if (retained.HasDuration && hasDuration)
+                {
+                    double end = Now + Math.Max(0.0, remainingDuration);
+                    if (end > retained.ExpiresAt) retained.ExpiresAt = end;
+                }
+                return true;
+            }
+            var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
+                hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false);
+            RestoreCaptured(queued, captured);
+            // Ahead of the records' own waiting instances, which RestoreQueued appends afterwards.
+            _pending.Add(queued);
+            return true;
         }
 
         /// <summary>

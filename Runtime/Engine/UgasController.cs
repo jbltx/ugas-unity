@@ -1299,14 +1299,18 @@ namespace Jbltx.Ugas.Runtime
             // §14.3.4: waiting RunInSequence instances are serialized too, one record each, numbered after
             // their running instance (QueueIndex 0) in queue order. They have not started: full duration,
             // no period progress.
+            // A key whose running instance is region-applied (not serialized) starts at its first independent
+            // waiting instance, which takes QueueIndex 0: it is what runs once the region's instance is gone.
             var queued = _effects.QueuedEffects;
             var nextIndex = new Dictionary<GameplayEffectDefinition, int>();
+            for (int i = 0; i < active.Count; i++)
+                if (!active[i].IsDerived && active[i].Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence)
+                    nextIndex[active[i].Definition] = 0;
             for (int i = 0; i < queued.Count; i++)
             {
                 var q = queued[i];
                 if (q.IsDerived) continue;
-                nextIndex.TryGetValue(q.Definition, out int index);
-                index++;
+                int index = nextIndex.TryGetValue(q.Definition, out int last) ? last + 1 : 0;
                 nextIndex[q.Definition] = index;
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
