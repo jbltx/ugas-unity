@@ -258,15 +258,22 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level = 1, int instigatorId = -1, IUgasRuntime source = null,
             IReadOnlyDictionary<string, float> setByCaller = null)
+            => ApplyEffect(effect, level, instigatorId, source, setByCaller, out _);
+
+        // As ApplyEffect, but `handle` is the committed instance's handle (0 for none): a new or queued
+        // instance's own handle, or for a RunInMerge the existing instance it folded into. It is assigned as
+        // soon as the instance is inserted (or merged), before any tag, cue, attribute or effect-event callback
+        // runs, so a caller that must track the instance still gets it when one of those callbacks throws.
+        internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
+            IReadOnlyDictionary<string, float> setByCaller, out int handle, bool regionApplication = false)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
-            int handle;
+            handle = 0;
             BeginOp();
             try
             {
-                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller);
-                handle = result != null ? result.Handle : 0;
+                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref handle, regionApplication);
                 AfterEvent();
             }
             finally { EndOp(); }
@@ -285,7 +292,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
-            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller)
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref int handle, bool regionApplication)
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
@@ -337,7 +344,9 @@ namespace Jbltx.Ugas.Runtime
                         // once (no stacks, only InstanceCount); it ends at the later of its current end and
                         // this application's end; its period schedule is kept, so a merge neither restarts the
                         // period nor fires ExecuteOnApplication again. The existing handle is the result.
+                        handle = existing.Handle;
                         existing.InstanceCount++;
+                        if (regionApplication) existing.RegionApplications++;
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
@@ -364,6 +373,8 @@ namespace Jbltx.Ugas.Runtime
                         // Queue behind the active instance; promoted when it ends (see RemoveAt).
                         var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
+                        handle = queued.Handle;
+                        if (regionApplication) queued.RegionApplications++;
                         Emit(EffectEventKind.Queued, effect, queued.Handle, Now);
                         return queued;
 
@@ -371,7 +382,7 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
 
-            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration);
+            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref handle, regionApplication);
         }
 
         private ActiveGameplayEffect FindActive(GameplayEffectDefinition effect)
@@ -447,12 +458,15 @@ namespace Jbltx.Ugas.Runtime
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
         private ActiveGameplayEffect ActivateNew(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, double duration)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, ref int handle, bool regionApplication = false)
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Now);
             active.ActivationOrder = World.NextActivationOrder();
             _active.Add(active);
+            // Report the handle now: the tag, execution and cue callbacks below may throw or pool the record.
+            handle = active.Handle;
+            if (regionApplication) active.RegionApplications++;
             Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
             var granted = effect.GrantedTags;
@@ -546,12 +560,17 @@ namespace Jbltx.Ugas.Runtime
             {
                 // Detach every record first: tag and cue callbacks fire synchronously and may remove
                 // other effects, so nothing is released while the lists are still being walked.
-                var pending = new List<ActiveGameplayEffect>(_pending);
-                _pending.Clear();
+                var pending = new List<ActiveGameplayEffect>(_pending.Count);
+                for (int p = _pending.Count - 1; p >= 0; p--)
+                {
+                    if (_pending[p].IsDerived) continue;
+                    pending.Insert(0, _pending[p]);
+                    _pending.RemoveAt(p);
+                }
                 var cleared = new List<ActiveGameplayEffect>(_active.Count);
                 for (int i = _active.Count - 1; i >= 0; i--)
                 {
-                    if (_active[i].Definition.IsGenerated) continue;
+                    if (_active[i].IsDerived) continue;
                     cleared.Add(_active[i]);
                     _active.RemoveAt(i);
                 }
@@ -659,6 +678,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured)) return;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
@@ -673,6 +693,39 @@ namespace Jbltx.Ugas.Runtime
                 FinishRestore(a);
             }
             finally { EndOp(); }
+        }
+
+        // §9.6 single-instance keys across a restore: ClearForRestore keeps region-applied instances (§17.4),
+        // so a restored record of the same key must not add a second one.
+        //  - RunInMerge: the record folds into the retained instance as a merge does (end at the later end,
+        //    schedule kept, no event or cue). It now carries an independent application, so it is persisted.
+        //  - RunInSequence: the retained instance keeps running; the record's instance waits behind it with
+        //    the time it had left, like any queued instance (§14.3.4: queued instances have no period progress).
+        // Returns true when the record was absorbed this way.
+        private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
+            int level, int instanceCount, IUgasRuntime source, int instigatorId,
+            IReadOnlyDictionary<string, float> setByCaller, float[] captured)
+        {
+            if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
+                return false;
+            var retained = FindActive(effect);
+            if (retained == null) return false;
+            if (effect.ExecutionPolicy == ExecutionPolicy.RunInMerge)
+            {
+                retained.InstanceCount += instanceCount < 1 ? 1 : instanceCount;
+                if (retained.HasDuration && hasDuration)
+                {
+                    double end = Now + Math.Max(0.0, remainingDuration);
+                    if (end > retained.ExpiresAt) retained.ExpiresAt = end;
+                }
+                return true;
+            }
+            var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
+                hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false);
+            RestoreCaptured(queued, captured);
+            // Ahead of the records' own waiting instances, which RestoreQueued appends afterwards.
+            _pending.Add(queued);
+            return true;
         }
 
         /// <summary>

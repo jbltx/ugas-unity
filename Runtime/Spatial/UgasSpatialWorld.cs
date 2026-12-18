@@ -53,8 +53,16 @@ namespace Jbltx.Ugas.Spatial
             return region;
         }
 
-        /// <summary>Stops evaluating a region (does not retroactively remove its granted tags).</summary>
-        public bool RemoveRegion(SpatialRegion region) => _regions.Remove(region);
+        /// <summary>
+        /// Stops evaluating a region and removes the effects (and generated tag effect) it applied from
+        /// every GC still inside it (§17.4).
+        /// </summary>
+        public bool RemoveRegion(SpatialRegion region)
+        {
+            if (!_regions.Remove(region)) return false;
+            region.Release();
+            return true;
+        }
 
         /// <summary>Registers an observer with a perception definition and starts evaluating it.</summary>
         public Perception AddObserver(UgasController observer, PerceptionDefinition definition)
@@ -68,7 +76,7 @@ namespace Jbltx.Ugas.Spatial
         public bool RemoveObserver(Perception perception) => _perceptions.Remove(perception);
 
         /// <summary>
-        /// Re-evaluates every region (occupancy → tag grants) and every observer's perception
+        /// Re-evaluates every region (occupancy → effect applications) and every observer's perception
         /// (awareness) against the current world state. Call on the ambient §10.6 spatial cadence.
         /// </summary>
         /// <remarks>
@@ -81,9 +89,33 @@ namespace Jbltx.Ugas.Spatial
         public void Tick()
         {
             _provider.Rebuild(); // refresh the spatial index from current positions (§17.6); no-op for live providers
-            for (int i = 0; i < _regions.Count; i++) _regions[i].ProcessEntries(_provider);
-            for (int i = 0; i < _regions.Count; i++) _regions[i].ProcessExits();
-            for (int i = 0; i < _perceptions.Count; i++) _perceptions[i].Evaluate(_provider);
+            // Snapshots: an effect-event handler may add or remove regions/observers mid-tick. A region removed
+            // mid-tick is released and skips the rest; one added mid-tick is first evaluated next tick.
+            // A throwing effect-event handler does not stop the other regions or observers: every one is
+            // processed, then the first exception is rethrown.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            var regions = _regions.ToArray();
+            for (int i = 0; i < regions.Length; i++)
+            {
+                try { regions[i].ProcessEntries(_provider); }
+                catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            for (int i = 0; i < regions.Length; i++)
+            {
+                try { regions[i].ProcessExits(); }
+                catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            var perceptions = _perceptions.ToArray();
+            for (int i = 0; i < perceptions.Length; i++)
+            {
+                // Skip a perception removed mid-tick (by an earlier observer's tag callback) or whose
+                // observer was destroyed: it must not grant awareness tags after removal.
+                var perception = perceptions[i];
+                if (!perception.Observer || !_perceptions.Contains(perception)) continue;
+                try { perception.Evaluate(_provider); }
+                catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         /// <summary>

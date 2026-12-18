@@ -1002,14 +1002,21 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
+            => ApplyEffect(effect, level, source, setByCaller, out _);
+
+        // As ApplyEffect, but `handle` gets the committed instance's handle (0 for none) even when an
+        // OnEffectEvent subscriber throws while the application's events are delivered.
+        internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out int handle, bool regionApplication = false)
         {
+            handle = 0;
             EnsureInitialized();
             if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out handle, regionApplication);
         }
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag
@@ -1265,8 +1272,9 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < active.Count; i++)
             {
                 var ae = active[i];
-                // Generated effects (§9.7) are re-created from the configuration, never serialized (§4.3, §14).
-                if (ae.Definition.IsGenerated) continue;
+                // Generated effects (§9.7) are re-created from the configuration, and region-applied ones by the
+                // next region evaluation; neither is serialized (§4.3, §14, §17.4).
+                if (ae.IsDerived) continue;
                 _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
@@ -1289,13 +1297,18 @@ namespace Jbltx.Ugas.Runtime
             // §14.3.4: waiting RunInSequence instances are serialized too, one record each, numbered after
             // their running instance (QueueIndex 0) in queue order. They have not started: full duration,
             // no period progress.
+            // A key whose running instance is region-applied (not serialized) starts at its first independent
+            // waiting instance, which takes QueueIndex 0: it is what runs once the region's instance is gone.
             var queued = _effects.QueuedEffects;
             var nextIndex = new Dictionary<GameplayEffectDefinition, int>();
+            for (int i = 0; i < active.Count; i++)
+                if (!active[i].IsDerived && active[i].Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence)
+                    nextIndex[active[i].Definition] = 0;
             for (int i = 0; i < queued.Count; i++)
             {
                 var q = queued[i];
-                nextIndex.TryGetValue(q.Definition, out int index);
-                index++;
+                if (q.IsDerived) continue;
+                int index = nextIndex.TryGetValue(q.Definition, out int last) ? last + 1 : 0;
                 nextIndex[q.Definition] = index;
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {

@@ -102,6 +102,20 @@ namespace Jbltx.Ugas.Runtime
             Captured[index] = value;
         }
 
+        /// <summary>
+        /// How many of this instance's applications (§9.6: its creation plus every merge) a §17.4 region made.
+        /// An instance only regions refer to is derived from occupancy and, like runtime-generated effects
+        /// (§9.7), is neither serialized nor cleared by a restore (§14.4 step 4). An instance that an
+        /// independent application also refers to (a RunInMerge merge either way) is persisted state.
+        /// </summary>
+        internal int RegionApplications;
+
+        /// <summary>Whether every application of this instance was a region's.</summary>
+        internal bool RegionApplied => RegionApplications > 0 && RegionApplications >= InstanceCount;
+
+        /// <summary>Whether this instance is derived state that a §14 snapshot leaves out.</summary>
+        internal bool IsDerived => RegionApplied || (Definition != null && Definition.IsGenerated);
+
         public bool IsInfinite => Definition != null && Definition.DurationPolicy == DurationPolicy.Infinite;
         public bool IsPeriodic => Definition != null && Definition.IsPeriodic;
 
@@ -126,6 +140,7 @@ namespace Jbltx.Ugas.Runtime
             SetByCaller = null;
             Captured = null;
             PendingCapture = false;
+            RegionApplications = 0;
         }
     }
 }

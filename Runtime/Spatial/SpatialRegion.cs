@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Runtime;
 using UnityEngine;
@@ -10,7 +11,9 @@ namespace Jbltx.Ugas.Spatial
     /// A placed region (SPEC §17.4): binds a <see cref="RegionDefinition"/> to a world origin and
     /// tracks occupancy. Occupancy is a standing §17.2 query: the anchors inside the shape (surface
     /// included) that match the region's <c>RequireTags</c>/<c>ExcludeTags</c> filter. A GC that entered
-    /// is granted the region's tags; a GC that left has them removed. Grants go through the §7.2
+    /// gets each of the region's <c>AppliedEffects</c>, in listed order, then the region's own generated
+    /// Infinite effect for <c>GrantedTags</c> (§9.7). A GC that left loses exactly the instances this
+    /// region applied to it, not other instances of the same effects. Tags follow the §7.2
     /// reference-counted container, so a GC inside two overlapping regions granting the same tag holds
     /// it once per region and keeps it until it leaves both.
     /// </summary>
@@ -21,7 +24,12 @@ namespace Jbltx.Ugas.Spatial
     /// <para>
     /// <see cref="UgasSpatialWorld.Tick"/> evaluates all regions together so that every entry, across all
     /// regions, is processed before any exit (§17.4). <see cref="Evaluate"/> runs both phases for this
-    /// region alone. Region-granted tags are derived from occupancy and MUST NOT be persisted (§14).
+    /// region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+    /// </para>
+    /// <para>
+    /// Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried
+    /// while the GC stays inside. <see cref="Release"/> removes every instance from the GCs inside, for a
+    /// region that is removed or unloaded.
     /// </para>
     /// </remarks>
     public sealed class SpatialRegion
@@ -31,13 +39,25 @@ namespace Jbltx.Ugas.Spatial
 
         private readonly RegionDefinition _definition;
         private readonly HashSet<UgasController> _occupants = new HashSet<UgasController>();
+        // The handles of the instances this region applied to each occupant, in application order.
+        private readonly Dictionary<UgasController, List<int>> _applied = new Dictionary<UgasController, List<int>>();
+        private GameplayEffectDefinition _grantedTagsEffect;
+        // Set by Release. An effect-event handler may remove the region (or unload its scene) while
+        // Enter/Exit is inside ApplyEffect/RemoveEffect; the in-progress loops check this and stop.
+        private bool _released;
         private readonly List<UgasController> _hits = new List<UgasController>();
         private readonly List<UgasController> _exited = new List<UgasController>();
 
         public SpatialRegion(RegionDefinition definition, Vector3 origin)
         {
             _definition = definition ? definition : throw new ArgumentNullException(nameof(definition));
+            if (!definition.IsValid)
+                throw new UgasException(
+                    $"region '{RegionLabel(definition)}' declares neither AppliedEffects nor GrantedTags (§17.4)");
             Origin = origin;
+            if (definition.GrantedTags.Count > 0)
+                _grantedTagsEffect = GameplayEffectDefinition.CreateGenerated(
+                    "GE_Generated_RegionGrantedTags", new List<string>(definition.GrantedTags));
         }
 
         /// <summary>The definition this region was placed from.</summary>
@@ -50,9 +70,12 @@ namespace Jbltx.Ugas.Spatial
         public IReadOnlyCollection<UgasController> Occupants => _occupants;
 
         /// <summary>Re-computes occupancy for this region alone: entries, then exits.</summary>
+        /// <summary>Whether <see cref="Release"/> has run; a released region no longer evaluates.</summary>
+        public bool IsReleased => _released;
+
         public void Evaluate(ISpatialQueryProvider provider)
         {
-            if (provider == null) return;
+            if (provider == null || _released) return;
             ProcessEntries(provider);
             ProcessExits();
         }
@@ -64,6 +87,7 @@ namespace Jbltx.Ugas.Spatial
         /// </summary>
         internal void ProcessEntries(ISpatialQueryProvider provider)
         {
+            if (_released) return;
             var filter = new SpatialFilter
             {
                 RequireTags = _definition.RequireTags,
@@ -83,28 +107,139 @@ namespace Jbltx.Ugas.Spatial
                 if (!_hits.Contains(occ)) _exited.Add(occ);
             _exited.Sort(ByCreationOrder);
 
-            var granted = _definition.GrantedTags;
-            for (int i = 0; i < _hits.Count; i++)
+            // A throwing effect-event handler does not stop the other entries: drain, then rethrow the first.
+            ExceptionDispatchInfo first = null;
+            for (int i = 0; i < _hits.Count && !_released; i++)
             {
                 var gc = _hits[i];
-                if (!_occupants.Add(gc)) continue;
-                for (int t = 0; t < granted.Count; t++) gc.GrantTag(granted[t]);
+                if (gc == null || !_occupants.Add(gc)) continue; // destroyed by a handler earlier this tick
+                try { Enter(gc); }
+                catch (Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
+        // §17.4 rule 1: AppliedEffects in listed order, then the generated GrantedTags effect.
+        private void Enter(UgasController gc)
+        {
+            var handles = new List<int>();
+            _applied[gc] = handles;
+            var effects = _definition.AppliedEffects;
+            var generated = _grantedTagsEffect; // Release may destroy and null it mid-loop
+            ExceptionDispatchInfo first = null;
+            for (int i = 0; i <= effects.Count; i++)
+            {
+                bool more;
+                try { more = Apply(gc, i < effects.Count ? effects[i] : generated, handles); }
+                catch (Exception e)
+                {
+                    // A handler threw: keep applying the rest so the GC still gets every effect; the
+                    // throwing application's instance was already tracked by Apply.
+                    first ??= ExceptionDispatchInfo.Capture(e);
+                    more = !_released && _applied.TryGetValue(gc, out var cur) && ReferenceEquals(cur, handles);
+                }
+                if (!more) break;
+            }
+            first?.Throw();
+        }
+
+        // Returns false when the region was released (or the GC left) during the application: an effect-event
+        // handler removed the region, unloaded its scene, or the GC exited. What this call applied after the
+        // region's cleanup ran is removed here, and the caller stops applying the rest.
+        private bool Apply(UgasController gc, GameplayEffectDefinition effect, List<int> handles)
+        {
+            if (effect == null) return true;
+            // The handle is assigned before effect events are delivered, so an instance whose Applied handler
+            // throws is still tracked (and removed on exit) before the exception propagates.
+            // An Instant effect has nothing to remove on exit; a failed application is not retried (§17.4 rule 3).
+            int handle = 0;
+            ExceptionDispatchInfo thrown = null;
+            // Region ownership is counted as the instance is inserted or merged (§17.4), before any effect-event
+            // handler can run, so a snapshot taken from a handler already leaves the region's instance out.
+            try { gc.ApplyEffect(effect, 1, null, null, out handle, regionApplication: true); }
+            catch (Exception e) { thrown = ExceptionDispatchInfo.Capture(e); }
+            if (effect.DurationPolicy == DurationPolicy.Instant) handle = 0;
+            bool more = Track(gc, handle, handles);
+            thrown?.Throw();
+            return more;
+        }
+
+        private bool Track(UgasController gc, int handle, List<int> handles)
+        {
+            bool tracked = !_released && _applied.TryGetValue(gc, out var current) && ReferenceEquals(current, handles);
+            if (!tracked)
+            {
+                // Cleanup already ran for this list: undo this application and stop.
+                if (handle != 0 && gc != null) gc.RemoveEffect(handle);
+                return false;
+            }
+            if (handle != 0) handles.Add(handle);
+            return true;
+        }
+
+        // Removes exactly the instances this region applied to gc, in application order. Every removal is
+        // attempted even when a handler throws; the first exception is kept in `first` for the caller.
+        private void Leave(UgasController gc, ref ExceptionDispatchInfo first)
+        {
+            if (!_applied.TryGetValue(gc, out var handles)) return;
+            _applied.Remove(gc);
+            if (gc == null) return; // destroyed while inside: its effects went with it
+            // Copy: a removal's event handler cannot add to this list (it is untracked now), but be safe.
+            var toRemove = handles.ToArray();
+            for (int i = 0; i < toRemove.Length; i++)
+            {
+                if (gc == null) return; // destroyed by a handler: its effects went with it
+                try { gc.RemoveEffect(toRemove[i]); }
+                catch (Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
             }
         }
 
         /// <summary>Phase 2 of a §17.4 evaluation: removes this region's tags from the GCs that left, in GC creation order.</summary>
         internal void ProcessExits()
         {
-            var granted = _definition.GrantedTags;
-            for (int i = 0; i < _exited.Count; i++)
-            {
-                var gc = _exited[i];
-                _occupants.Remove(gc);
-                if (gc == null) continue;
-                for (int t = 0; t < granted.Count; t++) gc.RemoveGrantedTag(granted[t]);
-            }
+            if (_released) return;
+            // Snapshot: a handler run by a removal may release the region, which rewrites _exited.
+            var exited = _exited.ToArray();
             _exited.Clear();
+            ExceptionDispatchInfo first = null;
+            for (int i = 0; i < exited.Length && !_released; i++)
+            {
+                var gc = exited[i];
+                _occupants.Remove(gc);
+                Leave(gc, ref first);
+            }
+            first?.Throw();
         }
+
+        /// <summary>
+        /// Removes every instance this region applied from the GCs still inside, in GC creation order, and
+        /// empties the occupancy. Called when the region is removed from its world or its scene unloads.
+        /// </summary>
+        public void Release()
+        {
+            if (_released) return;
+            _released = true;
+            _exited.Clear();
+            var inside = new List<UgasController>(_occupants);
+            inside.Sort(ByCreationOrder);
+            _occupants.Clear();
+            // Every GC with a tracked list, including one whose Enter is still in progress (it is in
+            // _occupants already). Entries are removed before their effects, so re-entrant calls see none.
+            // A throwing handler does not stop the cleanup: every occupant is drained, then the first rethrown.
+            ExceptionDispatchInfo first = null;
+            for (int i = 0; i < inside.Count; i++) Leave(inside[i], ref first);
+            _applied.Clear();
+            if (_grantedTagsEffect != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_grantedTagsEffect);
+                else UnityEngine.Object.DestroyImmediate(_grantedTagsEffect);
+                _grantedTagsEffect = null;
+            }
+            first?.Throw();
+        }
+
+        private static string RegionLabel(RegionDefinition d)
+            => string.IsNullOrEmpty(d.RegionName) ? d.name : d.RegionName;
 
         /// <summary>Whether a world point is inside the region's shape; a point on the surface is inside (§17.2).</summary>
         public bool ContainsPoint(Vector3 point)
@@ -150,6 +285,10 @@ namespace Jbltx.Ugas.Spatial
             }
         }
 
-        private static int ByCreationOrder(UgasController a, UgasController b) => a.CreationOrder.CompareTo(b.CreationOrder);
+        private static int ByCreationOrder(UgasController a, UgasController b)
+        {
+            // A destroyed GC still answers CreationOrder (managed property), so sorting is safe.
+            return a.CreationOrder.CompareTo(b.CreationOrder);
+        }
     }
 }
