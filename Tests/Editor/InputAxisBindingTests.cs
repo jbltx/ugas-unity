@@ -217,6 +217,16 @@ namespace Jbltx.Ugas.Tests.Editor
             finally { Directory.Delete(dir, true); }
         }
 
+        [Test]
+        public void NeedsInputPack_OnlyForFilesWithAnInputMapping()
+        {
+            Assert.IsTrue(UgasSpecImporter.NeedsInputPack(MappingYaml));
+            Assert.IsTrue(UgasSpecImporter.NeedsInputPack("EffectName: Burn\nDurationPolicy: Instant\n---\n" + MappingYaml));
+            Assert.IsFalse(UgasSpecImporter.NeedsInputPack("EffectName: Burn\nDurationPolicy: Instant\n"));
+            Assert.IsFalse(UgasSpecImporter.NeedsInputPack(Modifiers));
+            Assert.IsFalse(UgasSpecImporter.NeedsInputPack("a: [unclosed"));
+        }
+
         private const string MappingYaml = "ActionSet: OnFoot\nBindings: []\n";
 
         private static List<string> Reimports(string[] imported, string[] deleted = null, string[] moved = null, string[] movedFrom = null)

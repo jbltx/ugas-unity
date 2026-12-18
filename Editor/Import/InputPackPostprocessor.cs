@@ -66,10 +66,8 @@ namespace Jbltx.Ugas.Editor
             if (!File.Exists(path)) return false;
             try
             {
-                return YamlParser.ParseAll(File.ReadAllText(path))
-                    .Any(d => d is YamlMapping m && SpecEntityMapper.Detect(m) == SpecEntityKind.InputMapping);
+                return UgasSpecImporter.NeedsInputPack(File.ReadAllText(path));
             }
-            catch (YamlParseException) { return false; }
             catch (IOException) { return false; }
         }
     }
