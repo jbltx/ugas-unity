@@ -174,6 +174,37 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ControllerDestroyedDuringAnOperation_LeavesTheWorld_AndRunsNoMoreEffects()
+        {
+            var a = Controller("a");
+            var b = Controller("b");
+            var world = new UgasWorld();
+            world.Add(a);
+            world.Add(b);
+            var log = new List<string>();
+            var aEffects = a.Effects;
+            var onDestroy = typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            aEffects.OnEffectExecuted += (def, _) =>
+            {
+                log.Add("a:" + def.EffectName);
+                // Destroyed mid-operation. EditMode does not call OnDestroy; invoke it as the engine would.
+                onDestroy.Invoke(a, null);
+            };
+            b.Effects.OnEffectExecuted += (def, _) => log.Add("b:" + def.EffectName);
+            var pulse = Effect("Pulse", 10f, 1.0, "Health", MagnitudeDefinition.Scalable(1f));
+            a.ApplyEffect(pulse);
+            b.ApplyEffect(pulse);
+            world.Tick(1f);
+            world.CloseInstant();
+            world.Tick(1f);
+            world.CloseInstant();
+            world.Tick(1f);
+            world.CloseInstant();
+            CollectionAssert.AreEqual(new[] { "a:Pulse", "b:Pulse", "b:Pulse", "b:Pulse" }, log);
+            CollectionAssert.DoesNotContain(world.Members, aEffects);
+        }
+
+        [Test]
         public void Waits_CompleteInTheOrderTheyBeganWaiting_AcrossControllers([ValueSource(nameof(Modes))] string mode)
         {
             var first = Controller("first");

@@ -107,7 +107,7 @@ namespace Jbltx.Ugas.Runtime
             else ReleaseLiveDependents();
             if (_effects == null) return;
             // Leave a shared world: a destroyed controller is no longer advanced with it.
-            if (!_effects.World.OperationInProgress && !_effects.World.InWaitContinuation) _effects.World.Remove(_effects);
+            _effects.World.Depart(_effects); // deferred past an operation in progress
             if (InTx) DeferRequest(() => RetireAttempts(_ => true));
             else RetireAttempts(_ => true);
         }

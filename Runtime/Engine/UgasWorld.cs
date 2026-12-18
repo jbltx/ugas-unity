@@ -135,6 +135,27 @@ namespace Jbltx.Ugas.Runtime
             alone.Attach(system);
         }
 
+        // Destroyed members whose removal waits for the operation in progress to settle.
+        private readonly List<GameplayEffectsSystem> _departing = new List<GameplayEffectsSystem>();
+
+        // A destroyed controller leaves its world: now if no operation is in progress, else once it settles.
+        // Until then the world skips it, so none of its effects, waits or tasks run again.
+        internal void Depart(GameplayEffectsSystem system)
+        {
+            system.Departed = true;
+            if (system.World != this) return;
+            if (OperationInProgress || InWaitContinuation) { if (!_departing.Contains(system)) _departing.Add(system); }
+            else Remove(system);
+        }
+
+        private void DrainDeparting()
+        {
+            if (_departing.Count == 0 || OperationInProgress || InWaitContinuation) return;
+            var pending = _departing.ToArray();
+            _departing.Clear();
+            foreach (var system in pending) Remove(system);
+        }
+
         private void SetClock(double now)
         {
             _clockSum = now;
@@ -173,7 +194,8 @@ namespace Jbltx.Ugas.Runtime
             AdvanceEffects(deltaSeconds);
             var members = _memberArray;
             for (int i = 0; i < members.Length; i++)
-                if (members[i].World == this) members[i].Gate?.TickTasks(deltaSeconds);
+                if (members[i].World == this && !members[i].Departed) members[i].Gate?.TickTasks(deltaSeconds);
+            DrainDeparting();
         }
 
         // Update of a member: the first one of a frame advances the world, the others that frame do nothing.
@@ -196,6 +218,7 @@ namespace Jbltx.Ugas.Runtime
         public void AdvanceEffects(float deltaSeconds)
         {
             if (DeferWhileCommitting(() => AdvanceEffects(deltaSeconds))) return;
+            DrainDeparting();
             if (deltaSeconds > 0f && OperationInProgress)
                 throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
             var members = BeginAll();
@@ -227,7 +250,7 @@ namespace Jbltx.Ugas.Runtime
                     if (!completed) { _clockSum = Now; _clockComp = 0.0; }
                 }
             }
-            finally { EndAll(members); }
+            finally { EndAll(members); DrainDeparting(); }
         }
 
         /// <summary>
@@ -240,6 +263,7 @@ namespace Jbltx.Ugas.Runtime
             // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
             // here would let later waits and executions overtake the rest of this wait's task chain.
             if (WaitDepth > 0) return;
+            DrainDeparting();
             // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
             // effect), so repeat, flushing each pass, until nothing is due at Now.
             for (int pass = 0; ; pass++)
@@ -248,7 +272,7 @@ namespace Jbltx.Ugas.Runtime
                     throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
                 var members = BeginAll();
                 try { ProcessInstant(Now, double.PositiveInfinity); }
-                finally { EndAll(members); }
+                finally { EndAll(members); DrainDeparting(); }
                 // Inside an outer operation or flush, the outer one drains the rest.
                 if (_advancing || AnyOpenOrFlushing() || !AnyDueAt(Now)) return;
             }
@@ -285,7 +309,7 @@ namespace Jbltx.Ugas.Runtime
 
         private bool AnyDueAt(double t)
         {
-            for (int i = 0; i < _members.Count; i++) if (_members[i].AnyDueAt(t)) return true;
+            for (int i = 0; i < _members.Count; i++) if (!_members[i].Departed && _members[i].AnyDueAt(t)) return true;
             return false;
         }
 
@@ -293,7 +317,7 @@ namespace Jbltx.Ugas.Runtime
         private bool EarliestDue(double target, out double due)
         {
             due = double.PositiveInfinity;
-            for (int i = 0; i < _members.Count; i++) _members[i].EarliestDue(target, ref due);
+            for (int i = 0; i < _members.Count; i++) if (!_members[i].Departed) _members[i].EarliestDue(target, ref due);
             return !double.IsInfinity(due);
         }
 
@@ -307,14 +331,14 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 due.Clear();
-                for (int i = 0; i < _members.Count; i++) _members[i].CollectDueExecutions(t, target, due);
+                for (int i = 0; i < _members.Count; i++) if (!_members[i].Departed) _members[i].CollectDueExecutions(t, target, due);
                 due.Sort(ByOrder);
-                for (int k = 0; k < due.Count; k++) due[k].System.RunExecution(due[k].Handle, t, target);
+                for (int k = 0; k < due.Count; k++) if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Handle, t, target);
 
                 due.Clear();
-                for (int i = 0; i < _members.Count; i++) _members[i].CollectDueExpiries(t, target, due);
+                for (int i = 0; i < _members.Count; i++) if (!_members[i].Departed) _members[i].CollectDueExpiries(t, target, due);
                 due.Sort(ByOrder);
-                for (int k = 0; k < due.Count; k++) due[k].System.RunExpiry(due[k].Handle, t, target);
+                for (int k = 0; k < due.Count; k++) if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Handle, t, target);
             }
             finally { due.Clear(); _scratchPool.Push(due); }
         }
@@ -326,7 +350,7 @@ namespace Jbltx.Ugas.Runtime
                 GameplayEffectsSystem first = null;
                 long firstOrder = long.MaxValue;
                 for (int i = 0; i < _members.Count; i++)
-                    if (_members[i].FirstDueWait(t, target, out long order) && order < firstOrder) { first = _members[i]; firstOrder = order; }
+                    if (!_members[i].Departed && _members[i].FirstDueWait(t, target, out long order) && order < firstOrder) { first = _members[i]; firstOrder = order; }
                 if (first == null) return;
                 first.RunFirstDueWait(t, target);
             }

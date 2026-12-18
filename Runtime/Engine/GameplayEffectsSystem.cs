@@ -137,6 +137,10 @@ namespace Jbltx.Ugas.Runtime
         internal bool OwnOperationOpen => _opDepth > 0;
         internal bool Flushing => _flushing;
 
+        // Set when the owning controller is destroyed: the world no longer advances this system, even
+        // while its removal from the world waits for an in-flight operation to settle.
+        internal bool Departed;
+
         internal void BeginOp() => _opDepth++;
 
         internal void EndOp()
