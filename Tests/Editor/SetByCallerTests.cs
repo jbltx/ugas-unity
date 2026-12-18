@@ -76,13 +76,57 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(b.GetBaseValue("Health"), Is.EqualTo(89f).Within(1e-4f), "same effect, caller -11");
         }
 
-        [Test]
-        public void SetByCaller_NotSupplied_FallsBackToStaticValue()
+        // §9.1 test 3 / §9.4.2 (draft.17): a missing key fails the application and changes nothing. The
+        // static Value is a ScalableFloat field, not a SetByCaller default, so it is never read here.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SetByCaller_NotSupplied_RejectsTheApplication(bool otherKeyOnly)
         {
             var gc = Owner();
-            var dmg = SetByCallerDamage("GE_CardDamage", "Damage.Base", -1f); // fallback -1
-            gc.ApplyEffect(dmg, 1, null, null); // no caller map
-            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(99f).Within(1e-4f), "no SetByCaller supplied → falls back to the static Value (-1) → 99");
+            var events = new List<EffectEvent>();
+            gc.Effects.OnEffectEvent += e => events.Add(e);
+            var dmg = SetByCallerDamage("GE_CardDamage", "Damage.Base", -1f);
+            var caller = otherKeyOnly ? new Dictionary<string, float> { { "Damage.Other", -6f } } : null;
+            Assert.That(gc.ApplyEffect(dmg, 1, null, caller), Is.Null);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(100f).Within(1e-4f), "nothing applied");
+            Assert.That(events.Count, Is.EqualTo(1));
+            Assert.That(events[0].Kind, Is.EqualTo(EffectEventKind.Rejected));
+        }
+
+        [Test]
+        public void SetByCaller_NotSupplied_DurationalEffect_LeavesNoRecord()
+        {
+            var gc = Owner();
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.SetByCaller, DataTag = "Data.Bonus" } },
+                }, new List<string> { "Status.Buff" }, null, null);
+            Assert.That(gc.ApplyEffect(e, 1, null, null), Is.Null);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(gc.OwnedTags.GetTagCount("Status.Buff"), Is.EqualTo(0));
+            Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(100f).Within(1e-4f));
+        }
+
+        [Test]
+        public void SetByCaller_NotSupplied_OnUnregisteredAttribute_IsSkipped()
+        {
+            // §9.1: a Modifier on an Attribute the target does not register is skipped, so its magnitude
+            // is not evaluated and cannot fail test 3.
+            var gc = Owner();
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Mana", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Mana", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.SetByCaller, DataTag = "Data.Mana" } },
+                }, new List<string> { "Status.Buff" }, null, null);
+            Assert.That(gc.ApplyEffect(e, 1, null, null), Is.Not.Null);
+            Assert.That(gc.OwnedTags.GetTagCount("Status.Buff"), Is.EqualTo(1));
         }
 
         [Test]

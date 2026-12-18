@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Keyboard`, `Mouse`, `Gamepad` or `Gyro` input outside the closed catalogue, naming the value and the allowed
   list. The catalogue is copied from spec tag `1.0.0-draft.17` in `DeviceInputCatalogue`. Modifier references
   are not resolved yet.
+- §9.1 test 3 / §9.4.2: an application whose `SetByCaller` magnitude has no value for its `DataTag` now fails,
+  changes nothing and is reported `Rejected`. It no longer falls back to the magnitude's static `Value`.
+  A Modifier on an Attribute the target does not register is still skipped and cannot fail the check.
 - §18.2 rule 3: a placement's `AttributeOverrides` become Base Values before the configuration's `OwnedTags`
   effect and startup effects, so an Instant startup effect writes over an override. `UgasController.Bootstrap`
   takes the overrides.

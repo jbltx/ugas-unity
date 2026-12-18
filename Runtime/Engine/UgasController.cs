@@ -1500,11 +1500,12 @@ namespace Jbltx.Ugas.Runtime
 
                 case MagnitudeType.SetByCaller:
                     // §9.4.2: a per-application value the caller passes at ApplyEffect time, keyed by DataTag.
-                    // Falls back to the static Value when no value was supplied for the tag.
+                    // A missing key fails the application (§9.1 test 3) and the cost check (§8.3) before any
+                    // value is read, so the 0 below is never used as a magnitude; Value is not a SetByCaller default.
                     return (setByCaller != null && !string.IsNullOrEmpty(magnitude.DataTag) &&
                             setByCaller.TryGetValue(magnitude.DataTag, out var byCaller))
                         ? byCaller
-                        : magnitude.Value;
+                        : 0f;
 
                 case MagnitudeType.CustomCalculation:
                 {
