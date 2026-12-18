@@ -71,8 +71,10 @@ controllers, an inline `AttributeBased` magnitude, pack ability activation), ven
 `spec/conformance/engine`. Each scenario runs with landing steps, small fixed steps (0.1) and one large
 jump, which must observe the same. `UGAS_ENGINE_CORPUS=<spec>/conformance/engine` replays another corpus;
 its packs are read from `<corpus>/../../genres`. The observations (`UGAS_ENGINE_OUT`, default
-`out/engine-observed.json`) are checked with `run_core_conformance.py --results`, from
-`<corpus>/../../scripts` when it exists, else from `UGAS_SPEC_REPO`. Scenarios the runtime cannot pass yet
+`out/engine-observed.json`) are checked with `run_core_conformance.py --results`, from the same runners as
+core and behaviour: `UGAS_SPEC_REPO` when set, else the vendored ones. The one exception is a custom
+`UGAS_ENGINE_CORPUS` without `UGAS_SPEC_REPO`: it is checked with `<corpus>/../../scripts` when that exists.
+`UGAS_RUNNERS_ONLY=1 run.sh` prints the chosen runners and exits. Scenarios the runtime cannot pass yet
 are in `EngineConformanceTests.KnownFailures`.
 
 The driver installs the README's team model and positions as far as the runtime allows: every

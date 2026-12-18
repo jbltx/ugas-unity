@@ -15,8 +15,10 @@
 #   UGAS_EVALS=1       also replay the spec's authoring evals (EngineEvals category); the report goes to
 #                      UGAS_EVAL_OUT (default: engine-evals.json next to observed.json)
 #   UGAS_ENGINE_CORPUS engine corpus (series E) to replay instead of <corpus>/conformance/engine; checked with
-#                      <corpus>/../../scripts when present, else UGAS_SPEC_REPO. Observations go to
+#                      UGAS_SPEC_REPO's runner when set, else <corpus>/../../scripts when present, else the vendored
+#                      runner. Observations go to
 #                      UGAS_ENGINE_OUT (default: engine-observed.json next to observed.json)
+#   UGAS_RUNNERS_ONLY=1 print the resolved runner paths and exit without running Unity
 #   UGAS_EVAL_RUNS     with UGAS_EVALS=1, replay an agent run (<dir>/<task id>/ugas/...) instead of the references
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -37,6 +39,17 @@ if [ -n "${UGAS_ENGINE_CORPUS:-}" ]; then
   fi
   export UGAS_ENGINE_CORPUS="$engine_corpus"
 fi
+# Runner resolution, in one place: UGAS_SPEC_REPO wins for every suite, else the vendored runners. Only a custom
+# engine corpus without UGAS_SPEC_REPO may bring its own runner (<corpus>/../../scripts), so it matches that corpus.
+engine_spec="$spec_repo"
+if [ -z "${UGAS_SPEC_REPO:-}" ] && [ -n "${UGAS_ENGINE_CORPUS:-}" ] \
+  && [ -f "$engine_corpus/../../scripts/run_core_conformance.py" ]; then
+  engine_spec="$(cd "$engine_corpus/../.." && pwd)"
+fi
+engine_genres="$engine_spec/genres"
+[ -d "$engine_genres" ] || engine_genres="$spec_root/genres"
+echo "runners: core/behaviour $spec_repo/scripts, engine $engine_spec/scripts"
+[ "${UGAS_RUNNERS_ONLY:-0}" = 1 ] && exit 0
 export UGAS_ENGINE_OUT="${UGAS_ENGINE_OUT:-$out_dir/engine-observed.json}"
 rm -f "$UGAS_ENGINE_OUT"
 categories="Conformance;EngineConformance"
@@ -92,10 +105,6 @@ fi
 
 engine_status=0
 if [ -d "$engine_corpus" ]; then
-  engine_spec="$(cd "$engine_corpus/../.." && pwd)"
-  [ -f "$engine_spec/scripts/run_core_conformance.py" ] || engine_spec="$spec_repo"
-  engine_genres="$engine_spec/genres"
-  [ -d "$engine_genres" ] || engine_genres="$spec_root/genres"
   if [ -f "$UGAS_ENGINE_OUT" ]; then
     engine_log="$out_dir/engine-runner.log"
     "$python" "$engine_spec/scripts/run_core_conformance.py" --corpus "$engine_corpus" \
