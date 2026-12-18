@@ -39,7 +39,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
     internal static class WorldBuilder
     {
-        public static World Build(Scenario s) => s.World != null ? BuildInline(s) : BuildPack(s);
+        /// <param name="packRoot">Directory holding <c>&lt;pack&gt;/entities</c>; null reads the vendored genres.</param>
+        public static World Build(Scenario s, string packRoot = null) => s.World != null ? BuildInline(s) : BuildPack(s, packRoot);
 
         // ---- Inline world ----
 
@@ -151,7 +152,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         // ---- Pack world ----
 
-        private static World BuildPack(Scenario s)
+        private static World BuildPack(Scenario s, string packRoot)
         {
             var world = new World();
             string pack = (string)s.Pack["name"];
@@ -166,7 +167,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             var sets = new Dictionary<string, AttributeSetDefinition>();
             YamlMapping controller = null;
-            foreach (var file in Directory.GetFiles(CorpusPaths.PackEntitiesDir(pack), "*.yaml"))
+            foreach (var file in Directory.GetFiles(
+                         packRoot != null ? Path.Combine(packRoot, pack, "entities") : CorpusPaths.PackEntitiesDir(pack), "*.yaml"))
             foreach (var document in YamlParser.ParseAll(File.ReadAllText(file)))
             {
                 if (!(document is YamlMapping m)) continue;

@@ -10,6 +10,9 @@
 #   UGAS_SPEC_DIR      corpus to replay instead of the vendored copy (a spec checkout)
 #   UGAS_OBSERVED_OUT  where observed.json goes (default: ci/conformance~/out/observed.json)
 #   UGAS_BEHAVIOR_OUT  where behavior-observed.json goes (default: next to observed.json)
+#   UGAS_EVALS=1       also replay the spec's authoring evals (EngineEvals category); the report goes to
+#                      UGAS_EVAL_OUT (default: engine-evals.json next to observed.json)
+#   UGAS_EVAL_RUNS     with UGAS_EVALS=1, replay an agent run (<dir>/<task id>/ugas/...) instead of the references
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 unity="${UNITY:-/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity}"
@@ -19,6 +22,12 @@ out_dir="$(dirname "$UGAS_OBSERVED_OUT")"
 export UGAS_BEHAVIOR_OUT="${UGAS_BEHAVIOR_OUT:-$out_dir/behavior-observed.json}"
 mkdir -p "$out_dir" "$(dirname "$UGAS_BEHAVIOR_OUT")"
 rm -f "$UGAS_OBSERVED_OUT" "$UGAS_BEHAVIOR_OUT"
+categories="Conformance"
+if [ "${UGAS_EVALS:-0}" = 1 ]; then
+  export UGAS_EVAL_OUT="${UGAS_EVAL_OUT:-$out_dir/engine-evals.json}"
+  rm -f "$UGAS_EVAL_OUT"
+  categories="Conformance;EngineEvals"
+fi
 
 cd "$repo"
 # The run's cleanup reverts and removes everything under ci/UnityProject, so refuse to start over local changes.
@@ -28,7 +37,7 @@ if [ -n "$(git status --porcelain --untracked-files=all -- ci/UnityProject)" ]; 
   exit 3
 fi
 "$unity" -runTests -batchmode -projectPath ci/UnityProject -testPlatform EditMode \
-  -testCategory Conformance -testResults "$out_dir/editmode.xml" -logFile "$out_dir/unity.log"
+  -testCategory "$categories" -testResults "$out_dir/editmode.xml" -logFile "$out_dir/unity.log"
 unity_status=$?
 git checkout -- ci/UnityProject && git clean -fdq ci/UnityProject
 
@@ -60,10 +69,21 @@ else
   behavior_status=2
 fi
 
+eval_status=0
+if [ "${UGAS_EVALS:-0}" = 1 ]; then
+  if [ -f "$UGAS_EVAL_OUT" ]; then
+    "$python" -c 'import json, sys; r = json.load(open(sys.argv[1])); print("engine evals (%s): %d/%d tasks passed" % (r["mode"], r["passed"], r["total"]))' "$UGAS_EVAL_OUT"
+  else
+    echo "No engine eval report; see $out_dir/unity.log" >&2
+    eval_status=2
+  fi
+fi
+
 # The runner only checks observations; Unity's own assertions (Fixed/Jump, known failures) live in its exit code.
 if [ "$unity_status" -ne 0 ]; then
   echo "Unity tests failed (exit $unity_status); see $out_dir/editmode.xml" >&2
   exit 1
 fi
 [ "$runner_status" -ne 0 ] && exit "$runner_status"
+[ "$eval_status" -ne 0 ] && exit "$eval_status"
 exit "$behavior_status"
