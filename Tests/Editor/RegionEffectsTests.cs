@@ -220,6 +220,36 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void SceneUnload_RemovalListenerThrows_DrainsEveryRegionThenRethrows()
+        {
+            var gc = Actor("Outsider", Vector3.zero); // not part of the scene
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Zones", new List<ScenePlacement>(),
+                new List<SceneRegionPlacement>
+                {
+                    new SceneRegionPlacement { Region = Region("Mud", 5f, null, "Zone.Mud"), Origin = Vector3.zero },
+                    new SceneRegionPlacement { Region = Region("Ice", 5f, null, "Zone.Ice"), Origin = Vector3.zero },
+                },
+                new List<SceneSpawnPoint>());
+            var loaded = SceneLoader.Load(scene, world);
+            world.Tick();
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind == EffectEventKind.Removed) throw new System.InvalidOperationException("boom");
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => loaded.Unload());
+
+            Assert.That(world.Regions, Is.Empty, "every region of the scene is removed");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Ice"), Is.False, "later regions are still released");
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+            Assert.DoesNotThrow(() => loaded.Unload(), "nothing is left to unload");
+        }
+
+        [Test]
         public void RegionRemovedByHandlerDuringEntry_LeavesNoEffects()
         {
             var gc = Actor("A", Vector3.zero);

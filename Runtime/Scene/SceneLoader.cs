@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using Jbltx.Ugas.Input;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Spatial;
@@ -82,6 +83,10 @@ namespace Jbltx.Ugas.Scene
         /// </summary>
         public void Unload()
         {
+            // Every step runs even when one throws (a GC's removal listener, a region's Release): every
+            // instance, every region, the player releases, the reservations and the bookkeeping are all
+            // drained, then the first exception is rethrown.
+            ExceptionDispatchInfo first = null;
             for (int i = 0; i < _spawned.Count; i++)
             {
                 var gc = _spawned[i];
@@ -91,20 +96,30 @@ namespace Jbltx.Ugas.Scene
                 // A throwing ControlChanged handler is logged, so it cannot leave the scene half-unloaded.
                 try { _localPlayers?.Release(gc); } // a despawned GC is controlled by nobody (§11.9)
                 catch (System.Exception e) { Debug.LogException(e); }
-                _world.Unregister(gc);
-                if (gc == null) continue; // already destroyed
-                // DestroyImmediate off the play loop (EditMode tests / editor tooling); Destroy at runtime.
-                // Object.Destroy is deferred and throws in edit mode, so a scene couldn't be torn down there.
-                if (Application.isPlaying) Object.Destroy(gc.gameObject);
-                else Object.DestroyImmediate(gc.gameObject);
+                try
+                {
+                    _world.Unregister(gc);
+                    if (gc == null) continue; // already destroyed
+                    // DestroyImmediate off the play loop (EditMode tests / editor tooling); Destroy at runtime.
+                    // Object.Destroy is deferred and throws in edit mode, so a scene couldn't be torn down there.
+                    if (Application.isPlaying) Object.Destroy(gc.gameObject);
+                    else Object.DestroyImmediate(gc.gameObject);
+                }
+                catch (System.Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
             }
-            for (int i = 0; i < _regions.Count; i++) _world.RemoveRegion(_regions[i]);
+            for (int i = 0; i < _regions.Count; i++)
+            {
+                try { _world.RemoveRegion(_regions[i]); }
+                catch (System.Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
+            }
             _spawned.Clear();
             _instances.Clear();
             _regions.Clear();
             _spawnPoints.Clear();
-            SceneLoader.ReleasePlayerIndices(_world, this);
+            try { SceneLoader.ReleasePlayerIndices(_world, this); }
+            catch (System.Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
             _players.Clear();
+            first?.Throw();
         }
     }
 
