@@ -847,33 +847,53 @@ namespace Jbltx.Ugas.Runtime
                 if (a.Period > 0)
                 {
                     double next = a.NextExecutionAt;
-                    deadlines.Add(new RebasedDeadline(next, InstantTolerance(a, next), a, null, RebasedKind.Execution));
+                    deadlines.Add(new RebasedDeadline(next, ToleranceScale(a), a, null, RebasedKind.Execution));
                 }
                 if (a.HasDuration && !double.IsInfinity(a.ExpiresAt))
                 {
                     // An expiry in the same instant as a later execution of its own keeps exactly that offset.
                     double aligned = ExpiryExecutionOffset(a);
                     if (double.IsNaN(aligned) || aligned == 0.0)
-                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, InstantTolerance(a, a.ExpiresAt), a, null, RebasedKind.Expiry));
+                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, ToleranceScale(a), a, null, RebasedKind.Expiry));
                     else
-                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, InstantTolerance(a, a.ExpiresAt), a, null, RebasedKind.AlignedExpiry, aligned));
+                        deadlines.Add(new RebasedDeadline(a.ExpiresAt, ToleranceScale(a), a, null, RebasedKind.AlignedExpiry, aligned));
                 }
             }
             CollectWaitDeadlines(deadlines);
             deadlines.Sort((x, y) => x.Old.CompareTo(y.Old));
 
-            for (int start = 0; start < deadlines.Count;)
+            // Groups are the scheduler's own instants: the earliest pending deadline anchors one, and it holds
+            // every deadline that InInstant / WaitInInstant puts in it (due <= anchor + its own tolerance at
+            // the anchor), never chained through a neighbour. Each group moves to its anchor shifted; a group
+            // that would then fall in an earlier group's instant on the new clock is moved just past it, so
+            // distinct instants keep their order.
+            var placed = new bool[deadlines.Count];
+            var groupValues = new List<double>();
+            var members = new List<int>();
+            for (int start = 0; start < deadlines.Count; start++)
             {
-                // A group: each deadline one instant (old tolerance) with the one before it.
-                int end = start + 1;
-                while (end < deadlines.Count
-                       && deadlines[end].Old - deadlines[end - 1].Old <= Math.Max(deadlines[end].Tolerance, deadlines[end - 1].Tolerance))
-                    end++;
-                // The group's value on the new clock: the earliest deadline shifted.
-                double value = deadlines[start].Old + delta;
-                for (int i = start; i < end; i++)
+                if (placed[start]) continue;
+                double anchor = deadlines[start].Old;
+                members.Clear();
+                for (int j = start; j < deadlines.Count; j++)
+                    if (!placed[j] && deadlines[j].Old <= anchor + deadlines[j].ToleranceAt(anchor))
+                        members.Add(j);
+                double value = anchor + delta;
+                for (bool moved = true; moved;)
                 {
-                    var d = deadlines[i];
+                    moved = false;
+                    for (int g = 0; g < groupValues.Count; g++)
+                        for (int m = 0; m < members.Count; m++)
+                        {
+                            double limit = groupValues[g] + deadlines[members[m]].ToleranceAt(groupValues[g]);
+                            if (value <= limit) { value = NextUp(limit); moved = true; }
+                        }
+                }
+                groupValues.Add(value);
+                for (int m = 0; m < members.Count; m++)
+                {
+                    var d = deadlines[members[m]];
+                    placed[members[m]] = true;
                     switch (d.Kind)
                     {
                         case RebasedKind.Execution:
@@ -888,7 +908,6 @@ namespace Jbltx.Ugas.Runtime
                             break;
                     }
                 }
-                start = end;
             }
 
             for (int i = 0; i < _active.Count; i++)
@@ -904,21 +923,34 @@ namespace Jbltx.Ugas.Runtime
             RebaseWaitOrder(world);
         }
 
+        private static double ToleranceScale(ActiveGameplayEffect a) => a.Period > 0 ? a.Period : (a.HasDuration ? a.Duration : 0.0);
+
+        private static double NextUp(double x)
+        {
+            if (double.IsNaN(x) || double.IsPositiveInfinity(x)) return x;
+            if (x == 0.0) return double.Epsilon;
+            long bits = BitConverter.DoubleToInt64Bits(x);
+            return BitConverter.Int64BitsToDouble(x > 0 ? bits + 1 : bits - 1);
+        }
+
         private enum RebasedKind { Execution, Expiry, AlignedExpiry, Wait }
 
         private readonly struct RebasedDeadline
         {
             public readonly double Old;
-            public readonly double Tolerance;
+            public readonly double Scale;
             public readonly ActiveGameplayEffect Effect;
             public readonly Wait Wait;
             public readonly RebasedKind Kind;
             public readonly double Offset;
 
-            public RebasedDeadline(double old, double tolerance, ActiveGameplayEffect effect, Wait wait, RebasedKind kind, double offset = 0.0)
+            public RebasedDeadline(double old, double scale, ActiveGameplayEffect effect, Wait wait, RebasedKind kind, double offset = 0.0)
             {
-                Old = old; Tolerance = tolerance; Effect = effect; Wait = wait; Kind = kind; Offset = offset;
+                Old = old; Scale = scale; Effect = effect; Wait = wait; Kind = kind; Offset = offset;
             }
+
+            // The same tolerance InstantTolerance / WaitInInstant use, judged at clock reading t.
+            public double ToleranceAt(double t) => 1e-9 * Scale + 1e-15 * Math.Max(1.0, Math.Abs(t));
         }
 
         private void RemoveAt(int idx, double at)

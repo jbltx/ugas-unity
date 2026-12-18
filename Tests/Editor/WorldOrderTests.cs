@@ -148,6 +148,27 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void MovingToAWorld_KeepsAnExpiryAndANearbyExecutionDistinct([Values(0f, 1_000_000f)] float worldClock)
+        {
+            // A buff expiring at 1 (tolerance 1e-9 of its duration) and a next execution at 1 + 5e-10 (tolerance
+            // 1e-9 of a 0.25 period) are two instants on the old clock: the expiry, then an execution without the
+            // buff. Moving to a world, even one whose larger clock widens the tolerance, must keep them so.
+            var gc = Controller("old");
+            gc.ApplyEffect(Effect("Buff", 1f, 0, "Charisma", MagnitudeDefinition.Scalable(10f)));
+            gc.World.Tick(0.75f);
+            gc.World.Tick(5e-10f);
+            gc.Effects.CloseInstant();
+            gc.ApplyEffect(Effect("Song", 2f, 0.25, "Health", SourceCharisma), 1, gc, null);
+            var world = new UgasWorld();
+            if (worldClock > 0f) { world.Tick(worldClock); world.CloseInstant(); }
+            world.Add(gc);
+            world.Tick(0.3f);
+            world.CloseInstant();
+            Assert.That(gc.GetCurrentValue("Charisma"), Is.EqualTo(10f));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(110f), "the first execution, after the expiry, reads Charisma 10");
+        }
+
+        [Test]
         public void MovingToAFreshWorld_KeepsAnExpiryWithAnotherEffectsSameInstantExecution()
         {
             // At 1e6 a 0.016 buff and a 0.016 period are one instant within the old clock's rounding; on a fresh

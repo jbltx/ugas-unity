@@ -124,7 +124,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 var w = _waits[i];
                 if (double.IsInfinity(w.Due)) continue;
-                into.Add(new RebasedDeadline(w.Due, 1e-9 * w.Scale + 1e-15 * Math.Max(1.0, Math.Abs(w.Due)), null, w, RebasedKind.Wait));
+                into.Add(new RebasedDeadline(w.Due, w.Scale, null, w, RebasedKind.Wait));
             }
         }
 
