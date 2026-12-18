@@ -10,6 +10,8 @@
     "url": "https://github.com/jbltx"
   },
   "license": "MIT",
+  "documentationUrl": "https://www.jbltx.com/ugas-unity/",
+  "changelogUrl": "https://www.jbltx.com/ugas-unity/manual/changelog.html",
   "keywords": [
     "ugas",
     "gameplay",

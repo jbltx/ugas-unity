@@ -71,8 +71,12 @@ renamed to `*.ugasentity` is imported the same way.
 
 ## Documentation
 
-- [Architecture](Documentation~/architecture.md): package layout, backends, the aggregation pipeline.
-- [Effect timing and persistence](Documentation~/timing-and-persistence.md): time resolution and snapshot guarantees.
+The manual and API reference are at **[jbltx.com/ugas-unity](https://www.jbltx.com/ugas-unity/)**. Every page
+is also plain Markdown (replace `.html` with `.md` in its URL, or append `.md` to it), and agents can start from
+[`llms.txt`](https://www.jbltx.com/ugas-unity/llms.txt) or [`llms-full.txt`](https://www.jbltx.com/ugas-unity/llms-full.txt).
+
+- [Architecture](Documentation~/manual/architecture.md): package layout, backends, the aggregation pipeline.
+- [Effect timing and persistence](Documentation~/manual/timing-and-persistence.md): time resolution and snapshot guarantees.
 - [Conformance](ci/conformance~/README.md): running the spec's conformance corpus.
 - [Changelog](CHANGELOG.md)
 
@@ -83,6 +87,12 @@ Open [`ci/UnityProject`](ci/UnityProject) in Unity. It embeds this package, and 
 
 ```sh
 ci/conformance~/run.sh
+```
+
+To build and preview the docs site locally (needs the .NET 10 SDK and Node 20+, no Unity):
+
+```sh
+Documentation~/build.sh --serve
 ```
 
 CI validates the package structure on every push. The Unity test job runs manually, because it
