@@ -57,9 +57,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public double Duration;
         public List<Dictionary<string, object>> Expect = new List<Dictionary<string, object>>();
 
-        public static Scenario Load(string id)
+        public static Scenario Load(string id) => LoadFile(Path.Combine(CorpusPaths.CoreDir, id + ".json"));
+
+        /// <summary>Loads a scenario from any file in the corpus format (the authoring evals' <c>checks/</c> use it too).</summary>
+        public static Scenario LoadFile(string path)
         {
-            var d = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(Path.Combine(CorpusPaths.CoreDir, id + ".json")));
+            var d = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(path));
             var s = new Scenario
             {
                 Id = (string)d["id"],

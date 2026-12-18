@@ -1,6 +1,7 @@
 # Spec conformance corpus (vendored)
 
-`spec/` is a copy of `conformance/core/`, `conformance/behavior/` and the genre pack `entities/` from the
+`spec/` is a copy of `conformance/core/`, `conformance/behavior/`, the genre pack `entities/` and the
+authoring eval tasks (`evals/authoring/tasks`, under `spec/evals/tasks`) from the
 [UGAS spec](https://github.com/jbltx/ugas) at the tag in `SPEC_VERSION` (tag, then commit).
 It must match `UgasSpec.Version`; `SpecVersionTests` checks this.
 
@@ -39,3 +40,22 @@ and `prediction` models) through an `IBehaviorAdapter` per model and writes
 `scripts/run_behavior_conformance.py --results`, which compares exactly (no tolerance) and stops at the
 first failing scenario. All three adapters are stubs that report unsupported today, so every scenario is
 in `KnownFailures` (baseline 0/83). `run.sh` fails if either runner or Unity fails.
+
+## Engine evals
+
+`UGAS_EVALS=1 ci/conformance~/run.sh` also runs the EditMode `EngineEvals` category: the engine layer of
+the spec's [authoring evals](https://github.com/jbltx/ugas/tree/main/evals/authoring). For each task,
+every entity file of its pack goes through the importer (`UgasSpecImporter.BuildAll`, the conversion
+`OnImportAsset` runs), then each `checks/` scenario is replayed with the core driver, the pack as pack root.
+The AssetDatabase is not used: this CI project sits inside the package, so an asset import loops on the
+project's own files.
+
+- Default input is each task's `reference/`; all of them must pass.
+- `UGAS_EVAL_RUNS=<dir>` replays an agent run instead, laid out as `<dir>/<task id>/ugas/<pack>/entities`.
+  Tasks the run does not hold are skipped.
+- `UGAS_EVAL_OUT` (default `out/engine-evals.json`) gets a report with the keys of
+  `run_authoring_evals.py --json`. Its stages are `import` (the importer rejected a file, or the pack
+  is missing) and `behaviour` (a check did not match, or could not be evaluated); `behaviour` is null
+  when it did not run.
+
+A task that passes the spec's Python runner and fails here points at the engine.

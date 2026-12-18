@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `EngineEvals` EditMode tests: the engine layer of the spec's authoring evals. Each task's pack is
+  imported and its checks are replayed on this runtime, from the references (19/19 pass) or from an agent
+  run (`UGAS_EVAL_RUNS`), with a JSON report in the `run_authoring_evals.py` format (`UGAS_EVAL_OUT`).
+  `sync.sh` now vendors the eval tasks, and `run.sh` runs them with `UGAS_EVALS=1`.
 - `GameplayEffectDefinition.DisplayName` and `Description`, imported from an effect's `Metadata`
   (spec `1.0.0-draft.16`, §9.1), the same way as an ability's. Presentation only: no behaviour change.
 - `PredictionClient.ApplyUpdate` validates authoritative updates (§13.8.6): watermark regressions and
