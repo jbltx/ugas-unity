@@ -10,8 +10,8 @@ namespace Jbltx.Ugas.Runtime
     /// A live gameplay ability and its §8 lifecycle state machine, re-homed onto the Unity-native
     /// runtime. Drives NotGranted → Granted → Activating → Active → Ending → Granted, with
     /// Activating → Granted on validation failure. Activation-tag checks use interned handles
-    /// resolved once at grant time. Cost and cooldown are applied as GameplayEffects; ability-task
-    /// execution (§10) remains a virtual stub.
+    /// resolved once at grant time. Cost and cooldown are applied as GameplayEffects; the ability's
+    /// tasks run as a §10.7 sequence on the effects timeline.
     /// </summary>
     public class GameplayAbility
     {
@@ -246,10 +246,11 @@ namespace Jbltx.Ugas.Runtime
             => runtime != null && _activationOwned.Count > 0 && runtime.OwnedTags.HasAll(_activationOwned);
 
         /// <summary>
-        /// Called on entering Active: instantiates the ability's tasks (§10) and activates the FIRST one.
-        /// Tasks run in declaration order — each pauses the ability until it completes, then the next is
-        /// activated (§10.1/§10.2: a task "pauses ability execution … then resumes the owning ability").
-        /// They are sequential, not concurrent: at most one task is Active at a time. See <see cref="TickTasks"/>.
+        /// Called on entering Active: instantiates the ability's tasks (§10) and runs the sequence (§10.7).
+        /// Tasks run one at a time in declaration order; each activates when its predecessor completes, at
+        /// that time. An instantaneous task completes during its activation, so the next one activates in
+        /// the same step (rule 2); a wait resumes the sequence from the moment it completes: a WaitDelay
+        /// at its due time on the effects timeline, a tag wait right after the event that meets it.
         /// </summary>
         protected virtual void OnActivate(IUgasRuntime runtime)
         {
@@ -259,45 +260,89 @@ namespace Jbltx.Ugas.Runtime
 
             var tasks = Definition.Tasks;
             for (int i = 0; i < tasks.Count; i++)
-                _runningTasks.Add(AbilityTaskFactory.Create(tasks[i], ctx));
+            {
+                var task = AbilityTaskFactory.Create(tasks[i], ctx);
+                if (task is AbilityTaskBase b) b.Completed += OnTaskCompleted;
+                _runningTasks.Add(task);
+            }
 
-            _currentTaskIndex = -1;
-            AdvanceToNextTask(); // activates task 0, if any
+            _currentTaskIndex = 0;
+            _run++;
+            AdvanceTasks();
         }
 
         /// <summary>
-        /// Advances this ability's task sequence one step, called by the controller each tick (§10.2):
-        /// ticks the current (only) Active task, and when it completes, activates the next. When the last
-        /// task completes the ability auto-ends (releasing its owned tags and returning to Granted so it can
-        /// re-activate). A cancelled task cancels the ability.
+        /// Ticks the current task when it is polled (§10.2): a task whose trigger has no event, such as
+        /// <c>WaitInputRelease</c> or a custom task. Waits on the effects timeline complete on their own.
+        /// A cancelled task cancels the ability.
         /// </summary>
         public void TickTasks(float deltaSeconds)
         {
             if (State != AbilityState.Active) return;
             if (_currentTaskIndex < 0 || _currentTaskIndex >= _runningTasks.Count) return;
 
-            var task = _runningTasks[_currentTaskIndex];
+            int index = _currentTaskIndex;
+            var task = _runningTasks[index];
             if (task.State == AbilityTaskState.Active) task.Tick(deltaSeconds);
 
-            if (task.State == AbilityTaskState.Completed) AdvanceToNextTask();
+            // A task that reports completion has already advanced the sequence; others are advanced here.
+            if (State != AbilityState.Active || _currentTaskIndex != index || index >= _runningTasks.Count || _runningTasks[index] != task) return;
+            if (task.State == AbilityTaskState.Completed) { _currentTaskIndex++; AdvanceTasks(); }
             else if (task.State == AbilityTaskState.Cancelled) CancelAbility();
         }
 
-        /// <summary>Activates the next task in declaration order; auto-ends the ability when the sequence is exhausted.</summary>
-        private void AdvanceToNextTask()
+        // True while AdvanceTasks runs: a completion it causes is handled by its own loop.
+        private bool _advancingTasks;
+        // Counts sequence runs: a task's effect may end this run and start another.
+        private int _run;
+
+        private void OnTaskCompleted(IAbilityTask task)
         {
+            if (_advancingTasks || State != AbilityState.Active) return;
+            if (_currentTaskIndex < 0 || _currentTaskIndex >= _runningTasks.Count || _runningTasks[_currentTaskIndex] != task) return;
             _currentTaskIndex++;
-            if (_currentTaskIndex < _runningTasks.Count)
-                _runningTasks[_currentTaskIndex].Activate();
-            else if (_runningTasks.Count > 0 && State == AbilityState.Active)
-                EndAbility(); // all authored tasks done → the ability's latent work is complete (§10.2)
+            AdvanceTasks();
+        }
+
+        /// <summary>
+        /// Activates tasks from the cursor until one waits (§10.7 AdvanceTasks); ends the ability when the
+        /// sequence is exhausted. A task's effect may end or cancel the ability: the loop then stops.
+        /// </summary>
+        private void AdvanceTasks()
+        {
+            var tasks = _runningTasks;
+            int run = _run;
+            _advancingTasks = true;
+            try
+            {
+                while (State == AbilityState.Active && _run == run && _currentTaskIndex < tasks.Count)
+                {
+                    var task = tasks[_currentTaskIndex];
+                    task.Activate();
+                    if (State != AbilityState.Active || _run != run || _currentTaskIndex >= tasks.Count || tasks[_currentTaskIndex] != task) return;
+                    if (task.State == AbilityTaskState.Completed) { _currentTaskIndex++; continue; }
+                    if (task.State == AbilityTaskState.Cancelled)
+                    {
+                        _advancingTasks = false;
+                        CancelAbility();
+                    }
+                    return; // waiting: resumed by its completion
+                }
+            }
+            finally { _advancingTasks = false; }
+            if (State == AbilityState.Active && _run == run && tasks.Count > 0 && _currentTaskIndex >= tasks.Count)
+                EndAbility(); // all authored tasks done → the ability's latent work is complete (§10.7 rule 3)
         }
 
         /// <summary>Called when ending: cancels any in-flight tasks. <paramref name="cancelled"/> distinguishes cancel from normal end.</summary>
         protected virtual void OnEnd(bool cancelled)
         {
             for (int i = 0; i < _runningTasks.Count; i++)
-                if (_runningTasks[i].State == AbilityTaskState.Active) _runningTasks[i].Cancel();
+            {
+                var task = _runningTasks[i];
+                if (task is AbilityTaskBase b) b.Completed -= OnTaskCompleted;
+                if (task.State == AbilityTaskState.Active) task.Cancel();
+            }
             _runningTasks.Clear();
             _currentTaskIndex = -1;
         }

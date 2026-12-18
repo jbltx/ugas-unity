@@ -37,6 +37,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ability tasks run on the effects timeline (§10.7 rules 2, 7, 8, 9). Instantaneous tasks complete during
+  their own activation, so a chain of them runs within `TryActivateAbility`. A `WaitDelay` is due at its
+  activation time plus `Duration` and completes then, whatever the update step; the tasks after it run at
+  that time. At one instant, outside calls come first, then due waits in the order they began (each
+  followed by its tasks up to the next wait), then periodic executions, then expiries.
+  `WaitTagAdded` and the new `WaitTagRemoved` complete right after the effect event that meets them.
+  Waits due exactly at the end of a `Tick` stay pending until the next `Tick` or `CloseInstant`, like
+  executions and expiries.
 - `UgasRandom` now implements the `ugas-pcg32-v1` profile (§9.5.1): PCG XSH-RR 64/32 with the spec's
   two-step seeding and `(Sub << 1) | 1` increment. It exposes `State`, `Increment` and `Draws`
   (rejected integer candidates included), restores with `FromState`, and `NextInt` uses rejection

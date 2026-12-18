@@ -183,9 +183,8 @@ namespace Jbltx.Ugas.Tests.Editor
             // Requires State.Combat.
             gc.OwnedTags.AddTag("State.Combat");
             Assert.That(gc.TryActivateAbility("GA_Whirlwind"), Is.True);
-            Assert.That(ability.State, Is.EqualTo(AbilityState.Active));
-
-            ability.EndAbility();
+            // §10.7 rule 2: the sequence runs during the activation. PlayMontage (presentation) and
+            // WaitGameplayEvent (not modelled yet, so it completes at once) do not wait: the ability ends.
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
         }
 

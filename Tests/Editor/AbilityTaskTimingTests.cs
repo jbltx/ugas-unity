@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// SPEC §10.7 rules 2, 7, 8 and 9: ability tasks run on the effects timeline. Instantaneous tasks
+    /// complete during their activation; a WaitDelay completes at its due time whatever the update step;
+    /// at one instant, outside calls come first, then due waits (with what they lead to), then periodic
+    /// executions, then expiries; tag waits complete right after the event that meets them.
+    /// </summary>
+    [TestFixture]
+    public class AbilityTaskTimingTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        // ---- helpers ----
+
+        private UgasController Owner()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Test", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "MaxHealth", DefaultBaseValue = 100f },
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100f, Max = AttributeBound.FromReference("MaxHealth"), Min = AttributeBound.FromLiteral(0f) },
+                new AttributeDefinition { Name = "Materials", DefaultBaseValue = 0f },
+            });
+            var go = new GameObject("Owner");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            return gc;
+        }
+
+        private GameplayEffectDefinition Effect(UgasController gc, string name, DurationPolicy policy, float duration = 0f,
+            double period = 0, string attribute = null, float amount = 0f, string grants = null, string requires = null)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            var mods = new List<ModifierDefinition>();
+            if (attribute != null)
+                mods.Add(new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(amount) });
+            e.Populate(name, policy, policy == DurationPolicy.HasDuration ? MagnitudeDefinition.Scalable(duration) : default,
+                new PeriodDefinition { Period = period }, ExecutionPolicy.RunInParallel, 0, mods,
+                grants != null ? new List<string> { grants } : null,
+                requires != null ? new List<string> { requires } : null, null);
+            gc.RegisterEffect(e);
+            return e;
+        }
+
+        private static AbilityTaskDefinition Apply(string effect) => Task("ApplyEffectToOwner", "EffectClass", effect);
+        private static AbilityTaskDefinition Remove(string effect) => Task("RemoveEffectFromOwner", "EffectClass", effect);
+        private static AbilityTaskDefinition Wait(double d) => Task("WaitDelay", "Duration", d.ToString(CultureInfo.InvariantCulture));
+        private static AbilityTaskDefinition TagAdded(string tag) => Task("WaitTagAdded", "Tag", tag);
+        private static AbilityTaskDefinition TagRemoved(string tag) => Task("WaitTagRemoved", "Tag", tag);
+
+        private static AbilityTaskDefinition Task(string type, string key, string value) =>
+            new AbilityTaskDefinition { Type = type, Params = new List<TaskParam> { new TaskParam { Key = key, Value = value } } };
+
+        private GameplayAbility Grant(UgasController gc, string name, params AbilityTaskDefinition[] tasks)
+        {
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, default, new List<AbilityTaskDefinition>(tasks), null, null);
+            return gc.GrantAbility(so);
+        }
+
+        private static List<string> Record(UgasController gc)
+        {
+            var log = new List<string>();
+            gc.Effects.OnEffectEvent += e => log.Add($"{e.Kind} {e.EffectName} @{e.DueTime.ToString("0.######", CultureInfo.InvariantCulture)}");
+            return log;
+        }
+
+        // Advances to `total` in the given steps, then closes the last instant.
+        private static void Run(UgasController gc, double total, string mode)
+        {
+            switch (mode)
+            {
+                case "One":
+                    gc.Tick((float)total);
+                    break;
+                case "Tenths":
+                    for (int i = 0; i < (int)Math.Round(total * 10); i++) gc.Tick(0.1f);
+                    break;
+                case "Odd":
+                    // Steps that never land on a due time until the last one.
+                    double now = 0;
+                    while (total - now > 1e-9)
+                    {
+                        double dt = Math.Min(0.37, total - now);
+                        gc.Tick((float)dt);
+                        now += dt;
+                    }
+                    break;
+            }
+            gc.Effects.CloseInstant();
+        }
+
+        private static readonly string[] Modes = { "One", "Tenths", "Odd" };
+
+        // ---- rule 7: step independence ----
+
+        [TestCaseSource(nameof(Modes))]
+        public void WaitDelay_IsDueAtItsOwnTime_WhateverTheStep(string mode)
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Buff", DurationPolicy.HasDuration, 0.5f, grants: "State.Buff");
+            Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Effect(gc, "GE_Mark", DurationPolicy.HasDuration, 0.4f, grants: "State.Mark");
+            var log = Record(gc);
+            var ability = Grant(gc, "GA_Chain", Apply("GE_Buff"), Wait(0.3), Wait(0.7), Apply("GE_Hit"), Apply("GE_Mark"));
+
+            Assert.That(gc.TryActivateAbility("GA_Chain"), Is.True);
+            Run(gc, 2.0, mode);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                "Applied GE_Buff @0", "Expired GE_Buff @0.5", "Applied GE_Hit @1", "Applied GE_Mark @1", "Expired GE_Mark @1.4",
+            }, log, mode);
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "the sequence ended at 1");
+        }
+
+        [Test]
+        public void OneUpdateOfOne_EqualsTenOfOneTenth()
+        {
+            string Observe(bool tenths)
+            {
+                var gc = Owner();
+                Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+                Effect(gc, "GE_Decay", DurationPolicy.Infinite, period: 0.25, attribute: "Health", amount: -1f);
+                var log = Record(gc);
+                gc.ApplyEffect(gc.ResolveEffect("GE_Decay"));
+                var ability = Grant(gc, "GA", Wait(0.3), Apply("GE_Hit"), Wait(0.45), Apply("GE_Hit"));
+                gc.TryActivateAbility("GA");
+                if (tenths) for (int i = 0; i < 10; i++) gc.Tick(0.1f);
+                else gc.Tick(1.0f);
+                gc.Effects.CloseInstant();
+                return string.Join("|", log) + $"|H={gc.GetBaseValue("Health")}|M={gc.GetBaseValue("Materials")}|{ability.State}";
+            }
+
+            Assert.That(Observe(true), Is.EqualTo(Observe(false)));
+            StringAssert.Contains("Applied GE_Hit @0.3", Observe(false));
+            StringAssert.Contains("Applied GE_Hit @0.75", Observe(false));
+        }
+
+        // ---- rule 8: order at one instant ----
+
+        [TestCaseSource(nameof(Modes))]
+        public void BuffLasting2_Wait2_HitLandsUnderTheBuff(string mode)
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Buff", DurationPolicy.HasDuration, 2f, grants: "State.Buff");
+            Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f, requires: "State.Buff");
+            Grant(gc, "GA", Apply("GE_Buff"), Wait(2), Apply("GE_Hit"));
+
+            gc.TryActivateAbility("GA");
+            Run(gc, 3.0, mode);
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the wait completes before the buff's expiry at 2");
+        }
+
+        [TestCaseSource(nameof(Modes))]
+        public void Wait_CompletesBeforeThePeriodicExecutionOfItsInstant(string mode)
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Decay", DurationPolicy.Infinite, period: 1, attribute: "Health", amount: -10f);
+            Effect(gc, "GE_Eat", DurationPolicy.Instant, attribute: "Health", amount: 40f);
+            gc.ApplyEffect(gc.ResolveEffect("GE_Decay"));
+            gc.Tick(0.5f);
+            Grant(gc, "GA_Eat", Wait(1.5), Apply("GE_Eat"));
+            gc.TryActivateAbility("GA_Eat");
+
+            Run(gc, 1.5, mode);
+
+            // 90 at 1; at 2 the meal (90 + 40, clamped to 100) comes before the decay: 90. The other order gives 100.
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void OutsideCall_AtTheDueInstant_SeesTheStateBeforeTheWait()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Done", DurationPolicy.Infinite, grants: "State.Done");
+            Effect(gc, "GE_Probe", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Grant(gc, "GA", Wait(1), Apply("GE_Done"));
+            gc.TryActivateAbility("GA");
+
+            gc.Tick(1f);
+            Assert.That(gc.OwnedTags.HasTag("State.Done"), Is.False, "the wait due at 1 is still pending");
+            gc.ApplyEffect(gc.ResolveEffect("GE_Probe"));
+            Assert.That(gc.OwnedTags.HasTag("State.Done"), Is.False, "an outside call at 1 comes before the wait");
+            gc.Effects.CloseInstant();
+            Assert.That(gc.OwnedTags.HasTag("State.Done"), Is.True);
+        }
+
+        [Test]
+        public void CancelAtTheDueInstant_SkipsTheTasksAfterTheWait()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Done", DurationPolicy.Infinite, grants: "State.Done");
+            var ability = Grant(gc, "GA", Wait(1), Apply("GE_Done"));
+            gc.TryActivateAbility("GA");
+
+            gc.Tick(1f);
+            ability.CancelAbility();
+            gc.Effects.CloseInstant();
+            gc.Tick(1f);
+
+            Assert.That(gc.OwnedTags.HasTag("State.Done"), Is.False);
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [TestCaseSource(nameof(Modes))]
+        public void RemoveEffectFromOwner_AtAPeriodicInstant_PreventsThatExecution(string mode)
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Decay", DurationPolicy.Infinite, period: 1, attribute: "Health", amount: -10f);
+            Grant(gc, "GA", Apply("GE_Decay"), Wait(2), Remove("GE_Decay"));
+            gc.TryActivateAbility("GA");
+
+            Run(gc, 3.0, mode);
+
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(90f), "only the execution at 1 ran");
+        }
+
+        [TestCaseSource(nameof(Modes))]
+        public void WaitsDueTogether_CompleteInTheOrderTheyBeganWaiting(string mode)
+        {
+            var gc = Owner();
+            Effect(gc, "GE_A", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Effect(gc, "GE_B", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var log = Record(gc);
+            Grant(gc, "GA_A", Wait(1), Apply("GE_A"));
+            Grant(gc, "GA_B", Wait(0.6), Apply("GE_B"));
+
+            gc.TryActivateAbility("GA_A");
+            gc.Tick(0.4f);
+            gc.TryActivateAbility("GA_B"); // due at 0.4 + 0.6 = 1, but began waiting after A
+            Run(gc, 1.6, mode);
+
+            CollectionAssert.AreEqual(new[] { "Applied GE_A @1", "Applied GE_B @1" }, log);
+        }
+
+        // ---- rule 9: waits on a condition ----
+
+        [TestCaseSource(nameof(Modes))]
+        public void WaitTagAdded_CompletesRightAfterTheEvent_BeforeTheNextExecution(string mode)
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Decay", DurationPolicy.Infinite, period: 1, attribute: "Health", amount: -10f);
+            Effect(gc, "GE_Ready", DurationPolicy.Infinite, grants: "State.Ready");
+            Effect(gc, "GE_Eat", DurationPolicy.Instant, attribute: "Health", amount: 40f);
+            gc.ApplyEffect(gc.ResolveEffect("GE_Decay"));
+            Grant(gc, "GA_Eat", TagAdded("State.Ready"), Apply("GE_Eat"));
+            Grant(gc, "GA_Ready", Wait(2), Apply("GE_Ready"));
+            gc.TryActivateAbility("GA_Eat");
+            gc.TryActivateAbility("GA_Ready");
+
+            Run(gc, 3.0, mode);
+
+            // At 2: the wait applies GE_Ready, the tag wait eats at once (90 + 40 -> 100), then the decay: 90; at 3: 80.
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(80f));
+        }
+
+        [Test]
+        public void WaitsMetByOneEvent_CompleteInTheOrderTheyBeganWaiting()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Go", DurationPolicy.Infinite, grants: "State.Go");
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Effect(gc, "GE_Q", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var log = Record(gc);
+            Grant(gc, "GA_P", TagAdded("State.Go"), Apply("GE_P"));
+            Grant(gc, "GA_Q", TagAdded("State.Go"), Apply("GE_Q"));
+            gc.TryActivateAbility("GA_Q");
+            gc.TryActivateAbility("GA_P");
+
+            gc.ApplyEffect(gc.ResolveEffect("GE_Go"));
+
+            CollectionAssert.AreEqual(new[] { "Applied GE_Go @0", "Applied GE_Q @0", "Applied GE_P @0" }, log);
+        }
+
+        [Test]
+        public void WaitTagAdded_ThatAlreadyHolds_CompletesDuringActivation()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.GrantTag("State.Go");
+            var ability = Grant(gc, "GA", TagAdded("State.Go"), Apply("GE_P"));
+
+            Assert.That(gc.TryActivateAbility("GA"), Is.True);
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [TestCaseSource(nameof(Modes))]
+        public void WaitTagRemoved_CompletesAtTheExpiryThatRemovesTheTag(string mode)
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Stun", DurationPolicy.HasDuration, 1.25f, grants: "State.Stunned");
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var log = Record(gc);
+            var ability = Grant(gc, "GA", Apply("GE_Stun"), TagRemoved("State.Stunned"), Apply("GE_P"));
+
+            gc.TryActivateAbility("GA");
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Active));
+            Run(gc, 2.0, mode);
+
+            CollectionAssert.AreEqual(new[] { "Applied GE_Stun @0", "Expired GE_Stun @1.25", "Applied GE_P @1.25" }, log);
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        // ---- rule 2: instantaneous tasks ----
+
+        [Test]
+        public void InstantTaskChain_RunsAndEndsWithinTheActivation()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Effect(gc, "GE_Buff", DurationPolicy.Infinite, attribute: "MaxHealth", amount: 50f);
+            var ability = Grant(gc, "GA", Apply("GE_Hit"), Apply("GE_Buff"), Apply("GE_Hit"), Remove("GE_Buff"), Wait(0), Apply("GE_Hit"));
+
+            Assert.That(gc.TryActivateAbility("GA"), Is.True);
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(3f));
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f));
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "ended before TryActivateAbility returned");
+            Assert.That(gc.TryActivateAbility("GA"), Is.True, "re-activatable at once");
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(6f));
+        }
+    }
+}

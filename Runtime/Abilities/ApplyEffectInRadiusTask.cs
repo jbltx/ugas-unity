@@ -45,7 +45,7 @@ namespace Jbltx.Ugas.Abilities
             _level = level;
         }
 
-        protected override void OnTick(float step)
+        protected override void OnActivate()
         {
             if (_instigator != null && _provider != null && _effect != null)
             {
