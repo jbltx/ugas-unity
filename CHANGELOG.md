@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- §18.2 rule 3: a placement's `AttributeOverrides` become Base Values before the configuration's `OwnedTags`
+  effect and startup effects, so an Instant startup effect writes over an override. `UgasController.Bootstrap`
+  takes the overrides.
+- §18.2 rule 4: an override naming an Attribute the controller does not register makes the scene invalid.
+  `SceneLoader.Load` logs an error, unloads what it loaded and throws `UgasException`; `Bootstrap` throws
+  before initialising anything.
+
 - The instigator is no longer hit by `ApplyEffectToTarget`, `ApplyEffectToActorsInRadius` or an area effect
   unless their `Affiliation` includes self (§17.2, §17.3 default `ExcludeSelf`).
 - Spatial queries break distance ties by controller creation order (`UgasController.CreationOrder`), not by
@@ -22,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - §8.3 (draft.17): `CanAfford` answers `false`, without an error, when a cost magnitude cannot be
   evaluated: a `SetByCaller` magnitude whose key was not supplied, or an `AttributeBased` one whose backing
   attribute the owner does not register.
+- §17.4 (draft.17): a world tick processes every region entry before any exit, across all regions
+  (regions in the order they were added, GCs in creation order), so a GC stepping between two regions that
+  grant the same tag keeps it throughout.
+- §17.4: `RegionDefinition` gains a filter (`RequireTags`, `ExcludeTags`). It reads every tag the GC holds,
+  including tags another region granted earlier in the same tick; a GC that stops matching is treated as
+  having left.
+- §17.2/§17.4: `Box` (`HalfExtents`, `Orientation`) and `Capsule` (`P0`/`P1` as offsets from `Origin`) are
+  real shapes instead of bounding spheres. A point exactly on a region's surface is inside.
 
 ### Added
 

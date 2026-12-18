@@ -102,16 +102,24 @@ namespace Jbltx.Ugas.Scene
                 go.transform.SetPositionAndRotation(p.Position, Quaternion.Euler(p.EulerRotation));
                 var gc = go.AddComponent<UgasController>();
                 // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
-                gc.Bootstrap(p.Controller, string.IsNullOrEmpty(p.Team) ? null : p.Team);
-
-                // Startup state order (§18.2 rule 3): attribute overrides → tags → effects.
-                var overrides = p.AttributeOverrides;
-                for (int o = 0; o < overrides.Count; o++)
+                // Startup state order (§18.2 rule 3): attribute overrides become Base Values inside the §4.3
+                // sequence, before the configuration's OwnedTags and startup effects; tags and effects follow.
+                var overrides = new List<KeyValuePair<string, float>>(p.AttributeOverrides.Count);
+                foreach (var o in p.AttributeOverrides)
+                    if (o != null) overrides.Add(new KeyValuePair<string, float>(o.Attribute, o.BaseValue));
+                try
                 {
-                    var attr = gc.FindAttribute(overrides[o].Attribute);
-                    if (attr != null) attr.BaseValue = overrides[o].BaseValue;
+                    gc.Bootstrap(p.Controller, string.IsNullOrEmpty(p.Team) ? null : p.Team, overrides);
                 }
-                gc.RecalculateAttributes();
+                catch (UgasException e)
+                {
+                    // §18.2 rule 4: an override on an unregistered Attribute makes the scene invalid. Report it
+                    // and leave nothing of the scene behind.
+                    Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {e.Message}");
+                    DestroyObject(go);
+                    loaded.Unload();
+                    throw;
+                }
 
                 var tags = p.StartupTags;
                 for (int t = 0; t < tags.Count; t++) gc.GrantTag(tags[t]);
@@ -128,6 +136,12 @@ namespace Jbltx.Ugas.Scene
             for (int i = 0; i < spawns.Count; i++) loaded.AddSpawnPoint(spawns[i]);
 
             return loaded;
+        }
+
+        private static void DestroyObject(GameObject go)
+        {
+            if (Application.isPlaying) Object.Destroy(go);
+            else Object.DestroyImmediate(go);
         }
     }
 }
