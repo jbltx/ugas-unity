@@ -520,6 +520,34 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(20f), "(0 + 1 + 1) x 10");
         }
 
+        // Review: CaptureSnapshot inside a wait continuation, with an expiry due at the same instant, refuses
+        // with a clear error and changes nothing, instead of failing in CaptureTiming; the Tick goes on.
+        [Test]
+        public void CaptureSnapshot_InsideAWaitContinuation_RefusesAndTheTickGoesOn()
+        {
+            var gc = Owner();
+            var log = Record(gc);
+            Effect(gc, "GE_Plus", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(Effect(gc, "GE_Buff", DurationPolicy.HasDuration, duration: 1f));
+            Grant(gc, "GA_A", Wait(1), Apply("GE_Plus"));
+            Exception caught = null;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (e.EffectName != "GE_Plus") return;
+                try { gc.CaptureSnapshot(); }
+                catch (Exception ex) { caught = ex; }
+            };
+            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+
+            Run(gc, 1.0, "One");
+
+            Assert.That(caught, Is.TypeOf<UgasException>());
+            Assert.That(caught.Message, Does.Contain("wait's continuation"));
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
+            Assert.That(log, Does.Contain("Expired GE_Buff @1"));
+            Assert.DoesNotThrow(() => gc.CaptureSnapshot());
+        }
+
         private GameplayAbility GrantCanceller(UgasController gc, string name, string cancels, string cooldown, params AbilityTaskDefinition[] tasks)
         {
             var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();

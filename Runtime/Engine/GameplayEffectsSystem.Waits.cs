@@ -26,6 +26,9 @@ namespace Jbltx.Ugas.Runtime
         // Set while a timed wait's continuation runs: a nested CloseInstant / Tick(0) leaves the instant to it.
         private int _waitDepth;
 
+        /// <summary>True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).</summary>
+        public bool InWaitContinuation => _waitDepth > 0;
+
         /// <summary>
         /// Schedules <paramref name="onDue"/> at <see cref="Now"/> + <paramref name="duration"/> (§10.7 rule 7).
         /// It runs in the instant of its due time, after that instant's outside calls and before its periodic

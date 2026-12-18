@@ -1103,9 +1103,17 @@ namespace Jbltx.Ugas.Runtime
         /// (non-Instant) effects with their resumable timers, and directly-granted abilities. Current
         /// values and owned tags are derived and are NOT captured as authoritative state.
         /// </summary>
+        /// <exception cref="UgasException">Called from inside a timed wait's continuation, where the
+        /// current instant cannot be closed; nothing is changed.</exception>
         public GCSnapshot CaptureSnapshot()
         {
             EnsureInitialized();
+            // A snapshot is a closed instant (§14.3.1). Inside a timed wait's continuation the running
+            // instant cannot be closed: the rest of that wait's chain and any other event due at the same
+            // instant go on after it (§10.7 rule 8). Refuse before touching any state, so the caller can
+            // catch it and the enclosing Tick carries on; capture after the Tick returns instead.
+            if (_effects.InWaitContinuation)
+                throw new UgasException("CaptureSnapshot was called from inside a timed wait's continuation, where the current instant cannot be closed (§10.7 rule 8, §14.3.1). Capture after the Tick returns.");
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
             _effects.CloseInstant();
