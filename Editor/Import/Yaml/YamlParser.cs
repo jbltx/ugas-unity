@@ -100,7 +100,7 @@ namespace Jbltx.Ugas.Editor.Yaml
                 }
 
                 var state = new ScanState();
-                int cut = Scan(content, 0, ref state, false);
+                int cut = Scan(content, 0, ref state, false, 0);
                 if (cut >= 0) content = content.Substring(0, cut);
                 content = content.TrimEnd();
                 if (content.Length == 0) continue;
@@ -112,23 +112,40 @@ namespace Jbltx.Ugas.Editor.Yaml
                 if (flowStart >= 0)
                 {
                     state = new ScanState();
-                    Scan(content, flowStart, ref state, true);
+                    Scan(content, flowStart, ref state, true, flowStart);
                     while (state.Depth > 0 || state.InSingle || state.InDouble)
                     {
+                        bool inQuote = state.InSingle || state.InDouble;
+                        // YAML folds multi-line quoted scalars with rules this subset does not
+                        // implement (escaped line breaks, blank lines as newlines): reject them.
+                        if (state.InDouble && EndsWithEscape(content))
+                            throw new YamlParseException($"Escaped line break in a quoted scalar is not supported (line {i + 1}).");
                         if (++i >= rawLines.Length || IsDocumentMarker(rawLines[i]))
                             throw new YamlParseException($"Unterminated flow collection starting at line {startLine}.");
                         string next = rawLines[i].Trim();
-                        if (!state.InSingle && !state.InDouble && next.StartsWith("#")) continue;
-                        int nextCut = Scan(next, 0, ref state, true);
-                        if (nextCut >= 0) next = next.Substring(0, nextCut);
-                        next = next.Trim();
-                        if (next.Length > 0) content += " " + next;
+                        if (inQuote && next.Length == 0)
+                            throw new YamlParseException($"Blank line in a quoted scalar is not supported (line {i + 1}).");
+                        if (!inQuote && next.StartsWith("#")) continue;
+                        if (next.Length == 0) continue;
+                        // Scan the continuation joined to what came before, so a plain scalar in
+                        // progress (an apostrophe in "The\n  '80s") is not mistaken for a quote.
+                        string joined = content + " " + next;
+                        int nextCut = Scan(joined, content.Length + 1, ref state, true, flowStart);
+                        if (nextCut >= 0) joined = joined.Substring(0, nextCut);
+                        content = joined.TrimEnd();
                     }
                 }
 
                 result.Add(new Line { Indent = indent, Content = content, Number = startLine });
             }
             return documents;
+        }
+
+        private static bool EndsWithEscape(string s)
+        {
+            int n = 0;
+            for (int p = s.Length - 1; p >= 0 && s[p] == '\\'; p--) n++;
+            return n % 2 == 1;
         }
 
         private static bool IsDocumentMarker(string raw) =>
@@ -144,7 +161,7 @@ namespace Jbltx.Ugas.Editor.Yaml
         // of open flow brackets) in state. A quote opens a quoted scalar only at a token boundary, so
         // an apostrophe inside a plain scalar ("Hero's") is text. Returns the index of an unquoted
         // "# comment", or -1.
-        private static int Scan(string s, int from, ref ScanState state, bool countBrackets)
+        private static int Scan(string s, int from, ref ScanState state, bool countBrackets, int boundaryFrom)
         {
             for (int i = from; i < s.Length; i++)
             {
@@ -162,7 +179,7 @@ namespace Jbltx.Ugas.Editor.Yaml
                         else state.InSingle = false;
                     }
                 }
-                else if ((c == '"' || c == '\'') && IsTokenBoundary(s, from, i))
+                else if ((c == '"' || c == '\'') && IsTokenBoundary(s, boundaryFrom, i))
                 {
                     if (c == '"') state.InDouble = true;
                     else state.InSingle = true;

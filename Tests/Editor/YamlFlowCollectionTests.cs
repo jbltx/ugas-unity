@@ -110,6 +110,23 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void PlainScalarContinuingWithApostrophe_IsText()
+        {
+            var m = Map("X: {Description: The\n  '80s hero, Tags: [a\n  'b]}\n");
+            var x = m.Get("X").AsMapping;
+            Assert.That(YamlParser.AsString(x.Get("Description")), Is.EqualTo("The '80s hero"));
+            Assert.That(YamlParser.AsStringList(x.Get("Tags")), Is.EqualTo(new[] { "a 'b" }));
+        }
+
+        [TestCase("X: {A: \"GE_Fire\\\n  ball\"}\n")]
+        [TestCase("X: {A: \"a\n\n  b\"}\n")]
+        [TestCase("X: {A: 'a\n\n  b'}\n")]
+        public void UnsupportedQuotedFolding_Throws(string yaml)
+        {
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse(yaml));
+        }
+
+        [Test]
         public void TwoRootFlowMappingsWithoutSeparator_Throws()
         {
             Assert.Throws<YamlParseException>(() => YamlParser.ParseAll("{Name: A}\n{Name: B}\n"));
