@@ -72,7 +72,7 @@ renamed to `*.ugasentity` is imported the same way.
 ## Documentation
 
 The manual and API reference are at **[jbltx.com/ugas-unity](https://www.jbltx.com/ugas-unity/)**. Every page
-is also plain Markdown (add `.md` to its URL), and agents can start from
+is also plain Markdown (replace `.html` with `.md` in its URL, or append `.md` to it), and agents can start from
 [`llms.txt`](https://www.jbltx.com/ugas-unity/llms.txt) or [`llms-full.txt`](https://www.jbltx.com/ugas-unity/llms-full.txt).
 
 - [Architecture](Documentation~/manual/architecture.md): package layout, backends, the aggregation pipeline.

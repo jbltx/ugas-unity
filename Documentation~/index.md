@@ -14,6 +14,6 @@ ScriptableObjects.
 - [API reference](xref:Jbltx.Ugas.Runtime): every public type of the Runtime, Editor and Dots assemblies.
 - [Changelog](manual/changelog.md)
 
-Each page is also available as plain Markdown: add `.md` to its URL (for example
-[`manual/architecture.md`](manual/architecture.md)). Agents can start from <a href="llms.txt"><code>llms.txt</code></a> or
+Each page is also available as plain Markdown: replace `.html` with `.md` in its URL, or append `.md` to it (for example
+[`manual/architecture.md`](manual/architecture.md) or <a href="manual/architecture.html.md"><code>manual/architecture.html.md</code></a>). Agents can start from <a href="llms.txt"><code>llms.txt</code></a> or
 read everything at once in <a href="llms-full.txt"><code>llms-full.txt</code></a>.

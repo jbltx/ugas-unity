@@ -3,7 +3,7 @@
 //   node Documentation~/tools/make-agent-docs.mjs
 //
 // It writes, into Documentation~/_site:
-//   - a Markdown twin next to every HTML page (append `.md` to any page URL), from the article sources and
+//   - a Markdown twin next to every HTML page (replace `.html` with `.md`, or append `.md`; X.html.md is a copy), from the article sources and
 //     from DocFX's markdown API output (obj/api-md), with cross-references resolved to links;
 //   - a <link rel="alternate" type="text/markdown"> in each HTML page pointing at its twin;
 //   - llms.txt (index, https://llmstxt.org) and llms-full.txt (every page, in the same order).
@@ -96,11 +96,26 @@ function uidList(yml, key) {
   return m ? m[1].trim().split('\n').map((l) => l.replace(/^\s*- /, '').trim()) : null;
 }
 
+// Short display name for a UID, generic-aware: System.IEquatable{UGAS.PredictionKey} -> IEquatable{PredictionKey}.
+function displayName(uid) {
+  const open = uid.indexOf('{');
+  if (open < 0) return uid.split('.').pop();
+  const args = [];
+  let depth = 0, start = open + 1;
+  for (let i = start; i < uid.length; i++) {
+    const c = uid[i];
+    if (c === '{') depth++;
+    else if (c === '}' && depth-- === 0) { args.push(uid.slice(start, i)); break; }
+    else if (c === ',' && depth === 0) { args.push(uid.slice(start, i)); start = i + 1; }
+  }
+  return `${uid.slice(0, open).split('.').pop()}{${args.map((a) => displayName(a.trim())).join(', ')}}`;
+}
+
 function relinkTypeLists(md, sitePath) {
   const ymlFile = path.join(root, 'api', path.basename(sitePath).replace(/\.md$/, '.yml'));
   if (!fs.existsSync(ymlFile)) return md;
   const yml = read(ymlFile);
-  const name = (uid) => xrefLink(uid, (resolveUid(uid, sitePath)?.name || uid.split('.').pop()).replace(/\{/g, '<').replace(/\}/g, '>'), sitePath);
+  const name = (uid) => xrefLink(uid, (resolveUid(uid, sitePath)?.name || displayName(uid)).replace(/\{/g, '<').replace(/\}/g, '>'), sitePath);
   const inheritance = uidList(yml, 'inheritance');
   if (inheritance) {
     const self = path.basename(sitePath, '.md');
@@ -165,6 +180,8 @@ function walk(dir) {
     if (!e.name.endsWith('.html') || e.name === 'toc.html') continue;
     const twin = p.replace(/\.html$/, '.md');
     if (!fs.existsSync(twin)) { missing.push(toPosix(path.relative(site, p))); continue; }
+    // Alias so both rules work: replace .html with .md (X.md) or append .md to the URL (X.html.md).
+    fs.copyFileSync(twin, p + '.md');
     const html = read(p);
     let out = html;
     if (!out.includes('type="text/markdown"')) {
@@ -210,8 +227,8 @@ const entry = (p, name) => {
 const typeName = (p) => p.title.replace(/^(Class|Struct|Interface|Enum|Delegate) /, '');
 
 let llms = `# ${pkg.displayName}\n\n> ${pkg.description}\n\n`;
-llms += `Package \`${pkg.name}\` ${pkg.version}, Unity ${pkg.unity}+. Every page of this site is available as Markdown by `
-  + `appending \`.md\` to its URL. [llms-full.txt](${url('llms-full.txt')}) has all pages in one file.\n\n`;
+llms += `Package \`${pkg.name}\` ${pkg.version}, Unity ${pkg.unity}+. Every page of this site is available as Markdown: `
+  + `replace \`.html\` with \`.md\` in its URL, or append \`.md\` to it. [llms-full.txt](${url('llms-full.txt')}) has all pages in one file.\n\n`;
 llms += `## Manual\n\n${manualCore.map((p) => entry(p)).join('\n')}\n\n`;
 for (const ns of namespaces) {
   llms += `## API: ${ns.name}\n\n`;
@@ -288,10 +305,22 @@ checkLinks(path.join(site, 'llms-full.txt'), 'llms-full.txt');
     const p = path.join(dir, e.name);
     if (e.isDirectory()) { if (e.name !== 'public') checkFooter(p); continue; }
     if (!e.name.endsWith('.html')) continue;
+    if (e.name !== 'toc.html') for (const ext of ['.md', '.html.md']) {
+      const twin = p.replace(/\.html$/, ext);
+      if (!fs.existsSync(twin)) broken.push(`${toPosix(path.relative(site, p))}: no ${ext} twin`);
+    }
     for (const m of read(p).matchAll(/href="([^"]*llms\.txt)"/g))
       if (!fs.existsSync(path.join(path.dirname(p), m[1]))) broken.push(`${toPosix(path.relative(site, p))}: ${m[1]}`);
   }
 })(site);
+// Generic type names in inheritance/implements lists must be balanced (no stray `Foo>` from a split UID).
+for (const p of pages) {
+  for (const m of p.md.matchAll(/#### (?:Inheritance|Implements)\n\n([\s\S]*?)(?=\n\n|\n?$)/g)) {
+    const text = m[1].replace(/\]\([^)]*\)/g, ']');
+    if ((text.match(/</g) || []).length !== (text.match(/>/g) || []).length || /(^|[\s\[,])[\w.]*>/.test(text.replace(/<[^<>]*>/g, '')))
+      broken.push(`${p.sitePath}: malformed type list: ${text.replace(/\s+/g, ' ')}`);
+  }
+}
 if (broken.length) {
   console.error(`${broken.length} broken local links:\n  ${broken.slice(0, 50).join('\n  ')}`);
   process.exit(1);
