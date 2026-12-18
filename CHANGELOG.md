@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unless their `Affiliation` includes self (§17.2, §17.3 default `ExcludeSelf`).
 - Spatial queries break distance ties by controller creation order (`UgasController.CreationOrder`), not by
   registration order.
+- CI: `ci/conformance~/sync.sh` also vendors the spec's conformance runners at the pinned tag, and `run.sh`
+  uses them by default, so a spec checkout past the tag no longer breaks the check. `UGAS_SPEC_REPO` still
+  selects a checkout's runners.
 
 - Re-pinned to spec `1.0.0-draft.17` (`UgasSpec.Version`) and re-vendored the corpora. The new core
   scenarios (`B15`, `B16`, `X20`, `X21`) pass.
