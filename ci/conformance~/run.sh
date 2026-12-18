@@ -92,7 +92,7 @@ fi
 # Keep the runners from writing __pycache__ into the vendored spec.
 export PYTHONDONTWRITEBYTECODE=1
 "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
-  --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" "${tol[@]}" "$@"
+  --genres "$spec_root/genres" --results "$UGAS_OBSERVED_OUT" ${tol[@]+"${tol[@]}"} "$@"
 runner_status=$?
 
 # Behaviour corpus: exact comparison, so no tolerance flags. The runner stops at the first failing scenario.
@@ -110,7 +110,7 @@ if [ -d "$engine_corpus" ]; then
   if [ -f "$UGAS_ENGINE_OUT" ]; then
     engine_log="$out_dir/engine-runner.log"
     "$python" "$engine_spec/scripts/run_core_conformance.py" --corpus "$engine_corpus" \
-      --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" "${tol[@]}" "$@" | tee "$engine_log"
+      --genres "$engine_genres" --results "$UGAS_ENGINE_OUT" ${tol[@]+"${tol[@]}"} "$@" | tee "$engine_log"
     engine_status=${PIPESTATUS[0]}
     if [ "$engine_status" -ne 0 ]; then
       # Only observation mismatches of scenarios in EngineConformanceTests.KnownFailures may fail. The run must
