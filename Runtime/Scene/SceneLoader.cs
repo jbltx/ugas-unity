@@ -19,9 +19,17 @@ namespace Jbltx.Ugas.Scene
         private readonly List<SpatialRegion> _regions = new List<SpatialRegion>();
         private readonly Dictionary<string, SceneSpawnPoint> _spawnPoints = new Dictionary<string, SceneSpawnPoint>();
         private readonly Dictionary<int, UgasController> _players = new Dictionary<int, UgasController>();
-        private UgasLocalPlayers _localPlayers;
+        private readonly UgasLocalPlayers _localPlayers;
 
-        public LoadedScene(UgasSpatialWorld world) => _world = world;
+        public LoadedScene(UgasSpatialWorld world) : this(world, null) { }
+
+        /// <summary>A scene whose <see cref="Unload"/> releases, in <paramref name="localPlayers"/>, every
+        /// player controlling one of its instances, whether the scene or title code assigned it (§11.9).</summary>
+        public LoadedScene(UgasSpatialWorld world, UgasLocalPlayers localPlayers)
+        {
+            _world = world;
+            _localPlayers = localPlayers;
+        }
 
         /// <summary>The instance the scene placed for local player <paramref name="playerIndex"/> (§18.2), or null.</summary>
         public UgasController PlacedFor(int playerIndex)
@@ -47,11 +55,10 @@ namespace Jbltx.Ugas.Scene
             if (!string.IsNullOrEmpty(id)) _instances[id] = gc;
         }
 
-        internal void AddPlayer(int playerIndex, UgasController gc, UgasLocalPlayers localPlayers)
+        internal void AddPlayer(int playerIndex, UgasController gc)
         {
             _players[playerIndex] = gc;
-            _localPlayers = localPlayers;
-            localPlayers?.SetControlled(playerIndex, gc);
+            _localPlayers?.SetControlled(playerIndex, gc);
         }
 
         internal void AddRegion(SpatialRegion region) => _regions.Add(region);
@@ -107,7 +114,7 @@ namespace Jbltx.Ugas.Scene
         /// of the scene is left behind.</exception>
         public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players)
         {
-            var loaded = new LoadedScene(world);
+            var loaded = new LoadedScene(world, players);
             if (scene == null || world == null) return loaded;
 
             // §18.2 Player control: two enabled placements naming one PlayerIndex is an authoring error. Checked
@@ -160,7 +167,7 @@ namespace Jbltx.Ugas.Scene
 
                 world.Register(gc);
                 loaded.AddInstance(p.InstanceId, gc);
-                if (p.HasPlayerIndex) loaded.AddPlayer(p.PlayerIndex, gc, players);
+                if (p.HasPlayerIndex) loaded.AddPlayer(p.PlayerIndex, gc);
             }
 
             // 3. Spawn points last — registered, they instantiate nothing (§18.4).

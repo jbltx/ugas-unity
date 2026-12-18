@@ -157,5 +157,21 @@ namespace Jbltx.Ugas.Tests.Editor
             _loaded.Unload();
             Assert.That(players.GetControlled(1), Is.Null, "a despawned GC is controlled by nobody");
         }
+
+        [Test]
+        public void SceneWithoutPlayerIndex_UnloadReleasesPlayerTitleCodeAssigned()
+        {
+            var cfg = Config();
+            var players = new UgasLocalPlayers();
+            _loaded = Load(Scene(new ScenePlacement { Controller = cfg, InstanceId = "car" }), players);
+            var car = _loaded.Instance("car");
+            players.SetControlled(0, car);
+
+            int released = 0;
+            players.ControlChanged += (index, previous, next) => { if (index == 0 && previous == car && next == null) released++; };
+            _loaded.Unload();
+            Assert.That(players.GetControlled(0), Is.Null, "a despawned GC is controlled by nobody");
+            Assert.That(released, Is.EqualTo(1), "the release is notified");
+        }
     }
 }
