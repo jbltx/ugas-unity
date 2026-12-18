@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor.Yaml;
 using Jbltx.Ugas.Input;
@@ -342,7 +344,13 @@ namespace Jbltx.Ugas.Editor
                         errors.Add($"binding '{action}': '{field}' (§11.5) is not supported yet by the Unity runtime; " +
                                    "remove it or wait for runtime support rather than import a binding that behaves differently.");
                 if (bm.Get("Inputs") is YamlSequence inputs)
+                {
                     foreach (var i in inputs.Items) CheckDeviceInput(i, action, errors);
+                    if (inputs.Items.Count > 1 && inputs.Items.Any(IsAxisComponent))
+                        errors.Add($"binding '{action}': several 'Inputs' with single-axis components form an axis binding " +
+                                   "(§11.5, one entry per X/Y/Z component), which is not supported yet by the Unity runtime; " +
+                                   "importing it as a chord would lose direction and magnitude.");
+                }
                 if (bm.Get("CompositeInputs") is YamlMapping cm)
                     foreach (var key in cm.Keys) CheckDeviceInput(cm.Get(key), action, errors);
             }
@@ -354,6 +362,21 @@ namespace Jbltx.Ugas.Editor
         /// <c>HoldThreshold</c> (hold-to-activate) and <c>Tags</c> (per-binding <c>RequiredTags</c>).
         /// </summary>
         public static readonly string[] UnsupportedBindingFields = { "HoldThreshold", "Tags" };
+
+        /// <summary>
+        /// Whether an input names one analog axis component of the catalogue (<c>Mouse.Axis.X</c>,
+        /// <c>Gamepad.LeftStick.Y</c>, <c>Gyro.Pitch</c>...). The importer cannot see the bound action's value type,
+        /// so a multi-input binding holding such an input is taken to be an §11.5 axis binding, not a chord.
+        /// </summary>
+        private static bool IsAxisComponent(YamlNode n)
+        {
+            if (!(n is YamlMapping m)) return false;
+            string device = Str(m.Get("Device"));
+            string input = Str(m.Get("Input")) ?? "";
+            if (!DeviceInputCatalogue.IsAllowed(device, input)) return false;
+            if (device == "Gyro") return true;
+            return (device == "Mouse" || device == "Gamepad") && (input.EndsWith(".X", StringComparison.Ordinal) || input.EndsWith(".Y", StringComparison.Ordinal));
+        }
 
         private static void CheckDeviceInput(YamlNode n, string action, List<string> errors)
         {

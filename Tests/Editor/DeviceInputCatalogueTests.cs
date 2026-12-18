@@ -93,6 +93,51 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
+        [TestCase("Gamepad", "Gamepad.LeftStick.X", "Gamepad.LeftStick.Y")]
+        [TestCase("Mouse", "Mouse.Axis.X", "Mouse.Axis.Y")]
+        public void MultiInputAxisComponents_AreNotImportedAsChord(string device, string x, string y)
+        {
+            string yaml =
+                "ActionSet: OnFoot\n" +
+                "Bindings:\n" +
+                "  - Action: Move\n" +
+                "    Inputs:\n" +
+                $"      - Device: {device}\n        Input: {x}\n" +
+                $"      - Device: {device}\n        Input: {y}\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(built, Is.Empty, "an axis binding must not import as a digital chord");
+                Assert.That(errors.Single(), Does.Contain("'Move'").And.Contain("not supported yet"));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        [Test]
+        public void KeyboardChord_StillImportsAsChord()
+        {
+            const string yaml =
+                "ActionSet: OnFoot\n" +
+                "Bindings:\n" +
+                "  - Action: AltSlot\n" +
+                "    Inputs:\n" +
+                "      - Device: Keyboard\n        Input: Key.LeftShift\n" +
+                "      - Device: Keyboard\n        Input: Key.1\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(errors, Is.Empty);
+                Assert.That(((InputMappingDefinition)built.Single()).Bindings[0].Kind, Is.EqualTo(BindingKind.Chord));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
         private static IEnumerable<string> VendoredEntityFiles()
         {
             string root = CorpusPaths.SpecRoot;
@@ -118,13 +163,14 @@ namespace Jbltx.Ugas.Tests.Editor
                 mappings += built.Count(o => o is InputMappingDefinition);
                 // Action sets, actions, modifiers and scenes are not imported yet; that error predates the catalogue.
                 // Bindings using HoldThreshold or Tags are rejected on purpose until the runtime supports them
-                // (survival-crafting PC, action PC and gamepad mappings at draft.17).
+                // (survival-crafting PC, action PC and gamepad mappings at draft.17), and so are multi-input axis bindings
+                // (§11.5 axis binding, e.g. shooter gamepad Move and mouse Look) until the runtime has an axis binding kind.
                 failures.AddRange(errors.Where(e => !e.Contains("could not determine entity kind") && !e.Contains("not supported yet"))
                     .Select(e => $"{file}: {e}"));
                 foreach (var o in built) Object.DestroyImmediate(o);
             }
             Assert.That(failures, Is.Empty);
-            Assert.That(mappings, Is.GreaterThanOrEqualTo(12), "the genre packs' input mappings without unsupported fields were imported");
+            Assert.That(mappings, Is.GreaterThanOrEqualTo(6), "the genre packs' input mappings without unsupported fields or axis bindings were imported (6 at draft.17)");
         }
     }
 }
