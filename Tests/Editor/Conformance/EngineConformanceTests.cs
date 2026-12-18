@@ -22,9 +22,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            ["E07-executions-of-every-controller-precede-expiries"] =
-                "§9.3 rule 4 (draft.17): each UgasController ticks its own effects, so an expiry on one controller is " +
-                "processed before a periodic execution due at the same instant on another, which then misses the buff",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

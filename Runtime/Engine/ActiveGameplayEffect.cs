@@ -12,6 +12,13 @@ namespace Jbltx.Ugas.Runtime
     {
         public int Handle;
         public GameplayEffectDefinition Definition;
+
+        /// <summary>
+        /// When this instance became active, as a position in its <see cref="UgasWorld"/>'s activation order
+        /// (§9.3 rule 4): at one instant the executions, then the expiries, of every controller in the world are
+        /// processed in ascending order of this value. 0 while the instance waits in a RunInSequence queue.
+        /// </summary>
+        public long ActivationOrder;
         public int Level = 1;
 
         public bool HasDuration;
@@ -103,6 +110,7 @@ namespace Jbltx.Ugas.Runtime
         {
             Handle = 0;
             Definition = null;
+            ActivationOrder = 0;
             Level = 1;
             HasDuration = false;
             ActivatedAt = 0;

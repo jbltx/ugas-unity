@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §9.3 rule 4 and §10.7 rule 8 across controllers: `UgasWorld` is a clock shared by controllers that can
+  affect one another. At one instant it runs the due waits of all of them in the order they began waiting,
+  then every periodic execution in world-wide activation order, then every expiry. Each controller starts
+  in a world of its own, so a lone controller is unchanged; `UgasWorld.Add` joins one. Running effects are
+  never re-timed: `Add` throws `InvalidOperationException` unless the controller has no active or queued
+  effects and no pending waits, or its clock reads exactly the world's, so add controllers before their
+  effects start. `UgasController.Tick` advances its whole world, and Update advances it once per frame. The engine
+  driver runs each scenario's controllers in one world, and E07 passes at every step size.
 - §17.2 default team model: an optional `Team` on a controller configuration (imported from `Team`) and on a
   scene placement (`ScenePlacement.Team`, which wins), or given by code through `Bootstrap(config, team)` /
   `AssignTeam`. Same team is Allied, different teams Hostile, no team Neutral; the team is fixed for the
@@ -40,8 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Engine conformance (series E): `sync.sh` vendors `conformance/engine`, and `run.sh` replays it by default
   (`EngineConformance` category) and checks it with the spec runner's `--results`. The driver reads several
   controllers, inline `AttributeBased` magnitudes (with `Snapshot`) and pack ability activation.
-  E01, E02, E03, E05 and E06 pass at small and large steps; E04 (supplied target, team model) and E07
-  (one event order across controllers) are known failures.
+  E01, E02, E03, E05, E06 and E07 pass at small and large steps; E04 (supplied target, team model) is a
+  known failure.
 
 - `MagnitudeDefinition.Snapshot`, imported from an AttributeBased magnitude's `Snapshot` (§9.4.2): the
   magnitude is evaluated once at application and kept for the instance's lifetime.

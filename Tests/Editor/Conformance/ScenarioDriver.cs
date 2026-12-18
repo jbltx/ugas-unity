@@ -47,6 +47,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 // Engine part: the spatial index of the controllers' anchors (§17.1). Teams use the default team
                 // model (§17.2), which every controller has unless a title replaces it. With one controller both are inert.
                 var spatial = new SimpleSpatialProvider();
+                // The controllers of a scenario can affect one another, so they share one clock (§9.3 rule 4).
+                var clock = new UgasWorld();
 
                 // Controllers are created in declared order, each one completely (§4.3: starting values, owned
                 // tags, then its startup effects) before the next, all at t = 0.
@@ -57,6 +59,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     if (spec.Position is Vector3 position) go.transform.position = position;
                     var gc = go.AddComponent<UgasController>();
                     var l = new Live { Id = spec.Id, Gc = gc };
+                    clock.Add(gc);
                     gc.Effects.OnEffectEvent += e => l.Events.Add(e);
                     foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
                     // A pack entry's `team` replaces the configuration's, as a scene placement's does (§17.2, §18.2).
@@ -89,7 +92,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 double now = 0;
                 foreach (double t in Stops(s, mode))
                 {
-                    Advance(live, ref now, t, mode);
+                    Advance(clock, ref now, t, mode);
 
                     // Timeline entries in file order, applications and activations alike; then explicit removals
                     // and cancellations in timeline order (§9.3 rule 6).
@@ -133,7 +136,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     }
 
                     // Every application and removal of this instant is made: let the runtime run what is due at it.
-                    foreach (var l in live) l.Gc.Effects.CloseInstant();
+                    clock.CloseInstant();
                     Observe(s, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t), Observed);
                     for (int i = 0; i < s.Expect.Count; i++)
                     {
@@ -203,14 +206,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             return stops;
         }
 
-        // Every controller gets the same update, in declared order.
-        private static void Advance(List<Live> live, ref double now, double target, StepMode mode)
+        // One update of the shared world advances every controller (§9.3 rule 4).
+        private static void Advance(UgasWorld clock, ref double now, double target, StepMode mode)
         {
             while (target - now > TimeEps)
             {
                 double dt = target - now;
                 if (mode == StepMode.Fixed && dt > 0.1 + TimeEps) dt = 0.1;
-                foreach (var l in live) l.Gc.Tick((float)dt);
+                clock.Tick((float)dt);
                 now += dt;
             }
             now = target;

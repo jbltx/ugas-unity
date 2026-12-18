@@ -106,13 +106,17 @@ namespace Jbltx.Ugas.Runtime
             if (_committing) _afterCommit.Add(ReleaseLiveDependents);
             else ReleaseLiveDependents();
             if (_effects == null) return;
+            // Leave a shared world: a destroyed controller is no longer advanced with it.
+            _effects.World.Depart(_effects); // deferred past an operation in progress
             if (InTx) DeferRequest(() => RetireAttempts(_ => true));
             else RetireAttempts(_ => true);
         }
 
         private void Update()
         {
-            if (_tickFromUpdate) Tick(Time.deltaTime);
+            EnsureInitialized();
+            // In a shared world the first member's Update of a frame advances every member (§9.3 rule 4).
+            if (_tickFromUpdate) _effects.World.TickFrame(Time.frameCount, Time.deltaTime);
             else ProcessActivationTimeouts();
         }
 
@@ -667,7 +671,7 @@ namespace Jbltx.Ugas.Runtime
         public void ProcessActivationTimeouts()
         {
             // A sweep mid-commit would terminalize attempts whose notifications a rollback then drops.
-            if (DeferWhileCommitting(ProcessActivationTimeouts)) return;
+            if (_committing) { _afterCommit.Add(ProcessActivationTimeouts); return; }
             if (_attemptsInStartOrder.Count == 0) return;
             double now = MonotonicMillis;
             _dueScratch.Clear();
@@ -829,6 +833,8 @@ namespace Jbltx.Ugas.Runtime
         //  - throws InvalidOperationException (the caller needs a result now, which a deferral cannot give):
         //    TryActivateAbility, BeginActivation, GrantAbility, GameplayAbility.TryActivate, RestoreSnapshot
         //    and the effects system's restore primitives.
+        internal bool Committing => _committing;
+
         internal bool DeferWhileCommitting(Action request)
         {
             if (!_committing) return false;
@@ -1150,11 +1156,35 @@ namespace Jbltx.Ugas.Runtime
         {
             EnsureInitialized();
             if (DeferWhileCommitting(() => Tick(deltaSeconds))) return;
-            _effects.Tick(deltaSeconds);
+            // The world advances the effects of every controller in it, then ticks each one's tasks (TickTasks).
+            _effects.World.Tick(deltaSeconds);
+        }
+
+        /// <summary>
+        /// The world whose clock this controller runs on (§9.3 rule 4). A controller starts in a world of its
+        /// own; <see cref="UgasWorld.Add(UgasController)"/> puts controllers that can affect each other in one.
+        /// </summary>
+        public UgasWorld World
+        {
+            get { EnsureInitialized(); return _effects.World; }
+        }
+
+        // The per-controller part of a world Tick: ability tasks, then activation timeouts.
+        private List<GameplayAbility> _tickScratch;
+
+        internal void TickTasks(float deltaSeconds)
+        {
             // Snapshot: an end callback may grant or ungrant abilities mid-tick.
-            var ticking = new GameplayAbility[_abilities.Count];
-            _abilities.Values.CopyTo(ticking, 0);
-            for (int i = 0; i < ticking.Length; i++) ticking[i].TickTasks(deltaSeconds);
+            // Reused across ticks; a nested tick from a callback finds it taken and uses its own.
+            var ticking = _tickScratch ?? new List<GameplayAbility>();
+            _tickScratch = null;
+            try
+            {
+                ticking.Clear();
+                ticking.AddRange(_abilities.Values);
+                for (int i = 0; i < ticking.Count; i++) ticking[i].TickTasks(deltaSeconds);
+            }
+            finally { ticking.Clear(); _tickScratch = ticking; }
             ProcessActivationTimeouts();
         }
 

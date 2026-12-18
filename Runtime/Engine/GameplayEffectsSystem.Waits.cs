@@ -9,25 +9,26 @@ namespace Jbltx.Ugas.Runtime
     {
         private sealed class Wait
         {
-            public int Seq;
+            public int Seq;       // this wait's id (CancelWait)
+            public long Order;    // when it began waiting, world-wide (§10.7 rule 8)
             public double Due;    // +Infinity for a condition wait
             public double Scale;  // the wait's duration: its same-instant tolerance (§9.3 rule 7)
             public Func<bool> Condition;
             public Action OnDone;
         }
 
-        // In the order they began waiting (ascending Seq).
+        // In the order they began waiting (ascending Order).
         private readonly List<Wait> _waits = new List<Wait>();
         private int _nextWaitSeq = 1;
         // Condition waits met by an event, captured at that event and completed in capture order (rule 9).
         // One list per event being handled: a completion's own event completes its waits before returning.
         private readonly List<List<Wait>> _metWaits = new List<List<Wait>>();
         private int _conditionHold;
-        // Set while a timed wait's continuation runs: a nested CloseInstant / Tick(0) leaves the instant to it.
-        private int _waitDepth;
-
-        /// <summary>True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).</summary>
-        public bool InWaitContinuation => _waitDepth > 0;
+        /// <summary>
+        /// True while a timed wait's continuation runs, on any controller of the world; the current instant
+        /// cannot be closed then (§10.7 rule 8).
+        /// </summary>
+        public bool InWaitContinuation => World.InWaitContinuation;
 
         /// <summary>
         /// Schedules <paramref name="onDue"/> at <see cref="Now"/> + <paramref name="duration"/> (§10.7 rule 7).
@@ -37,7 +38,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal int ScheduleWait(double duration, Action onDue)
         {
-            var w = new Wait { Seq = _nextWaitSeq++, Due = Now + duration, Scale = duration, OnDone = onDue };
+            var w = new Wait { Seq = _nextWaitSeq++, Order = World.NextWaitOrder(), Due = Now + duration, Scale = duration, OnDone = onDue };
             _waits.Add(w);
             return w.Seq;
         }
@@ -48,7 +49,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal int ScheduleCondition(Func<bool> condition, Action onMet)
         {
-            var w = new Wait { Seq = _nextWaitSeq++, Due = double.PositiveInfinity, Condition = condition, OnDone = onMet };
+            var w = new Wait { Seq = _nextWaitSeq++, Order = World.NextWaitOrder(), Due = double.PositiveInfinity, Condition = condition, OnDone = onMet };
             _waits.Add(w);
             return w.Seq;
         }
@@ -77,7 +78,7 @@ namespace Jbltx.Ugas.Runtime
                 && (double.IsPositiveInfinity(target) || w.Due + 1e-9 * w.Scale + 1e-15 * Math.Max(1.0, Math.Abs(target)) < target);
         }
 
-        private bool AnyWaitDueAt(double t)
+        internal bool AnyWaitDueAt(double t)
         {
             for (int i = 0; i < _waits.Count; i++) if (WaitInInstant(_waits[i], t, double.PositiveInfinity)) return true;
             return false;
@@ -93,22 +94,35 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
-        // Rule 8: every wait due in the instant, in the order it began waiting, each followed at once by what it
-        // leads to (its callback). Rescans after each: a callback may schedule or cancel waits.
-        private void RunDueWaits(double t, double target)
+        // Rule 8: the world runs every wait due in the instant, on any of its controllers, in the order it began
+        // waiting, each followed at once by what it leads to (its callback). It asks each member for its first
+        // due wait, runs the earliest, and asks again: a callback may schedule or cancel waits.
+        internal bool FirstDueWait(double t, double target, out long order)
         {
-            while (true)
-            {
-                Wait next = null;
-                for (int i = 0; i < _waits.Count; i++)
-                    if (WaitInInstant(_waits[i], t, target)) { next = _waits[i]; break; }
-                if (next == null) return;
-                _waits.Remove(next);
-                _waitDepth++;
-                try { next.OnDone(); }
-                finally { _waitDepth--; }
-                AfterEvent();
-            }
+            for (int i = 0; i < _waits.Count; i++)
+                if (WaitInInstant(_waits[i], t, target)) { order = _waits[i].Order; return true; }
+            order = 0;
+            return false;
+        }
+
+        internal void RunFirstDueWait(double t, double target)
+        {
+            Wait next = null;
+            for (int i = 0; i < _waits.Count; i++)
+                if (WaitInInstant(_waits[i], t, target)) { next = _waits[i]; break; }
+            if (next == null) return;
+            _waits.Remove(next);
+            World.WaitDepth++;
+            try { next.OnDone(); }
+            finally { World.WaitDepth--; }
+            AfterEvent();
+        }
+
+        private bool HasWaits => _waits.Count > 0;
+
+        private void ReorderWaits(UgasWorld world)
+        {
+            for (int i = 0; i < _waits.Count; i++) _waits[i].Order = world.NextWaitOrder();
         }
 
         // Rule 9: called after each event. Captures every condition wait met right now (in the order they began
