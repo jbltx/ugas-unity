@@ -32,8 +32,14 @@ namespace Jbltx.Ugas.Editor
             "PressThreshold", "Min", "Max", "CalculatorClass"
         };
 
-        /// <summary>The files that contributed a modifier or an action, for import dependencies.</summary>
+        /// <summary>
+        /// The files that contributed a modifier or an action, plus those that failed to parse (fixing one may
+        /// add a modifier or action), for import dependencies.
+        /// </summary>
         public readonly List<string> SourceFiles = new List<string>();
+
+        /// <summary>The pack files that failed to parse, with their parse error.</summary>
+        public readonly List<(string path, string error)> UnreadableFiles = new List<(string, string)>();
 
         /// <summary>Builds the context from every <c>*.yaml</c> and <c>*.ugasentity</c> file in <paramref name="directory"/>.</summary>
         public static InputPackContext FromDirectory(string directory, string exceptPath = null)
@@ -49,7 +55,10 @@ namespace Jbltx.Ugas.Editor
             return FromFiles(files);
         }
 
-        /// <summary>Builds the context from (path, text) pairs. Files that do not parse are ignored.</summary>
+        /// <summary>
+        /// Builds the context from (path, text) pairs. Files that do not parse contribute nothing, but stay in
+        /// <see cref="SourceFiles"/> and <see cref="UnreadableFiles"/>.
+        /// </summary>
         public static InputPackContext FromFiles(IEnumerable<(string path, string text)> files)
         {
             var ctx = new InputPackContext();
@@ -58,7 +67,12 @@ namespace Jbltx.Ugas.Editor
             {
                 List<YamlNode> docs;
                 try { docs = YamlParser.ParseAll(text); }
-                catch (YamlParseException) { continue; }
+                catch (YamlParseException e)
+                {
+                    ctx.SourceFiles.Add(path);
+                    ctx.UnreadableFiles.Add((path, e.Message));
+                    continue;
+                }
                 bool used = false;
                 foreach (var d in docs)
                 {
@@ -103,9 +117,16 @@ namespace Jbltx.Ugas.Editor
             modifier = default;
             error = name != null && _invalidModifiers.TryGetValue(name, out var why)
                 ? why
-                : "no Input Modifier with this Name in the pack (§11.6); add it to the pack's input_modifiers file";
+                : "no Input Modifier with this Name in the pack (§11.6); add it to the pack's input_modifiers file" +
+                  UnreadableNote();
             return false;
         }
+
+        private string UnreadableNote()
+            => UnreadableFiles.Count == 0
+                ? ""
+                : "; these pack files did not parse: " +
+                  string.Join("; ", UnreadableFiles.Select(u => $"{Path.GetFileName(u.path)} ({u.error})"));
 
         /// <summary>Whether a document is an Input Modifier (§11.6): a Type and only modifier fields.</summary>
         public static bool IsModifier(YamlMapping m)

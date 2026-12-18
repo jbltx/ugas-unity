@@ -171,6 +171,23 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void MalformedPackFile_IsStillADependency_AndItsErrorShowsWhereAModifierIsMissing()
+        {
+            var pack = InputPackContext.FromFiles(new[]
+            {
+                ("input_modifiers.yaml", "Name: M\nType: [Clamp\n"),
+                ("input_actions.yaml", "Name: Fire\nValueType: Digital\n"),
+                ("notes.yaml", "Title: unrelated\n"),
+            });
+            Assert.That(pack.SourceFiles, Is.EquivalentTo(new[] { "input_modifiers.yaml", "input_actions.yaml" }));
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Fire\n    Inputs:\n" +
+                          "      - Device: Mouse\n        Input: Mouse.LeftButton\n    Modifiers:\n      - M\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
+            _spawned.AddRange(built);
+            Assert.That(errors.Single(), Does.Contain("modifier 'M'").And.Contain("input_modifiers.yaml"));
+        }
+
+        [Test]
         public void VendoredShooterGamepad_LookIsAStickAxisThroughItsModifiers()
         {
             string dir = Path.Combine(CorpusPaths.SpecRoot, "genres", "shooter", "entities");
