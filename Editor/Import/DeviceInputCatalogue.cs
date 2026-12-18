@@ -89,15 +89,21 @@ namespace Jbltx.Ugas.Editor
         public static InputClass? Classify(string device, string input)
             => IsCatalogued(device) && input != null && Names[device].TryGetValue(input, out var c) ? c : (InputClass?)null;
 
+        /// <summary>The §11.5 <c>DeviceInput.Device</c> enum of the input_mapping schema (case-sensitive).</summary>
+        public static readonly string[] Devices = { "Keyboard", "Mouse", "Gamepad", "Touch", "Gyro", "Custom" };
+
+        /// <summary>Whether <paramref name="device"/> is a value of the schema's Device enum (exact, case-sensitive).</summary>
+        public static bool IsKnownDevice(string device) => device != null && Array.IndexOf(Devices, device) >= 0;
+
         /// <summary>Whether <paramref name="device"/> has a closed catalogue of input names.</summary>
         public static bool IsCatalogued(string device) => device != null && Names.ContainsKey(device);
 
         /// <summary>
-        /// Whether <paramref name="input"/> may be bound on <paramref name="device"/>: always true for a device
-        /// without a catalogue, otherwise true only for a catalogued name.
+        /// Whether <paramref name="input"/> may be bound on <paramref name="device"/>: false for a device outside
+        /// <see cref="Devices"/>, true for Touch and Custom (no catalogue), otherwise true only for a catalogued name.
         /// </summary>
         public static bool IsAllowed(string device, string input)
-            => !IsCatalogued(device) || (input != null && Names[device].ContainsKey(input));
+            => IsKnownDevice(device) && (!IsCatalogued(device) || input != null && Names[device].ContainsKey(input));
 
         /// <summary>The catalogued names of <paramref name="device"/>, or an empty set.</summary>
         public static IReadOnlyCollection<string> NamesOf(string device)

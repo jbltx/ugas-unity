@@ -59,6 +59,37 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(errors[0], Does.Contain($"'{input}'").And.Contain("§11.4").And.Contain(device));
         }
 
+        [TestCase("keyboard", "Key.E")]
+        [TestCase("Keybaord", "Key.E")]
+        [TestCase("Joystick", "Trigger")]
+        [TestCase("touch", "Touch.Button.Hint")]
+        [TestCase("custom", "Throttle")]
+        public void UnknownDevice_IsImportError(string device, string input)
+        {
+            var built = UgasSpecImporter.BuildAll(Mapping(device, input), "input_mapping_test.yaml", out var errors);
+            Assert.That(built, Is.Empty);
+            Assert.That(errors.Single(), Does.Contain($"'{device}'").And.Contain("Keyboard, Mouse, Gamepad, Touch, Gyro, Custom"));
+        }
+
+        [Test]
+        public void MissingDevice_IsImportError()
+        {
+            const string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Slot1\n    Inputs:\n      - Input: Key.E\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            Assert.That(built, Is.Empty);
+            Assert.That(errors.Single(), Does.Contain("missing 'Device'").And.Contain("Keyboard, Mouse, Gamepad, Touch, Gyro, Custom"));
+        }
+
+        [TestCase("Touch")]
+        [TestCase("Custom")]
+        public void MissingInput_IsImportError(string device)
+        {
+            string yaml = $"ActionSet: OnFoot\nBindings:\n  - Action: Slot1\n    Inputs:\n      - Device: {device}\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
+            Assert.That(built, Is.Empty);
+            Assert.That(errors.Single(), Does.Contain("missing 'Input'"));
+        }
+
         [Test]
         public void CompositeSlotOutsideCatalogue_IsImportError()
         {

@@ -391,6 +391,17 @@ namespace Jbltx.Ugas.Editor
                 errors.Add($"binding '{action}': 'CustomDeviceName' (§11.5) is not supported yet by the Unity runtime.");
             string device = Str(m.Get("Device"));
             string input = Str(m.Get("Input"));
+            if (!DeviceInputCatalogue.IsKnownDevice(device))
+            {
+                errors.Add($"binding '{action}': " + (device == null ? "missing 'Device'" : $"unknown Device '{device}'") +
+                           " (§11.5). Allowed devices (case-sensitive): " + string.Join(", ", DeviceInputCatalogue.Devices) + ".");
+                return;
+            }
+            if (input == null)
+            {
+                errors.Add($"binding '{action}': missing 'Input' for Device '{device}' (§11.5).");
+                return;
+            }
             if (DeviceInputCatalogue.IsAllowed(device, input)) return;
             errors.Add($"binding '{action}': '{input}' is not a {device} input in the closed catalogue of " +
                        $"{DeviceInputCatalogue.Source}. Allowed {device} inputs: " +
