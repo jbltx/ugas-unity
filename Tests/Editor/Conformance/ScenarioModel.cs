@@ -120,6 +120,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Index = index++,
                     At = Num(e["at"]),
                     Apply = e.TryGetValue("apply", out var ap) ? (string)ap : null,
+                    Level = e.TryGetValue("level", out var lv) ? (int)Num(lv) : 1,
                     Activate = e.TryGetValue("activate", out var ac) ? (string)ac : null,
                     Id = e.TryGetValue("id", out var tid) ? (string)tid : null,
                     RemoveAt = e.TryGetValue("remove_at", out var r) ? Num(r) : (double?)null,
@@ -127,6 +128,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Target = e.TryGetValue("target", out var tg) ? (string)tg : null,
                     Source = e.TryGetValue("source", out var src) ? (string)src : null,
                     Controller = e.TryGetValue("controller", out var ct) ? (string)ct : null,
+                    Move = e.TryGetValue("move", out var mv) ? (string)mv : null,
+                    To = e.TryGetValue("to", out var to) ? (List<object>)to : null,
+                    Evaluate = e.TryGetValue("evaluate", out var ev) ? (string)ev : null,
                 });
             }
             foreach (var o in (List<object>)d["expect"]) s.Expect.Add((Dictionary<string, object>)o);
@@ -148,6 +152,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public double At;
         /// <summary>The effect applied, or null for an activation.</summary>
         public string Apply;
+        /// <summary>With `apply`: the Level the application is made at (§9.9). Omitted: 1.</summary>
+        public int Level = 1;
         /// <summary>The ability activated (engine part), or null for an application.</summary>
         public string Activate;
         public string Id;
@@ -160,7 +166,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Several controllers: the controller that activates.</summary>
         public string Controller;
 
+        /// <summary>Scene part: the controller a `move` entry sets the anchor of, and where (`to`).</summary>
+        public string Move;
+        public List<object> To;
+        /// <summary>Scene part: `evaluate: "regions"`, one §17.4 evaluation.</summary>
+        public string Evaluate;
+
         /// <summary>The controller this entry acts on (null with a single controller).</summary>
-        public string Actor => Activate != null ? Controller : Target;
+        public string Actor => Activate != null ? Controller : Move ?? Target;
     }
 }

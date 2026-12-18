@@ -30,6 +30,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Execution policies
 
             // Genre packs
+
+            // Curves (series M, draft.19)
+            ["M09-merge-takes-the-latest-level"] = "§9.6: a merge keeps the instance's first Level; it must take the latest application's Level, which its curve magnitudes then read",
+            ["M10-merge-level-changes-later-executions"] = "§9.6: a merge keeps the instance's first Level, so later periodic executions keep reading the curve at the old Level",
+            ["M11-unresolved-curve-fails-the-application"] = "§9.4.2: a magnitude naming a curve that is not registered falls back to its flat Value; the application must fail as a whole",
+            ["M12-a-refused-curve-resolves-nothing"] = "§9.4.2: the runtime does not validate curve data (points out of order, a duplicate Name) and cannot refuse a curve, so a magnitude reading one resolves instead of failing the application",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();

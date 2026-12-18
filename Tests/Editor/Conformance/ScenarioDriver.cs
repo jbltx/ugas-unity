@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Scene;
 using Jbltx.Ugas.Spatial;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -42,6 +43,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var live = new List<Live>();
             var byId = new Dictionary<string, Live>();
             var objects = new List<GameObject>();
+            LoadedScene loaded = null;
             try
             {
                 // Engine part: the spatial index of the controllers' anchors (§17.1). Teams use the default team
@@ -49,6 +51,42 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var spatial = new SimpleSpatialProvider();
                 // The controllers of a scenario can affect one another, so they share one clock (§9.3 rule 4).
                 var clock = new UgasWorld();
+
+                // Scene part: the placements are the controllers, loaded by the runtime's SceneLoader (§18.3).
+                UgasSpatialWorld spatialWorld = null;
+                if (world.Scene != null)
+                {
+                    spatialWorld = new UgasSpatialWorld(spatial);
+                    bool ignore = UnityEngine.TestTools.LogAssert.ignoreFailingMessages;
+                    UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // a refused scene logs an error
+                    try { loaded = SceneLoader.Load(world.Scene, spatialWorld); }
+                    catch (UgasException) { loaded = null; }
+                    finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = ignore; }
+                    for (int i = 0; i < s.Expect.Count; i++)
+                        if ((string)s.Expect[i]["check"] == "scene")
+                            observations[i] = new Dictionary<string, object> { ["loaded"] = loaded != null };
+                    if (loaded == null) return new List<object>(observations);
+                    foreach (string id in world.SceneIds)
+                    {
+                        var gc = loaded.Instance(id);
+                        // Subscribed only now: SceneLoader bootstraps each placement (overrides, owned tags, startup
+                        // effects, StartupTags, StartupEffects) inside Load, with no hook to observe it first.
+                        var l = new Live { Id = id, Gc = gc };
+                        clock.Add(gc);
+                        gc.Effects.OnEffectEvent += e => l.Events.Add(e);
+                        foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
+                        foreach (var curve in world.Curves) gc.RegisterCurve(curve.Key, curve.Value);
+                        gc.SpatialProvider = spatial;
+                        if (world.SceneAbilities.TryGetValue(id, out var grants))
+                            foreach (var grant in grants)
+                                if (gc.GetAbility(grant.Key) == null && world.Abilities.TryGetValue(grant.Key, out var ability))
+                                    gc.GrantAbility(ability, grant.Value);
+                        live.Add(l);
+                        byId[id] = l;
+                    }
+                    // Membership is evaluated once at load, then only at `evaluate` entries.
+                    spatialWorld.Tick();
+                }
 
                 // Controllers are created in declared order, each one completely (§4.3: starting values, owned
                 // tags, then its startup effects) before the next, all at t = 0.
@@ -62,6 +100,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     clock.Add(gc);
                     gc.Effects.OnEffectEvent += e => l.Events.Add(e);
                     foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
+                    foreach (var curve in world.Curves) gc.RegisterCurve(curve.Key, curve.Value);
                     // A pack entry's `team` replaces the configuration's, as a scene placement's does (§17.2, §18.2).
                     gc.Bootstrap(spec.Config, spec.Team);
                     // GrantedAbilities by name (the config asset holds references, which the importer resolves).
@@ -101,7 +140,17 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         if (!Same(entry.At, t)) continue;
                         Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
                         var actor = Of(entry.Actor);
-                        if (entry.Activate != null)
+                        if (entry.Move != null)
+                        {
+                            var to = entry.To;
+                            actor.Gc.transform.position = new Vector3((float)Scenario.Num(to[0]), (float)Scenario.Num(to[1]), (float)Scenario.Num(to[2]));
+                        }
+                        else if (entry.Evaluate != null)
+                        {
+                            if (spatialWorld == null) throw new InvalidOperationException($"{s.Id}: `evaluate` needs a scene");
+                            spatialWorld.Tick();
+                        }
+                        else if (entry.Activate != null)
                         {
                             // The entry's `target` is the activation's target data (§4.5): §8.3 range, §10.8 rule 1.
                             var target = entry.Target != null ? Of(entry.Target).Gc : null;
@@ -119,8 +168,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             int first = actor.Events.Count;
                             var source = entry.Source != null ? Of(entry.Source).Gc : null;
                             var instance = source != null
-                                ? actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), 1, source)
-                                : actor.Gc.ApplyEffect(Effect(world, s, entry.Apply));
+                                ? actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level, source)
+                                : actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level);
                             handles[entry.Index] = instance != null ? instance.Handle : (int?)null;
                             RecordOutcome(s, observations, entry, actor.Events, first);
                         }
@@ -173,6 +222,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             finally
             {
+                loaded?.Unload();
                 foreach (var go in objects) Object.DestroyImmediate(go);
             }
             return new List<object>(observations);

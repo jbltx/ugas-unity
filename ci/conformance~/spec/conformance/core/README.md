@@ -10,7 +10,8 @@ activation, prediction and persistence protocols, and from `../valid/` and
 `../invalid/`, which are schema fixtures.
 
 The scenario format defined here also writes what needs a full runtime: several
-controllers, magnitudes read from another controller, ability activation. Those
+controllers, magnitudes read from another controller, ability activation, scenes with
+regions and movement. Those
 scenarios are series E. They live in [`../engine/`](../engine/), not here, because the
 reference implementation does not run them; see [Engine parts](#engine-parts).
 
@@ -20,7 +21,8 @@ python scripts/test_core_conformance.py       # prove the runner fails when it s
 ```
 
 Both need Python with `PyYAML` and `jsonschema` installed, also when the runner only
-compares another runtime's observations (`--results`).
+compares another runtime's observations (`--results`) or traces (`--traces`, see
+[Run traces](#run-traces)).
 
 ## Series
 
@@ -34,8 +36,9 @@ renumbered, and its file is `<id>.json`.
 | **P** | Periodic execution: execution count, execution at expiry, 60 executions in one second, order of opposing periodics at a bound, a non-periodic modifier reverts while a periodic one does not, a removal at the instant of an execution or expiry, an execution on application that precedes a removal at the same instant | §9.2, §9.3 |
 | **X** | Execution policies and application failure: `RunInParallel`, `RunInSequence`, `RunInMerge`, `MaxInstances`, instance handles and explicit removal, an instance applied and removed at one instant, `ApplicationRequiredTags` / `ApplicationBlockedTags` | §9.1, §9.3, §9.6 |
 | **T** | Tag reference counts: several grants of one tag, removal order, parent counts (`AllTagCounts`), owned tags | §7.2, §7.3, §9.7 |
+| **M** | Magnitudes at a level: a curve at, between and outside its points, `Value × Curve`, a `Duration` read from a curve, each instance at its own level, a merge that changes the level, a queued instance, an unresolved or refused curve | §9.1, §9.4.2, §9.6, §9.9 |
 | **G** | Genre-pack signature mechanics, built from each pack's real entity files | pack specs |
-| **E** | Scenarios that use an [engine part](#engine-parts). Kept in `../engine/`; this corpus holds none | §8, §9.4.2, §10, §17 |
+| **E** | Scenarios that use an [engine part](#engine-parts). Kept in `../engine/`; this corpus holds none | §8, §9.4.2, §10, §17, §18 |
 
 `manifest.json` lists every scenario id. The runner requires the directory to hold
 exactly those files plus `README.md`, `format.schema.json` and `manifest.json`, so a
@@ -95,11 +98,21 @@ Exactly one of `world` and `pack`.
   `DurationPolicy`, `Duration`, `Period` (`Period`, `ExecuteOnApplication`),
   `Modifiers` (`Attribute`, `Operation`, `Magnitude`, `Channel`), `GrantedTags`,
   `ApplicationRequiredTags`, `ApplicationBlockedTags`, `ExecutionPolicy`,
-  `MaxInstances`, `Priority`. Two simplifications: `Duration` and `Magnitude` are
-  plain numbers (what a `ScalableFloat` with a static `Value` resolves to), and nothing
-  else of the effect schema is present. Defaults are the specification's:
-  `ExecuteOnApplication` false, `ExecutionPolicy` `RunInParallel`, `Priority` 0, no
-  `MaxInstances`.
+  `MaxInstances`, `Priority`. Two simplifications: a `Duration` or `Magnitude` with a
+  static value is a plain number (what a `ScalableFloat` with a static `Value` resolves
+  to), and nothing else of the effect schema is present. Defaults are the
+  specification's: `ExecuteOnApplication` false, `ExecutionPolicy` `RunInParallel`,
+  `Priority` 0, no `MaxInstances`.
+
+  A `Duration` or `Magnitude` that reads a curve is written as the entity schema writes
+  it: `{"Type": "ScalableFloat", "Curve": "<name>"}`, with an optional `Value`. It is
+  `Curve(level)`, or `Value × Curve(level)`, at the level of the application (§9.4.2).
+  Either may also be an `AttributeBased` object, an [engine part](#an-attributebased-magnitude-or-duration-written-inline).
+- `curves`: the curves a magnitude may name, with the field names of the `curve` entity
+  schema — `Name` and `Points`, each point an `In` and an `Out`. The format does not
+  require the points to ascend, the names to differ or a named curve to exist: a
+  scenario may hold what a runtime refuses, and its expectations then say that the
+  application fails (`M11`, `M12`).
 - `owned_tags`: tags the controller holds for its whole life (a controller's
   `OwnedTags`). Per §9.7 they are one grant from a generated Infinite effect, applied
   first at `t = 0`.
@@ -113,10 +126,10 @@ scenario needs are found by their `$schema` and `Name`, never by file name.
   world is created from. Attributes are those of the attribute sets the controller
   registers, at the set's `DefaultBaseValue` unless the controller gives a `BaseValue`.
   The controller's `OwnedTags` become `owned_tags`, and its `ActiveEffects` are applied
-  at `t = 0` in declared order, after the owned tags and before the timeline. Only an
-  entry's `EffectClass` is read (§4.2). A `Level` changes nothing, since a magnitude that
-  depends on a level is a curve and a curve is refused (below); any other field is
-  snapshot state, which is ignored when a controller is created from a configuration.
+  at `t = 0` in declared order, after the owned tags and before the timeline. An
+  entry's `EffectClass` is read, and its `Level`, `1` when it gives none (§4.6, §9.9);
+  any other field is snapshot state, which is ignored when a controller is created
+  from a configuration. The pack's `curve` entities are the world's curves.
 - `attributes` (optional): restrict the world to these attributes. Modifiers on other
   attributes are dropped; effects keep their tags and timing. The restriction must be
   closed: an in-scope attribute may not be bounded by an out-of-scope one.
@@ -128,8 +141,9 @@ scenario needs are found by their `$schema` and `Name`, never by file name.
 A consumer converts a pack effect to the neutral shape above. `EffectTags`,
 `GameplayCues` and `Metadata` do not change the attribute or tag state of one
 controller and are ignored. The reference adapter refuses everything else it cannot
-express — `Executions`, `GrantedAbilities`, `Area`, a curve, a `SetByCaller` or
-`CustomCalculation` magnitude — so a scenario never silently drops behaviour. An
+express — `Executions`, `GrantedAbilities`, `Area`, a `SetByCaller` or
+`CustomCalculation` magnitude — so a scenario never silently drops behaviour. A
+`ScalableFloat` that reads a `Curve` is kept as it is. An
 `AttributeBased` magnitude is accepted only when it is constant for the whole
 scenario: the backing attribute is in scope, has static bounds and is modified by no
 effect of the scenario. It then equals
@@ -145,6 +159,7 @@ an instant are applied in file order.
 | `at` | When the effect is applied. |
 | `apply` | The effect's `Name`. |
 | `id` | Optional handle that expectations refer to. |
+| `level` | Optional. The `Level` the application is made at (§9.9), which a curve reads. Omitted: `1`. |
 | `remove_at` | Optional. When the instance this application refers to is removed explicitly (`RemoveActiveGameplayEffect(handle)`): the instance it started, the existing instance if it merged, or its queue entry if it is still queued. Nothing happens if the application failed or the instance has already ended. |
 | `comment` | What the entry stands for. |
 
@@ -153,7 +168,8 @@ ability's task sequence is written out as timeline entries — `ApplyEffectToOwn
 becomes an application, `RemoveEffectFromOwner` a `remove_at`, a held input the
 interval between them — and the entry's `comment` names the ability and the tasks.
 Engine seams (a threshold reaction, a region entering) appear the same way, as an
-application at the time the seam would fire.
+application at the time the seam would fire. A scenario of series E can write a region
+itself: see [Scenes, regions and movement](#scenes-regions-and-movement).
 
 `duration` is how far the clock is advanced. Time is in the runtime's tick-time units
 (§9.2): a scenario time is the amount passed to the runtime's update, so an engine
@@ -260,6 +276,8 @@ that the rest of the scenario uses.
     names. Two controllers with the same `team` are `Allied`, with different teams
     `Hostile`, and a controller without one is `Neutral` to every other. This is the
     default team model: a consumer runs the scenarios with it.
+- Declared order is also the order of the GC identifiers (§17.2): of two candidates
+  equally near, a query returns the one declared first. `E08` pins it.
 - Controllers are created in declared order, each one completely (its owned tags,
   then its startup effects, applied by itself to itself) before the next, all at
   `t = 0` and before the timeline.
@@ -277,9 +295,10 @@ anchor of the entry's `target` as the origin (§17.3). Such an entry has no `id`
 `remove_at`; assert what it did with `state` and `events` on each controller. A
 scenario is written so that no result depends on a tie between two equal distances.
 
-### An `AttributeBased` magnitude written inline
+### An `AttributeBased` magnitude or Duration written inline
 
-In `world.effects`, a modifier's `Magnitude` is a number or an `AttributeBased` object
+In `world.effects`, a modifier's `Magnitude` or an effect's `Duration` is a number, a
+`ScalableFloat` object, or an `AttributeBased` object
 with the field names and defaults of the entity schema (§9.4.2):
 
 ```json
@@ -291,6 +310,11 @@ with the field names and defaults of the entity schema (§9.4.2):
 `source`) and is the default; `Target` reads the controller the effect is applied to.
 Nothing restricts the backing attribute: it may change during the scenario, which is
 how a live magnitude and a `Snapshot` are told apart (`E02`).
+
+A `Duration` is evaluated once, at application, whatever its type (§9.4.2), so
+`Snapshot` is accepted on it and changes nothing. One that evaluates to a value that
+is not finite and greater than zero fails the application (§9.1, `E13`); a queued
+instance evaluates it when it is queued (`E14`).
 
 A pack scenario needs nothing new for this: the pack's effects are read as they are.
 The limits under `pack` above (an `AttributeBased` magnitude only when it is constant,
@@ -345,12 +369,105 @@ The harness around the runtime is part of what a scenario means:
   advance the clock in any steps. `E05` asserts such times as event times: run it in
   one update and in many.
 
+### Scenes, regions and movement
+
+A scenario may state a scene (§18.3) in place of its controllers. The scene is written
+with the field names of the `scene` entity, so a runtime feeds it to its own scene
+loader. Its placements are the controllers.
+
+```json
+"world": {
+  "configurations": [
+    {"name": "Soldier", "attributes": [{"Name": "Health", "BaseValue": 100}],
+     "owned_tags": ["Unit"], "active_effects": ["Wound"], "team": "red"}
+  ],
+  "effects": [ ... ],
+  "scene": {
+    "Name": "S",
+    "Placements": [{"Controller": "Soldier", "InstanceId": "elite", "Position": [0, 0, 0],
+                    "Team": "blue", "StartupTags": ["Rank.Elite"], "StartupEffects": ["EliteArmor"],
+                    "AttributeOverrides": {"Health": 300}}],
+    "Regions": [{"Name": "Swamp", "Shape": "Sphere", "Origin": [10, 0, 0], "Radius": 5,
+                 "Filter": {"RequireTags": ["Unit"]}, "AppliedEffects": ["Slow"], "GrantedTags": ["Zone.Swamp"]}]
+  }
+}
+```
+
+- **`world.scene`** replaces `attributes`, `owned_tags` and `controllers`, and needs
+  `world.configurations`: the controller configurations the placements name, in the
+  format's own keys. A configuration has `name`, `attributes`, optional `owned_tags`,
+  `active_effects` (effect names, applied by the controller to itself at level 1, in
+  listed order, §4.3 step 6) and `team`.
+- **`pack.scene`** replaces `controller` and `controllers`. It is the `Name` of a scene
+  entity of the pack (`"pack": {"name": "racing", "scene": "TestTrack"}`), or a scene
+  written inline whose `Controller`, `StartupEffects` and `AppliedEffects` name the
+  pack's entities.
+- **A scene** has `Name`, `Placements` (at least one) and optional `Regions`. A
+  placement has `Controller` and `InstanceId`, and optional `Position`, `Team`,
+  `StartupTags`, `StartupEffects` and `AttributeOverrides`. A region has the fields of
+  §17.4, and its `Filter` has only `RequireTags` and `ExcludeTags`. `Extends`,
+  `SpawnPoints`, `Metadata`, `PlayerIndex`, `Rotation` and `Enabled` are not written:
+  the schema refuses them inline, and the runner refuses a pack scene that extends
+  another or has a disabled placement.
+- **The placements are the controllers.** The `InstanceId` is the controller's id
+  everywhere else in the scenario, and declared order is GC identifier order (§17.2).
+  `Position` is the anchor, and a placement without one is a non-spatial controller
+  (§17.1). `Team` is the controller's team, and `AttributeOverrides` are Base Values in
+  place of the configuration's.
+- A scene scenario is always written in the several-controllers form, even with one
+  placement: every `apply` names its `target`, every `state`, `executions` and `events`
+  check its `controller`.
+
+Two timeline entries move controllers and evaluate regions:
+
+| Entry | Meaning |
+|---|---|
+| `{"at": 2, "move": "car", "to": [45, 0, 0]}` | Sets that controller's anchor. Nothing else happens until the next evaluation. |
+| `{"at": 2, "evaluate": "regions"}` | One §17.4 evaluation, processed whole at its place in file order: every entry (regions in declared order, controllers in creation order, each region's `AppliedEffects` in listed order, then its `GrantedTags`), then every exit in the same order. |
+
+Both take an optional `id` and `comment`. The `after` moment of an `evaluate` entry is
+after all its entries and exits. A `move` may also name a controller of the
+several-controllers form that has a `position`; an `evaluate` needs a scene.
+
+A scene a runtime must refuse to load (§18.2) is checked with
+`{"check": "scene", "loaded": false}`. A runtime observes `{"loaded": false}` for a
+scene it refuses and `{"loaded": true}` for one that loads. A
+scenario with that check has it as its only expectation, an empty timeline and
+`duration` 0, and no trace.
+
+The harness around the runtime is part of what a scene scenario means:
+
+- **Load.** At `t = 0` the placements are created in declared order, each one
+  completely before the next: its `AttributeOverrides` as Base Values, its
+  configuration's owned tags, its configuration's startup effects, its `StartupTags`,
+  then its `StartupEffects` in listed order (§18.2 rule 3). Then membership is
+  evaluated once, then the timeline runs.
+- **Membership is evaluated at load and at each `evaluate` entry, and at no other
+  time.** A runtime with an evaluation cadence of its own turns it off for the run. An
+  evaluation reads the current positions. Region effects have no instigator and level
+  1 (§17.4).
+- **A move is followed by an evaluation.** In a scenario whose scene has regions, the
+  last `move` of an instant is followed by an `evaluate` at that instant. The runner
+  enforces it.
+- **Boundaries are exact.** A position on the surface of a region is written only
+  where the test is exact in single and double precision: integer coordinates,
+  axis-aligned shapes, 3-4-5 triangles (`E34`). A rotated shape (`E35`) has no point
+  near its surface.
+
+The runner checks what the schema cannot: that a placement's `Controller` names a
+configuration (of the world, or of the pack), that `StartupEffects`, `AppliedEffects`
+and `active_effects` name effects, that a `move` names a controller with a position,
+the move-then-evaluate rule, and that a `scene` check stands alone.
+`test_core_conformance.py` also checks that every inline scene of the corpus is a valid
+`scene` entity (`schemas/scene.yaml`).
+
 ### Order within one instant, with engine parts
 
 Events due at the same time are processed in this order (§9.3 rules 4 and 6, §10.7
 rule 8):
 
-1. timeline entries, in file order, applications and activations alike;
+1. timeline entries, in file order: applications, activations, moves and region
+   evaluations alike;
 2. explicit removals (`remove_at`) and cancellations (`cancel_at`), in timeline order;
 3. the waits due at that instant, in the order they began waiting, each followed at
    once by the tasks after it, up to the next task that waits;
@@ -361,6 +478,9 @@ With several controllers this is one order for all of them, not one per controll
 (§9.3 rule 4): every execution due at an instant, on any controller, comes before every
 expiry due at it. `E07` pins it with a buff that expires on one controller at the
 instant an execution on another reads it.
+
+An evaluation at an instant therefore precedes the waits, executions and expiries due
+at it: in `E33` an evaluation at the instant a buff expires still sees the buff's tag.
 
 Steps 1 and 2 are the calls made from outside an ability, and they come before a wait
 due at the same instant: in `E05` an application made at the instant a wait is due
@@ -397,7 +517,7 @@ conformance claim quotes that line.
 For each scenario:
 
 1. Build one Gameplay Controller from `world`, or from the pack's entity files as
-   described under `pack` (several, for a scenario of series E).
+   described under `pack` (several, or a scene, for a scenario of series E).
 2. Apply the timeline and advance the clock to `duration`. Any update step is valid:
    §9.3 requires the same result for one update of 1.0 as for ten of 0.1.
 3. Evaluate each entry of `expect`.
@@ -421,8 +541,100 @@ python scripts/run_core_conformance.py --results observed.json
 | `affordable` | `{"affordable": boolean}` |
 | `activation` | `{"outcome": "activated" \| "rejected"}` |
 | `active` | `{"active": boolean}` |
+| `scene` | `{"loaded": false}` when the runtime refused the scene, `{"loaded": true}` when it loaded it |
 
 Every scenario must be present; a missing, extra or short entry fails.
+
+## Run traces
+
+A check observes one moment. A _trace_ is the whole run: every event, in the order it
+was processed, each with the complete state after it. It is what a viewer replays and
+what a grader keeps, and it means the same thing in every runtime.
+[`trace.schema.json`](trace.schema.json) defines it.
+
+```json
+{
+  "scenario": "P01-duration-over-period-executions",
+  "duration": 12,
+  "initial": {"current": {"Health": 100}, "base": {"Health": 100}, "tags": {}},
+  "events": [
+    {"at": 0, "event": "applied", "effect": "GE_Poison", "timeline": 0,
+     "state": {"current": {"Health": 100}, "base": {"Health": 100}, "tags": {}}},
+    {"at": 1, "event": "executed", "effect": "GE_Poison",
+     "state": {"current": {"Health": 95}, "base": {"Health": 95}, "tags": {}}}
+  ]
+}
+```
+
+- **State.** `current` and `base` hold every registered attribute; `tags` holds
+  `ExplicitTagCounts` (§7.2), every tag held with its count. A state is complete, not a
+  difference: a reader can start at any event.
+- **`initial`** is the controller once created and before its startup effects: its
+  Base Values and its owned tags (§4.3 steps 1 to 5).
+- **Events** are in processing order. The specification fixes that order (§9.3 rules 4
+  and 6, §10.7 rule 8), and due times are exact, so a trace does not depend on the
+  update step: two conforming runtimes produce the same trace.
+- **Effect events** carry `effect` and one of the names of the `events` check:
+  `applied`, `executed`, `expired`, `removed`, `merged`, `queued`, `rejected`. A queued
+  instance that starts running is `applied` at that moment, so every start and every
+  end of an instance is an event. A `rejected` event changes nothing and still carries
+  the state.
+- **Ability events** carry `ability` and one of `activated`, `rejected`, `ended`,
+  `cancelled`. `activated` comes when Commit is done (§8.4): after the `applied` events
+  of the cost and the cooldown, and with the activation's owned tags in its state.
+  `ended` and `cancelled` come after the owned tags are removed. A wait that completes
+  has no event of its own: what its next tasks do has.
+- **Generated effects have no event.** The effects a runtime generates for a
+  controller's owned tags and for an ability's owned tags (§9.7) have no name. Their
+  tags show in `initial` and in the state of `activated`.
+- **`timeline`** is the position, from 0, of the timeline entry that directly caused
+  the event: an application and its execution on application, an activation and its
+  Commit. It is absent on everything that follows later and on startup effects.
+- **Several controllers.** `initial_states` replaces `initial`, and every event has
+  `controller` (the controller the effect is on, or that owns the ability) and
+  `states`, the state of every controller after the event, in place of `state`. With
+  one controller no key names one, as in a scenario. Controllers are created in
+  declared order, each with its startup effects before the next, so a startup event of
+  one controller comes before a later controller exists. `states` holds every
+  controller all the same: one that is not created yet shows its `initial_states`
+  entry.
+- **Scenes.** A scene scenario has `initial_states`, one entry per placement, also when
+  there is one. A state has `position` when the controller has an anchor, in every
+  scenario with a scene or without one, and no `position` key when it has none. In a
+  scene scenario it also has `regions`: the names of the regions it is a member of, in declared
+  order. `initial_states` shows the `AttributeOverrides` as Base Values, the
+  configuration's owned tags, `position` and `regions: []`. A placement's `StartupTags`
+  have no event; they show in the state of the next event.
+- **Region events.** A `move` entry has one `moved` event, with the new `position` in
+  its state. An evaluation has, for each entry, the effect events of the region's
+  `AppliedEffects` (`applied`, `rejected`, `merged`, `queued`, each with its execution
+  on application), then `entered` with the region's `GrantedTags` in its state; for
+  each exit, the `removed` events in the order the region applied them, then `left`.
+  `entered` and `left` carry `region`, not `effect`. `entered` comes even when every
+  application was rejected. Their `timeline` is the index of the `evaluate` entry, and
+  is absent for the evaluation at load. A state's `regions` changes at these events:
+  `entered` is the first event whose state lists the region, so the effect events of the
+  entry before it do not list it yet; `left` is the first whose state no longer lists
+  it, so the `removed` events of the exit before it still list it.
+
+The runner writes the reference implementation's traces, and compares a runtime's
+traces with them:
+
+```sh
+python scripts/run_core_conformance.py --trace traces/          # write <id>.trace.json
+python scripts/run_core_conformance.py --traces observed/       # compare a runtime's
+```
+
+Two traces are the same run when they have the same events in the same order, each
+with the same names and `timeline`, and when every time and every attribute value is
+equal within the [tolerance](#tolerance); tag counts are compared exactly. The
+reference implementation runs no scenario with engine parts, so a trace of series E is
+validated against the schema and not compared: two runtimes compare theirs with each
+other. Reference traces are generated, never written by hand and never stored here.
+The expectations of a scenario stay the authority, and a trace adds nothing to them.
+
+Not in a trace today: when an instance will expire, Gameplay Cues and presentation
+tasks.
 
 ## Reference implementation
 
@@ -442,14 +654,20 @@ for the reference implementation, not for the format: see [Engine parts](#engine
   tasks, cancellation and instancing. A scenario writes an ability's effect
   applications out by hand; `../behavior/` covers the activation protocol.
 - **More than one controller.** Instigator and target are the same GC. Targeting,
-  affiliation, areas, regions and `Source` versus `Target` captures are not exercised.
-  Regions, cones and line of sight are not written by the format at all.
+  affiliation, areas, scenes, regions and `Source` versus `Target` captures are not
+  exercised. Cones, line of sight, continuous motion and scene composition (`Extends`)
+  are not written by the format at all.
 - **Engine seams.** Execution Calculations (`ExecCalc_*`), custom magnitude
-  calculators, curve tables, threshold reactions and presentation tasks. A pack whose
+  calculators, threshold reactions and presentation tasks. A pack whose
   headline number comes out of a calculator is pinned through the inputs the calculator
   reads (see `G08`), not through its output.
 - **Live magnitudes.** `AttributeBased` magnitudes that change during a scenario,
-  `Snapshot`, `SetByCaller`, `Level` and curves. Only constant magnitudes appear.
+  `Snapshot` and `SetByCaller`. A magnitude is a constant or a curve read at the level
+  of its application (series M).
+- **Levels that come from an ability.** A scenario gives the level of each application
+  itself. That an ability's cost, cooldown and task effects are applied at the level of
+  its grant (§9.9) is not exercised, and an `affordable` check gives no level, so its
+  cost effect reads no curve.
 - **A periodic effect's `Multiply` in the Current Value.** `P10` pins that a periodic
   execution never writes a `Multiply` to the Base Value; it does not pin how that
   modifier shows in the Current Value while the effect is active.

@@ -47,6 +47,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 case "active":
                     Exact(x["active"], o, "active", where, failures);
                     break;
+                case "scene":
+                    Exact(x["loaded"], o, "loaded", where, failures);
+                    break;
                 case "affordable":
                     Exact(x["affordable"], o, "affordable", where, failures);
                     break;
