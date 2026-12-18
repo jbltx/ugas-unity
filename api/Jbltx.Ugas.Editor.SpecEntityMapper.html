@@ -207,7 +207,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateAbility(GameplayAbilityDefinition, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L177"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L192"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -273,7 +273,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateController_Jbltx_Ugas_Definitions_GameplayControllerConfig_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateController(Jbltx.Ugas.Definitions.GameplayControllerConfig,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateController(GameplayControllerConfig, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L267"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L282"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -339,7 +339,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry(Jbltx.Ugas.Definitions.GameplayTagRegistry,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateTagRegistry(GameplayTagRegistry, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L244"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L259"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -357,6 +357,45 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
     <dd></dd>
   </dl>
 
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)">
+    <span dir="auto">ValidateEffect(GameplayEffectDefinition)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L163"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose
+Duration is a static ScalableFloat needs a finite Value greater than zero (an evaluated Duration is
+checked when the effect is applied instead).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static string ValidateEffect(GameplayEffectDefinition effect)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effect</code> <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html">GameplayEffectDefinition</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
 
 
 

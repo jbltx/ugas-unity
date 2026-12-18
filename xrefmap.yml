@@ -3820,6 +3820,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry
   nameWithType: SpecEntityMapper.PopulateTagRegistry
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
+  name: ValidateEffect(GameplayEffectDefinition)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
+  nameWithType: SpecEntityMapper.ValidateEffect(GameplayEffectDefinition)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect*
+  name: ValidateEffect
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect
+  nameWithType: SpecEntityMapper.ValidateEffect
 - uid: Jbltx.Ugas.Editor.SpecPackImportMenu
   name: SpecPackImportMenu
   href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html

@@ -204,6 +204,11 @@ now pass.</p>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li><p>A <code>HasDuration</code> application whose Duration resolves to a value that is not finite and greater than zero
+(including <code>SetByCaller</code>, queued <code>RunInSequence</code> and <code>RunInMerge</code> applications) now fails: no instance, nothing
+granted, a <code>Rejected</code> event (§9.1 test 3). The importer reports an effect with such a static Duration <code>Value</code>
+as an error and skips it.</p>
+</li>
 <li><p>An idle <code>UgasWorld.Tick</code>, <code>AdvanceEffects</code> or <code>UgasController.Tick</code> no longer allocates: the commit-deferral
 closures are only created while a commit is in progress. <code>IdleTick_DoesNotAllocate</code> now measures with the test
 framework's GC.Alloc recorder, since Unity's Mono reports 0 from <code>GC.GetAllocatedBytesForCurrentThread</code>.</p>

@@ -96,3 +96,21 @@ public static void PopulateTagRegistry(GameplayTagRegistry so, YamlMapping m)
 `so` [GameplayTagRegistry](Jbltx.Ugas.Definitions.GameplayTagRegistry.md)
 
 `m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_"></a> ValidateEffect\(GameplayEffectDefinition\)
+
+Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose
+Duration is a static ScalableFloat needs a finite Value greater than zero (an evaluated Duration is
+checked when the effect is applied instead).
+
+```csharp
+public static string ValidateEffect(GameplayEffectDefinition effect)
+```
+
+#### Parameters
+
+`effect` [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
