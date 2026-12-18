@@ -20,6 +20,8 @@ namespace Jbltx.Ugas.Definitions
         public float Coefficient;
         public float PreMultiplyAdditive;
         public float PostMultiplyAdditive;
+        [Tooltip("AttributeBased on a durational modifier: false (default) keeps the magnitude live, re-evaluated when the backing attribute's Current Value changes; true captures it once at application (§9.4.2).")]
+        public bool Snapshot;
 
         [Header("CustomCalculation / SetByCaller")]
         public string CalculatorClass;

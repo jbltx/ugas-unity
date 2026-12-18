@@ -93,12 +93,18 @@ namespace Jbltx.Ugas.Runtime
         // Set once the GameObject is destroyed: no attempt can commit afterwards (§8.8.3).
         private bool _destroyed;
 
+        // Set once a destroyed controller released its live dependents (deferred past an in-flight commit).
+        private bool _liveReleased;
+
         // §8.8: a destroyed controller retires its live attempts (pending ones are Cancelled, an active one
         // ends) and rejects any later resolution, so a continuation holding it cannot spend through it.
         private void OnDestroy()
         {
             if (_destroyed) return;
             _destroyed = true;
+            // During a commit the attributes may still roll back: dependents keep the settled value.
+            if (_committing) _afterCommit.Add(ReleaseLiveDependents);
+            else ReleaseLiveDependents();
             if (_effects == null) return;
             if (InTx) DeferRequest(() => RetireAttempts(_ => true));
             else RetireAttempts(_ => true);
@@ -167,7 +173,9 @@ namespace Jbltx.Ugas.Runtime
             }
             _sets[set.Name] = set;
             // Pre-intern channels referenced by no effects yet; sized on demand during recompute.
-            RecalculateAttributes();
+            // A new or replaced set changes values without a Current Value moving from what it held, so
+            // the controllers that read this one live recalculate whatever the comparison finds (§9.4.2).
+            Recalculate(forceNotify: true);
         }
 
         public RuntimeAttribute FindAttribute(string attributeName)
@@ -463,11 +471,12 @@ namespace Jbltx.Ugas.Runtime
             public double Duration, ExpiresAt;
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
+            public float[] Captured;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
                 InstanceCount = a.InstanceCount, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
-                Source = a.Source, SetByCaller = a.SetByCaller,
+                Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -477,6 +486,7 @@ namespace Jbltx.Ugas.Runtime
                 a.ExpiresAt = ExpiresAt;
                 a.Source = Source;
                 a.SetByCaller = SetByCaller;
+                a.Captured = (float[])Captured?.Clone();
             }
         }
 
@@ -1108,6 +1118,7 @@ namespace Jbltx.Ugas.Runtime
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
                     SetByCaller = ae.SetByCaller,
+                    CapturedMagnitudes = (float[])ae.Captured?.Clone(),
                     ExecutionPolicyState = ae.Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence
                         ? new ExecutionPolicyState { QueueIndex = 0 } : (ExecutionPolicyState?)null,
                 });
@@ -1136,6 +1147,7 @@ namespace Jbltx.Ugas.Runtime
                     InstigatorId = q.InstigatorId,
                     Source = q.Source,
                     SetByCaller = q.SetByCaller,
+                    CapturedMagnitudes = (float[])q.Captured?.Clone(),
                     ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = index },
                 });
             }
@@ -1259,7 +1271,7 @@ namespace Jbltx.Ugas.Runtime
                 // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
                 int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
                 _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                    instanceCount, r.Source, r.InstigatorId, r.SetByCaller);
+                    instanceCount, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes);
             }
 
             // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -1270,7 +1282,7 @@ namespace Jbltx.Ugas.Runtime
                     double duration = r.HasDuration
                         ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
                         : 0.0;
-                    _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller);
+                    _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes);
                 }
             // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
             // its successors were queued, so nothing promoted them: give each such queue its head now.
@@ -1397,7 +1409,9 @@ namespace Jbltx.Ugas.Runtime
         /// modifiers. Allocation-free: modifiers for each attribute are gathered into a reused buffer
         /// and aggregated via <see cref="AttributeKernel"/>.
         /// </summary>
-        public void RecalculateAttributes()
+        public void RecalculateAttributes() => Recalculate(forceNotify: false);
+
+        private void Recalculate(bool forceNotify)
         {
             EnsureInitialized();
             // Intern every channel referenced by active effects up front, so the scratch buffer is
@@ -1415,6 +1429,7 @@ namespace Jbltx.Ugas.Runtime
             const int MaxPasses = 8;
             const float Eps = 1e-5f;
             bool changed = true;
+            bool anyChanged = false; // any Current Value moved, by any amount
             for (int pass = 0; pass < MaxPasses && changed; pass++)
             {
                 changed = false;
@@ -1432,11 +1447,152 @@ namespace Jbltx.Ugas.Runtime
                             new Span<float>(_channelScratch),
                             hasMin, min, hasMax, max);
 
+                        // Eps only decides when the passes have converged. Any change at all is reported
+                        // to the controllers that read this one live, however small (§9.4.2).
                         if (Mathf.Abs(next - attr.CurrentValue) > Eps) changed = true;
+                        if (next != attr.CurrentValue) anyChanged = true;
                         attr.CurrentValue = next;
                     }
                 }
             }
+
+            SyncLiveSources();
+            if (anyChanged || forceNotify) NotifyLiveDependents();
+        }
+
+        // ---- Live AttributeBased magnitudes across controllers (§9.4.2) ----
+
+        // Controllers whose active effects hold a live magnitude backed by one of this controller's attributes.
+        private readonly HashSet<UgasController> _liveDependents = new HashSet<UgasController>();
+        // Source controllers this controller is subscribed to, and a scratch set for the next subscription.
+        private HashSet<UgasController> _liveSources = new HashSet<UgasController>();
+        private HashSet<UgasController> _liveSourcesNext = new HashSet<UgasController>();
+        private readonly List<UgasController> _notifyScratch = new List<UgasController>();
+
+        // Propagation of live changes across controllers (§9.4.2) runs as one worklist, not as nested
+        // recalculations, so a long chain of controllers has no depth limit. One drain is a wave: every
+        // controller a change reaches is queued once at a time and recalculated in FIFO order, and the ones
+        // it changes queue their own dependents.
+        //
+        // Live dependencies MUST NOT form a cycle (§9.4.2). Without one, a wave settles within as many rounds
+        // as the longest dependency path, which is at most the number of attributes the wave touches, so no
+        // controller is recalculated more often than that. A controller that is, is on a cycle: the wave
+        // stops there, logs an error naming it, and leaves every value at its last computed pass (the same
+        // best-effort result the in-controller pass cap gives a cycle within one controller).
+        private static readonly Queue<UgasController> s_liveQueue = new Queue<UgasController>();
+        private static readonly HashSet<UgasController> s_liveQueued = new HashSet<UgasController>();
+        private static readonly Dictionary<UgasController, int> s_liveVisits = new Dictionary<UgasController, int>();
+        private static int s_liveWaveAttributes;
+        private static bool s_liveDraining;
+
+        // Subscribes to every source GC a live AttributeBased magnitude of an active, non-periodic effect
+        // reads from, and unsubscribes from the ones no effect reads any more. Every change of the active
+        // set ends in RecalculateAttributes, so this is the one place the subscriptions follow it.
+        private void SyncLiveSources()
+        {
+            _liveSourcesNext.Clear();
+            if (!_destroyed)
+            {
+                var active = _effects.ActiveEffects;
+                for (int e = 0; e < active.Count; e++)
+                {
+                    var rec = active[e];
+                    if (rec.IsPeriodic || !(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
+                    var mods = rec.Definition.Modifiers;
+                    for (int m = 0; m < mods.Count; m++)
+                    {
+                        var mag = mods[m].Magnitude;
+                        if (mag.Type == MagnitudeType.AttributeBased && mag.Source == MagnitudeSource.Source
+                            && !rec.TryGetCaptured(m, out _) && !(rec.PendingCapture && mag.Snapshot))
+                        {
+                            _liveSourcesNext.Add(src);
+                            break;
+                        }
+                    }
+                }
+            }
+            foreach (var src in _liveSources) if (!_liveSourcesNext.Contains(src)) src._liveDependents.Remove(this);
+            foreach (var src in _liveSourcesNext) src._liveDependents.Add(this);
+            (_liveSources, _liveSourcesNext) = (_liveSourcesNext, _liveSources);
+            _liveSourcesNext.Clear(); // drop references to former sources so they are not kept reachable
+        }
+
+        // A Current Value of this controller changed: every controller whose live magnitudes read it recalculates.
+        private void NotifyLiveDependents()
+        {
+            if (_liveDependents.Count == 0) return;
+            foreach (var d in _liveDependents)
+                if (d != null && !d._destroyed && s_liveQueued.Add(d)) s_liveQueue.Enqueue(d);
+            if (s_liveDraining) return; // the running wave picks them up
+            s_liveDraining = true;
+            UgasController cycle = null;
+            try
+            {
+                while (s_liveQueue.Count > 0)
+                {
+                    var d = s_liveQueue.Dequeue();
+                    s_liveQueued.Remove(d);
+                    if (d == null || d._destroyed) continue;
+                    s_liveVisits.TryGetValue(d, out int visits);
+                    if (visits == 0) s_liveWaveAttributes += d.AttributeCount() + 1;
+                    if (visits >= s_liveWaveAttributes) { cycle = d; break; }
+                    s_liveVisits[d] = visits + 1;
+                    d.RecalculateAttributes();
+                }
+            }
+            finally
+            {
+                s_liveQueue.Clear();
+                s_liveQueued.Clear();
+                s_liveVisits.Clear();
+                s_liveWaveAttributes = 0;
+                s_liveDraining = false;
+            }
+            if (cycle != null)
+                Debug.LogError($"UGAS: live AttributeBased magnitudes form a cycle through '{cycle.name}' (§9.4.2 forbids it); "
+                    + "propagation stopped and the values of the last pass are kept.", cycle);
+        }
+
+        private int AttributeCount()
+        {
+            int count = 0;
+            foreach (var set in _sets.Values) foreach (var _ in set.Attributes) count++;
+            return count;
+        }
+
+        // §9.4.2: "If the source GC is destroyed, the last value is kept." Each dependent captures the
+        // current value of every live magnitude this controller backs, then drops its subscription.
+        private void ReleaseLiveDependents()
+        {
+            _liveReleased = true;
+            foreach (var src in _liveSources) src._liveDependents.Remove(this);
+            _liveSources.Clear();
+            if (_liveDependents.Count == 0) return;
+            _notifyScratch.Clear();
+            _notifyScratch.AddRange(_liveDependents);
+            for (int i = 0; i < _notifyScratch.Count; i++) _notifyScratch[i].FreezeLiveMagnitudesFrom(this);
+            _notifyScratch.Clear();
+            _liveDependents.Clear();
+        }
+
+        private void FreezeLiveMagnitudesFrom(UgasController source)
+        {
+            if (_effects == null) return;
+            var active = _effects.ActiveEffects;
+            for (int e = 0; e < active.Count; e++)
+            {
+                var rec = active[e];
+                if (rec.IsPeriodic || !ReferenceEquals(rec.Source, source)) continue;
+                var mods = rec.Definition.Modifiers;
+                for (int m = 0; m < mods.Count; m++)
+                {
+                    var mag = mods[m].Magnitude;
+                    if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source
+                        || rec.TryGetCaptured(m, out _)) continue;
+                    rec.Capture(m, mods.Count, ResolveMagnitude(mag, rec.Level, rec.Source, rec.SetByCaller));
+                }
+            }
+            _liveSources.Remove(source);
         }
 
         private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();
@@ -1515,8 +1671,16 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var mod = mods[m];
                     if (mod.Attribute != attributeName) continue;
+                    // §9.4.2 / §14.3: a Snapshot magnitude a restore has yet to capture is not live; it
+                    // contributes nothing until it is captured from the restored inputs.
+                    if (rec.PendingCapture && mod.Magnitude.Type == MagnitudeType.AttributeBased
+                        && mod.Magnitude.Snapshot && !rec.TryGetCaptured(m, out _)) continue;
 
-                    float magnitude = ResolveMagnitude(mod.Magnitude, rec.Level, rec.Source, rec.SetByCaller);
+                    // §9.4.2: a Snapshot magnitude (or one frozen when its source was destroyed) keeps its
+                    // captured value; any other is re-evaluated, so a live one follows its backing attribute.
+                    float magnitude = rec.TryGetCaptured(m, out float captured)
+                        ? captured
+                        : ResolveMagnitude(mod.Magnitude, rec.Level, rec.Source, rec.SetByCaller);
                     int channelId = _channels.GetOrAdd(mod.Channel);
 
                     // §9.6: a merged instance's modifiers are present once, however many applications it holds.
