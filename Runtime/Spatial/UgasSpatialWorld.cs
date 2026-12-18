@@ -24,6 +24,8 @@ namespace Jbltx.Ugas.Spatial
         private readonly ISpatialQueryProvider _provider;
         private readonly List<SpatialRegion> _regions = new List<SpatialRegion>();
         private readonly List<Perception> _perceptions = new List<Perception>();
+        private bool _ticking;
+        private bool _tickAgain;
 
         public UgasSpatialWorld(ISpatialQueryProvider provider = null)
         {
@@ -85,8 +87,34 @@ namespace Jbltx.Ugas.Spatial
         /// order; exits follow in the same order. A region's filter therefore sees tags another region
         /// granted earlier in this tick, and a GC stepping between two regions that grant the same tag
         /// keeps it throughout.
+        /// <para>
+        /// Reentrancy: a <see cref="Tick"/> called while one is in progress (from an effect-event or tag
+        /// handler, or a <c>SceneLoader</c> load run from one) does not evaluate
+        /// inline. It is coalesced: the outer tick finishes its pass, then runs one more full pass (entries
+        /// before exits again), repeating while nested calls keep arriving. So a nested call can never run
+        /// exits in the middle of the outer pass's entries.
+        /// </para>
         /// </remarks>
         public void Tick()
+        {
+            if (_ticking) { _tickAgain = true; return; }
+            _ticking = true;
+            try
+            {
+                do
+                {
+                    _tickAgain = false;
+                    EvaluatePass();
+                } while (_tickAgain);
+            }
+            finally
+            {
+                _ticking = false;
+                _tickAgain = false;
+            }
+        }
+
+        private void EvaluatePass()
         {
             _provider.Rebuild(); // refresh the spatial index from current positions (§17.6); no-op for live providers
             // Snapshots: an effect-event handler may add or remove regions/observers mid-tick. A region removed

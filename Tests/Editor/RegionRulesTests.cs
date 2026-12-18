@@ -129,6 +129,41 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Tick_NestedFromEntryHandler_IsCoalesced_AndNeverLosesSharedTag()
+        {
+            var world = new UgasSpatialWorld();
+            var gc = Actor("Runner", Vector3.zero);
+            world.Register(gc);
+            world.AddRegion(Def("A", RegionShape.Sphere, 1f, "Zone.Safe"), Vector3.zero);
+            // B applies a marker effect before its generated Zone.Safe effect; the marker's handler re-ticks
+            // the world (as an additive scene load would) mid-entry.
+            var marker = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(marker);
+            marker.Populate("GE_Marker", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string> { "Zone.B.Marker" }, null, null);
+            var b = Def("B", RegionShape.Sphere, 1f, "Zone.Safe");
+            b.SetAppliedEffects(new List<GameplayEffectDefinition> { marker });
+            world.AddRegion(b, new Vector3(10, 0, 0));
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("Zone.Safe"), Is.True);
+
+            var losses = 0;
+            var nested = 0;
+            gc.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (tag == gc.TagRegistry.Find("Zone.Safe") && !present) losses++;
+                if (tag == gc.TagRegistry.Find("Zone.B.Marker") && present) { nested++; world.Tick(); }
+            };
+            gc.transform.position = new Vector3(10, 0, 0);
+            world.Tick();
+
+            Assert.That(nested, Is.EqualTo(1));
+            Assert.That(gc.OwnedTags.HasTag("Zone.Safe"), Is.True);
+            Assert.That(gc.OwnedTags.HasTag("Zone.B.Marker"), Is.True);
+            Assert.That(losses, Is.EqualTo(0), "a nested tick must not run A's exit before B's entry finishes");
+        }
+
+        [Test]
         public void Tick_FilterSeesTagGrantedEarlierInSameEvaluation()
         {
             var world = new UgasSpatialWorld();
