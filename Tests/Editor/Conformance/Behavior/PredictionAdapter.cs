@@ -72,6 +72,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 return true;
             }
 
+            public void EndActivation(PredictionKey key) { var label = key.ToString(); Tags.RemoveAll(t => Equals(t, label)); }
+
+            public bool HoldsActivation(PredictionKey key) => Tags.Contains(key.ToString());
+
             public void Tick(long milliseconds)
             {
                 if (PeriodMs <= 0) return;
