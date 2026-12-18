@@ -4,6 +4,7 @@ using System.Globalization;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -376,6 +377,46 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
+        private sealed class TickOnEnd : GameplayAbility
+        {
+            private readonly UgasController _gc;
+            public TickOnEnd(GameplayAbilityDefinition d, UgasController gc) : base(d) { _gc = gc; }
+            protected override void OnEnd(bool cancelled)
+            {
+                base.OnEnd(cancelled);
+                if (!cancelled) _gc.Tick(5f);
+            }
+        }
+
+        // Review: a continuation run by a removal outside Tick cannot advance the clock before the RunInSequence
+        // successor is promoted at the removal time.
+        [Test]
+        public void PositiveTick_FromAContinuationOfARemoval_ThrowsAndKeepsTheSuccessorAtTheRemovalTime()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            var head = gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_T", default, new List<AbilityTaskDefinition> { TagRemoved("State.X") }, null, null);
+            var ticker = new TickOnEnd(so, gc);
+            ticker.Grant(gc);
+            Assert.That(ticker.TryActivate(gc), Is.True);
+
+            Assert.Throws<InvalidOperationException>(() => gc.RemoveEffect(head.Handle));
+            Assert.That(gc.Effects.Now, Is.EqualTo(0.0).Within(1e-9), "the clock did not move");
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor started");
+            gc.Tick(0.5f);
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor runs its full second from t=0");
+            gc.Tick(0.6f);
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.False, "the successor expired at t=1");
+        }
+
         [Test]
         public void ThrowingConditionContinuation_DoesNotStopLaterEffectEvents()
         {
@@ -395,6 +436,245 @@ namespace Jbltx.Ugas.Tests.Editor
             var log = Record(gc);
             gc.ApplyEffect(gc.ResolveEffect("GE_P"));
             CollectionAssert.AreEqual(new[] { "Applied GE_P @0" }, log, "effect events still flush after the throw");
+        }
+
+        // Review: a throwing continuation met by a synchronous cost application does not leave the ability in Activating.
+        [Test]
+        public void ThrowingConditionContinuation_DuringSyncCommit_StillActivates()
+        {
+            var gc = Owner();
+            var cost = Effect(gc, "GE_Cost", DurationPolicy.Infinite, grants: "State.Paid");
+            var wso = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(wso);
+            wso.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("State.Paid") }, null, null);
+            var waiter = new ThrowOnEnd(wso);
+            waiter.Grant(gc);
+            Assert.That(waiter.TryActivate(gc), Is.True);
+
+            var aso = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(aso);
+            aso.Populate("GA_A", default, new List<AbilityTaskDefinition> { Wait(1) }, "GE_Cost", null);
+            aso.BindEffects(cost, null);
+            var ability = new GameplayAbility(aso);
+            ability.Grant(gc);
+
+            Assert.Throws<InvalidOperationException>(() => ability.TryActivate(gc));
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Active), "the activation finished");
+            Run(gc, 1.0, "One");
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "its tasks ran");
+        }
+
+        // Review: a subscriber that throws after a direct TryActivate's cost applied does not strand the waits it met.
+        [Test]
+        public void ThrowingEffectSubscriber_DuringDirectCommit_StillCompletesMetConditionWaits()
+        {
+            var gc = Owner();
+            var cost = Effect(gc, "GE_Cost", DurationPolicy.Infinite, grants: "State.Paid");
+            Effect(gc, "GE_Mark", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            Grant(gc, "GA_W", TagAdded("State.Paid"), Apply("GE_Mark"));
+            gc.TryActivateAbility("GA_W");
+
+            var aso = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(aso);
+            aso.Populate("GA_A", default, new List<AbilityTaskDefinition> { Wait(1) }, "GE_Cost", null);
+            aso.BindEffects(cost, null);
+            var ability = new GameplayAbility(aso);
+            ability.Grant(gc);
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "GE_Cost") throw new InvalidOperationException("subscriber");
+            };
+
+            var ex = Assert.Throws<InvalidOperationException>(() => ability.TryActivate(gc));
+            Assert.That(ex.Message, Is.EqualTo("subscriber"), "the original exception is preserved");
+            Assert.That(gc.OwnedTags.HasTag("State.Paid"), Is.True, "the cost is kept");
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the wait the kept cost met completed");
+        }
+
+        // Review: an ApplyEffectToOwner task whose application meets a throwing continuation still completes.
+        [Test]
+        public void ThrowingConditionContinuation_DuringApplyTask_StillCompletesTheTask()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Go", DurationPolicy.Infinite, grants: "State.Go");
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("State.Go") }, null, null);
+            var waiter = new ThrowOnEnd(so);
+            waiter.Grant(gc);
+            Assert.That(waiter.TryActivate(gc), Is.True);
+            var go = Grant(gc, "GA_Go", Apply("GE_Go"));
+
+            Assert.Throws<InvalidOperationException>(() => gc.TryActivateAbility("GA_Go"));
+            Assert.That(go.State, Is.EqualTo(AbilityState.Granted), "the task completed and the ability ended");
+        }
+
+        // Review: a RunInSequence expiry meets a tag-removed wait before the queued successor re-grants the tag.
+        [Test]
+        public void WaitTagRemoved_CompletesAtTheExpiry_BeforeTheQueuedSuccessorStarts()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            var log = Record(gc);
+            Grant(gc, "GA_W", TagRemoved("State.X"), Apply("GE_P"));
+            Assert.That(gc.TryActivateAbility("GA_W"), Is.True);
+
+            Run(gc, 1.5, "One");
+
+            CollectionAssert.AreEqual(new[] { "Expired GE_X @1", "Applied GE_P @1", "Applied GE_X @1" }, log);
+        }
+
+
+        // Review: a continuation that throws at a RunInSequence expiry does not strand the waits the promoted successor meets.
+        [Test]
+        public void ThrowingContinuationAtSequenceExpiry_StillCompletesWaitsTheSuccessorMeets()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            Grant(gc, "GA_A", TagRemoved("State.X"), TagAdded("State.X"), Apply("GE_P"));
+            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_T", default, new List<AbilityTaskDefinition> { TagRemoved("State.X") }, null, null);
+            var thrower = new ThrowOnEnd(so);
+            thrower.Grant(gc);
+            Assert.That(thrower.TryActivate(gc), Is.True);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => gc.Tick(1.5f));
+            Assert.That(ex.Message, Is.EqualTo("boom"));
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor started");
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the tag-added wait the successor met completed");
+        }
+
+        // Review: a CloseInstant from a callback inside one wait's chain does not run a later wait of the same instant first.
+        [Test]
+        public void CloseInstant_InsideAWaitChain_DoesNotLetALaterWaitOvertakeIt()
+        {
+            var gc = Owner();
+            Effect(gc, "GE_Plus", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            var times = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(times);
+            times.Populate("GE_Times", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Materials", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(9f) } },
+                null, null, null);
+            gc.RegisterEffect(times);
+            Grant(gc, "GA_A", Wait(1), Apply("GE_Plus"), Apply("GE_Plus"));
+            Grant(gc, "GA_B", Wait(1), Apply("GE_Times"));
+            bool armed = true;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (!armed || e.EffectName != "GE_Plus") return;
+                armed = false;
+                gc.Effects.CloseInstant();
+            };
+            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+            Assert.That(gc.TryActivateAbility("GA_B"), Is.True);
+
+            Run(gc, 1.0, "One");
+
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(20f), "(0 + 1 + 1) x 10");
+        }
+
+        // Review: CaptureSnapshot inside a wait continuation, with an expiry due at the same instant, refuses
+        // with a clear error and changes nothing, instead of failing in CaptureTiming; the Tick goes on.
+        [Test]
+        public void CaptureSnapshot_InsideAWaitContinuation_RefusesAndTheTickGoesOn()
+        {
+            var gc = Owner();
+            var log = Record(gc);
+            Effect(gc, "GE_Plus", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(Effect(gc, "GE_Buff", DurationPolicy.HasDuration, duration: 1f));
+            Grant(gc, "GA_A", Wait(1), Apply("GE_Plus"));
+            Exception caught = null;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (e.EffectName != "GE_Plus") return;
+                try { gc.CaptureSnapshot(); }
+                catch (Exception ex) { caught = ex; }
+            };
+            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+
+            Run(gc, 1.0, "One");
+
+            Assert.That(caught, Is.TypeOf<UgasException>());
+            Assert.That(caught.Message, Does.Contain("operation is in progress"));
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
+            Assert.That(log, Does.Contain("Expired GE_Buff @1"));
+            Assert.DoesNotThrow(() => gc.CaptureSnapshot());
+        }
+
+        // Review: a WaitTagRemoved continuation runs after a RunInSequence head is removed but before its
+        // successor starts. CaptureSnapshot there refuses (any effects operation in progress), instead of
+        // yielding queued records without a running QueueIndex 0 that RestoreSnapshot rejects.
+        [Test]
+        public void CaptureSnapshot_InsideATagRemovedContinuationBetweenSequenceInstances_Refuses()
+        {
+            var gc = Owner();
+            var x = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(x);
+            x.Populate("GE_X", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f), default,
+                ExecutionPolicy.RunInSequence, 0, null, new List<string> { "State.X" }, null, null);
+            gc.RegisterEffect(x);
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            gc.ApplyEffect(x);
+            Grant(gc, "GA_W", TagRemoved("State.X"), Apply("GE_P"));
+            Exception caught = null;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (e.EffectName != "GE_P") return;
+                try { gc.CaptureSnapshot(); }
+                catch (Exception ex) { caught = ex; }
+            };
+            Assert.That(gc.TryActivateAbility("GA_W"), Is.True);
+
+            Run(gc, 1.5, "One");
+
+            Assert.That(caught, Is.TypeOf<UgasException>());
+            Assert.That(caught.Message, Does.Contain("operation is in progress"));
+            Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
+            Assert.That(gc.OwnedTags.HasTag("State.X"), Is.True, "the successor started");
+            GCSnapshot snapshot = null;
+            Assert.DoesNotThrow(() => snapshot = gc.CaptureSnapshot());
+            var restored = Owner();
+            restored.RegisterEffect(x);
+            Assert.DoesNotThrow(() => restored.RestoreSnapshot(snapshot));
+        }
+
+        // A subscriber run from the post-commit event flush sees a settled instant and may capture.
+        [Test]
+        public void CaptureSnapshot_FromAPostCommitEventCallback_Succeeds()
+        {
+            var gc = Owner();
+            var buff = Effect(gc, "GE_Buff", DurationPolicy.HasDuration, duration: 1f);
+            Exception caught = null;
+            GCSnapshot snapshot = null;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind != EffectEventKind.Applied) return;
+                try { snapshot = gc.CaptureSnapshot(); }
+                catch (Exception ex) { caught = ex; }
+            };
+            gc.ApplyEffect(buff);
+
+            Assert.That(caught, Is.Null);
+            Assert.That(snapshot, Is.Not.Null);
+            Assert.That(snapshot.ActiveEffects.Count, Is.EqualTo(1));
         }
 
         private GameplayAbility GrantCanceller(UgasController gc, string name, string cancels, string cooldown, params AbilityTaskDefinition[] tasks)

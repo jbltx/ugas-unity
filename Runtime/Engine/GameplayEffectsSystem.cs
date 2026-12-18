@@ -140,6 +140,13 @@ namespace Jbltx.Ugas.Runtime
 
         private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
 
+        /// <summary>
+        /// True while an effects operation (an application, removal, Tick or CloseInstant, including the event
+        /// subscribers, cue callbacks and wait continuations it runs before it commits) is in progress. False
+        /// during the post-commit event flush.
+        /// </summary>
+        public bool OperationInProgress => _opDepth > 0 || _advancing;
+
         private void BeginOp() => _opDepth++;
 
         private void EndOp()
@@ -307,6 +314,8 @@ namespace Jbltx.Ugas.Runtime
                         // when an application is made, so every capture is taken again from this one.
                         existing.Captured = null;
                         CaptureSnapshots(existing);
+                        // A restore still waiting to capture must not overwrite this application's capture.
+                        existing.PendingCapture = false;
                         if (existing.HasDuration)
                         {
                             double duration = ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller));
@@ -713,16 +722,27 @@ namespace Jbltx.Ugas.Runtime
         /// next Tick or <see cref="CloseInstant"/>, so applications and removals made at that instant come
         /// first. The result does not depend on how time is split into ticks (§9.3 rules 3 and 4).
         /// </summary>
+        /// <remarks>
+        /// Reentrancy rule: time advances only from outside the effect system. A positive delta requested
+        /// while any effects operation is in progress (an application, removal, Tick or CloseInstant, including
+        /// the event subscribers, cue callbacks and wait continuations it runs before it commits) throws
+        /// <see cref="InvalidOperationException"/>: advancing there would move the clock under a mutation that
+        /// still schedules from the old time (e.g. a RunInSequence successor promoted by a removal). Use Tick(0)
+        /// or CloseInstant inside callbacks, or advance time once the outer call returns. Mid-commit calls are
+        /// deferred by the controller (see UgasController.DeferWhileCommitting) and run after it settles.
+        /// Callbacks run from the post-commit event flush may advance time.
+        /// </remarks>
         public void Tick(float deltaSeconds)
         {
             if (Gate != null && Gate.DeferWhileCommitting(() => Tick(deltaSeconds))) return;
+            if (deltaSeconds > 0f && (_opDepth > 0 || _advancing))
+                throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
             BeginOp();
             try
             {
+                if (_waitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
                 ProcessInstant(Now, double.PositiveInfinity);
                 if (deltaSeconds <= 0f) return;
-                if (_advancing)
-                    throw new InvalidOperationException("Tick with a positive delta was called while another Tick is advancing the clock (from a subscriber callback). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer Tick returns.");
                 _advancing = true;
                 bool completed = false;
                 try
@@ -758,6 +778,9 @@ namespace Jbltx.Ugas.Runtime
         public void CloseInstant()
         {
             if (Gate != null && Gate.DeferWhileCommitting(CloseInstant)) return;
+            // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
+            // here would let later waits and executions overtake the rest of this wait's task chain.
+            if (_waitDepth > 0) return;
             // Event subscribers and RunInSequence promotions can add work due at Now (e.g. a zero-duration
             // effect), so repeat, flushing each pass, until nothing is due at Now.
             for (int pass = 0; ; pass++)
@@ -869,10 +892,35 @@ namespace Jbltx.Ugas.Runtime
 
             Return(active);
 
-            // RunInSequence: promote the next queued instance of this definition, if any.
-            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence) PromoteNext(endedDef, at);
+            // RunInSequence: promote the next queued instance of this definition, if any. The removal is an
+            // event of its own (§10.7 rule 9): the condition waits it meets complete before the successor's
+            // application can undo the condition. A continuation that started another instance keeps the queue.
+            if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence && HasQueued(endedDef))
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                _runtime.RecalculateAttributes();
+                try { AfterEvent(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (FindActive(endedDef) == null) PromoteNext(endedDef, at);
+                _runtime.RecalculateAttributes();
+                if (first != null)
+                {
+                    // The rethrow skips the caller's AfterEvent: the waits the promotion met complete here.
+                    // The first failure wins over one from these continuations.
+                    try { AfterEvent(); }
+                    catch (Exception) { }
+                    first.Throw();
+                }
+                return;
+            }
 
             _runtime.RecalculateAttributes();
+        }
+
+        private bool HasQueued(GameplayEffectDefinition def)
+        {
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Definition == def) return true;
+            return false;
         }
 
         // Moves the first queued instance of a RunInSequence definition to active, starting at `at`.

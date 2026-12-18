@@ -39,6 +39,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A condition continuation that throws no longer strands its caller: a synchronous `TryActivate` whose
+  cost or cooldown meets the condition still reaches Active and runs its tasks, and an
+  `ApplyEffectToOwner` / `RemoveEffectFromOwner` task still completes and the sequence goes on (§10.7
+  rule 9). The first exception is rethrown once the activation or sequence step finishes.
+- A RunInSequence expiry or removal now completes the condition waits it meets before the queued
+  successor is promoted, so `WaitTagRemoved` resumes at the first expiry, not after the successor's (§10.7 rule 9, §9.6).
+- `CloseInstant` or `Tick(0)` called from a callback inside a wait's continuation no longer processes the
+  rest of the instant early: later waits and periodic executions of that instant stay after the
+  continuation's task chain (§10.7 rule 8).
+- A RunInMerge reapplication made while a restore is still waiting to take its Snapshot captures keeps
+  its own application-time capture (§9.4.2, §14.3).
+
 - Ability tasks run on the effects timeline (§10.7 rules 2, 7, 8, 9). Instantaneous tasks complete during
   their own activation, so a chain of them runs within `TryActivateAbility`. A `WaitDelay` is due at its
   activation time plus `Duration` and completes then, whatever the update step; the tasks after it run at

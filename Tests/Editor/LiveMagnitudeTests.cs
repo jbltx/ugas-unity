@@ -250,6 +250,42 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(other.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f), "same state, same result");
         }
 
+        // Review: a RunInMerge reapplication made while a restore is still waiting to capture keeps its own
+        // application-time capture; the end of the restore does not capture it again.
+        [Test]
+        public void SnapshotWithoutCaptures_MergeDuringRestore_KeepsTheMergesCapture()
+        {
+            var anthem = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(anthem);
+            anthem.Populate("GE_Anthem", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInMerge, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add, Magnitude = FromCharisma(MagnitudeSource.Target, snapshot: true) },
+                }, new List<string> { "State.Anthem" }, null, null);
+            var gc = Controller(10f, 50f);
+            gc.ApplyEffect(anthem);
+            var snapshot = gc.CaptureSnapshot();
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                r.CapturedMagnitudes = null;
+                snapshot.ActiveEffects[i] = r;
+            }
+
+            bool once = false;
+            gc.OwnedTags.OnTagChanged += (tag, added) =>
+            {
+                if (once || !added) return; // State.Anthem is the only tag in play
+                once = true;
+                gc.ApplyEffect(anthem);          // merges, capturing 2 x 10
+                gc.ApplyEffect(AddCharisma(15f)); // after the merge: must not change its capture
+            };
+            gc.RestoreSnapshot(snapshot);
+
+            Assert.That(once, Is.True, "the subscriber ran during the restore");
+            Assert.That(gc.GetCurrentValue("Attack"), Is.EqualTo(70f).Within(1e-4f), "captured 2 x 10 at the merge, not 2 x 25");
+        }
+
         private sealed class DestroySourceCalc : IExecutionCalculation
         {
             public void Execute(ExecutionContext context)

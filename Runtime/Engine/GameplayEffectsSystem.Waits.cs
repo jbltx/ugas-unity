@@ -23,6 +23,11 @@ namespace Jbltx.Ugas.Runtime
         // One list per event being handled: a completion's own event completes its waits before returning.
         private readonly List<List<Wait>> _metWaits = new List<List<Wait>>();
         private int _conditionHold;
+        // Set while a timed wait's continuation runs: a nested CloseInstant / Tick(0) leaves the instant to it.
+        private int _waitDepth;
+
+        /// <summary>True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).</summary>
+        public bool InWaitContinuation => _waitDepth > 0;
 
         /// <summary>
         /// Schedules <paramref name="onDue"/> at <see cref="Now"/> + <paramref name="duration"/> (§10.7 rule 7).
@@ -99,7 +104,9 @@ namespace Jbltx.Ugas.Runtime
                     if (WaitInInstant(_waits[i], t, target)) { next = _waits[i]; break; }
                 if (next == null) return;
                 _waits.Remove(next);
-                next.OnDone();
+                _waitDepth++;
+                try { next.OnDone(); }
+                finally { _waitDepth--; }
                 AfterEvent();
             }
         }

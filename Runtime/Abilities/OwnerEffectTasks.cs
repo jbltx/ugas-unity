@@ -27,8 +27,9 @@ namespace Jbltx.Ugas.Abilities
 
         protected override void OnActivate()
         {
-            if (_owner != null && _effect != null) _owner.ApplyEffect(_effect, _level, _owner);
-            Complete();
+            // A condition continuation the application meets may throw: the task still completes (§10.7 rule 2).
+            try { if (_owner != null && _effect != null) _owner.ApplyEffect(_effect, _level, _owner); }
+            finally { Complete(); }
         }
     }
 
@@ -54,8 +55,8 @@ namespace Jbltx.Ugas.Abilities
 
         protected override void OnActivate()
         {
-            if (_owner != null) _owner.RemoveEffectByName(_effectName);
-            Complete();
+            try { if (_owner != null) _owner.RemoveEffectByName(_effectName); }
+            finally { Complete(); }
         }
     }
 }

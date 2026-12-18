@@ -480,7 +480,8 @@ namespace Jbltx.Ugas.Runtime
             public int Events, Rejections, Deferred;
         }
 
-        // The fields a RunInMerge application changes in place on an existing record (§9.6).
+        // The fields a RunInMerge application changes in place on an existing record (§9.6), including the
+        // restore-time PendingCapture flag the merge clears.
         private struct RecordState
         {
             public int InstanceCount;
@@ -488,11 +489,13 @@ namespace Jbltx.Ugas.Runtime
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured;
+            public bool PendingCapture;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
                 InstanceCount = a.InstanceCount, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
+                PendingCapture = a.PendingCapture,
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -503,6 +506,7 @@ namespace Jbltx.Ugas.Runtime
                 a.Source = Source;
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
+                a.PendingCapture = PendingCapture;
             }
         }
 
@@ -1103,9 +1107,21 @@ namespace Jbltx.Ugas.Runtime
         /// (non-Instant) effects with their resumable timers, and directly-granted abilities. Current
         /// values and owned tags are derived and are NOT captured as authoritative state.
         /// </summary>
+        /// <remarks>
+        /// A snapshot is a closed, settled instant (§14.3.1). Capture is refused while any effects operation is
+        /// in progress (an application, removal, Tick or CloseInstant, including the subscribers, cue callbacks
+        /// and wait continuations it runs before it commits), the same condition under which a positive Tick
+        /// throws: mid-operation the state can be unsettled (e.g. a RunInSequence head removed before its
+        /// successor starts). Callbacks run from the post-commit event flush may capture.
+        /// </remarks>
+        /// <exception cref="UgasException">Called while an effects operation is in progress; nothing is
+        /// changed.</exception>
         public GCSnapshot CaptureSnapshot()
         {
             EnsureInitialized();
+            // Refuse before touching any state, so the caller can catch it and the enclosing operation carries on.
+            if (_effects.OperationInProgress)
+                throw new UgasException("CaptureSnapshot was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation), where the current instant is not settled (§14.3.1). Capture after the outer call returns, or from a post-commit event callback.");
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
             _effects.CloseInstant();
