@@ -137,17 +137,15 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(errors.Single(), Does.Contain("'Key.Up'"));
         }
 
-        [TestCase("    HoldThreshold: 0.25\n", "HoldThreshold")]
-        [TestCase("    Tags:\n      RequiredTags:\n        - State.Airborne\n", "Tags")]
-        [TestCase("        CustomDeviceName: FlightStick\n", "CustomDeviceName")]
-        public void UnsupportedBindingField_IsImportError(string extra, string field)
+        [Test]
+        public void CustomDeviceName_IsStillImportError()
         {
-            string yaml = Mapping("Keyboard", "Key.E") + extra;
+            string yaml = Mapping("Custom", "Throttle") + "        CustomDeviceName: FlightStick\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
-                Assert.That(built, Is.Empty, "a binding using an unsupported field must not import with different behaviour");
-                Assert.That(errors.Single(), Does.Contain($"'{field}'").And.Contain("not supported yet"));
+                Assert.That(built, Is.Empty);
+                Assert.That(errors.Single(), Does.Contain("'CustomDeviceName'").And.Contain("not supported yet"));
             }
             finally
             {
@@ -155,30 +153,146 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
-        [TestCase("Gamepad", "Gamepad.LeftStick.X", "Gamepad", "Gamepad.LeftStick.Y")]
-        [TestCase("Gamepad", "Gamepad.RightStick.X", "Gamepad", "Gamepad.RightStick.Y")]
-        [TestCase("Gamepad", "Gamepad.LeftStick", "Gamepad", "Gamepad.FaceBottom")]
-        [TestCase("Gamepad", "Gamepad.LeftTrigger", "Gamepad", "Gamepad.RightTrigger")]
-        [TestCase("Gamepad", "Gamepad.FaceBottom", "Gamepad", "Gamepad.RightTrigger")]
-        [TestCase("Mouse", "Mouse.Axis.X", "Mouse", "Mouse.Axis.Y")]
-        [TestCase("Mouse", "Mouse.Axis", "Keyboard", "Key.LeftShift")]
-        [TestCase("Keyboard", "Key.LeftCtrl", "Mouse", "Mouse.Scroll")]
-        [TestCase("Gyro", "Gyro.Pitch", "Gyro", "Gyro.Yaw")]
-        [TestCase("Gamepad", "Gamepad.LeftShoulder", "Gyro", "Gyro.Roll")]
-        public void MultiInputWithAnalogInput_IsNotImportedAsChord(string d1, string i1, string d2, string i2)
+        [Test]
+        public void HoldThresholdAndRequiredTags_Import()
         {
-            string yaml =
-                "ActionSet: OnFoot\n" +
-                "Bindings:\n" +
-                "  - Action: Move\n" +
-                "    Inputs:\n" +
-                $"      - Device: {d1}\n        Input: {i1}\n" +
-                $"      - Device: {d2}\n        Input: {i2}\n";
+            string yaml = Mapping("Keyboard", "Key.E") + "    HoldThreshold: 0.25\n    Tags:\n      RequiredTags:\n        - State.Airborne\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
-                Assert.That(built, Is.Empty, "an axis binding must not import as a digital chord");
-                Assert.That(errors.Single(), Does.Contain("'Move'").And.Contain("not supported yet"));
+                Assert.That(errors, Is.Empty);
+                var b = ((InputMappingDefinition)built.Single()).Bindings[0];
+                Assert.That(b.HoldThreshold, Is.EqualTo(0.25f));
+                Assert.That(b.RequiredTags, Is.EqualTo(new[] { "State.Airborne" }));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        [TestCase("    HoldThreshold: -1\n", "'HoldThreshold'")]
+        [TestCase("    HoldThreshold: soon\n", "'HoldThreshold'")]
+        [TestCase("    Tags: [State.Airborne]\n", "'Tags' must be a mapping")]
+        [TestCase("    Tags:\n      BlockedTags:\n        - State.Airborne\n", "unknown Tags field 'BlockedTags'")]
+        [TestCase("    Modifiers:\n      - Nowhere\n", "modifier 'Nowhere'")]
+        public void InvalidHoldTagsOrModifier_IsImportError(string extra, string expected)
+        {
+            var built = UgasSpecImporter.BuildAll(Mapping("Keyboard", "Key.E") + extra, "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(built, Is.Empty);
+                Assert.That(errors.Single(), Does.Contain(expected));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        private static string TwoInputs(string action, string d1, string i1, string d2, string i2) =>
+            "ActionSet: OnFoot\n" +
+            "Bindings:\n" +
+            $"  - Action: {action}\n" +
+            "    Inputs:\n" +
+            $"      - Device: {d1}\n        Input: {i1}\n" +
+            $"      - Device: {d2}\n        Input: {i2}\n";
+
+        // §11.5 axis binding: with no action file in the pack, two single-axis analog inputs are the X and Y components.
+        [TestCase("Gamepad", "Gamepad.LeftStick.X", "Gamepad", "Gamepad.LeftStick.Y")]
+        [TestCase("Gamepad", "Gamepad.LeftTrigger", "Gamepad", "Gamepad.RightTrigger")]
+        [TestCase("Mouse", "Mouse.Axis.X", "Mouse", "Mouse.Axis.Y")]
+        [TestCase("Gyro", "Gyro.Pitch", "Gyro", "Gyro.Yaw")]
+        public void MultiAnalogInput_ImportsAsAxis(string d1, string i1, string d2, string i2)
+        {
+            var built = UgasSpecImporter.BuildAll(TwoInputs("Move", d1, i1, d2, i2), "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(errors, Is.Empty);
+                var b = ((InputMappingDefinition)built.Single()).Bindings[0];
+                Assert.That(b.Kind, Is.EqualTo(BindingKind.Axis));
+                Assert.That(b.Inputs.Select(i => i.Input), Is.EqualTo(new[] { i1, i2 }));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        // Undeclared action: a 2D input among several, or buttons mixed with analog inputs, cannot be read either way.
+        [TestCase("Gamepad", "Gamepad.LeftStick", "Gamepad", "Gamepad.FaceBottom", "2D input")]
+        [TestCase("Mouse", "Mouse.Axis", "Keyboard", "Key.LeftShift", "2D input")]
+        [TestCase("Gamepad", "Gamepad.FaceBottom", "Gamepad", "Gamepad.RightTrigger", "mixes buttons and analog")]
+        [TestCase("Keyboard", "Key.LeftCtrl", "Mouse", "Mouse.Scroll", "mixes buttons and analog")]
+        public void AmbiguousMultiInput_IsImportError(string d1, string i1, string d2, string i2, string expected)
+        {
+            var built = UgasSpecImporter.BuildAll(TwoInputs("Move", d1, i1, d2, i2), "input_mapping_test.yaml", out var errors);
+            try
+            {
+                Assert.That(built, Is.Empty);
+                Assert.That(errors.Single(), Does.Contain("'Move'").And.Contain(expected));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        private static InputPackContext Actions(string yaml) =>
+            InputPackContext.FromFiles(new[] { ("input_actions.yaml", yaml) });
+
+        // §11.5: the Action's ValueType decides. Digital → chord, whatever the inputs; Axis2D → components.
+        [Test]
+        public void DeclaredDigitalAction_MakesAnalogInputsAChord()
+        {
+            var pack = Actions("Name: BothTriggers\nValueType: Digital\n");
+            var built = UgasSpecImporter.BuildAll(TwoInputs("BothTriggers", "Gamepad", "Gamepad.LeftTrigger", "Gamepad", "Gamepad.RightTrigger"),
+                "input_mapping_test.yaml", out var errors, pack);
+            try
+            {
+                Assert.That(errors, Is.Empty);
+                Assert.That(((InputMappingDefinition)built.Single()).Bindings[0].Kind, Is.EqualTo(BindingKind.Chord));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        [TestCase("Axis2D", 3, "needs 2")]
+        [TestCase("Axis3D", 2, "needs 3")]
+        [TestCase("Axis1D", 2, "single entry")]
+        public void DeclaredAxisAction_WrongInputCount_IsImportError(string valueType, int count, string expected)
+        {
+            var pack = Actions($"Name: Move\nValueType: {valueType}\n");
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n    Inputs:\n";
+            var axes = new[] { "Gyro.Pitch", "Gyro.Yaw", "Gyro.Roll" };
+            for (int i = 0; i < count; i++) yaml += $"      - Device: Gyro\n        Input: {axes[i]}\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
+            try
+            {
+                Assert.That(built, Is.Empty);
+                Assert.That(errors.Single(), Does.Contain(expected));
+            }
+            finally
+            {
+                foreach (var o in built) Object.DestroyImmediate(o);
+            }
+        }
+
+        [Test]
+        public void DeclaredAxis3DAction_ThreeComponents_ImportsAsAxis()
+        {
+            var pack = Actions("Name: Turn\nValueType: Axis3D\n");
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Turn\n    Inputs:\n" +
+                          "      - Device: Gyro\n        Input: Gyro.Pitch\n" +
+                          "      - Device: Gyro\n        Input: Gyro.Yaw\n" +
+                          "      - Device: Gyro\n        Input: Gyro.Roll\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
+            try
+            {
+                Assert.That(errors, Is.Empty);
+                Assert.That(((InputMappingDefinition)built.Single()).Bindings[0].Kind, Is.EqualTo(BindingKind.Axis));
             }
             finally
             {
@@ -189,15 +303,17 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Mouse", "Mouse.Axis")]
         [TestCase("Gamepad", "Gamepad.LeftStick")]
         [TestCase("Gamepad", "Gamepad.RightStick")]
-        public void Single2DInput_IsNotImported(string device, string input)
+        public void Single2DInput_ImportsAsVectorAxis(string device, string input)
         {
             string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Look\n    Inputs:\n" +
                           $"      - Device: {device}\n        Input: {input}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
-                Assert.That(built, Is.Empty, "a 2D input must not import as a scalar Simple binding");
-                Assert.That(errors.Single(), Does.Contain("'Look'").And.Contain("not supported yet"));
+                Assert.That(errors, Is.Empty);
+                var b = ((InputMappingDefinition)built.Single()).Bindings[0];
+                Assert.That(b.Kind, Is.EqualTo(BindingKind.Axis));
+                Assert.That(b.Inputs, Has.Count.EqualTo(1));
             }
             finally
             {
@@ -205,8 +321,8 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
-        [TestCase("Mouse", "Mouse.Axis", "2D input")]
-        [TestCase("Gamepad", "Gamepad.LeftStick", "2D input")]
+        [TestCase("Mouse", "Mouse.Axis", "digital input")]
+        [TestCase("Gamepad", "Gamepad.LeftStick", "digital input")]
         [TestCase("Gamepad", "Gamepad.RightTrigger", "digital input")]
         [TestCase("Gamepad", "Gamepad.LeftStick.X", "digital input")]
         [TestCase("Mouse", "Mouse.Scroll", "digital input")]
@@ -309,7 +425,7 @@ namespace Jbltx.Ugas.Tests.Editor
             try
             {
                 Assert.That(built.OfType<InputMappingDefinition>(), Is.Empty);
-                Assert.That(errors, Has.Some.Contains("not supported yet").And.Contains(named));
+                Assert.That(errors, Has.Some.Contains("ValueType").And.Contains(named));
             }
             finally
             {
@@ -385,19 +501,15 @@ namespace Jbltx.Ugas.Tests.Editor
             int mappings = 0;
             foreach (string file in VendoredEntityFiles())
             {
-                var built = UgasSpecImporter.BuildAll(File.ReadAllText(file), Path.GetFileName(file), out var errors);
+                var pack = InputPackContext.FromDirectory(Path.GetDirectoryName(file), file);
+                var built = UgasSpecImporter.BuildAll(File.ReadAllText(file), Path.GetFileName(file), out var errors, pack);
                 mappings += built.Count(o => o is InputMappingDefinition);
-                // Action sets, actions, modifiers and scenes are not imported yet; that error predates the catalogue.
-                // Bindings using HoldThreshold or Tags are rejected on purpose until the runtime supports them
-                // (survival-crafting PC, action PC and gamepad mappings at draft.17), and so are multi-input axis bindings
-                // (§11.5 axis binding, e.g. shooter gamepad Move and mouse Look) until the runtime has an axis binding kind,
-                // and so are single 2D inputs (racing gamepad Look on Gamepad.RightStick) until the runtime reads vectors.
-                failures.AddRange(errors.Where(e => !e.Contains("could not determine entity kind") && !e.Contains("not supported yet"))
-                    .Select(e => $"{file}: {e}"));
+                // Action sets, actions, modifiers and scenes are not imported as entities; that error predates the catalogue.
+                failures.AddRange(errors.Where(e => !e.Contains("could not determine entity kind")).Select(e => $"{file}: {e}"));
                 foreach (var o in built) Object.DestroyImmediate(o);
             }
             Assert.That(failures, Is.Empty);
-            Assert.That(mappings, Is.EqualTo(5), "the genre packs' input mappings without unsupported fields, axis bindings or single 2D inputs were imported: exactly 5 at draft.17 (racing gamepad dropped for its RightStick Look)");
+            Assert.That(mappings, Is.EqualTo(15), "every input mapping of the genre packs imports at draft.17");
         }
     }
 }

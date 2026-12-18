@@ -46,6 +46,8 @@ namespace Jbltx.Ugas.Input
         private readonly Dictionary<string, InputTriggerBehavior> _behaviors = new Dictionary<string, InputTriggerBehavior>();
         private readonly Dictionary<string, TriggerBehaviorState> _states = new Dictionary<string, TriggerBehaviorState>();
         private readonly Dictionary<string, float> _actionValues = new Dictionary<string, float>();
+        private readonly Dictionary<string, Vector3> _actionVectors = new Dictionary<string, Vector3>();
+        private readonly Dictionary<InputBinding, float> _holdStart = new Dictionary<InputBinding, float>();
         private readonly List<(string action, float time)> _buffer = new List<(string action, float time)>();
 
         /// <summary>Input buffering (§11.7); disabled by default. A fired action that can't activate is queued and retried.</summary>
@@ -103,13 +105,22 @@ namespace Jbltx.Ugas.Input
 
             // Aggregate the strongest resolved value per action this frame (multiple bindings may map one action).
             _actionValues.Clear();
+            _actionVectors.Clear();
             for (int i = 0; i < _bindings.Count; i++)
             {
                 var binding = _bindings[i];
                 if (binding == null || string.IsNullOrEmpty(binding.Action)) continue;
-                float value = InputMappingResolver.Resolve(binding, _source).magnitude;
+                // §11.5 Tags.RequiredTags: the binding applies only while the controlled GC has them all.
+                var vector = _router.OwnerHasAllTags(binding.RequiredTags)
+                    ? InputMappingResolver.Resolve(binding, _source)
+                    : Vector3.zero;
+                vector = ApplyHold(binding, vector, time);
+                float value = vector.magnitude;
                 if (!_actionValues.TryGetValue(binding.Action, out var current) || value > current)
+                {
                     _actionValues[binding.Action] = value;
+                    _actionVectors[binding.Action] = vector;
+                }
             }
 
             foreach (var pair in _actionValues)
@@ -123,6 +134,31 @@ namespace Jbltx.Ugas.Input
                 WireInputState();
                 if (!sent && Buffering.Enabled) Enqueue(pair.Key, time);
             }
+        }
+
+        /// <summary>
+        /// The action's value on the last <see cref="Update"/> (§11.5): the vector of its strongest binding,
+        /// e.g. the 2D look vector of an Axis2D action; zero when no binding produced one.
+        /// </summary>
+        public Vector3 GetActionValue(string action) =>
+            action != null && _actionVectors.TryGetValue(action, out var v) ? v : Vector3.zero;
+
+        // §11.5 HoldThreshold: a binding activates only once its value has stayed non-zero for that many
+        // seconds; until then, and whenever it returns to zero, it contributes nothing.
+        private Vector3 ApplyHold(InputBinding binding, Vector3 value, float time)
+        {
+            if (binding.HoldThreshold <= 0f) return value;
+            if (value.sqrMagnitude <= 1e-12f)
+            {
+                _holdStart.Remove(binding);
+                return Vector3.zero;
+            }
+            if (!_holdStart.TryGetValue(binding, out var start))
+            {
+                start = time;
+                _holdStart[binding] = start;
+            }
+            return time - start >= binding.HoldThreshold ? value : Vector3.zero;
         }
 
         /// <summary>§10.3/§11.2: true while the action resolved to a non-zero value on the last <see cref="Update"/> (held).</summary>

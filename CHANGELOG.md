@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- §11.5: axis bindings. `BindingKind.Axis` reads `Inputs` as independent X/Y/Z components, or one 2D input
+  (`Gamepad.LeftStick`, `Mouse.Axis`) as a vector through the new `IInputSource.GetVector`. The importer picks
+  chord or axis from the Action's `ValueType` in the pack, or from the inputs when the pack does not declare it.
+  `UgasInputSystem.GetActionValue` returns the action's vector.
+- §11.5/§11.6: binding `Modifiers` are resolved by name from the pack's modifier files and applied. New modifier
+  types `AxisScale`, `AxisSwizzle`, `RadialScaling`, `Custom` (via `InputModifiers.RegisterCustom`; passes through
+  when nothing is registered), per-axis `Sensitivity` and `Custom` response curves. Omitted params take the spec
+  main (draft.19) defaults, and one-component values follow its rules.
+- §11.5: `HoldThreshold` (the binding turns on once its value after modifiers has stayed nonzero that long) and
+  `Tags.RequiredTags` (the binding applies only while the controlled GC has every tag).
+- The pack import menu copies modifier and action files as plain `.yaml` next to the mappings, which read them.
+  All 15 vendored genre input mappings now import.
+
 ### Changed
 
 - §17.4: regions apply Effects instead of loose tags. `RegionDefinition` gains `AppliedEffects`. On entry a region

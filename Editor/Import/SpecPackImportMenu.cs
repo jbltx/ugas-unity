@@ -32,9 +32,16 @@ namespace Jbltx.Ugas.Editor
 
             foreach (string yaml in Directory.GetFiles(entitiesDir, "*.yaml"))
             {
-                if (!ShouldImport(Path.GetFileName(yaml), File.ReadAllText(yaml))) continue;
-
+                string text = File.ReadAllText(yaml);
                 string baseName = Path.GetFileNameWithoutExtension(yaml);
+                if (!ShouldImport(Path.GetFileName(yaml), text))
+                {
+                    // Modifiers and actions are kept as plain .yaml beside the mappings, which read them (§11.5, §11.6).
+                    if (IsInputPackContext(Path.GetFileName(yaml), text))
+                        File.Copy(yaml, Path.Combine(destDir, baseName + ".yaml"), overwrite: true);
+                    continue;
+                }
+
                 string destPath = Path.Combine(destDir, baseName + ".ugasentity");
                 File.Copy(yaml, destPath, overwrite: true);
                 imported++;
@@ -60,6 +67,24 @@ namespace Jbltx.Ugas.Editor
             {
                 return YamlParser.ParseAll(text).Any(d =>
                     d is YamlMapping m && SpecEntityMapper.Detect(m) == SpecEntityKind.InputMapping);
+            }
+            catch (YamlParseException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether an input-layer file the menu does not import holds Input Modifiers (§11.6) or Input Actions
+        /// (§11.2): an input mapping in the same folder resolves its modifier names and its actions' value types
+        /// from such files, so the menu copies them as plain <c>.yaml</c>.
+        /// </summary>
+        public static bool IsInputPackContext(string fileName, string text)
+        {
+            if (!fileName.StartsWith("input_", StringComparison.Ordinal)) return false;
+            try
+            {
+                return YamlParser.ParseAll(text).Any(d => d is YamlMapping m && (InputPackContext.IsModifier(m) || m.Has("ValueType")));
             }
             catch (YamlParseException)
             {
