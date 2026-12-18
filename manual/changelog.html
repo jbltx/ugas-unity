@@ -100,6 +100,13 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed">Changed</h3>
 <ul>
+<li><p>Spec pin moves to <code>1.0.0-draft.19</code> (<code>UgasSpec.Version</code>, README badge, vendored corpus and runners). The
+conformance driver reads the whole new corpus: curves (<code>world.curves</code>, curve-read <code>ScalableFloat</code> and
+<code>Duration</code>), the timeline <code>level</code> field (series M), scenes, regions, <code>move</code> and <code>evaluate</code> entries and the
+<code>scene</code> check (E17 to E36). The prediction adapter supports <code>blocked_by</code>, <code>seed</code>, <code>draws</code> and <code>rolls</code>.
+<code>run.sh</code> now accepts only the <code>KnownFailures</code> of each suite (core, behaviour, engine). Known runtime gaps:
+M09, M10, M11, M12, E15, E16, E17, E18, E20, E21, N5, N6-cancel-ends-local-activation and N6-cancel-wins.</p>
+</li>
 <li><p>§17.4: regions apply Effects instead of loose tags. <code>RegionDefinition</code> gains <code>AppliedEffects</code>. On entry a region
 applies them in listed order, then one generated Infinite effect for its <code>GrantedTags</code> (§9.7), at level 1 with no
 instigator. On exit it removes exactly the instances it applied. <code>UgasSpatialWorld.RemoveRegion</code> and scene unload

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Spec pin moves to `1.0.0-draft.19` (`UgasSpec.Version`, README badge, vendored corpus and runners). The
+  conformance driver reads the whole new corpus: curves (`world.curves`, curve-read `ScalableFloat` and
+  `Duration`), the timeline `level` field (series M), scenes, regions, `move` and `evaluate` entries and the
+  `scene` check (E17 to E36). The prediction adapter supports `blocked_by`, `seed`, `draws` and `rolls`.
+  `run.sh` now accepts only the `KnownFailures` of each suite (core, behaviour, engine). Known runtime gaps:
+  M09, M10, M11, M12, E15, E16, E17, E18, E20, E21, N5, N6-cancel-ends-local-activation and N6-cancel-wins.
 - §17.4: regions apply Effects instead of loose tags. `RegionDefinition` gains `AppliedEffects`. On entry a region
   applies them in listed order, then one generated Infinite effect for its `GrantedTags` (§9.7), at level 1 with no
   instigator. On exit it removes exactly the instances it applied. `UgasSpatialWorld.RemoveRegion` and scene unload
