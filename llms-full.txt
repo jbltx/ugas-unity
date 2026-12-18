@@ -5249,6 +5249,11 @@ public static Entity CreateAttributeEntity(EntityManager entityManager, int attr
 
 ### Classes
 
+ [DeviceInputCatalogue](api/Jbltx.Ugas.Editor.DeviceInputCatalogue.md)
+
+The closed catalogue of device input names (SPEC §11.4) for the <code>Keyboard</code>, <code>Mouse</code>,
+<code>Gamepad</code> and <code>Gyro</code> devices. <code>Touch</code> and <code>Custom</code> inputs are not catalogued.
+
  [SpecEntityMapper](api/Jbltx.Ugas.Editor.SpecEntityMapper.md)
 
 Editor-only conversion of parsed UGAS spec YAML into the runtime ScriptableObject definitions.
@@ -5269,9 +5274,181 @@ runtime ScriptableObject definition at import time (SPEC packs are an import sou
 
 ### Enums
 
+ [InputClass](api/Jbltx.Ugas.Editor.InputClass.md)
+
+The "Type" column of the §11.4 Device Inputs table.
+
  [SpecEntityKind](api/Jbltx.Ugas.Editor.SpecEntityKind.md)
 
 The UGAS entity kind a spec YAML file describes, detected from its root keys.
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.DeviceInputCatalogue.md -->
+
+# <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue"></a> Class DeviceInputCatalogue
+
+Namespace: [Jbltx.Ugas.Editor](api/Jbltx.Ugas.Editor.md)  
+
+The closed catalogue of device input names (SPEC §11.4) for the <code>Keyboard</code>, <code>Mouse</code>,
+<code>Gamepad</code> and <code>Gyro</code> devices. <code>Touch</code> and <code>Custom</code> inputs are not catalogued.
+
+```csharp
+public static class DeviceInputCatalogue
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[DeviceInputCatalogue](api/Jbltx.Ugas.Editor.DeviceInputCatalogue.md)
+
+## Remarks
+
+Copied from the <code>KeyboardInput</code>, <code>MouseInput</code>, <code>GamepadInput</code> and <code>GyroInput</code> enums of
+<code>schemas/input_mapping.json</code> at spec tag <code>1.0.0-draft.17</code>. Update it with the spec version.
+
+## Fields
+
+### <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue_Devices"></a> Devices
+
+The §11.5 <code>DeviceInput.Device</code> enum of the input_mapping schema (case-sensitive).
+
+```csharp
+public static readonly string[] Devices
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)\[\]
+
+### <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue_Source"></a> Source
+
+Where the catalogue is defined, for error messages.
+
+```csharp
+public const string Source = "SPEC §11.4 Device Inputs (1.0.0-draft.17)"
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue_Classify_System_String_System_String_"></a> Classify\(string, string\)
+
+The §11.4 class of a catalogued input: [Button](api/Jbltx.Ugas.Editor.InputClass.md#Jbltx_Ugas_Editor_InputClass_Button) (digital) or
+[Axis](api/Jbltx.Ugas.Editor.InputClass.md#Jbltx_Ugas_Editor_InputClass_Axis) (scalar analog), [Axis2D](api/Jbltx.Ugas.Editor.InputClass.md#Jbltx_Ugas_Editor_InputClass_Axis2D) (a whole 2D axis), or
+<code>null</code> when the device has no catalogue or the name is not in it.
+
+```csharp
+public static InputClass? Classify(string device, string input)
+```
+
+#### Parameters
+
+`device` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`input` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [InputClass](api/Jbltx.Ugas.Editor.InputClass.md)?
+
+### <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue_IsAllowed_System_String_System_String_"></a> IsAllowed\(string, string\)
+
+Whether <code class="paramref">input</code> may be bound on <code class="paramref">device</code>: false for a device outside
+[Devices](api/Jbltx.Ugas.Editor.DeviceInputCatalogue.md#Jbltx_Ugas_Editor_DeviceInputCatalogue_Devices), true for Touch and Custom (no catalogue), otherwise true only for a catalogued name.
+
+```csharp
+public static bool IsAllowed(string device, string input)
+```
+
+#### Parameters
+
+`device` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`input` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue_IsCatalogued_System_String_"></a> IsCatalogued\(string\)
+
+Whether <code class="paramref">device</code> has a closed catalogue of input names.
+
+```csharp
+public static bool IsCatalogued(string device)
+```
+
+#### Parameters
+
+`device` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue_IsKnownDevice_System_String_"></a> IsKnownDevice\(string\)
+
+Whether <code class="paramref">device</code> is a value of the schema's Device enum (exact, case-sensitive).
+
+```csharp
+public static bool IsKnownDevice(string device)
+```
+
+#### Parameters
+
+`device` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Editor_DeviceInputCatalogue_NamesOf_System_String_"></a> NamesOf\(string\)
+
+The catalogued names of <code class="paramref">device</code>, or an empty set.
+
+```csharp
+public static IReadOnlyCollection<string> NamesOf(string device)
+```
+
+#### Parameters
+
+`device` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [IReadOnlyCollection](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlycollection-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.InputClass.md -->
+
+# <a id="Jbltx_Ugas_Editor_InputClass"></a> Enum InputClass
+
+Namespace: [Jbltx.Ugas.Editor](api/Jbltx.Ugas.Editor.md)  
+
+The "Type" column of the §11.4 Device Inputs table.
+
+```csharp
+public enum InputClass
+```
+
+## Fields
+
+<a id="Jbltx_Ugas_Editor_InputClass_Button"></a> `Button = 0` 
+
+A digital input: a key or a button.
+
+<a id="Jbltx_Ugas_Editor_InputClass_Axis"></a> `Axis = 1` 
+
+A scalar analog input: a trigger, scroll, gyro rotation or one component (X/Y) of a 2D axis.
+
+<a id="Jbltx_Ugas_Editor_InputClass_Axis2D"></a> `Axis2D = 2` 
+
+A 2D analog input read as a vector: a whole stick or the mouse delta (<code>Mouse.Axis</code>).
 
 ---
 
@@ -5299,7 +5476,9 @@ public enum SpecEntityKind
 
 <a id="Jbltx_Ugas_Editor_SpecEntityKind_GameplayTagRegistry"></a> `GameplayTagRegistry = 4` 
 
-<a id="Jbltx_Ugas_Editor_SpecEntityKind_GameplayController"></a> `GameplayController = 5`
+<a id="Jbltx_Ugas_Editor_SpecEntityKind_GameplayController"></a> `GameplayController = 5` 
+
+<a id="Jbltx_Ugas_Editor_SpecEntityKind_InputMapping"></a> `InputMapping = 6`
 
 ---
 
@@ -5325,6 +5504,21 @@ public static class SpecEntityMapper
 ## Remarks
 
 Public so editor tooling and tests can convert spec text to SOs without the AssetDatabase.
+
+## Fields
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields"></a> UnsupportedBindingFields
+
+Binding fields of the §11.5 schema that [InputBinding](api/Jbltx.Ugas.Input.InputBinding.md) has no runtime support for:
+<code>HoldThreshold</code> (hold-to-activate) and <code>Tags</code> (per-binding <code>RequiredTags</code>).
+
+```csharp
+public static readonly string[] UnsupportedBindingFields
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)\[\]
 
 ## Methods
 
@@ -5392,6 +5586,21 @@ public static void PopulateEffect(GameplayEffectDefinition so, YamlMapping m)
 
 `m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateInputMapping\(InputMappingDefinition, YamlMapping\)
+
+Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
+not resolved here; validate the inputs first with [ValidateInputMapping(YamlMapping)](api/Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_).
+
+```csharp
+public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)
+```
+
+#### Parameters
+
+`so` [InputMappingDefinition](api/Jbltx.Ugas.Input.InputMappingDefinition.md)
+
+`m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateTagRegistry\(GameplayTagRegistry, YamlMapping\)
 
 ```csharp
@@ -5421,6 +5630,25 @@ public static string ValidateEffect(GameplayEffectDefinition effect)
 #### Returns
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateInputMapping\(YamlMapping\)
+
+The errors of an input mapping: a <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input
+must be a name of the closed catalogue ([DeviceInputCatalogue](api/Jbltx.Ugas.Editor.DeviceInputCatalogue.md)), and a binding must not use a
+field the runtime cannot honour yet ([UnsupportedBindingFields](api/Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields)), since importing it without
+that field would change the binding's behaviour. Empty when every binding is valid.
+
+```csharp
+public static List<string> ValidateInputMapping(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ---
 
@@ -5453,6 +5681,26 @@ public static class SpecPackImportMenu
 public static void ImportSpecPack()
 ```
 
+### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_System_String_System_String_"></a> ShouldImport\(string, string\)
+
+Whether a spec pack entity file is copied in. Input-layer files (<code>input_*</code>) are admitted
+only when they hold an input mapping, detected by content; action sets, actions and modifiers
+have no importer yet and are skipped. Other files are always admitted.
+
+```csharp
+public static bool ShouldImport(string fileName, string text)
+```
+
+#### Parameters
+
+`fileName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`text` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.UgasSpecImporter.md -->
@@ -5465,7 +5713,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(3, "ugasentity")]
+[ScriptedImporter(4, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -5485,7 +5733,7 @@ or rename a spec entity (e.g. <code>effect_regeneration.yaml</code>) to <code>*.
 the <code>Assets ▸ UGAS ▸ Import Spec Pack…</code> menu which does the copy for a whole folder.</p>
 <p>A file may hold several entities as <code>---</code>-separated YAML documents (as some genre
 pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</p>
-<p>The file's entity kind (attribute set / effect / ability / tag registry / controller) is
+<p>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping) is
 detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
 mapping live entirely in this editor assembly — the runtime never parses YAML.</p>
 
@@ -16585,6 +16833,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- §11.4: the importer reads input mapping files into `InputMappingDefinition` assets and rejects a
+  `Keyboard`, `Mouse`, `Gamepad` or `Gyro` input outside the closed catalogue, naming the value and the allowed
+  list. The catalogue is copied from spec tag `1.0.0-draft.17` in `DeviceInputCatalogue`. Modifier references
+  are not resolved yet.
 - §9.1 test 3 / §9.4.2: an application whose `SetByCaller` magnitude has no value for its `DataTag` now fails,
   changes nothing and is reported `Rejected`. It no longer falls back to the magnitude's static `Value`.
   A Modifier on an Attribute the target does not register is still skipped and cannot fail the check.

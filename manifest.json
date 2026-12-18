@@ -899,6 +899,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.DeviceInputCatalogue.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.DeviceInputCatalogue",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.DeviceInputCatalogue.yml\" sourcestartlinenumber=\"1\">The closed catalogue of device input names (SPEC §11.4) for the <code>Keyboard</code>, <code>Mouse</code>,\n<code>Gamepad</code> and <code>Gyro</code> devices. <code>Touch</code> and <code>Custom</code> inputs are not catalogued.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Editor.InputClass.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Editor.InputClass.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Editor.InputClass",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Editor.InputClass.yml\" sourcestartlinenumber=\"1\">The &quot;Type&quot; column of the §11.4 Device Inputs table.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Editor.SpecEntityKind.yml",
       "output": {
         ".html": {

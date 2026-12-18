@@ -24,3 +24,23 @@ public static class SpecPackImportMenu
 [MenuItem("Assets/UGAS/Import Spec Pack…", false, 2000)]
 public static void ImportSpecPack()
 ```
+
+### <a id="Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_System_String_System_String_"></a> ShouldImport\(string, string\)
+
+Whether a spec pack entity file is copied in. Input-layer files (<code>input_*</code>) are admitted
+only when they hold an input mapping, detected by content; action sets, actions and modifiers
+have no importer yet and are skipped. Other files are always admitted.
+
+```csharp
+public static bool ShouldImport(string fileName, string text)
+```
+
+#### Parameters
+
+`fileName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`text` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)

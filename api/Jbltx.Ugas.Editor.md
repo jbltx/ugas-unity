@@ -6,6 +6,11 @@
 
 ### Classes
 
+ [DeviceInputCatalogue](Jbltx.Ugas.Editor.DeviceInputCatalogue.md)
+
+The closed catalogue of device input names (SPEC §11.4) for the <code>Keyboard</code>, <code>Mouse</code>,
+<code>Gamepad</code> and <code>Gyro</code> devices. <code>Touch</code> and <code>Custom</code> inputs are not catalogued.
+
  [SpecEntityMapper](Jbltx.Ugas.Editor.SpecEntityMapper.md)
 
 Editor-only conversion of parsed UGAS spec YAML into the runtime ScriptableObject definitions.
@@ -25,6 +30,10 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ### Enums
+
+ [InputClass](Jbltx.Ugas.Editor.InputClass.md)
+
+The "Type" column of the §11.4 Device Inputs table.
 
  [SpecEntityKind](Jbltx.Ugas.Editor.SpecEntityKind.md)
 

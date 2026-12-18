@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Editor_UgasSpecImporter" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter" class="text-break">
     <span dir="auto">Class UgasSpecImporter</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -111,7 +111,7 @@ runtime ScriptableObject definition at import time (SPEC packs are an import sou
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[ScriptedImporter(3, &quot;ugasentity&quot;)]
+    <pre><code class="lang-csharp hljs">[ScriptedImporter(4, &quot;ugasentity&quot;)]
 public sealed class UgasSpecImporter : ScriptedImporter</code></pre>
   </div>
 
@@ -296,7 +296,7 @@ or rename a spec entity (e.g. <code>effect_regeneration.yaml</code>) to <code>*.
 the <code>Assets ▸ UGAS ▸ Import Spec Pack…</code> menu which does the copy for a whole folder.</p>
 <p>A file may hold several entities as <code>---</code>-separated YAML documents (as some genre
 pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</p>
-<p>The file's entity kind (attribute set / effect / ability / tag registry / controller) is
+<p>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping) is
 detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
 mapping live entirely in this editor assembly — the runtime never parses YAML.</p>
 </div>
@@ -309,7 +309,7 @@ mapping live entirely in this editor assembly — the runtime never parses YAML.
 
   <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_MainIdentifier" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.MainIdentifier">
     <span dir="auto">MainIdentifier</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L47"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The identifier the first (main) entity is imported under.</p>
@@ -349,7 +349,7 @@ changing it would break existing references to the asset.</p>
 
   <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_Build_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.Build(Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">Build(YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L110"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L118"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds the definition for one entity document, or null if its kind is unknown.</p>
@@ -386,7 +386,7 @@ changing it would break existing references to the asset.</p>
 
   <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_BuildAll_System_String_System_String_System_Collections_Generic_List_System_String___" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.BuildAll(System.String,System.String,System.Collections.Generic.List{System.String}@)">
     <span dir="auto">BuildAll(string, string, out List&lt;string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds one definition per entity in a spec entity file. A file may hold several entities as
@@ -430,7 +430,7 @@ imported asset's main object. Documents that are not a known entity are reported
 
   <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_ImportIdentifiers_System_Collections_Generic_IReadOnlyList_UnityEngine_Object__" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.ImportIdentifiers(System.Collections.Generic.IReadOnlyList{UnityEngine.Object})">
     <span dir="auto">ImportIdentifiers(IReadOnlyList&lt;Object&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Stable import identifiers for <code class="paramref">entities</code>, in order. The first keeps
@@ -469,7 +469,7 @@ collides with the main identifier.</p>
 
   <h3 id="Jbltx_Ugas_Editor_UgasSpecImporter_OnImportAsset_UnityEditor_AssetImporters_AssetImportContext_" data-uid="Jbltx.Ugas.Editor.UgasSpecImporter.OnImportAsset(UnityEditor.AssetImporters.AssetImportContext)">
     <span dir="auto">OnImportAsset(AssetImportContext)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -500,7 +500,7 @@ collides with the main identifier.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L25" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/UgasSpecImporter.cs/#L26" class="edit-link">Edit this page</a>
         </div>
 
 

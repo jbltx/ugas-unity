@@ -3694,6 +3694,128 @@ references:
   commentId: N:Jbltx.Ugas.Editor
   fullName: Jbltx.Ugas.Editor
   nameWithType: Jbltx.Ugas.Editor
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue
+  name: DeviceInputCatalogue
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html
+  commentId: T:Jbltx.Ugas.Editor.DeviceInputCatalogue
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue
+  nameWithType: DeviceInputCatalogue
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.Classify(System.String,System.String)
+  name: Classify(string, string)
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_Classify_System_String_System_String_
+  commentId: M:Jbltx.Ugas.Editor.DeviceInputCatalogue.Classify(System.String,System.String)
+  name.vb: Classify(String, String)
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.Classify(string, string)
+  fullName.vb: Jbltx.Ugas.Editor.DeviceInputCatalogue.Classify(String, String)
+  nameWithType: DeviceInputCatalogue.Classify(string, string)
+  nameWithType.vb: DeviceInputCatalogue.Classify(String, String)
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.Classify*
+  name: Classify
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_Classify_
+  commentId: Overload:Jbltx.Ugas.Editor.DeviceInputCatalogue.Classify
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.Classify
+  nameWithType: DeviceInputCatalogue.Classify
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.Devices
+  name: Devices
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_Devices
+  commentId: F:Jbltx.Ugas.Editor.DeviceInputCatalogue.Devices
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.Devices
+  nameWithType: DeviceInputCatalogue.Devices
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsAllowed(System.String,System.String)
+  name: IsAllowed(string, string)
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_IsAllowed_System_String_System_String_
+  commentId: M:Jbltx.Ugas.Editor.DeviceInputCatalogue.IsAllowed(System.String,System.String)
+  name.vb: IsAllowed(String, String)
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsAllowed(string, string)
+  fullName.vb: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsAllowed(String, String)
+  nameWithType: DeviceInputCatalogue.IsAllowed(string, string)
+  nameWithType.vb: DeviceInputCatalogue.IsAllowed(String, String)
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsAllowed*
+  name: IsAllowed
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_IsAllowed_
+  commentId: Overload:Jbltx.Ugas.Editor.DeviceInputCatalogue.IsAllowed
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsAllowed
+  nameWithType: DeviceInputCatalogue.IsAllowed
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsCatalogued(System.String)
+  name: IsCatalogued(string)
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_IsCatalogued_System_String_
+  commentId: M:Jbltx.Ugas.Editor.DeviceInputCatalogue.IsCatalogued(System.String)
+  name.vb: IsCatalogued(String)
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsCatalogued(string)
+  fullName.vb: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsCatalogued(String)
+  nameWithType: DeviceInputCatalogue.IsCatalogued(string)
+  nameWithType.vb: DeviceInputCatalogue.IsCatalogued(String)
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsCatalogued*
+  name: IsCatalogued
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_IsCatalogued_
+  commentId: Overload:Jbltx.Ugas.Editor.DeviceInputCatalogue.IsCatalogued
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsCatalogued
+  nameWithType: DeviceInputCatalogue.IsCatalogued
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsKnownDevice(System.String)
+  name: IsKnownDevice(string)
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_IsKnownDevice_System_String_
+  commentId: M:Jbltx.Ugas.Editor.DeviceInputCatalogue.IsKnownDevice(System.String)
+  name.vb: IsKnownDevice(String)
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsKnownDevice(string)
+  fullName.vb: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsKnownDevice(String)
+  nameWithType: DeviceInputCatalogue.IsKnownDevice(string)
+  nameWithType.vb: DeviceInputCatalogue.IsKnownDevice(String)
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsKnownDevice*
+  name: IsKnownDevice
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_IsKnownDevice_
+  commentId: Overload:Jbltx.Ugas.Editor.DeviceInputCatalogue.IsKnownDevice
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.IsKnownDevice
+  nameWithType: DeviceInputCatalogue.IsKnownDevice
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.NamesOf(System.String)
+  name: NamesOf(string)
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_NamesOf_System_String_
+  commentId: M:Jbltx.Ugas.Editor.DeviceInputCatalogue.NamesOf(System.String)
+  name.vb: NamesOf(String)
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.NamesOf(string)
+  fullName.vb: Jbltx.Ugas.Editor.DeviceInputCatalogue.NamesOf(String)
+  nameWithType: DeviceInputCatalogue.NamesOf(string)
+  nameWithType.vb: DeviceInputCatalogue.NamesOf(String)
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.NamesOf*
+  name: NamesOf
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_NamesOf_
+  commentId: Overload:Jbltx.Ugas.Editor.DeviceInputCatalogue.NamesOf
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.NamesOf
+  nameWithType: DeviceInputCatalogue.NamesOf
+- uid: Jbltx.Ugas.Editor.DeviceInputCatalogue.Source
+  name: Source
+  href: api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html#Jbltx_Ugas_Editor_DeviceInputCatalogue_Source
+  commentId: F:Jbltx.Ugas.Editor.DeviceInputCatalogue.Source
+  fullName: Jbltx.Ugas.Editor.DeviceInputCatalogue.Source
+  nameWithType: DeviceInputCatalogue.Source
+- uid: Jbltx.Ugas.Editor.InputClass
+  name: InputClass
+  href: api/Jbltx.Ugas.Editor.InputClass.html
+  commentId: T:Jbltx.Ugas.Editor.InputClass
+  fullName: Jbltx.Ugas.Editor.InputClass
+  nameWithType: InputClass
+- uid: Jbltx.Ugas.Editor.InputClass.Axis
+  name: Axis
+  href: api/Jbltx.Ugas.Editor.InputClass.html#Jbltx_Ugas_Editor_InputClass_Axis
+  commentId: F:Jbltx.Ugas.Editor.InputClass.Axis
+  fullName: Jbltx.Ugas.Editor.InputClass.Axis
+  nameWithType: InputClass.Axis
+- uid: Jbltx.Ugas.Editor.InputClass.Axis2D
+  name: Axis2D
+  href: api/Jbltx.Ugas.Editor.InputClass.html#Jbltx_Ugas_Editor_InputClass_Axis2D
+  commentId: F:Jbltx.Ugas.Editor.InputClass.Axis2D
+  fullName: Jbltx.Ugas.Editor.InputClass.Axis2D
+  nameWithType: InputClass.Axis2D
+- uid: Jbltx.Ugas.Editor.InputClass.Button
+  name: Button
+  href: api/Jbltx.Ugas.Editor.InputClass.html#Jbltx_Ugas_Editor_InputClass_Button
+  commentId: F:Jbltx.Ugas.Editor.InputClass.Button
+  fullName: Jbltx.Ugas.Editor.InputClass.Button
+  nameWithType: InputClass.Button
 - uid: Jbltx.Ugas.Editor.SpecEntityKind
   name: SpecEntityKind
   href: api/Jbltx.Ugas.Editor.SpecEntityKind.html
@@ -3730,6 +3852,12 @@ references:
   commentId: F:Jbltx.Ugas.Editor.SpecEntityKind.GameplayTagRegistry
   fullName: Jbltx.Ugas.Editor.SpecEntityKind.GameplayTagRegistry
   nameWithType: SpecEntityKind.GameplayTagRegistry
+- uid: Jbltx.Ugas.Editor.SpecEntityKind.InputMapping
+  name: InputMapping
+  href: api/Jbltx.Ugas.Editor.SpecEntityKind.html#Jbltx_Ugas_Editor_SpecEntityKind_InputMapping
+  commentId: F:Jbltx.Ugas.Editor.SpecEntityKind.InputMapping
+  fullName: Jbltx.Ugas.Editor.SpecEntityKind.InputMapping
+  nameWithType: SpecEntityKind.InputMapping
 - uid: Jbltx.Ugas.Editor.SpecEntityKind.Unknown
   name: Unknown
   href: api/Jbltx.Ugas.Editor.SpecEntityKind.html#Jbltx_Ugas_Editor_SpecEntityKind_Unknown
@@ -3807,6 +3935,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateEffect
   nameWithType: SpecEntityMapper.PopulateEffect
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: PopulateInputMapping(InputMappingDefinition, YamlMapping)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition, Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: SpecEntityMapper.PopulateInputMapping(InputMappingDefinition, YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping*
+  name: PopulateInputMapping
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping
+  nameWithType: SpecEntityMapper.PopulateInputMapping
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry(Jbltx.Ugas.Definitions.GameplayTagRegistry,Jbltx.Ugas.Editor.Yaml.YamlMapping)
   name: PopulateTagRegistry(GameplayTagRegistry, YamlMapping)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_Jbltx_Ugas_Editor_Yaml_YamlMapping_
@@ -3820,6 +3961,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry
   nameWithType: SpecEntityMapper.PopulateTagRegistry
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields
+  name: UnsupportedBindingFields
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields
+  commentId: F:Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields
+  nameWithType: SpecEntityMapper.UnsupportedBindingFields
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
   name: ValidateEffect(GameplayEffectDefinition)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_
@@ -3833,6 +3980,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect
   nameWithType: SpecEntityMapper.ValidateEffect
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: ValidateInputMapping(YamlMapping)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: SpecEntityMapper.ValidateInputMapping(YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping*
+  name: ValidateInputMapping
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping
+  nameWithType: SpecEntityMapper.ValidateInputMapping
 - uid: Jbltx.Ugas.Editor.SpecPackImportMenu
   name: SpecPackImportMenu
   href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html
@@ -3852,6 +4012,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.ImportSpecPack
   nameWithType: SpecPackImportMenu.ImportSpecPack
+- uid: Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport(System.String,System.String)
+  name: ShouldImport(string, string)
+  href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html#Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_System_String_System_String_
+  commentId: M:Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport(System.String,System.String)
+  name.vb: ShouldImport(String, String)
+  fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport(string, string)
+  fullName.vb: Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport(String, String)
+  nameWithType: SpecPackImportMenu.ShouldImport(string, string)
+  nameWithType.vb: SpecPackImportMenu.ShouldImport(String, String)
+- uid: Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport*
+  name: ShouldImport
+  href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html#Jbltx_Ugas_Editor_SpecPackImportMenu_ShouldImport_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecPackImportMenu.ShouldImport
+  nameWithType: SpecPackImportMenu.ShouldImport
 - uid: Jbltx.Ugas.Editor.UgasSpecImporter
   name: UgasSpecImporter
   href: api/Jbltx.Ugas.Editor.UgasSpecImporter.html

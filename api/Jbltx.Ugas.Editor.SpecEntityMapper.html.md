@@ -19,6 +19,21 @@ public static class SpecEntityMapper
 
 Public so editor tooling and tests can convert spec text to SOs without the AssetDatabase.
 
+## Fields
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields"></a> UnsupportedBindingFields
+
+Binding fields of the §11.5 schema that [InputBinding](Jbltx.Ugas.Input.InputBinding.md) has no runtime support for:
+<code>HoldThreshold</code> (hold-to-activate) and <code>Tags</code> (per-binding <code>RequiredTags</code>).
+
+```csharp
+public static readonly string[] UnsupportedBindingFields
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)\[\]
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_Detect_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> Detect\(YamlMapping\)
@@ -85,6 +100,21 @@ public static void PopulateEffect(GameplayEffectDefinition so, YamlMapping m)
 
 `m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateInputMapping\(InputMappingDefinition, YamlMapping\)
+
+Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
+not resolved here; validate the inputs first with [ValidateInputMapping(YamlMapping)](Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_).
+
+```csharp
+public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)
+```
+
+#### Parameters
+
+`so` [InputMappingDefinition](Jbltx.Ugas.Input.InputMappingDefinition.md)
+
+`m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateTagRegistry\(GameplayTagRegistry, YamlMapping\)
 
 ```csharp
@@ -114,3 +144,22 @@ public static string ValidateEffect(GameplayEffectDefinition effect)
 #### Returns
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateInputMapping\(YamlMapping\)
+
+The errors of an input mapping: a <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input
+must be a name of the closed catalogue ([DeviceInputCatalogue](Jbltx.Ugas.Editor.DeviceInputCatalogue.md)), and a binding must not use a
+field the runtime cannot honour yet ([UnsupportedBindingFields](Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields)), since importing it without
+that field would change the binding's behaviour. Empty when every binding is valid.
+
+```csharp
+public static List<string> ValidateInputMapping(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>

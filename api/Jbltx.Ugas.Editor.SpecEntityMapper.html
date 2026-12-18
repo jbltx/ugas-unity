@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Editor_SpecEntityMapper" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper" class="text-break">
     <span dir="auto">Class SpecEntityMapper</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -162,6 +162,42 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 </div>
 
 
+  <h2 class="section" id="fields">Fields
+</h2>
+
+
+
+  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.UnsupportedBindingFields">
+    <span dir="auto">UnsupportedBindingFields</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L406"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Binding fields of the §11.5 schema that <a class="xref" href="Jbltx.Ugas.Input.InputBinding.html">InputBinding</a> has no runtime support for:
+<code>HoldThreshold</code> (hold-to-activate) and <code>Tags</code> (per-binding <code>RequiredTags</code>).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static readonly string[] UnsupportedBindingFields</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>[]</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
@@ -170,7 +206,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_Detect_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.Detect(Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">Detect(YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L19"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Detects the entity kind from the parsed root mapping's keys.</p>
@@ -207,7 +243,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateAbility(GameplayAbilityDefinition, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L192"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L196"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -240,7 +276,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateAttributeSet_Jbltx_Ugas_Definitions_AttributeSetDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateAttributeSet(Jbltx.Ugas.Definitions.AttributeSetDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateAttributeSet(AttributeSetDefinition, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L38"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -273,7 +309,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateController_Jbltx_Ugas_Definitions_GameplayControllerConfig_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateController(Jbltx.Ugas.Definitions.GameplayControllerConfig,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateController(GameplayControllerConfig, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L282"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L484"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -306,7 +342,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateEffect(GameplayEffectDefinition, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L91"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L95"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -335,11 +371,46 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
 
 
+  <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateInputMapping_Jbltx_Ugas_Input_InputMappingDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateInputMapping(Jbltx.Ugas.Input.InputMappingDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
+    <span dir="auto">PopulateInputMapping(InputMappingDefinition, YamlMapping)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L290"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Fills an input mapping (§11.5). Modifiers are references to definitions in another file, so they are
+not resolved here; validate the inputs first with <a class="xref" href="Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_">ValidateInputMapping(YamlMapping)</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static void PopulateInputMapping(InputMappingDefinition so, YamlMapping m)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>so</code> <a class="xref" href="Jbltx.Ugas.Input.InputMappingDefinition.html">InputMappingDefinition</a></dt>
+    <dd></dd>
+    <dt><code>m</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlMapping.html">YamlMapping</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateTagRegistry_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry(Jbltx.Ugas.Definitions.GameplayTagRegistry,Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">PopulateTagRegistry(GameplayTagRegistry, YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L259"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L263"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -372,7 +443,7 @@ YAML; it consumes the <code>.asset</code> definitions this mapper produces at im
 
   <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)">
     <span dir="auto">ValidateEffect(GameplayEffectDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L163"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L167"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose
@@ -407,11 +478,51 @@ checked when the effect is applied instead).</p>
 
 
 
+  <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping)">
+    <span dir="auto">ValidateInputMapping(YamlMapping)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L334"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The errors of an input mapping: a <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input
+must be a name of the closed catalogue (<a class="xref" href="Jbltx.Ugas.Editor.DeviceInputCatalogue.html">DeviceInputCatalogue</a>), and a binding must not use a
+field the runtime cannot honour yet (<a class="xref" href="Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_UnsupportedBindingFields">UnsupportedBindingFields</a>), since importing it without
+that field would change the binding's behaviour. Empty when every binding is valid.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static List&lt;string&gt; ValidateInputMapping(YamlMapping m)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>m</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlMapping.html">YamlMapping</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L16" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/SpecEntityMapper.cs/#L19" class="edit-link">Edit this page</a>
         </div>
 
 

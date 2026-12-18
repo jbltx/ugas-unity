@@ -20,4 +20,6 @@ public enum SpecEntityKind
 
 <a id="Jbltx_Ugas_Editor_SpecEntityKind_GameplayTagRegistry"></a> `GameplayTagRegistry = 4` 
 
-<a id="Jbltx_Ugas_Editor_SpecEntityKind_GameplayController"></a> `GameplayController = 5`
+<a id="Jbltx_Ugas_Editor_SpecEntityKind_GameplayController"></a> `GameplayController = 5` 
+
+<a id="Jbltx_Ugas_Editor_SpecEntityKind_InputMapping"></a> `InputMapping = 6`

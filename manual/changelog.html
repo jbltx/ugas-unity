@@ -100,6 +100,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed">Changed</h3>
 <ul>
+<li><p>§11.4: the importer reads input mapping files into <code>InputMappingDefinition</code> assets and rejects a
+<code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input outside the closed catalogue, naming the value and the allowed
+list. The catalogue is copied from spec tag <code>1.0.0-draft.17</code> in <code>DeviceInputCatalogue</code>. Modifier references
+are not resolved yet.</p>
+</li>
 <li><p>§9.1 test 3 / §9.4.2: an application whose <code>SetByCaller</code> magnitude has no value for its <code>DataTag</code> now fails,
 changes nothing and is reported <code>Rejected</code>. It no longer falls back to the magnitude's static <code>Value</code>.
 A Modifier on an Attribute the target does not register is still skipped and cannot fail the check.</p>
