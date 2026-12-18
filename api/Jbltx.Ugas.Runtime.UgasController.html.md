@@ -241,6 +241,19 @@ public ITeamModel TeamModel { get; set; }
 
  [ITeamModel](Jbltx.Ugas.Spatial.ITeamModel.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_World"></a> World
+
+The world whose clock this controller runs on (§9.3 rule 4). A controller starts in a world of its
+own; [Add(UgasController)](Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_) puts controllers that can affect each other in one.
+
+```csharp
+public UgasWorld World { get; }
+```
+
+#### Property Value
+
+ [UgasWorld](Jbltx.Ugas.Runtime.UgasWorld.md)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_AddToBaseValue_System_String_System_Single_"></a> AddToBaseValue\(string, float\)

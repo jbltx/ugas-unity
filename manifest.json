@@ -2061,6 +2061,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.UgasWorld.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.UgasWorld.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.UgasWorld",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasWorld.yml\" sourcestartlinenumber=\"1\">The tick-time clock shared by controllers that can affect one another (SPEC §9.3 rule 4, §10.7 rule 8).\nAt one instant it processes the events of every member together: the calls made from outside first,\nthen the waits due at it in the order they began waiting, each followed by its tasks, then the periodic\nexecutions of every member in the order their instances became active, then the expiries in that order.\nThe order in which the controllers were created or added plays no part.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Runtime.yml",
       "output": {
         ".html": {

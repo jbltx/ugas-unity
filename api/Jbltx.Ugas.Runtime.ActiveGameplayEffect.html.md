@@ -29,6 +29,20 @@ public double ActivatedAt
 
  [double](https://learn.microsoft.com/dotnet/api/system.double)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_ActivationOrder"></a> ActivationOrder
+
+When this instance became active, as a position in its [UgasWorld](Jbltx.Ugas.Runtime.UgasWorld.md)'s activation order
+(§9.3 rule 4): at one instant the executions, then the expiries, of every controller in the world are
+processed in ascending order of this value. 0 while the instance waits in a RunInSequence queue.
+
+```csharp
+public long ActivationOrder
+```
+
+#### Field Value
+
+ [long](https://learn.microsoft.com/dotnet/api/system.int64)
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Captured"></a> Captured
 
 Magnitudes captured at application, by modifier index (§9.4.2): a <code>Snapshot</code> AttributeBased

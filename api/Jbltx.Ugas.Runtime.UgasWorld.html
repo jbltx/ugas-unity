@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class UgasWorld | UGAS for Unity </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class UgasWorld | UGAS for Unity ">
+      
+      <meta name="description" content="The tick-time clock shared by controllers that can affect one another (SPEC &#167;9.3 rule 4, &#167;10.7 rule 8). At one instant it processes the events of every member together: the calls made from outside first, then the waits due at it in the order they began waiting, each followed by its tasks, then the periodic executions of every member in the order their instances became active, then the expiries in that order. The order in which the controllers were created or added plays no part.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/jbltx/ugas-unity/new/main/apiSpec/new?filename=Jbltx_Ugas_Runtime_UgasWorld.md&amp;value=---%0Auid%3A%20Jbltx.Ugas.Runtime.UgasWorld%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+    <link rel="alternate" type="text/markdown" href="Jbltx.Ugas.Runtime.UgasWorld.md">
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="UGAS for Unity">
+            UGAS for Unity
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Jbltx.Ugas.Runtime.UgasWorld">
+
+
+
+  <h1 id="Jbltx_Ugas_Runtime_UgasWorld" data-uid="Jbltx.Ugas.Runtime.UgasWorld" class="text-break">
+    <span dir="auto">Class UgasWorld</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Jbltx</span>.<span class="xref">Ugas</span>.<a class="xref" href="Jbltx.Ugas.Runtime.html">Runtime</a></dd></dl>
+  
+  </div>
+
+  <div class="markdown summary"><p>The tick-time clock shared by controllers that can affect one another (SPEC §9.3 rule 4, §10.7 rule 8).
+At one instant it processes the events of every member together: the calls made from outside first,
+then the waits due at it in the order they began waiting, each followed by its tasks, then the periodic
+executions of every member in the order their instances became active, then the expiries in that order.
+The order in which the controllers were created or added plays no part.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class UgasWorld</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">UgasWorld</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Jbltx_Ugas_Runtime_UgasWorld_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Every controller starts in a world of its own, so a lone controller behaves as it always did. Put
+controllers that read or apply to one another in one world with <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_">Add(UgasController)</a>, and
+advance it once per step: <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Tick_System_Single_">Tick(float)</a> on the world, or <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_Tick_System_Single_">Tick(float)</a> on any one
+member (it advances the whole world). Members that tick from Update advance the world on the first
+Update of a frame; the others' Updates that frame do nothing.</p>
+<p>
+The activation and wait orders are not part of a snapshot (§14.2): a snapshot captures one controller at
+a closed instant, its records in the order their instances were applied (§14.3), and a restore re-applies
+them in that order, so they take new places in the world's activation order, after every instance active
+in the world at the time. In-progress ability activations, and so their waits, are not captured (§14.2).
+</p>
+</div>
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_Members_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Members*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_Members" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Members">
+    <span dir="auto">Members</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L67"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The effects systems of the controllers in this world, in the order they were added.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;GameplayEffectsSystem&gt; Members { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html">GameplayEffectsSystem</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_Now_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Now*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_Now" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Now">
+    <span dir="auto">Now</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L64"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The world's clock: the sum of every Tick delta, in tick-time units (§9.2).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public double Now { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_OperationInProgress_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_OperationInProgress" data-uid="Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress">
+    <span dir="auto">OperationInProgress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L77"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True while an effects operation of any member is in progress, or the clock is advancing.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool OperationInProgress { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_Add_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Add*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_GameplayEffectsSystem_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.GameplayEffectsSystem)">
+    <span dir="auto">Add(GameplayEffectsSystem)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L110"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Moves <code class="paramref">controller</code> into this world. Running effects are never re-timed, so the move is
+allowed only when the controller has no active effects, no queued RunInSequence instances and no
+pending waits, or when its clock reads exactly this world's <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Now">Now</a>. Add controllers before
+their effects start. Its active instances and waits take places after this world's in the activation
+and wait orders, keeping their own order.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Add(GameplayEffectsSystem system)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>system</code> <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html">GameplayEffectsSystem</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>Either world has an operation in progress, or the
+controller has running effects, queued instances or waits and its clock differs from this world's.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_Add_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Add*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">Add(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L103"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Moves <code class="paramref">controller</code> into this world. Running effects are never re-timed, so the move is
+allowed only when the controller has no active effects, no queued RunInSequence instances and no
+pending waits, or when its clock reads exactly this world's <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Now">Now</a>. Add controllers before
+their effects start. Its active instances and waits take places after this world's in the activation
+and wait orders, keeping their own order.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Add(UgasController controller)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>controller</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>Either world has an operation in progress, or the
+controller has running effects, queued instances or waits and its clock differs from this world's.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_AdvanceEffects_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_AdvanceEffects_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects(System.Single)">
+    <span dir="auto">AdvanceEffects(float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L236"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Advances the effects clock by <code class="paramref">deltaSeconds</code> (§9.3). First closes the current
+instant, then processes every instant due strictly before the new time, earliest first, across all
+members. Events due exactly at the new time stay pending until the next Tick or
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_CloseInstant">CloseInstant()</a>, so applications and removals made at that instant come first. The result
+does not depend on how time is split into ticks (§9.3 rules 3 and 4, §10.7 rule 7).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void AdvanceEffects(float deltaSeconds)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>deltaSeconds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>A positive delta while an effects operation of any member
+is in progress (see <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_">Tick(float)</a>).</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_CloseInstant_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.CloseInstant*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_CloseInstant" data-uid="Jbltx.Ugas.Runtime.UgasWorld.CloseInstant">
+    <span dir="auto">CloseInstant()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L278"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Processes every wait, execution and expiry due at <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Now">Now</a> on every member, without
+advancing time (see <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant">CloseInstant()</a>).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void CloseInstant()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_Remove_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Remove*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_Remove_Jbltx_Ugas_Runtime_GameplayEffectsSystem_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Remove(Jbltx.Ugas.Runtime.GameplayEffectsSystem)">
+    <span dir="auto">Remove(GameplayEffectsSystem)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L130"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Takes <code class="paramref">system</code> out of this world into one of its own, on a clock that reads the
+same time, so nothing it has scheduled moves. A destroyed controller leaves its world this way.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Remove(GameplayEffectsSystem system)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>system</code> <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html">GameplayEffectsSystem</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_UgasWorld_Tick_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Tick*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_UgasWorld_Tick_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasWorld.Tick(System.Single)">
+    <span dir="auto">Tick(float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L209"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Advances the world by <code class="paramref">deltaSeconds</code>: the effects of every member (see
+<a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_AdvanceEffects_System_Single_">AdvanceEffects(float)</a>), then each member controller's ability tasks and activation timeouts,
+in the order the members were added.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Tick(float deltaSeconds)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>deltaSeconds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasWorld.cs/#L26" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          UGAS for Unity · MIT · <a href="https://github.com/jbltx/ugas-unity">GitHub</a> · <a href="../llms.txt">llms.txt</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

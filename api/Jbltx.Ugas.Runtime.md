@@ -89,6 +89,14 @@ Base type for exceptions raised by the UGAS runtime.
 
 The UGAS specification this package implements.
 
+ [UgasWorld](Jbltx.Ugas.Runtime.UgasWorld.md)
+
+The tick-time clock shared by controllers that can affect one another (SPEC §9.3 rule 4, §10.7 rule 8).
+At one instant it processes the events of every member together: the calls made from outside first,
+then the waits due at it in the order they began waiting, each followed by its tasks, then the periodic
+executions of every member in the order their instances became active, then the expiries in that order.
+The order in which the controllers were created or added plays no part.
+
 ### Structs
 
  [EffectEvent](Jbltx.Ugas.Runtime.EffectEvent.md)

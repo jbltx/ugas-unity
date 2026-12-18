@@ -120,6 +120,15 @@ attribute the owner does not register.</p>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><p>§9.3 rule 4 and §10.7 rule 8 across controllers: <code>UgasWorld</code> is a clock shared by controllers that can
+affect one another. At one instant it runs the due waits of all of them in the order they began waiting,
+then every periodic execution in world-wide activation order, then every expiry. Each controller starts
+in a world of its own, so a lone controller is unchanged; <code>UgasWorld.Add</code> joins one. Running effects are
+never re-timed: <code>Add</code> throws <code>InvalidOperationException</code> unless the controller has no active or queued
+effects and no pending waits, or its clock reads exactly the world's, so add controllers before their
+effects start. <code>UgasController.Tick</code> advances its whole world, and Update advances it once per frame. The engine
+driver runs each scenario's controllers in one world, and E07 passes at every step size.</p>
+</li>
 <li><p>§17.2 default team model: an optional <code>Team</code> on a controller configuration (imported from <code>Team</code>) and on a
 scene placement (<code>ScenePlacement.Team</code>, which wins), or given by code through <code>Bootstrap(config, team)</code> /
 <code>AssignTeam</code>. Same team is Allied, different teams Hostile, no team Neutral; the team is fixed for the
@@ -137,8 +146,8 @@ ability's, and 0 is unbounded. Engine scenario <code>E04</code> passes.</p>
 <li><p>Engine conformance (series E): <code>sync.sh</code> vendors <code>conformance/engine</code>, and <code>run.sh</code> replays it by default
 (<code>EngineConformance</code> category) and checks it with the spec runner's <code>--results</code>. The driver reads several
 controllers, inline <code>AttributeBased</code> magnitudes (with <code>Snapshot</code>) and pack ability activation.
-E01, E02, E03, E05 and E06 pass at small and large steps; E04 (supplied target, team model) and E07
-(one event order across controllers) are known failures.</p>
+E01, E02, E03, E05, E06 and E07 pass at small and large steps; E04 (supplied target, team model) is a
+known failure.</p>
 </li>
 <li><p><code>MagnitudeDefinition.Snapshot</code>, imported from an AttributeBased magnitude's <code>Snapshot</code> (§9.4.2): the
 magnitude is evaluated once at application and kept for the instance's lifetime.</p>

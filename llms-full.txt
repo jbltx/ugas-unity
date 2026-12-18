@@ -9810,6 +9810,14 @@ Base type for exceptions raised by the UGAS runtime.
 
 The UGAS specification this package implements.
 
+ [UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md)
+
+The tick-time clock shared by controllers that can affect one another (SPEC §9.3 rule 4, §10.7 rule 8).
+At one instant it processes the events of every member together: the calls made from outside first,
+then the waits due at it in the order they began waiting, each followed by its tasks, then the periodic
+executions of every member in the order their instances became active, then the expiries in that order.
+The order in which the controllers were created or added plays no part.
+
 ### Structs
 
  [EffectEvent](api/Jbltx.Ugas.Runtime.EffectEvent.md)
@@ -10120,6 +10128,20 @@ public double ActivatedAt
 #### Field Value
 
  [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_ActivationOrder"></a> ActivationOrder
+
+When this instance became active, as a position in its [UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md)'s activation order
+(§9.3 rule 4): at one instant the executions, then the expiries, of every controller in the world are
+processed in ascending order of this value. 0 while the instance waits in a RunInSequence queue.
+
+```csharp
+public long ActivationOrder
+```
+
+#### Field Value
+
+ [long](https://learn.microsoft.com/dotnet/api/system.int64)
 
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Captured"></a> Captured
 
@@ -11222,7 +11244,8 @@ public IReadOnlyList<ActiveGameplayEffect> ActiveEffects { get; }
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation"></a> InWaitContinuation
 
-True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).
+True while a timed wait's continuation runs, on any controller of the world; the current instant
+cannot be closed then (§10.7 rule 8).
 
 ```csharp
 public bool InWaitContinuation { get; }
@@ -11277,6 +11300,19 @@ public IReadOnlyList<ActiveGameplayEffect> QueuedEffects { get; }
 #### Property Value
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[ActiveGameplayEffect](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_World"></a> World
+
+The world whose clock this system runs on (§9.3 rule 4). A new system has a world of its own;
+[Add(UgasController)](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_) moves it into a shared one.
+
+```csharp
+public UgasWorld World { get; }
+```
+
+#### Property Value
+
+ [UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md)
 
 ## Methods
 
@@ -11341,7 +11377,8 @@ public void ClearForRestore()
 Processes every execution and expiry due at [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now) without advancing time. Call it
 once every application and removal of the current instant has been made, before reading state
 that must include that instant's executions and expiries. The controller's frame update does
-not call it; the next Tick does.
+not call it; the next Tick does. In a shared [UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md) it closes the instant of every
+controller in it, in the one order of §9.3 rule 4.
 
 ```csharp
 public void CloseInstant()
@@ -12528,6 +12565,19 @@ public ITeamModel TeamModel { get; set; }
 
  [ITeamModel](api/Jbltx.Ugas.Spatial.ITeamModel.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_World"></a> World
+
+The world whose clock this controller runs on (§9.3 rule 4). A controller starts in a world of its
+own; [Add(UgasController)](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_) puts controllers that can affect each other in one.
+
+```csharp
+public UgasWorld World { get; }
+```
+
+#### Property Value
+
+ [UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_AddToBaseValue_System_String_System_Single_"></a> AddToBaseValue\(string, float\)
@@ -13367,6 +13417,189 @@ public const string Version = "1.0.0-draft.17"
 #### Field Value
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasWorld.md -->
+
+# <a id="Jbltx_Ugas_Runtime_UgasWorld"></a> Class UgasWorld
+
+Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)  
+
+The tick-time clock shared by controllers that can affect one another (SPEC §9.3 rule 4, §10.7 rule 8).
+At one instant it processes the events of every member together: the calls made from outside first,
+then the waits due at it in the order they began waiting, each followed by its tasks, then the periodic
+executions of every member in the order their instances became active, then the expiries in that order.
+The order in which the controllers were created or added plays no part.
+
+```csharp
+public sealed class UgasWorld
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md)
+
+## Remarks
+
+Every controller starts in a world of its own, so a lone controller behaves as it always did. Put
+controllers that read or apply to one another in one world with [Add(UgasController)](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_), and
+advance it once per step: [Tick(float)](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Tick_System_Single_) on the world, or [Tick(float)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Tick_System_Single_) on any one
+member (it advances the whole world). Members that tick from Update advance the world on the first
+Update of a frame; the others' Updates that frame do nothing.
+
+<p>
+The activation and wait orders are not part of a snapshot (§14.2): a snapshot captures one controller at
+a closed instant, its records in the order their instances were applied (§14.3), and a restore re-applies
+them in that order, so they take new places in the world's activation order, after every instance active
+in the world at the time. In-progress ability activations, and so their waits, are not captured (§14.2).
+</p>
+
+## Properties
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_Members"></a> Members
+
+The effects systems of the controllers in this world, in the order they were added.
+
+```csharp
+public IReadOnlyList<GameplayEffectsSystem> Members { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayEffectsSystem](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_Now"></a> Now
+
+The world's clock: the sum of every Tick delta, in tick-time units (§9.2).
+
+```csharp
+public double Now { get; }
+```
+
+#### Property Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_OperationInProgress"></a> OperationInProgress
+
+True while an effects operation of any member is in progress, or the clock is advancing.
+
+```csharp
+public bool OperationInProgress { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_"></a> Add\(UgasController\)
+
+Moves <code class="paramref">controller</code> into this world. Running effects are never re-timed, so the move is
+allowed only when the controller has no active effects, no queued RunInSequence instances and no
+pending waits, or when its clock reads exactly this world's [Now](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Now). Add controllers before
+their effects start. Its active instances and waits take places after this world's in the activation
+and wait orders, keeping their own order.
+
+```csharp
+public void Add(UgasController controller)
+```
+
+#### Parameters
+
+`controller` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Exceptions
+
+ [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
+
+Either world has an operation in progress, or the
+controller has running effects, queued instances or waits and its clock differs from this world's.
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_GameplayEffectsSystem_"></a> Add\(GameplayEffectsSystem\)
+
+Moves <code class="paramref">controller</code> into this world. Running effects are never re-timed, so the move is
+allowed only when the controller has no active effects, no queued RunInSequence instances and no
+pending waits, or when its clock reads exactly this world's [Now](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Now). Add controllers before
+their effects start. Its active instances and waits take places after this world's in the activation
+and wait orders, keeping their own order.
+
+```csharp
+public void Add(GameplayEffectsSystem system)
+```
+
+#### Parameters
+
+`system` [GameplayEffectsSystem](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
+
+#### Exceptions
+
+ [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
+
+Either world has an operation in progress, or the
+controller has running effects, queued instances or waits and its clock differs from this world's.
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_AdvanceEffects_System_Single_"></a> AdvanceEffects\(float\)
+
+Advances the effects clock by <code class="paramref">deltaSeconds</code> (§9.3). First closes the current
+instant, then processes every instant due strictly before the new time, earliest first, across all
+members. Events due exactly at the new time stay pending until the next Tick or
+[CloseInstant()](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_CloseInstant), so applications and removals made at that instant come first. The result
+does not depend on how time is split into ticks (§9.3 rules 3 and 4, §10.7 rule 7).
+
+```csharp
+public void AdvanceEffects(float deltaSeconds)
+```
+
+#### Parameters
+
+`deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Exceptions
+
+ [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
+
+A positive delta while an effects operation of any member
+is in progress (see [Tick(float)](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_)).
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_CloseInstant"></a> CloseInstant\(\)
+
+Processes every wait, execution and expiry due at [Now](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Now) on every member, without
+advancing time (see [CloseInstant()](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant)).
+
+```csharp
+public void CloseInstant()
+```
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_Remove_Jbltx_Ugas_Runtime_GameplayEffectsSystem_"></a> Remove\(GameplayEffectsSystem\)
+
+Takes <code class="paramref">system</code> out of this world into one of its own, on a clock that reads the
+same time, so nothing it has scheduled moves. A destroyed controller leaves its world this way.
+
+```csharp
+public void Remove(GameplayEffectsSystem system)
+```
+
+#### Parameters
+
+`system` [GameplayEffectsSystem](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_Tick_System_Single_"></a> Tick\(float\)
+
+Advances the world by <code class="paramref">deltaSeconds</code>: the effects of every member (see
+[AdvanceEffects(float)](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_AdvanceEffects_System_Single_)), then each member controller's ability tasks and activation timeouts,
+in the order the members were added.
+
+```csharp
+public void Tick(float deltaSeconds)
+```
+
+#### Parameters
+
+`deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
 ---
 
@@ -15943,6 +16176,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §9.3 rule 4 and §10.7 rule 8 across controllers: `UgasWorld` is a clock shared by controllers that can
+  affect one another. At one instant it runs the due waits of all of them in the order they began waiting,
+  then every periodic execution in world-wide activation order, then every expiry. Each controller starts
+  in a world of its own, so a lone controller is unchanged; `UgasWorld.Add` joins one. Running effects are
+  never re-timed: `Add` throws `InvalidOperationException` unless the controller has no active or queued
+  effects and no pending waits, or its clock reads exactly the world's, so add controllers before their
+  effects start. `UgasController.Tick` advances its whole world, and Update advances it once per frame. The engine
+  driver runs each scenario's controllers in one world, and E07 passes at every step size.
 - §17.2 default team model: an optional `Team` on a controller configuration (imported from `Team`) and on a
   scene placement (`ScenePlacement.Team`, which wins), or given by code through `Bootstrap(config, team)` /
   `AssignTeam`. Same team is Allied, different teams Hostile, no team Neutral; the team is fixed for the
@@ -15958,8 +16199,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Engine conformance (series E): `sync.sh` vendors `conformance/engine`, and `run.sh` replays it by default
   (`EngineConformance` category) and checks it with the spec runner's `--results`. The driver reads several
   controllers, inline `AttributeBased` magnitudes (with `Snapshot`) and pack ability activation.
-  E01, E02, E03, E05 and E06 pass at small and large steps; E04 (supplied target, team model) and E07
-  (one event order across controllers) are known failures.
+  E01, E02, E03, E05, E06 and E07 pass at small and large steps; E04 (supplied target, team model) is a
+  known failure.
 
 - `MagnitudeDefinition.Snapshot`, imported from an AttributeBased magnitude's `Snapshot` (§9.4.2): the
   magnitude is evaluated once at application and kept for the instance's lifetime.

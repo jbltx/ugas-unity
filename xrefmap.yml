@@ -6937,6 +6937,12 @@ references:
   commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.ActivatedAt
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.ActivatedAt
   nameWithType: ActiveGameplayEffect.ActivatedAt
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.ActivationOrder
+  name: ActivationOrder
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_ActivationOrder
+  commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.ActivationOrder
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.ActivationOrder
+  nameWithType: ActiveGameplayEffect.ActivationOrder
 - uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture(System.Int32,System.Int32,System.Single)
   name: Capture(int, int, float)
   href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_
@@ -8036,6 +8042,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.Tick
   nameWithType: GameplayEffectsSystem.Tick
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.World
+  name: World
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_World
+  commentId: P:Jbltx.Ugas.Runtime.GameplayEffectsSystem.World
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.World
+  nameWithType: GameplayEffectsSystem.World
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.World*
+  name: World
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_World_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayEffectsSystem.World
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.World
+  nameWithType: GameplayEffectsSystem.World
 - uid: Jbltx.Ugas.Runtime.IExecutionCalculation
   name: IExecutionCalculation
   href: api/Jbltx.Ugas.Runtime.IExecutionCalculation.html
@@ -9502,6 +9521,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.UngrantAllAbilities
   nameWithType: UgasController.UngrantAllAbilities
+- uid: Jbltx.Ugas.Runtime.UgasController.World
+  name: World
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_World
+  commentId: P:Jbltx.Ugas.Runtime.UgasController.World
+  fullName: Jbltx.Ugas.Runtime.UgasController.World
+  nameWithType: UgasController.World
+- uid: Jbltx.Ugas.Runtime.UgasController.World*
+  name: World
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_World_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.World
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.World
+  nameWithType: UgasController.World
 - uid: Jbltx.Ugas.Runtime.UgasDependencyException
   name: UgasDependencyException
   href: api/Jbltx.Ugas.Runtime.UgasDependencyException.html
@@ -9564,6 +9596,128 @@ references:
   commentId: F:Jbltx.Ugas.Runtime.UgasSpec.Version
   fullName: Jbltx.Ugas.Runtime.UgasSpec.Version
   nameWithType: UgasSpec.Version
+- uid: Jbltx.Ugas.Runtime.UgasWorld
+  name: UgasWorld
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html
+  commentId: T:Jbltx.Ugas.Runtime.UgasWorld
+  fullName: Jbltx.Ugas.Runtime.UgasWorld
+  nameWithType: UgasWorld
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.GameplayEffectsSystem)
+  name: Add(GameplayEffectsSystem)
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_GameplayEffectsSystem_
+  commentId: M:Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.GameplayEffectsSystem)
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.GameplayEffectsSystem)
+  nameWithType: UgasWorld.Add(GameplayEffectsSystem)
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.UgasController)
+  name: Add(UgasController)
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Add(Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasWorld.Add(UgasController)
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Add*
+  name: Add
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Add_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.Add
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Add
+  nameWithType: UgasWorld.Add
+- uid: Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects(System.Single)
+  name: AdvanceEffects(float)
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_AdvanceEffects_System_Single_
+  commentId: M:Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects(System.Single)
+  name.vb: AdvanceEffects(Single)
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects(float)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects(Single)
+  nameWithType: UgasWorld.AdvanceEffects(float)
+  nameWithType.vb: UgasWorld.AdvanceEffects(Single)
+- uid: Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects*
+  name: AdvanceEffects
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_AdvanceEffects_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.AdvanceEffects
+  nameWithType: UgasWorld.AdvanceEffects
+- uid: Jbltx.Ugas.Runtime.UgasWorld.CloseInstant
+  name: CloseInstant()
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_CloseInstant
+  commentId: M:Jbltx.Ugas.Runtime.UgasWorld.CloseInstant
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.CloseInstant()
+  nameWithType: UgasWorld.CloseInstant()
+- uid: Jbltx.Ugas.Runtime.UgasWorld.CloseInstant*
+  name: CloseInstant
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_CloseInstant_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.CloseInstant
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.CloseInstant
+  nameWithType: UgasWorld.CloseInstant
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Members
+  name: Members
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Members
+  commentId: P:Jbltx.Ugas.Runtime.UgasWorld.Members
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Members
+  nameWithType: UgasWorld.Members
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Members*
+  name: Members
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Members_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.Members
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Members
+  nameWithType: UgasWorld.Members
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Now
+  name: Now
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Now
+  commentId: P:Jbltx.Ugas.Runtime.UgasWorld.Now
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Now
+  nameWithType: UgasWorld.Now
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Now*
+  name: Now
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Now_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.Now
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Now
+  nameWithType: UgasWorld.Now
+- uid: Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress
+  name: OperationInProgress
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_OperationInProgress
+  commentId: P:Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress
+  nameWithType: UgasWorld.OperationInProgress
+- uid: Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress*
+  name: OperationInProgress
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_OperationInProgress_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.OperationInProgress
+  nameWithType: UgasWorld.OperationInProgress
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Remove(Jbltx.Ugas.Runtime.GameplayEffectsSystem)
+  name: Remove(GameplayEffectsSystem)
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Remove_Jbltx_Ugas_Runtime_GameplayEffectsSystem_
+  commentId: M:Jbltx.Ugas.Runtime.UgasWorld.Remove(Jbltx.Ugas.Runtime.GameplayEffectsSystem)
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Remove(Jbltx.Ugas.Runtime.GameplayEffectsSystem)
+  nameWithType: UgasWorld.Remove(GameplayEffectsSystem)
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Remove*
+  name: Remove
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Remove_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.Remove
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Remove
+  nameWithType: UgasWorld.Remove
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Tick(System.Single)
+  name: Tick(float)
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Tick_System_Single_
+  commentId: M:Jbltx.Ugas.Runtime.UgasWorld.Tick(System.Single)
+  name.vb: Tick(Single)
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Tick(float)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasWorld.Tick(Single)
+  nameWithType: UgasWorld.Tick(float)
+  nameWithType.vb: UgasWorld.Tick(Single)
+- uid: Jbltx.Ugas.Runtime.UgasWorld.Tick*
+  name: Tick
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_Tick_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasWorld.Tick
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.Tick
+  nameWithType: UgasWorld.Tick
 - uid: Jbltx.Ugas.Scene
   name: Jbltx.Ugas.Scene
   href: api/Jbltx.Ugas.Scene.html

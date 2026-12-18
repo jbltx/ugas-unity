@@ -50,7 +50,8 @@ public IReadOnlyList<ActiveGameplayEffect> ActiveEffects { get; }
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation"></a> InWaitContinuation
 
-True while a timed wait's continuation runs; the current instant cannot be closed then (§10.7 rule 8).
+True while a timed wait's continuation runs, on any controller of the world; the current instant
+cannot be closed then (§10.7 rule 8).
 
 ```csharp
 public bool InWaitContinuation { get; }
@@ -105,6 +106,19 @@ public IReadOnlyList<ActiveGameplayEffect> QueuedEffects { get; }
 #### Property Value
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_World"></a> World
+
+The world whose clock this system runs on (§9.3 rule 4). A new system has a world of its own;
+[Add(UgasController)](Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_Add_Jbltx_Ugas_Runtime_UgasController_) moves it into a shared one.
+
+```csharp
+public UgasWorld World { get; }
+```
+
+#### Property Value
+
+ [UgasWorld](Jbltx.Ugas.Runtime.UgasWorld.md)
 
 ## Methods
 
@@ -169,7 +183,8 @@ public void ClearForRestore()
 Processes every execution and expiry due at [Now](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now) without advancing time. Call it
 once every application and removal of the current instant has been made, before reading state
 that must include that instant's executions and expiries. The controller's frame update does
-not call it; the next Tick does.
+not call it; the next Tick does. In a shared [UgasWorld](Jbltx.Ugas.Runtime.UgasWorld.md) it closes the instant of every
+controller in it, in the one order of §9.3 rule 4.
 
 ```csharp
 public void CloseInstant()
