@@ -1,4 +1,7 @@
+using System;
 using System.IO;
+using System.Linq;
+using Jbltx.Ugas.Editor.Yaml;
 using UnityEditor;
 using UnityEngine;
 
@@ -29,9 +32,7 @@ namespace Jbltx.Ugas.Editor
 
             foreach (string yaml in Directory.GetFiles(entitiesDir, "*.yaml"))
             {
-                // Skip input-layer files; this scaffold imports the four-pillar entity kinds.
-                string fileName = Path.GetFileName(yaml);
-                if (fileName.StartsWith("input_")) continue;
+                if (!ShouldImport(Path.GetFileName(yaml), File.ReadAllText(yaml))) continue;
 
                 string baseName = Path.GetFileNameWithoutExtension(yaml);
                 string destPath = Path.Combine(destDir, baseName + ".ugasentity");
@@ -47,10 +48,29 @@ namespace Jbltx.Ugas.Editor
                 "OK");
         }
 
+        /// <summary>
+        /// Whether a spec pack entity file is copied in. Input-layer files (<c>input_*</c>) are admitted
+        /// only when they hold an input mapping, detected by content; action sets, actions and modifiers
+        /// have no importer yet and are skipped. Other files are always admitted.
+        /// </summary>
+        public static bool ShouldImport(string fileName, string text)
+        {
+            if (!fileName.StartsWith("input_", StringComparison.Ordinal)) return true;
+            try
+            {
+                return YamlParser.ParseAll(text).Any(d =>
+                    d is YamlMapping m && SpecEntityMapper.Detect(m) == SpecEntityKind.InputMapping);
+            }
+            catch (YamlParseException)
+            {
+                return false;
+            }
+        }
+
         // Returns the currently-selected project folder, or Assets/ if none.
         private static string ResolveSelectedProjectFolder()
         {
-            foreach (var obj in Selection.GetFiltered<Object>(SelectionMode.Assets))
+            foreach (var obj in Selection.GetFiltered<UnityEngine.Object>(SelectionMode.Assets))
             {
                 string path = AssetDatabase.GetAssetPath(obj);
                 if (!string.IsNullOrEmpty(path))

@@ -8,6 +8,7 @@ namespace Jbltx.Ugas.Editor
         GameplayEffect,
         GameplayAbility,
         GameplayTagRegistry,
-        GameplayController
+        GameplayController,
+        InputMapping
     }
 }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor.Yaml;
+using Jbltx.Ugas.Input;
 using UnityEditor.AssetImporters;
 using UnityEngine;
 
@@ -18,11 +19,11 @@ namespace Jbltx.Ugas.Editor
     /// the <c>Assets ▸ UGAS ▸ Import Spec Pack…</c> menu which does the copy for a whole folder.</para>
     /// <para>A file may hold several entities as <c>---</c>-separated YAML documents (as some genre
     /// pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</para>
-    /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller) is
+    /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping) is
     /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 3, ext: "ugasentity")]
+    [ScriptedImporter(version: 4, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -89,6 +90,13 @@ namespace Jbltx.Ugas.Editor
 
             for (int i = 0; i < documents.Count; i++)
             {
+                if (documents[i] is YamlMapping mapping &&
+                    SpecEntityMapper.Detect(mapping) == SpecEntityKind.InputMapping &&
+                    SpecEntityMapper.ValidateInputMapping(mapping) is var inputErrors && inputErrors.Count > 0)
+                {
+                    foreach (var e in inputErrors) errors.Add($"UGAS import: document {i + 1} in '{fileName}': {e}");
+                    continue;
+                }
                 var built = documents[i] is YamlMapping root ? Build(root) : null;
                 if (built == null)
                 {
@@ -114,6 +122,7 @@ namespace Jbltx.Ugas.Editor
             SpecEntityKind.GameplayAbility => BuildAbility(root),
             SpecEntityKind.GameplayTagRegistry => BuildTagRegistry(root),
             SpecEntityKind.GameplayController => BuildController(root),
+            SpecEntityKind.InputMapping => BuildInputMapping(root),
             _ => null
         };
 
@@ -154,6 +163,14 @@ namespace Jbltx.Ugas.Editor
             var so = ScriptableObject.CreateInstance<GameplayControllerConfig>();
             SpecEntityMapper.PopulateController(so, root);
             so.name = NameOrDefault(YamlParser.AsString(root.Get("Name")), "GameplayControllerConfig");
+            return so;
+        }
+
+        private static Object BuildInputMapping(YamlMapping root)
+        {
+            var so = ScriptableObject.CreateInstance<InputMappingDefinition>();
+            SpecEntityMapper.PopulateInputMapping(so, root);
+            so.name = NameOrDefault(so.ActionSet, "InputMapping");
             return so;
         }
 
