@@ -29,6 +29,35 @@ TState Clone()
 
  TState
 
+### <a id="Jbltx_Ugas_Prediction_IPredictedState_2_EndActivation_Jbltx_Ugas_Prediction_PredictionKey_"></a> EndActivation\(PredictionKey\)
+
+Ends the activation of the node applied under <code class="paramref">key</code> after a local cancel (§13.4, §8.6):
+removes the tag that node owns and keeps its cost and cooldown. No-op when the state holds none.
+
+```csharp
+void EndActivation(PredictionKey key)
+```
+
+#### Parameters
+
+`key` [PredictionKey](Jbltx.Ugas.Prediction.PredictionKey.md)
+
+### <a id="Jbltx_Ugas_Prediction_IPredictedState_2_HoldsActivation_Jbltx_Ugas_Prediction_PredictionKey_"></a> HoldsActivation\(PredictionKey\)
+
+True while this state still holds the node under <code class="paramref">key</code> active (owns its tag).
+
+```csharp
+bool HoldsActivation(PredictionKey key)
+```
+
+#### Parameters
+
+`key` [PredictionKey](Jbltx.Ugas.Prediction.PredictionKey.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Prediction_IPredictedState_2_Tick_System_Int64_"></a> Tick\(long\)
 
 Advances simulated time (periodic effects) by <code class="paramref">milliseconds</code>.

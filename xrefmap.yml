@@ -5888,6 +5888,40 @@ references:
   fullName.vb: Jbltx.Ugas.Prediction.IPredictedState(Of TState, TPayload).Clone
   nameWithType: IPredictedState<TState, TPayload>.Clone
   nameWithType.vb: IPredictedState(Of TState, TPayload).Clone
+- uid: Jbltx.Ugas.Prediction.IPredictedState`2.EndActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  name: EndActivation(PredictionKey)
+  href: api/Jbltx.Ugas.Prediction.IPredictedState-2.html#Jbltx_Ugas_Prediction_IPredictedState_2_EndActivation_Jbltx_Ugas_Prediction_PredictionKey_
+  commentId: M:Jbltx.Ugas.Prediction.IPredictedState`2.EndActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  fullName: Jbltx.Ugas.Prediction.IPredictedState<TState, TPayload>.EndActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  fullName.vb: Jbltx.Ugas.Prediction.IPredictedState(Of TState, TPayload).EndActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  nameWithType: IPredictedState<TState, TPayload>.EndActivation(PredictionKey)
+  nameWithType.vb: IPredictedState(Of TState, TPayload).EndActivation(PredictionKey)
+- uid: Jbltx.Ugas.Prediction.IPredictedState`2.EndActivation*
+  name: EndActivation
+  href: api/Jbltx.Ugas.Prediction.IPredictedState-2.html#Jbltx_Ugas_Prediction_IPredictedState_2_EndActivation_
+  commentId: Overload:Jbltx.Ugas.Prediction.IPredictedState`2.EndActivation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Prediction.IPredictedState<TState, TPayload>.EndActivation
+  fullName.vb: Jbltx.Ugas.Prediction.IPredictedState(Of TState, TPayload).EndActivation
+  nameWithType: IPredictedState<TState, TPayload>.EndActivation
+  nameWithType.vb: IPredictedState(Of TState, TPayload).EndActivation
+- uid: Jbltx.Ugas.Prediction.IPredictedState`2.HoldsActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  name: HoldsActivation(PredictionKey)
+  href: api/Jbltx.Ugas.Prediction.IPredictedState-2.html#Jbltx_Ugas_Prediction_IPredictedState_2_HoldsActivation_Jbltx_Ugas_Prediction_PredictionKey_
+  commentId: M:Jbltx.Ugas.Prediction.IPredictedState`2.HoldsActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  fullName: Jbltx.Ugas.Prediction.IPredictedState<TState, TPayload>.HoldsActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  fullName.vb: Jbltx.Ugas.Prediction.IPredictedState(Of TState, TPayload).HoldsActivation(Jbltx.Ugas.Prediction.PredictionKey)
+  nameWithType: IPredictedState<TState, TPayload>.HoldsActivation(PredictionKey)
+  nameWithType.vb: IPredictedState(Of TState, TPayload).HoldsActivation(PredictionKey)
+- uid: Jbltx.Ugas.Prediction.IPredictedState`2.HoldsActivation*
+  name: HoldsActivation
+  href: api/Jbltx.Ugas.Prediction.IPredictedState-2.html#Jbltx_Ugas_Prediction_IPredictedState_2_HoldsActivation_
+  commentId: Overload:Jbltx.Ugas.Prediction.IPredictedState`2.HoldsActivation
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Prediction.IPredictedState<TState, TPayload>.HoldsActivation
+  fullName.vb: Jbltx.Ugas.Prediction.IPredictedState(Of TState, TPayload).HoldsActivation
+  nameWithType: IPredictedState<TState, TPayload>.HoldsActivation
+  nameWithType.vb: IPredictedState(Of TState, TPayload).HoldsActivation
 - uid: Jbltx.Ugas.Prediction.IPredictedState`2.Tick(System.Int64)
   name: Tick(long)
   href: api/Jbltx.Ugas.Prediction.IPredictedState-2.html#Jbltx_Ugas_Prediction_IPredictedState_2_Tick_System_Int64_

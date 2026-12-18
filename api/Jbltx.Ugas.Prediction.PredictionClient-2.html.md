@@ -232,7 +232,9 @@ public void ApplyUpdate(PredictionUpdate<TState> update)
 
 ### <a id="Jbltx_Ugas_Prediction_PredictionClient_2_Cancel_System_Int64_"></a> Cancel\(long\)
 
-Local cancellation: retires the group's presentation. Authority still decides the outcome.
+Local cancellation (§13.4): ends the group's local activation. Its nodes lose their owned tags and
+presentation now, on every replay, and in later authoritative states, until the request is past the
+watermark and a state no longer holds it active. Cost and cooldown stay; authority still decides the outcome.
 
 ```csharp
 public void Cancel(long @base)

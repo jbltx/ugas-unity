@@ -169,6 +169,76 @@ sees it: something it can copy, apply nodes to, and advance in simulated time.</
 
 
 
+  <a id="Jbltx_Ugas_Prediction_IPredictedState_2_EndActivation_" data-uid="Jbltx.Ugas.Prediction.IPredictedState`2.EndActivation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_IPredictedState_2_EndActivation_Jbltx_Ugas_Prediction_PredictionKey_" data-uid="Jbltx.Ugas.Prediction.IPredictedState`2.EndActivation(Jbltx.Ugas.Prediction.PredictionKey)">
+    <span dir="auto">EndActivation(PredictionKey)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ends the activation of the node applied under <code class="paramref">key</code> after a local cancel (§13.4, §8.6):
+removes the tag that node owns and keeps its cost and cooldown. No-op when the state holds none.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void EndActivation(PredictionKey key)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>key</code> <a class="xref" href="Jbltx.Ugas.Prediction.PredictionKey.html">PredictionKey</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_IPredictedState_2_HoldsActivation_" data-uid="Jbltx.Ugas.Prediction.IPredictedState`2.HoldsActivation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_IPredictedState_2_HoldsActivation_Jbltx_Ugas_Prediction_PredictionKey_" data-uid="Jbltx.Ugas.Prediction.IPredictedState`2.HoldsActivation(Jbltx.Ugas.Prediction.PredictionKey)">
+    <span dir="auto">HoldsActivation(PredictionKey)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/PredictionClient.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True while this state still holds the node under <code class="paramref">key</code> active (owns its tag).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">bool HoldsActivation(PredictionKey key)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>key</code> <a class="xref" href="Jbltx.Ugas.Prediction.PredictionKey.html">PredictionKey</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Prediction_IPredictedState_2_Tick_" data-uid="Jbltx.Ugas.Prediction.IPredictedState`2.Tick*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Prediction_IPredictedState_2_Tick_System_Int64_" data-uid="Jbltx.Ugas.Prediction.IPredictedState`2.Tick(System.Int64)">

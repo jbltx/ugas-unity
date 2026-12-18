@@ -98,6 +98,14 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>§13.4: <code>PredictionClient.Cancel</code> now ends the local activation, not only its presentation. The cancelled
+nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
+later authoritative states until the request is past the watermark and a state no longer holds it active.
+<code>Reconnect</code> drops these records. <code>IPredictedState</code> gains <code>EndActivation</code> and <code>HoldsActivation</code> (default
+no-ops). Fixes behaviour scenarios N5-reconnect-clears-identities, N6-cancel-ends-local-activation and N6-cancel-wins.</li>
+</ul>
 <h3 id="changed">Changed</h3>
 <ul>
 <li><p>Spec pin moves to <code>1.0.0-draft.19</code> (<code>UgasSpec.Version</code>, README badge, vendored corpus and runners). The
@@ -232,7 +240,7 @@ retire attempts in start order. <code>TryActivateAbility</code> is unchanged. Th
 now pass.</p>
 </li>
 </ul>
-<h3 id="fixed">Fixed</h3>
+<h3 id="fixed-1">Fixed</h3>
 <ul>
 <li><p><code>ci/conformance~/run.sh</code> no longer fails with <code>tol[@]: unbound variable</code> under macOS bash 3.2 when <code>--rel-tol</code> or <code>--abs-tol</code> is passed.</p>
 </li>
@@ -310,7 +318,7 @@ N9-stale-update-is-not-validated, all listed as known failures). The core corpus
 scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
 resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.</li>
 </ul>
-<h3 id="fixed-1">Fixed</h3>
+<h3 id="fixed-2">Fixed</h3>
 <ul>
 <li>§8.3 cost check: new <code>UgasController.CanAfford(cost, level)</code> applies the cost's modifiers to
 each Base Value in authored order without clamping and requires every result to stay at or above the
@@ -327,26 +335,26 @@ configuration's startup <code>ActiveEffects</code> (new <code>GameplayController
 controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
 else by name through <code>RegisterEffect</code>. Generated effects are never captured in a snapshot, nor are their tags.</li>
 </ul>
-<h3 id="fixed-2">Fixed</h3>
+<h3 id="fixed-3">Fixed</h3>
 <ul>
 <li>An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
 current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
 no longer absorbs the next hit: 150 -&gt; 100 -&gt; 70, not 120.</li>
 </ul>
-<h3 id="fixed-3">Fixed</h3>
+<h3 id="fixed-4">Fixed</h3>
 <ul>
 <li>Clamping applies <code>Max</code> then <code>Min</code> (§5.4), so a resolved <code>Min</code> above a resolved <code>Max</code> wins. Both
 the Current Value and the stored Base Value clamp through the shared <code>AttributeKernel.Clamp</code>.</li>
 <li><code>ApplicationBlockedTags</code> (§9.1) is modelled: an application is rejected, changes nothing and raises
 <code>Rejected</code> while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.</li>
 </ul>
-<h3 id="fixed-4">Fixed</h3>
+<h3 id="fixed-5">Fixed</h3>
 <ul>
 <li>§9.6 <code>MaxInstances</code>: <code>GameplayEffectDefinition.MaxInstances</code> (imported from spec packs) caps active + queued
 instances of an effect on one target. A further application is rejected, changes nothing and raises
 <code>Rejected</code>; <code>RunInMerge</code> ignores the cap.</li>
 </ul>
-<h3 id="fixed-5">Fixed</h3>
+<h3 id="fixed-6">Fixed</h3>
 <ul>
 <li>RunInMerge follows §9.6: a re-application folds into the existing instance and returns its handle;
 its modifiers and granted tags stay present once; it ends at the later of its current end and the
