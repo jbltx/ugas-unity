@@ -126,6 +126,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     return null;
                 };
                 var saves = new Dictionary<string, GCSnapshot>();
+                var saveOwner = new Dictionary<string, UgasController>();
                 var activated = new Dictionary<int, GameplayAbility>();
                 // The grant each `grant` entry made, for its `ungrant_at` and for an `activate` whose handle names it.
                 var granted = new Dictionary<int, AbilitySpecHandle>();
@@ -244,12 +245,24 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     {
                         if (!Same(entry.At, t) || !entry.IsPersistence) continue;
                         Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
-                        var gc = live[0].Gc;
+                        if (world.Scene != null)
+                        {
+                            // A scene scenario saves, loads and advances world saves (§14.6): the runtime has none,
+                            // so the entry is not made and its `saved`, `load` and `missed` checks stay unobserved.
+                            Note(world, "world saves (§14.6): a `save`, `restore`, `load` or `advance` in a scene scenario");
+                            Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
+                            continue;
+                        }
+                        // A `save` with `controller` captures that controller alone; its `restore` replaces the
+                        // state of the controller it was captured from (README "World saves").
+                        var gc = entry.Restore != null && saveOwner.TryGetValue(entry.Restore, out var owner) ? owner
+                            : Of(entry.Controller).Gc;
                         if (entry.Save != null)
                         {
                             var snap = gc.CaptureSnapshot();
                             saves[entry.Save] = snap;
-                            var doc = SnapshotDocument.Write(gc, snap);
+                            saveOwner[entry.Save] = gc;
+                            var doc = SnapshotDocument.Write(gc, snap, live.Count > 1 ? (Func<UgasController, string>)(c => live.Find(l => l.Gc == c)?.Id) : null);
                             for (int i = 0; i < s.Expect.Count; i++)
                                 if ((string)s.Expect[i]["check"] == "saved" && (string)s.Expect[i]["save"] == entry.Save)
                                     observations[i] = new Dictionary<string, object> { ["document"] = doc };

@@ -21,7 +21,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         /// <summary>
         /// Scenario id → why its round trip fails today, on top of <see cref="CoreConformanceTests.KnownFailures"/>
-        /// (a scenario that fails plainly fails here too). Measured on a Unity run with spec 1.0.0-draft.23.
+        /// (a scenario that fails plainly fails here too). Measured on a Unity run with spec 1.0.0-draft.24.
         /// </summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
