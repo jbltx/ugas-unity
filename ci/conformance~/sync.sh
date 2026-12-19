@@ -21,8 +21,8 @@ git -C "$spec_repo" archive "$commit" evals/authoring/tasks | tar -x -C "$dest/e
 # the reference simulator from .claude/skills/ugas-schema-author/scripts, the behaviour runner imports behavior_model.
 git -C "$spec_repo" archive "$commit" scripts/run_core_conformance.py scripts/run_behavior_conformance.py \
   scripts/behavior_model.py .claude/skills/ugas-schema-author/scripts/simulate.py | tar -x -C "$dest"
-# The schema the core runner validates each saved GCSnapshot against (series S, §14.2).
-git -C "$spec_repo" archive "$commit" schemas/gc_snapshot.json | tar -x -C "$dest"
+# The schemas the core runner validates each saved GCSnapshot (series S, §14.2) and each world save (§14.6) against.
+git -C "$spec_repo" archive "$commit" schemas/gc_snapshot.json schemas/world_save.json | tar -x -C "$dest"
 # Keep only what the corpus reads: scenario files and each pack's entities.
 find "$dest/genres" -mindepth 2 -maxdepth 2 ! -name entities -exec rm -rf {} +
 find "$dest/genres" -mindepth 1 -maxdepth 1 -type f -delete
