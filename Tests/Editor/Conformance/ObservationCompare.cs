@@ -129,7 +129,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         }
 
         /// <summary>Structural difference between two runs' observations, or null when they agree.</summary>
-        public static string Diff(object a, object b, string path = "")
+        public static string Diff(object a, object b, string path = "", ISet<string> exactKeys = null)
         {
             if (a is Dictionary<string, object> da && b is Dictionary<string, object> db)
             {
@@ -137,7 +137,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 keys.UnionWith(db.Keys);
                 foreach (var k in keys)
                 {
-                    string d = Diff(da.TryGetValue(k, out var va) ? va : null, db.TryGetValue(k, out var vb) ? vb : null, path + "." + k);
+                    string d = Diff(da.TryGetValue(k, out var va) ? va : null, db.TryGetValue(k, out var vb) ? vb : null, path + "." + k, exactKeys);
                     if (d != null) return d;
                 }
                 return null;
@@ -147,12 +147,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 if (la.Count != lb.Count) return $"{path}: {la.Count} vs {lb.Count} items ({MiniJson.Write(la)} vs {MiniJson.Write(lb)})";
                 for (int i = 0; i < la.Count; i++)
                 {
-                    string d = Diff(la[i], lb[i], $"{path}[{i}]");
+                    string d = Diff(la[i], lb[i], $"{path}[{i}]", exactKeys);
                     if (d != null) return d;
                 }
                 return null;
             }
-            return NumberEquals(a, b, Tolerance) ? null : $"{path}: {Show(a)} vs {Show(b)}";
+            // A field named in exactKeys (an integer) compares exactly; other numbers within the tolerance.
+            string key = path.Substring(path.LastIndexOf('.') + 1);
+            double tol = exactKeys != null && exactKeys.Contains(key) ? 0 : Tolerance;
+            return NumberEquals(a, b, tol) ? null : $"{path}: {Show(a)} vs {Show(b)}";
         }
 
         private static string Show(object v) => v == null ? "null" : MiniJson.Write(v);

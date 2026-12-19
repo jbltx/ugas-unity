@@ -308,12 +308,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         // A count: the handle numbers are the runtime's.
                         differs = !(gv is List<object> held) || !ObservationCompare.NumberEquals(wv, held.Count, 0);
                     else if (!differs)
-                        differs = ObservationCompare.Diff(wv, gv) != null;
+                        differs = ObservationCompare.Diff(wv, gv, "." + f, IntegerFields) != null;
                     if (differs)
                         failures.Add($"{where} effects[{i}].{f}: expected {(hasW ? MiniJson.Write(wv) : "none")}, got {(hasG ? MiniJson.Write(gv) : "none")}");
                 }
             }
         }
+
+        // Record fields that are integers, compared exactly as the spec's runner does; every other number within the tolerance.
+        private static readonly HashSet<string> IntegerFields = new HashSet<string> { "Level", "ExecutionCount", "QueueIndex" };
 
         // A Stream check: null asserts there is none; an object its State (decimal text) and Draws, exactly.
         private static void StreamCheck(object want, object have, string where, List<string> failures)
