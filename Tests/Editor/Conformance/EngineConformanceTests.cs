@@ -76,6 +76,25 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E98-the-copies-of-a-world-save-are-checked-once-the-world-is-restored"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
             ["E99-an-advance-of-a-world-save-checks-each-instance-against-its-configuration"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
             ["E101-a-restored-record-is-linked-to-the-instigator-that-exists"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the saved record does not keep the value it reads of its instigator",
+
+            // Area applications, scene unload (draft.25)
+            ["E102-an-area-application-is-made-target-by-target"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E103-an-area-application-with-no-target-is-made"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E104-each-target-is-hit-in-the-name-of-the-instigator"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E105-each-application-is-whole-before-the-next"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E106-the-origin-is-the-controller-the-effect-is-applied-to"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E107-no-anchor-no-area"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E108-a-radius-read-from-the-target-reads-the-controller-applied-to"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E109-a-startup-area-effect-sees-who-exists-then"] = "the runtime has no area application (§17.3): a startup effect with an `Area` is applied to its own controller only",
+            ["E110-a-cost-or-cooldown-with-an-area-refuses-the-grant"] = "the runtime does not refuse a `Cost` or `Cooldown` effect with an `Area` (§17.3, authoring error since draft.25): the grant is made and activates",
+            ["E111-a-region-that-applies-an-area-effect-refuses-the-scene"] = "the runtime does not refuse a region whose `AppliedEffects` names an effect with an `Area` (§17.3, authoring error since draft.25): the scene loads",
+            ["E112-a-cone-points-where-the-instigator-faces"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E113-a-task-that-applies-an-area-effect-makes-one-area-application-per-controller"] = "the runtime has no area application (§17.3): a task's effect with an `Area` is applied once per selected controller, to it alone",
+            ["E114-an-area-application-draws-one-seed-for-each-target-it-applies-to"] = "the runtime has no area application (§17.3) and no per-controller streams (§9.5 rule 4): seeds are not drawn per target",
+            ["E115-an-activation-s-area-application-draws-its-seeds-in-target-order"] = "the runtime has no area application (§17.3) and no per-activation streams (§9.5 rule 4): seeds are not drawn per target in order",
+            ["E116-the-controller-applied-to-is-not-tested"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime has no scene unload or host detach (§18.3): an `unload` entry is not made, and a detached placement is not expressible",
+            ["E118-a-world-load-brings-back-an-unloaded-scene"] = "the runtime has no scene unload (§18.3) and no world save (§14.6): the `unload` and the world load are not made",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

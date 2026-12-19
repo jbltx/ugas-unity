@@ -1,9 +1,9 @@
 # UGAS for Unity
 
-[![UGAS spec](https://img.shields.io/badge/UGAS-1.0.0--draft.24-blue)](https://github.com/jbltx/ugas)
+[![UGAS spec](https://img.shields.io/badge/UGAS-1.0.0--draft.25-blue)](https://github.com/jbltx/ugas)
 [![Unity](https://img.shields.io/badge/Unity-6000.3%2B-black?logo=unity)](https://unity.com)
 [![Core conformance](https://img.shields.io/badge/core%20conformance-87%2F87-brightgreen)](ci/conformance~/README.md)
-[![Behaviour conformance](https://img.shields.io/badge/behaviour%20conformance-90%2F90-brightgreen)](ci/conformance~/README.md)
+[![Behaviour conformance](https://img.shields.io/badge/behaviour%20conformance-91%2F91-brightgreen)](ci/conformance~/README.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A Unity implementation of [UGAS](https://github.com/jbltx/ugas), the Universal Gameplay Ability
@@ -11,7 +11,7 @@ System: attributes, gameplay tags, effects and abilities, driven by data you aut
 ScriptableObjects.
 
 - **Unity-native.** Definitions are ScriptableObjects, and a `UgasController` MonoBehaviour runs them.
-- **Spec-conformant.** Passes all 87 core and 90 behaviour scenarios of the UGAS conformance corpus.
+- **Spec-conformant.** Passes all 87 core and 91 behaviour scenarios of the UGAS conformance corpus.
 - **Imports spec packs.** Drop in UGAS genre packs (YAML) and get ready-to-use assets.
 - **Optional DOTS/Burst backend.** Uses the same aggregation kernel, so results are identical.
 
