@@ -726,6 +726,23 @@ public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int lev
 
  [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_GrantRefusal_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_"></a> GrantRefusal\(GameplayAbilityDefinition\)
+
+Why <code class="paramref">ability</code> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
+effect that is not durational or grants no <code>Cooldown.*</code> tag), or null when it may.
+
+```csharp
+public static string GrantRefusal(GameplayAbilityDefinition ability)
+```
+
+#### Parameters
+
+`ability` [GameplayAbilityDefinition](Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GrantTag_System_String_"></a> GrantTag\(string\)
 
 Grants a tag (by name) for the lifetime of an active effect.
@@ -1165,7 +1182,7 @@ public bool UngrantAbility(string abilityName)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_UngrantAllAbilities"></a> UngrantAllAbilities\(\)
 
-Ungrants every ability, retiring all live attempts in the order they were started.
+Ungrants every ability no effect instance holds (§9.8 rule 5), retiring their live attempts in start order.
 
 ```csharp
 public void UngrantAllAbilities()
@@ -1194,3 +1211,16 @@ public event Action<GameplayCueEvent> OnGameplayCue
 #### Event Type
 
  [Action](https://learn.microsoft.com/dotnet/api/system.action-1)<[GameplayCueEvent](Jbltx.Ugas.Cues.GameplayCueEvent.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_OnGrantRefused"></a> OnGrantRefused
+
+Raised when the runtime refuses to grant an ability an effect's <code>GrantedAbilities</code> entry names
+(§9.8 rule 7, §8.3): the ability's name and the reason. The effect is applied without that grant.
+
+```csharp
+public event Action<string, string> OnGrantRefused
+```
+
+#### Event Type
+
+ [Action](https://learn.microsoft.com/dotnet/api/system.action-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [string](https://learn.microsoft.com/dotnet/api/system.string)\>

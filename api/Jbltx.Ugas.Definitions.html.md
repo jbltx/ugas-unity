@@ -102,6 +102,10 @@ An attribute declaration (SPEC §5). Serialized inline inside an attribute set a
 
 One point of a [CurveDefinition](Jbltx.Ugas.Definitions.CurveDefinition.md): the curve's output [Out](Jbltx.Ugas.Definitions.CurvePoint.md#Jbltx_Ugas_Definitions_CurvePoint_Out) at input [In](Jbltx.Ugas.Definitions.CurvePoint.md#Jbltx_Ugas_Definitions_CurvePoint_In).
 
+ [EffectAbilityGrant](Jbltx.Ugas.Definitions.EffectAbilityGrant.md)
+
+One entry of an effect's <code>GrantedAbilities</code> (§9.8, written like a controller grant, §4.6).
+
  [GameplayTagRegistry.Entry](Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry.md)
 
  [GrantedAbilityConfig](Jbltx.Ugas.Definitions.GrantedAbilityConfig.md)

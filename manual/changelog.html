@@ -140,6 +140,16 @@ listed in <code>KnownFailures</code>.</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li>§9.8: effect grants. <code>GameplayEffectDefinition.GrantedAbilities</code> (<code>EffectAbilityGrant</code>: ability, level, input); a
+running instance holds one grant per entry at the entry's level (<code>GameplayAbility.HeldByEffect</code>,
+<code>ActiveGameplayEffect.GrantHandles</code>). Grants are made after the tags and before the execution on application, and
+go when the instance ends, after its attempts are cancelled and before its tags leave. A merge or a waiting
+instance makes none. <code>RemoveAbility</code> returns false for a held grant. An entry whose ability breaks §8.3 (Cost not
+Instant, bad Cooldown) is refused and reported (<code>OnGrantRefused</code>, a warning). The importer reads the entries.</li>
+<li>§14: a record lists the grant handles it holds (<code>ActiveEffectRecord.GrantHandles</code>); held grants are not in
+<code>GrantedAbilities</code>, and a restore makes them again under their handles. A load is refused with a
+<code>SnapshotRefusedException</code> carrying its §14.4.1 reason for a waiting record with handles, a handle count that
+disagrees with the effect, a handle used twice, or a <code>LastGrantHandle</code> below one.</li>
 <li><code>TryActivateAbility(handle, target)</code>, <code>BeginActivation(attemptId, handle, ...)</code>, <code>RemoveAbility(handle)</code> (cancels
 the grant's pending or active attempt, §8.6 case 5), <code>GetAbility(handle)</code>, <code>GetAbilityHandles(name)</code>,
 <code>GrantedAbilities</code> / <code>GetGrantedAbilities()</code>, <code>GameplayAbility.Handle</code> / <code>InputID</code>, <code>TryActivateAbilitiesByInputID</code>, and

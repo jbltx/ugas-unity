@@ -138,6 +138,19 @@ public IReadOnlyList<string> GameplayCues { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedAbilities"></a> GrantedAbilities
+
+§9.8: the abilities a running instance of this effect grants to its target, one grant per entry in
+declaration order, each at the entry's level. Empty on an Instant effect.
+
+```csharp
+public IReadOnlyList<EffectAbilityGrant> GrantedAbilities { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[EffectAbilityGrant](Jbltx.Ugas.Definitions.EffectAbilityGrant.md)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedTags"></a> GrantedTags
 
 ```csharp
@@ -238,6 +251,20 @@ public int Priority { get; }
 
 ## Methods
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_BindGrantedAbilities_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayAbilityDefinition__"></a> BindGrantedAbilities\(Func<string, GameplayAbilityDefinition\>\)
+
+Binds every entry that names its ability by [AbilityClass](Jbltx.Ugas.Definitions.EffectAbilityGrant.md#Jbltx_Ugas_Definitions_EffectAbilityGrant_AbilityClass) only, through
+<code class="paramref">lookup</code> (as an ability's Cost and Cooldown are bound by name). An entry the lookup
+cannot resolve stays unbound, and the runtime refuses it when an instance starts (§9.8 rule 7).
+
+```csharp
+public void BindGrantedAbilities(Func<string, GameplayAbilityDefinition> lookup)
+```
+
+#### Parameters
+
+`lookup` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [GameplayAbilityDefinition](Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_CreateGenerated_System_String_System_Collections_Generic_List_System_String__"></a> CreateGenerated\(string, List<string\>\)
 
 Creates a runtime-generated Infinite effect that grants <code class="paramref">grantedTags</code> (§9.7).
@@ -321,6 +348,18 @@ public void SetExecutionClass(string executionClass)
 #### Parameters
 
 `executionClass` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_EffectAbilityGrant__"></a> SetGrantedAbilities\(List<EffectAbilityGrant\>\)
+
+Sets [GrantedAbilities](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedAbilities) (importer / authoring / tests).
+
+```csharp
+public void SetGrantedAbilities(List<EffectAbilityGrant> grants)
+```
+
+#### Parameters
+
+`grants` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[EffectAbilityGrant](Jbltx.Ugas.Definitions.EffectAbilityGrant.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetMaxInstances_System_Int32_"></a> SetMaxInstances\(int\)
 

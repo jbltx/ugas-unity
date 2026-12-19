@@ -104,6 +104,19 @@ public AbilitySpecHandle Handle { get; }
 
  [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_HeldByEffect"></a> HeldByEffect
+
+The handle of the effect instance that holds this grant (§9.8), or 0 for a grant no instance holds
+(configuration or title code). A held grant goes only with its instance: RemoveAbility refuses it.
+
+```csharp
+public int HeldByEffect { get; }
+```
+
+#### Property Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_InputID"></a> InputID
 
 The Input Action this grant is bound to (§4.6 <code>InputID</code>, §11.9), or null.

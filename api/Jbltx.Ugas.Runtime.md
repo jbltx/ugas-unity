@@ -60,6 +60,11 @@ bounds (including bounds that reference another attribute's current value, e.g. 
 MaxHealth). The actual aggregation is driven by [UgasController](Jbltx.Ugas.Runtime.UgasController.md) via the shared
 kernel.
 
+ [SnapshotRefusedException](Jbltx.Ugas.Runtime.SnapshotRefusedException.md)
+
+Thrown when a load of a snapshot is refused (SPEC §14.4.1). [Reason](Jbltx.Ugas.Runtime.SnapshotRefusedException.md#Jbltx_Ugas_Runtime_SnapshotRefusedException_Reason) is the §14.4.1 reason
+(<code>malformed</code>, <code>content-mismatch</code>, ...). A refused load changes nothing.
+
  [UgasActivationException](Jbltx.Ugas.Runtime.UgasActivationException.md)
 
 Thrown by [BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__); the controller is left unchanged.

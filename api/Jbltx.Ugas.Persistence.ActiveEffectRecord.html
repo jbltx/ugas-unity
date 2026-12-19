@@ -281,6 +281,39 @@ queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instan
 
 
 
+  <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_GrantHandles" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.GrantHandles">
+    <span dir="auto">GrantHandles</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L137"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§9.8 / §14.3: the handles of the grants a running instance holds, one per granted entry of its effect's
+GrantedAbilities in declaration order. Null or empty when it holds none; a waiting record holds none.
+The grants themselves are not in <a class="xref" href="Jbltx.Ugas.Persistence.GCSnapshot.html#Jbltx_Ugas_Persistence_GCSnapshot_GrantedAbilities">GrantedAbilities</a>: the restore makes them again.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public List&lt;AbilitySpecHandle&gt; GrantHandles</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Runtime.AbilitySpecHandle.html">AbilitySpecHandle</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.HasDuration">
     <span dir="auto">HasDuration</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L75"><i class="bi bi-code-slash"></i></a>

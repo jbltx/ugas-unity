@@ -2086,6 +2086,10 @@ An attribute declaration (SPEC §5). Serialized inline inside an attribute set a
 
 One point of a [CurveDefinition](api/Jbltx.Ugas.Definitions.CurveDefinition.md): the curve's output [Out](api/Jbltx.Ugas.Definitions.CurvePoint.md#Jbltx_Ugas_Definitions_CurvePoint_Out) at input [In](api/Jbltx.Ugas.Definitions.CurvePoint.md#Jbltx_Ugas_Definitions_CurvePoint_In).
 
+ [EffectAbilityGrant](api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md)
+
+One entry of an effect's <code>GrantedAbilities</code> (§9.8, written like a controller grant, §4.6).
+
  [GameplayTagRegistry.Entry](api/Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry.md)
 
  [GrantedAbilityConfig](api/Jbltx.Ugas.Definitions.GrantedAbilityConfig.md)
@@ -3127,6 +3131,95 @@ public enum DurationPolicy
 
 ---
 
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md -->
+
+# <a id="Jbltx_Ugas_Definitions_EffectAbilityGrant"></a> Struct EffectAbilityGrant
+
+Namespace: [Jbltx.Ugas.Definitions](api/Jbltx.Ugas.Definitions.md)  
+
+One entry of an effect's <code>GrantedAbilities</code> (§9.8, written like a controller grant, §4.6).
+
+```csharp
+[Serializable]
+public struct EffectAbilityGrant
+```
+
+
+## Fields
+
+### <a id="Jbltx_Ugas_Definitions_EffectAbilityGrant_Ability"></a> Ability
+
+The ability granted; when null, [AbilityClass](api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md#Jbltx_Ugas_Definitions_EffectAbilityGrant_AbilityClass) names it (bound later by name).
+
+```csharp
+public GameplayAbilityDefinition Ability
+```
+
+#### Field Value
+
+ [GameplayAbilityDefinition](api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md)
+
+### <a id="Jbltx_Ugas_Definitions_EffectAbilityGrant_AbilityClass"></a> AbilityClass
+
+```csharp
+[Tooltip("Name of the ability, used when Ability is not assigned.")]
+public string AbilityClass
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_EffectAbilityGrant_InputID"></a> InputID
+
+```csharp
+[Tooltip("Input Action bound to the grant (§11.2), or empty.")]
+public string InputID
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_EffectAbilityGrant_Level"></a> Level
+
+```csharp
+[Tooltip("Level of the grant (>= 1). 0 or less means 1. The effect's own level plays no part (§9.8 rule 3).")]
+public int Level
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Definitions_EffectAbilityGrant_GrantLevel"></a> GrantLevel
+
+The grant's level: [Level](api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md#Jbltx_Ugas_Definitions_EffectAbilityGrant_Level), or 1 when it gives none.
+
+```csharp
+public int GrantLevel { get; }
+```
+
+#### Property Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Definitions_EffectAbilityGrant_Name"></a> Name
+
+The ability's name: the bound definition's, else [AbilityClass](api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md#Jbltx_Ugas_Definitions_EffectAbilityGrant_AbilityClass).
+
+```csharp
+public string Name { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+---
+
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ExecutionPolicy.md -->
 
 # <a id="Jbltx_Ugas_Definitions_ExecutionPolicy"></a> Enum ExecutionPolicy
@@ -3706,6 +3799,19 @@ public IReadOnlyList<string> GameplayCues { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedAbilities"></a> GrantedAbilities
+
+§9.8: the abilities a running instance of this effect grants to its target, one grant per entry in
+declaration order, each at the entry's level. Empty on an Instant effect.
+
+```csharp
+public IReadOnlyList<EffectAbilityGrant> GrantedAbilities { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[EffectAbilityGrant](api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedTags"></a> GrantedTags
 
 ```csharp
@@ -3806,6 +3912,20 @@ public int Priority { get; }
 
 ## Methods
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_BindGrantedAbilities_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayAbilityDefinition__"></a> BindGrantedAbilities\(Func<string, GameplayAbilityDefinition\>\)
+
+Binds every entry that names its ability by [AbilityClass](api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md#Jbltx_Ugas_Definitions_EffectAbilityGrant_AbilityClass) only, through
+<code class="paramref">lookup</code> (as an ability's Cost and Cooldown are bound by name). An entry the lookup
+cannot resolve stays unbound, and the runtime refuses it when an instance starts (§9.8 rule 7).
+
+```csharp
+public void BindGrantedAbilities(Func<string, GameplayAbilityDefinition> lookup)
+```
+
+#### Parameters
+
+`lookup` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [GameplayAbilityDefinition](api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_CreateGenerated_System_String_System_Collections_Generic_List_System_String__"></a> CreateGenerated\(string, List<string\>\)
 
 Creates a runtime-generated Infinite effect that grants <code class="paramref">grantedTags</code> (§9.7).
@@ -3889,6 +4009,18 @@ public void SetExecutionClass(string executionClass)
 #### Parameters
 
 `executionClass` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_EffectAbilityGrant__"></a> SetGrantedAbilities\(List<EffectAbilityGrant\>\)
+
+Sets [GrantedAbilities](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedAbilities) (importer / authoring / tests).
+
+```csharp
+public void SetGrantedAbilities(List<EffectAbilityGrant> grants)
+```
+
+#### Parameters
+
+`grants` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[EffectAbilityGrant](api/Jbltx.Ugas.Definitions.EffectAbilityGrant.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetMaxInstances_System_Int32_"></a> SetMaxInstances\(int\)
 
@@ -9346,6 +9478,20 @@ public ExecutionPolicyState? ExecutionPolicyState
 
  [ExecutionPolicyState](api/Jbltx.Ugas.Persistence.ExecutionPolicyState.md)?
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_GrantHandles"></a> GrantHandles
+
+§9.8 / §14.3: the handles of the grants a running instance holds, one per granted entry of its effect's
+GrantedAbilities in declaration order. Null or empty when it holds none; a waiting record holds none.
+The grants themselves are not in [GrantedAbilities](api/Jbltx.Ugas.Persistence.GCSnapshot.md#Jbltx_Ugas_Persistence_GCSnapshot_GrantedAbilities): the restore makes them again.
+
+```csharp
+public List<AbilitySpecHandle> GrantHandles
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AbilitySpecHandle](api/Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration"></a> HasDuration
 
 ```csharp
@@ -11326,6 +11472,11 @@ bounds (including bounds that reference another attribute's current value, e.g. 
 MaxHealth). The actual aggregation is driven by [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md) via the shared
 kernel.
 
+ [SnapshotRefusedException](api/Jbltx.Ugas.Runtime.SnapshotRefusedException.md)
+
+Thrown when a load of a snapshot is refused (SPEC §14.4.1). [Reason](api/Jbltx.Ugas.Runtime.SnapshotRefusedException.md#Jbltx_Ugas_Runtime_SnapshotRefusedException_Reason) is the §14.4.1 reason
+(<code>malformed</code>, <code>content-mismatch</code>, ...). A refused load changes nothing.
+
  [UgasActivationException](api/Jbltx.Ugas.Runtime.UgasActivationException.md)
 
 Thrown by [BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__); the controller is left unchanged.
@@ -12099,6 +12250,18 @@ public IUgasRuntime Source
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_GrantHandles"></a> GrantHandles
+
+The grants this running instance holds (§9.8), in declaration order; empty when it holds none.
+
+```csharp
+public IReadOnlyList<AbilitySpecHandle> GrantHandles { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AbilitySpecHandle](api/Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsInfinite"></a> IsInfinite
 
 ```csharp
@@ -12674,6 +12837,19 @@ public AbilitySpecHandle Handle { get; }
 
  [AbilitySpecHandle](api/Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_HeldByEffect"></a> HeldByEffect
+
+The handle of the effect instance that holds this grant (§9.8), or 0 for a grant no instance holds
+(configuration or title code). A held grant goes only with its instance: RemoveAbility refuses it.
+
+```csharp
+public int HeldByEffect { get; }
+```
+
+#### Property Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_InputID"></a> InputID
 
 The Input Action this grant is bound to (§4.6 <code>InputID</code>, §11.9), or null.
@@ -13216,7 +13392,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\]\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -13226,7 +13402,7 @@ as <code class="paramref">timeToNextExecution</code>. Tags are re-granted, then 
 does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null)
 ```
 
 #### Parameters
@@ -13252,6 +13428,8 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
 `captured` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
+`grantHandles` [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AbilitySpecHandle](api/Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\]\)
 
@@ -13978,6 +14156,58 @@ public bool TryGet(string name, out RuntimeAttribute attribute)
 #### Returns
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.SnapshotRefusedException.md -->
+
+# <a id="Jbltx_Ugas_Runtime_SnapshotRefusedException"></a> Class SnapshotRefusedException
+
+Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)  
+
+Thrown when a load of a snapshot is refused (SPEC §14.4.1). [Reason](api/Jbltx.Ugas.Runtime.SnapshotRefusedException.md#Jbltx_Ugas_Runtime_SnapshotRefusedException_Reason) is the §14.4.1 reason
+(<code>malformed</code>, <code>content-mismatch</code>, ...). A refused load changes nothing.
+
+```csharp
+public sealed class SnapshotRefusedException : UgasException, ISerializable
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[Exception](https://learn.microsoft.com/dotnet/api/system.exception) ← 
+[UgasException](api/Jbltx.Ugas.Runtime.UgasException.md) ← 
+[SnapshotRefusedException](api/Jbltx.Ugas.Runtime.SnapshotRefusedException.md)
+
+#### Implements
+
+[ISerializable](https://learn.microsoft.com/dotnet/api/system.runtime.serialization.iserializable)
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Runtime_SnapshotRefusedException__ctor_System_String_System_String_"></a> SnapshotRefusedException\(string, string\)
+
+```csharp
+public SnapshotRefusedException(string reason, string message)
+```
+
+#### Parameters
+
+`reason` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`message` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Runtime_SnapshotRefusedException_Reason"></a> Reason
+
+```csharp
+public string Reason { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ---
 
@@ -14844,6 +15074,23 @@ public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int lev
 
  [AbilitySpecHandle](api/Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_GrantRefusal_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_"></a> GrantRefusal\(GameplayAbilityDefinition\)
+
+Why <code class="paramref">ability</code> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
+effect that is not durational or grants no <code>Cooldown.*</code> tag), or null when it may.
+
+```csharp
+public static string GrantRefusal(GameplayAbilityDefinition ability)
+```
+
+#### Parameters
+
+`ability` [GameplayAbilityDefinition](api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GrantTag_System_String_"></a> GrantTag\(string\)
 
 Grants a tag (by name) for the lifetime of an active effect.
@@ -15283,7 +15530,7 @@ public bool UngrantAbility(string abilityName)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_UngrantAllAbilities"></a> UngrantAllAbilities\(\)
 
-Ungrants every ability, retiring all live attempts in the order they were started.
+Ungrants every ability no effect instance holds (§9.8 rule 5), retiring their live attempts in start order.
 
 ```csharp
 public void UngrantAllAbilities()
@@ -15312,6 +15559,19 @@ public event Action<GameplayCueEvent> OnGameplayCue
 #### Event Type
 
  [Action](https://learn.microsoft.com/dotnet/api/system.action-1)<[GameplayCueEvent](api/Jbltx.Ugas.Cues.GameplayCueEvent.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_OnGrantRefused"></a> OnGrantRefused
+
+Raised when the runtime refuses to grant an ability an effect's <code>GrantedAbilities</code> entry names
+(§9.8 rule 7, §8.3): the ability's name and the reason. The effect is applied without that grant.
+
+```csharp
+public event Action<string, string> OnGrantRefused
+```
+
+#### Event Type
+
+ [Action](https://learn.microsoft.com/dotnet/api/system.action-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ---
 
@@ -15372,6 +15632,7 @@ public class UgasException : Exception, ISerializable
 
 #### Derived
 
+[SnapshotRefusedException](api/Jbltx.Ugas.Runtime.SnapshotRefusedException.md), 
 [UgasActivationException](api/Jbltx.Ugas.Runtime.UgasActivationException.md), 
 [UgasDependencyException](api/Jbltx.Ugas.Runtime.UgasDependencyException.md)
 
@@ -18446,6 +18707,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §9.8: effect grants. `GameplayEffectDefinition.GrantedAbilities` (`EffectAbilityGrant`: ability, level, input); a
+  running instance holds one grant per entry at the entry's level (`GameplayAbility.HeldByEffect`,
+  `ActiveGameplayEffect.GrantHandles`). Grants are made after the tags and before the execution on application, and
+  go when the instance ends, after its attempts are cancelled and before its tags leave. A merge or a waiting
+  instance makes none. `RemoveAbility` returns false for a held grant. An entry whose ability breaks §8.3 (Cost not
+  Instant, bad Cooldown) is refused and reported (`OnGrantRefused`, a warning). The importer reads the entries.
+- §14: a record lists the grant handles it holds (`ActiveEffectRecord.GrantHandles`); held grants are not in
+  `GrantedAbilities`, and a restore makes them again under their handles. A load is refused with a
+  `SnapshotRefusedException` carrying its §14.4.1 reason for a waiting record with handles, a handle count that
+  disagrees with the effect, a handle used twice, or a `LastGrantHandle` below one.
 - `TryActivateAbility(handle, target)`, `BeginActivation(attemptId, handle, ...)`, `RemoveAbility(handle)` (cancels
   the grant's pending or active attempt, §8.6 case 5), `GetAbility(handle)`, `GetAbilityHandles(name)`,
   `GrantedAbilities` / `GetGrantedAbilities()`, `GameplayAbility.Handle` / `InputID`, `TryActivateAbilitiesByInputID`, and

@@ -1981,6 +1981,62 @@ references:
   commentId: F:Jbltx.Ugas.Definitions.DurationPolicy.Instant
   fullName: Jbltx.Ugas.Definitions.DurationPolicy.Instant
   nameWithType: DurationPolicy.Instant
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant
+  name: EffectAbilityGrant
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html
+  commentId: T:Jbltx.Ugas.Definitions.EffectAbilityGrant
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant
+  nameWithType: EffectAbilityGrant
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.Ability
+  name: Ability
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_Ability
+  commentId: F:Jbltx.Ugas.Definitions.EffectAbilityGrant.Ability
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.Ability
+  nameWithType: EffectAbilityGrant.Ability
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.AbilityClass
+  name: AbilityClass
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_AbilityClass
+  commentId: F:Jbltx.Ugas.Definitions.EffectAbilityGrant.AbilityClass
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.AbilityClass
+  nameWithType: EffectAbilityGrant.AbilityClass
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.GrantLevel
+  name: GrantLevel
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_GrantLevel
+  commentId: P:Jbltx.Ugas.Definitions.EffectAbilityGrant.GrantLevel
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.GrantLevel
+  nameWithType: EffectAbilityGrant.GrantLevel
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.GrantLevel*
+  name: GrantLevel
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_GrantLevel_
+  commentId: Overload:Jbltx.Ugas.Definitions.EffectAbilityGrant.GrantLevel
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.GrantLevel
+  nameWithType: EffectAbilityGrant.GrantLevel
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.InputID
+  name: InputID
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_InputID
+  commentId: F:Jbltx.Ugas.Definitions.EffectAbilityGrant.InputID
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.InputID
+  nameWithType: EffectAbilityGrant.InputID
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.Level
+  name: Level
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_Level
+  commentId: F:Jbltx.Ugas.Definitions.EffectAbilityGrant.Level
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.Level
+  nameWithType: EffectAbilityGrant.Level
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.Name
+  name: Name
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_Name
+  commentId: P:Jbltx.Ugas.Definitions.EffectAbilityGrant.Name
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.Name
+  nameWithType: EffectAbilityGrant.Name
+- uid: Jbltx.Ugas.Definitions.EffectAbilityGrant.Name*
+  name: Name
+  href: api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html#Jbltx_Ugas_Definitions_EffectAbilityGrant_Name_
+  commentId: Overload:Jbltx.Ugas.Definitions.EffectAbilityGrant.Name
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.EffectAbilityGrant.Name
+  nameWithType: EffectAbilityGrant.Name
 - uid: Jbltx.Ugas.Definitions.ExecutionPolicy
   name: ExecutionPolicy
   href: api/Jbltx.Ugas.Definitions.ExecutionPolicy.html
@@ -2461,6 +2517,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.Area
   nameWithType: GameplayEffectDefinition.Area
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.BindGrantedAbilities(System.Func{System.String,Jbltx.Ugas.Definitions.GameplayAbilityDefinition})
+  name: BindGrantedAbilities(Func<string, GameplayAbilityDefinition>)
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_BindGrantedAbilities_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayAbilityDefinition__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayEffectDefinition.BindGrantedAbilities(System.Func{System.String,Jbltx.Ugas.Definitions.GameplayAbilityDefinition})
+  name.vb: BindGrantedAbilities(Func(Of String, GameplayAbilityDefinition))
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.BindGrantedAbilities(System.Func<string, Jbltx.Ugas.Definitions.GameplayAbilityDefinition>)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayEffectDefinition.BindGrantedAbilities(System.Func(Of String, Jbltx.Ugas.Definitions.GameplayAbilityDefinition))
+  nameWithType: GameplayEffectDefinition.BindGrantedAbilities(Func<string, GameplayAbilityDefinition>)
+  nameWithType.vb: GameplayEffectDefinition.BindGrantedAbilities(Func(Of String, GameplayAbilityDefinition))
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.BindGrantedAbilities*
+  name: BindGrantedAbilities
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_BindGrantedAbilities_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.BindGrantedAbilities
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.BindGrantedAbilities
+  nameWithType: GameplayEffectDefinition.BindGrantedAbilities
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.CreateGenerated(System.String,System.Collections.Generic.List{System.String})
   name: CreateGenerated(string, List<string>)
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_CreateGenerated_System_String_System_Collections_Generic_List_System_String__
@@ -2581,6 +2653,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.GameplayCues
   nameWithType: GameplayEffectDefinition.GameplayCues
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.GrantedAbilities
+  name: GrantedAbilities
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedAbilities
+  commentId: P:Jbltx.Ugas.Definitions.GameplayEffectDefinition.GrantedAbilities
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.GrantedAbilities
+  nameWithType: GameplayEffectDefinition.GrantedAbilities
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.GrantedAbilities*
+  name: GrantedAbilities
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedAbilities_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.GrantedAbilities
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.GrantedAbilities
+  nameWithType: GameplayEffectDefinition.GrantedAbilities
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.GrantedTags
   name: GrantedTags
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedTags
@@ -2762,6 +2847,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExecutionClass
   nameWithType: GameplayEffectDefinition.SetExecutionClass
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities(System.Collections.Generic.List{Jbltx.Ugas.Definitions.EffectAbilityGrant})
+  name: SetGrantedAbilities(List<EffectAbilityGrant>)
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_EffectAbilityGrant__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities(System.Collections.Generic.List{Jbltx.Ugas.Definitions.EffectAbilityGrant})
+  name.vb: SetGrantedAbilities(List(Of EffectAbilityGrant))
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities(System.Collections.Generic.List<Jbltx.Ugas.Definitions.EffectAbilityGrant>)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities(System.Collections.Generic.List(Of Jbltx.Ugas.Definitions.EffectAbilityGrant))
+  nameWithType: GameplayEffectDefinition.SetGrantedAbilities(List<EffectAbilityGrant>)
+  nameWithType.vb: GameplayEffectDefinition.SetGrantedAbilities(List(Of EffectAbilityGrant))
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities*
+  name: SetGrantedAbilities
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetGrantedAbilities_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities
+  nameWithType: GameplayEffectDefinition.SetGrantedAbilities
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetMaxInstances(System.Int32)
   name: SetMaxInstances(int)
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetMaxInstances_System_Int32_
@@ -6415,6 +6516,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.ExecutionPolicyState
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.ExecutionPolicyState
   nameWithType: ActiveEffectRecord.ExecutionPolicyState
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.GrantHandles
+  name: GrantHandles
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_GrantHandles
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.GrantHandles
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.GrantHandles
+  nameWithType: ActiveEffectRecord.GrantHandles
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.HasDuration
   name: HasDuration
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration
@@ -8344,6 +8451,19 @@ references:
   commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.FirstExecutionAt
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.FirstExecutionAt
   nameWithType: ActiveGameplayEffect.FirstExecutionAt
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.GrantHandles
+  name: GrantHandles
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_GrantHandles
+  commentId: P:Jbltx.Ugas.Runtime.ActiveGameplayEffect.GrantHandles
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.GrantHandles
+  nameWithType: ActiveGameplayEffect.GrantHandles
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.GrantHandles*
+  name: GrantHandles
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_GrantHandles_
+  commentId: Overload:Jbltx.Ugas.Runtime.ActiveGameplayEffect.GrantHandles
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.GrantHandles
+  nameWithType: ActiveGameplayEffect.GrantHandles
 - uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Handle
   name: Handle
   href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Handle
@@ -8990,6 +9110,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayAbility.Handle
   nameWithType: GameplayAbility.Handle
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.HeldByEffect
+  name: HeldByEffect
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_HeldByEffect
+  commentId: P:Jbltx.Ugas.Runtime.GameplayAbility.HeldByEffect
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.HeldByEffect
+  nameWithType: GameplayAbility.HeldByEffect
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.HeldByEffect*
+  name: HeldByEffect
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_HeldByEffect_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayAbility.HeldByEffect
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.HeldByEffect
+  nameWithType: GameplayAbility.HeldByEffect
 - uid: Jbltx.Ugas.Runtime.GameplayAbility.HoldsActivationOwnedTags(Jbltx.Ugas.Runtime.IUgasRuntime)
   name: HoldsActivationOwnedTags(IUgasRuntime)
   href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_HoldsActivationOwnedTags_Jbltx_Ugas_Runtime_IUgasRuntime_
@@ -9356,15 +9489,15 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RemoveEffect
   nameWithType: GameplayEffectsSystem.RemoveEffect
-- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])
-  name: RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[])
-  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___
-  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[])
-  name.vb: RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single())
-  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, bool, double, double, int, int, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[])
-  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single())
-  nameWithType: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[])
-  nameWithType.vb: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single())
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Runtime.AbilitySpecHandle})
+  name: RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], IReadOnlyList<AbilitySpecHandle>)
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__
+  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Runtime.AbilitySpecHandle})
+  name.vb: RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), IReadOnlyList(Of AbilitySpecHandle))
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, bool, double, double, int, int, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[], System.Collections.Generic.IReadOnlyList<Jbltx.Ugas.Runtime.AbilitySpecHandle>)
+  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single(), System.Collections.Generic.IReadOnlyList(Of Jbltx.Ugas.Runtime.AbilitySpecHandle))
+  nameWithType: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], IReadOnlyList<AbilitySpecHandle>)
+  nameWithType.vb: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), IReadOnlyList(Of AbilitySpecHandle))
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive*
   name: RestoreActive
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_
@@ -9939,6 +10072,44 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.RuntimeAttributeSet.TryGet
   nameWithType: RuntimeAttributeSet.TryGet
+- uid: Jbltx.Ugas.Runtime.SnapshotRefusedException
+  name: SnapshotRefusedException
+  href: api/Jbltx.Ugas.Runtime.SnapshotRefusedException.html
+  commentId: T:Jbltx.Ugas.Runtime.SnapshotRefusedException
+  fullName: Jbltx.Ugas.Runtime.SnapshotRefusedException
+  nameWithType: SnapshotRefusedException
+- uid: Jbltx.Ugas.Runtime.SnapshotRefusedException.#ctor(System.String,System.String)
+  name: SnapshotRefusedException(string, string)
+  href: api/Jbltx.Ugas.Runtime.SnapshotRefusedException.html#Jbltx_Ugas_Runtime_SnapshotRefusedException__ctor_System_String_System_String_
+  commentId: M:Jbltx.Ugas.Runtime.SnapshotRefusedException.#ctor(System.String,System.String)
+  name.vb: New(String, String)
+  fullName: Jbltx.Ugas.Runtime.SnapshotRefusedException.SnapshotRefusedException(string, string)
+  fullName.vb: Jbltx.Ugas.Runtime.SnapshotRefusedException.New(String, String)
+  nameWithType: SnapshotRefusedException.SnapshotRefusedException(string, string)
+  nameWithType.vb: SnapshotRefusedException.New(String, String)
+- uid: Jbltx.Ugas.Runtime.SnapshotRefusedException.#ctor*
+  name: SnapshotRefusedException
+  href: api/Jbltx.Ugas.Runtime.SnapshotRefusedException.html#Jbltx_Ugas_Runtime_SnapshotRefusedException__ctor_
+  commentId: Overload:Jbltx.Ugas.Runtime.SnapshotRefusedException.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Jbltx.Ugas.Runtime.SnapshotRefusedException.SnapshotRefusedException
+  fullName.vb: Jbltx.Ugas.Runtime.SnapshotRefusedException.New
+  nameWithType: SnapshotRefusedException.SnapshotRefusedException
+  nameWithType.vb: SnapshotRefusedException.New
+- uid: Jbltx.Ugas.Runtime.SnapshotRefusedException.Reason
+  name: Reason
+  href: api/Jbltx.Ugas.Runtime.SnapshotRefusedException.html#Jbltx_Ugas_Runtime_SnapshotRefusedException_Reason
+  commentId: P:Jbltx.Ugas.Runtime.SnapshotRefusedException.Reason
+  fullName: Jbltx.Ugas.Runtime.SnapshotRefusedException.Reason
+  nameWithType: SnapshotRefusedException.Reason
+- uid: Jbltx.Ugas.Runtime.SnapshotRefusedException.Reason*
+  name: Reason
+  href: api/Jbltx.Ugas.Runtime.SnapshotRefusedException.html#Jbltx_Ugas_Runtime_SnapshotRefusedException_Reason_
+  commentId: Overload:Jbltx.Ugas.Runtime.SnapshotRefusedException.Reason
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.SnapshotRefusedException.Reason
+  nameWithType: SnapshotRefusedException.Reason
 - uid: Jbltx.Ugas.Runtime.UgasActivationException
   name: UgasActivationException
   href: api/Jbltx.Ugas.Runtime.UgasActivationException.html
@@ -10451,6 +10622,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.GrantAbility
   nameWithType: UgasController.GrantAbility
+- uid: Jbltx.Ugas.Runtime.UgasController.GrantRefusal(Jbltx.Ugas.Definitions.GameplayAbilityDefinition)
+  name: GrantRefusal(GameplayAbilityDefinition)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantRefusal_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.GrantRefusal(Jbltx.Ugas.Definitions.GameplayAbilityDefinition)
+  fullName: Jbltx.Ugas.Runtime.UgasController.GrantRefusal(Jbltx.Ugas.Definitions.GameplayAbilityDefinition)
+  nameWithType: UgasController.GrantRefusal(GameplayAbilityDefinition)
+- uid: Jbltx.Ugas.Runtime.UgasController.GrantRefusal*
+  name: GrantRefusal
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantRefusal_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.GrantRefusal
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.GrantRefusal
+  nameWithType: UgasController.GrantRefusal
 - uid: Jbltx.Ugas.Runtime.UgasController.GrantTag(System.String)
   name: GrantTag(string)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantTag_System_String_
@@ -10573,6 +10757,12 @@ references:
   commentId: E:Jbltx.Ugas.Runtime.UgasController.OnGameplayCue
   fullName: Jbltx.Ugas.Runtime.UgasController.OnGameplayCue
   nameWithType: UgasController.OnGameplayCue
+- uid: Jbltx.Ugas.Runtime.UgasController.OnGrantRefused
+  name: OnGrantRefused
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_OnGrantRefused
+  commentId: E:Jbltx.Ugas.Runtime.UgasController.OnGrantRefused
+  fullName: Jbltx.Ugas.Runtime.UgasController.OnGrantRefused
+  nameWithType: UgasController.OnGrantRefused
 - uid: Jbltx.Ugas.Runtime.UgasController.OwnedTags
   name: OwnedTags
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_OwnedTags

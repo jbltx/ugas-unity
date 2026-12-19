@@ -16,6 +16,7 @@ public class UgasException : Exception, ISerializable
 
 #### Derived
 
+[SnapshotRefusedException](Jbltx.Ugas.Runtime.SnapshotRefusedException.md), 
 [UgasActivationException](Jbltx.Ugas.Runtime.UgasActivationException.md), 
 [UgasDependencyException](Jbltx.Ugas.Runtime.UgasDependencyException.md)
 

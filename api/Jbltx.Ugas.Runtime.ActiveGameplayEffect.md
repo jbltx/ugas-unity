@@ -229,6 +229,18 @@ public IUgasRuntime Source
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_GrantHandles"></a> GrantHandles
+
+The grants this running instance holds (§9.8), in declaration order; empty when it holds none.
+
+```csharp
+public IReadOnlyList<AbilitySpecHandle> GrantHandles { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsInfinite"></a> IsInfinite
 
 ```csharp

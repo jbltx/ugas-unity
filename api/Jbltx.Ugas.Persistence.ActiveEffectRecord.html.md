@@ -63,6 +63,20 @@ public ExecutionPolicyState? ExecutionPolicyState
 
  [ExecutionPolicyState](Jbltx.Ugas.Persistence.ExecutionPolicyState.md)?
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_GrantHandles"></a> GrantHandles
+
+§9.8 / §14.3: the handles of the grants a running instance holds, one per granted entry of its effect's
+GrantedAbilities in declaration order. Null or empty when it holds none; a waiting record holds none.
+The grants themselves are not in [GrantedAbilities](Jbltx.Ugas.Persistence.GCSnapshot.md#Jbltx_Ugas_Persistence_GCSnapshot_GrantedAbilities): the restore makes them again.
+
+```csharp
+public List<AbilitySpecHandle> GrantHandles
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration"></a> HasDuration
 
 ```csharp

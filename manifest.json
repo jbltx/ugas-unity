@@ -521,6 +521,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.EffectAbilityGrant.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.EffectAbilityGrant.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.EffectAbilityGrant",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.EffectAbilityGrant.yml\" sourcestartlinenumber=\"1\">One entry of an effect's <code>GrantedAbilities</code> (§9.8, written like a controller grant, §4.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Definitions.ExecutionPolicy.yml",
       "output": {
         ".html": {
@@ -2072,6 +2086,20 @@
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Runtime.RuntimeAttributeSet",
       "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.RuntimeAttributeSet.yml\" sourcestartlinenumber=\"1\">A live attribute-set instance (SPEC §6): a named collection of <xref href=\"Jbltx.Ugas.Runtime.RuntimeAttribute\" data-throw-if-not-resolved=\"false\"></xref>\ncreated from an <xref href=\"Jbltx.Ugas.Definitions.AttributeSetDefinition\" data-throw-if-not-resolved=\"false\"></xref>. Stores the attributes and resolves clamp\nbounds (including bounds that reference another attribute's current value, e.g. Health →\nMaxHealth). The actual aggregation is driven by <xref href=\"Jbltx.Ugas.Runtime.UgasController\" data-throw-if-not-resolved=\"false\"></xref> via the shared\nkernel.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.SnapshotRefusedException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.SnapshotRefusedException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.SnapshotRefusedException",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.SnapshotRefusedException.yml\" sourcestartlinenumber=\"1\">Thrown when a load of a snapshot is refused (SPEC §14.4.1). <xref href=\"Jbltx.Ugas.Runtime.SnapshotRefusedException.Reason\" data-throw-if-not-resolved=\"false\"></xref> is the §14.4.1 reason\n(<code>malformed</code>, <code>content-mismatch</code>, ...). A refused load changes nothing.</p>\n"
     },
     {
       "type": "ManagedReference",
