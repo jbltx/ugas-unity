@@ -103,6 +103,41 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetCurrentValue("Might"), Is.EqualTo(15f).Within(1e-4f), "the applied effect still follows its source");
         }
 
+        private ModifierDefinition CurveMod(string attribute, string curveInput)
+        {
+            return new ModifierDefinition
+            {
+                Attribute = attribute, Operation = ModifierOp.Add,
+                Magnitude = MagnitudeDefinition.ScalableCurved(1f, "Ramp", curveInput),
+            };
+        }
+
+        private void RegisterRamp(UgasController gc)
+        {
+            var c = ScriptableObject.CreateInstance<CurveDefinition>();
+            _spawned.Add(c);
+            c.Populate("Ramp", new List<CurvePoint> { new CurvePoint(0f, 0f), new CurvePoint(100f, 100f) });
+            gc.RegisterCurves(new[] { c });
+        }
+
+        [Test]
+        public void AttributeCurveInput_IsALiveDependency_ClosingACycleFails()
+        {
+            // A <- curve(B) stands; B <- A would close A -> B -> A.
+            var gc = Controller(Attr("A", 1f), Attr("B", 2f));
+            RegisterRamp(gc);
+            Assert.That(gc.ApplyEffect(Effect("Scaled", DurationPolicy.Infinite, CurveMod("A", "B"))), Is.Not.Null);
+            Assert.That(gc.ApplyEffect(Effect("Feedback", DurationPolicy.Infinite, Mod("B", "A", MagnitudeSource.Target))), Is.Null);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+
+            // The other order: B <- A stands; A <- curve(B) would close the same cycle.
+            var gc2 = Controller(Attr("A", 1f), Attr("B", 2f));
+            RegisterRamp(gc2);
+            Assert.That(gc2.ApplyEffect(Effect("Derive", DurationPolicy.Infinite, Mod("B", "A", MagnitudeSource.Target))), Is.Not.Null);
+            Assert.That(gc2.ApplyEffect(Effect("Scaled", DurationPolicy.Infinite, CurveMod("A", "B"))), Is.Null);
+            Assert.That(gc2.Effects.ActiveEffects.Count, Is.EqualTo(1));
+        }
+
         [Test]
         public void SelfReference_IsACycleByItself()
         {

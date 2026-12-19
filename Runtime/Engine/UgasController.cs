@@ -1797,6 +1797,19 @@ namespace Jbltx.Ugas.Runtime
             mod.Magnitude.Type == MagnitudeType.AttributeBased && !mod.Magnitude.Snapshot
             && (!periodic || mod.Operation == ModifierOp.Multiply);
 
+        // A ScalableFloat whose CurveInput names an Attribute (an extension: §9.4.2 defines only Level) reads
+        // that Attribute of the GC holding the modifier on every recompute (ResolveMagnitude), so as a
+        // Current-Value modifier it is a dependency like a live AttributeBased magnitude. Null otherwise.
+        // SetByCaller reads no Attribute. A CustomCalculation (MMC) may read any Attribute of source or target;
+        // those reads are opaque to the runtime, so it adds no edge (the recompute pass cap still bounds it).
+        private static string CurveInputDependency(in ModifierDefinition mod, bool periodic)
+        {
+            var mag = mod.Magnitude;
+            if (mag.Type != MagnitudeType.ScalableFloat || string.IsNullOrEmpty(mag.Curve)
+                || string.IsNullOrEmpty(mag.CurveInput) || mag.CurveInput == "Level") return null;
+            return !periodic || mod.Operation == ModifierOp.Multiply ? mag.CurveInput : null;
+        }
+
         // The GC a live magnitude held by `owner` reads: the instigator for Source (the target without one),
         // otherwise `owner`. Null when the value is frozen (a destroyed source) or cannot be followed.
         private static UgasController LiveBackingController(in MagnitudeDefinition mag, IUgasRuntime source, UgasController owner)
@@ -1825,7 +1838,10 @@ namespace Jbltx.Ugas.Runtime
                 for (int m = 0; m < mods.Count; m++)
                 {
                     var mod = mods[m];
-                    if (!IsLiveCandidate(mod, periodic) || FindAttribute(mod.Attribute) == null) continue;
+                    if (FindAttribute(mod.Attribute) == null) continue;
+                    var curveInput = CurveInputDependency(mod, periodic);
+                    if (curveInput != null) added.Add(new DependencyEdge(this, mod.Attribute, this, curveInput));
+                    if (!IsLiveCandidate(mod, periodic)) continue;
                     var to = LiveBackingController(mod.Magnitude, source, this);
                     if (to != null) added.Add(new DependencyEdge(this, mod.Attribute, to, mod.Magnitude.BackingAttribute));
                 }
@@ -1898,7 +1914,10 @@ namespace Jbltx.Ugas.Runtime
                 for (int m = 0; m < mods.Count; m++)
                 {
                     var mod = mods[m];
-                    if (mod.Attribute != attribute || !IsLiveCandidate(mod, periodic)) continue;
+                    if (mod.Attribute != attribute) continue;
+                    var curveInput = CurveInputDependency(mod, periodic);
+                    if (curveInput != null) follow(owner, curveInput);
+                    if (!IsLiveCandidate(mod, periodic)) continue;
                     // A value frozen when its source was destroyed is no longer a dependency.
                     if (rec.TryGetCaptured(m, out _)) continue;
                     follow(LiveBackingController(mod.Magnitude, rec.Source, owner), mod.Magnitude.BackingAttribute);
