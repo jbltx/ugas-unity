@@ -71,7 +71,11 @@ namespace Jbltx.Ugas.Input
             if (set != null && !_sets.Contains(set)) _sets.Add(set);
         }
 
-        /// <summary>Binds an action's InputID (§11.2) to the ability it activates.</summary>
+        /// <summary>
+        /// Binds an action to an ability by name, on the router side. Grants that carry the action as their own
+        /// <c>InputID</c> (§4.6) need no binding. A router binding activates by ability name: the owner's grants
+        /// of that ability are tried in ascending handle order until one activates.
+        /// </summary>
         public void BindAction(string actionName, string abilityName)
         {
             if (!string.IsNullOrEmpty(actionName) && !string.IsNullOrEmpty(abilityName))
@@ -105,14 +109,18 @@ namespace Jbltx.Ugas.Input
         public bool IsActionActive(string actionName) => ResolveActiveSet(actionName) != null;
 
         /// <summary>
-        /// Feeds an input event for <paramref name="actionName"/>: if the action is in an active set and
-        /// bound to an ability, activates it. Returns whether an ability activated.
+        /// Feeds an input event for <paramref name="actionName"/> when the action is in an active set (§11.3):
+        /// every owner grant whose InputID names the action is attempted, in ascending handle order, whether or
+        /// not an earlier one activated (§11.9); then a router binding from <see cref="BindAction"/>, if any,
+        /// activates by ability name. Returns whether anything activated.
         /// </summary>
         public bool SendInput(string actionName)
         {
             var owner = Owner;
             if (owner == null || !IsActionActive(actionName)) return false;
-            return _actionToAbility.TryGetValue(actionName, out var ability) && owner.TryActivateAbility(ability);
+            bool activated = owner.TryActivateAbilitiesByInputID(actionName);
+            if (_actionToAbility.TryGetValue(actionName, out var ability) && owner.TryActivateAbilityByName(ability)) activated = true;
+            return activated;
         }
 
         // The highest-priority active set that contains the action, or null (§11.3 rule 3).

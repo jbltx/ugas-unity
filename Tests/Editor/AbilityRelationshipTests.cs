@@ -72,11 +72,11 @@ namespace Jbltx.Ugas.Tests.Editor
             var light = owner.GetAbility("GA_Light");
             var heavy = owner.GetAbility("GA_Heavy");
 
-            Assert.That(owner.TryActivateAbility("GA_Light"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_Light"), Is.True);
             owner.Tick(0.05f);
             Assert.That(light.State, Is.EqualTo(AbilityState.Active), "light is parked in its recovery");
 
-            Assert.That(owner.TryActivateAbility("GA_Heavy"), Is.True, "heavy activates during the light's recovery");
+            Assert.That(owner.TryActivateAbilityByName("GA_Heavy"), Is.True, "heavy activates during the light's recovery");
             Assert.That(light.State, Is.EqualTo(AbilityState.Granted),
                 "heavy's CancelAbilitiesWithTags [Ability.Type.Light] cancelled the light — the combo cancel");
             Assert.That(heavy.State, Is.EqualTo(AbilityState.Active), "heavy is now the active move");
@@ -90,9 +90,9 @@ namespace Jbltx.Ugas.Tests.Editor
             owner.GrantAbility(Ability("GA_Heavy", new List<string> { "Ability.Type.Heavy" }, cancelWith: new List<string> { "Ability.Type.Light" }));
             var block = owner.GetAbility("GA_Block");
 
-            Assert.That(owner.TryActivateAbility("GA_Block"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_Block"), Is.True);
             owner.Tick(0.05f);
-            Assert.That(owner.TryActivateAbility("GA_Heavy"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_Heavy"), Is.True);
             Assert.That(block.State, Is.EqualTo(AbilityState.Active),
                 "heavy cancels only Ability.Type.Light — the block (Ability.Type.Block) is untouched");
         }
@@ -106,14 +106,14 @@ namespace Jbltx.Ugas.Tests.Editor
             var special = owner.GetAbility("GA_Special");
             var light = owner.GetAbility("GA_Light");
 
-            Assert.That(owner.TryActivateAbility("GA_Special"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_Special"), Is.True);
             owner.Tick(0.05f);
-            Assert.That(owner.TryActivateAbility("GA_Light"), Is.False,
+            Assert.That(owner.TryActivateAbilityByName("GA_Light"), Is.False,
                 "the super's BlockAbilitiesWithTags locks out the light while the super is active");
             Assert.That(light.State, Is.EqualTo(AbilityState.Granted), "the light did not activate");
 
             special.CancelAbility(); // the super ends
-            Assert.That(owner.TryActivateAbility("GA_Light"), Is.True, "once the super ends, the light unblocks");
+            Assert.That(owner.TryActivateAbilityByName("GA_Light"), Is.True, "once the super ends, the light unblocks");
         }
 
         [Test]
@@ -125,8 +125,8 @@ namespace Jbltx.Ugas.Tests.Editor
             var a = owner.GetAbility("GA_A");
             var b = owner.GetAbility("GA_B");
 
-            Assert.That(owner.TryActivateAbility("GA_A"), Is.True);
-            Assert.That(owner.TryActivateAbility("GA_B"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_A"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_B"), Is.True);
             Assert.That(a.State, Is.EqualTo(AbilityState.Active), "no relationship tags → A keeps running");
             Assert.That(b.State, Is.EqualTo(AbilityState.Active), "B runs alongside A — no false cancellation");
         }

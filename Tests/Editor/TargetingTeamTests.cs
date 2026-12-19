@@ -83,7 +83,7 @@ namespace Jbltx.Ugas.Tests.Editor
             _spawned.Add(so);
             so.Populate("GA_Hit", default, new List<AbilityTaskDefinition> { new AbilityTaskDefinition { Type = "ApplyEffectToTarget", Params = p } }, null, null);
             so.SetMaxRange(abilityMaxRange);
-            return gc.GrantAbility(so);
+            return gc.GetAbility(gc.GrantAbility(so));
         }
 
         // ---- §17.2 default team model ----
@@ -244,7 +244,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var rival = Gc("Rival", 2, "rivals");
             GrantHit(hero, 0f, ("MaxRange", "2.5"), ("Affiliation", "Hostile"));
-            Assert.That(hero.TryActivateAbility("GA_Hit", rival), Is.True);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", rival), Is.True);
             Assert.That(Health(rival), Is.EqualTo(90f));
             Assert.That(Health(hero), Is.EqualTo(100f));
         }
@@ -256,7 +256,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var friend = Gc("Friend", 1, "heroes");
             var foe = Gc("Foe", 1.5f, "rivals");
             GrantHit(hero, 0f, ("Affiliation", "Hostile"));
-            Assert.That(hero.TryActivateAbility("GA_Hit", friend), Is.True);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", friend), Is.True);
             Assert.That(Health(friend), Is.EqualTo(100f));
             Assert.That(Health(foe), Is.EqualTo(100f), "rule 2 does not apply when a target was supplied");
         }
@@ -268,7 +268,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var near = Gc("Near", 1, "rivals");
             var far = Gc("Far", 5, "rivals");
             GrantHit(hero, 0f, ("MaxRange", "2"), ("Affiliation", "Hostile"));
-            Assert.That(hero.TryActivateAbility("GA_Hit", far), Is.True, "no ability MaxRange: no §8.3 gate");
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", far), Is.True, "no ability MaxRange: no §8.3 gate");
             Assert.That(Health(far), Is.EqualTo(100f));
             Assert.That(Health(near), Is.EqualTo(100f));
         }
@@ -279,7 +279,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var rival = Gc("Rival", 2, "rivals");
             GrantHit(hero, 0f, ("MaxRange", "2"), ("Affiliation", "Hostile"));
-            hero.TryActivateAbility("GA_Hit", rival);
+            hero.TryActivateAbilityByName("GA_Hit", rival);
             Assert.That(Health(rival), Is.EqualTo(90f));
         }
 
@@ -290,7 +290,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var near = Gc("Near", 2, "rivals");
             var far = Gc("Far", 3, "rivals");
             GrantHit(hero, 0f, ("MaxRange", "5"));
-            Assert.That(hero.TryActivateAbility("GA_Hit"), Is.True);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit"), Is.True);
             Assert.That(Health(hero), Is.EqualTo(100f), "ExcludeSelf by default");
             Assert.That(Health(near), Is.EqualTo(90f));
             Assert.That(Health(far), Is.EqualTo(100f));
@@ -307,7 +307,7 @@ namespace Jbltx.Ugas.Tests.Editor
             grid.Rebuild();
             mover.transform.position = new Vector3(1, 0, 0); // moves after the rebuild: its bucket is stale
             GrantHit(hero, 0f, ("MaxRange", "5"));
-            Assert.That(hero.TryActivateAbility("GA_Hit"), Is.True);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit"), Is.True);
             Assert.That(Health(still), Is.EqualTo(90f), "the in-range candidate of the snapshot is hit");
             Assert.That(Health(mover), Is.EqualTo(100f));
         }
@@ -318,7 +318,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var far = Gc("Far", 6, "rivals");
             GrantHit(hero, 0f, ("MaxRange", "5"));
-            hero.TryActivateAbility("GA_Hit");
+            hero.TryActivateAbilityByName("GA_Hit");
             Assert.That(Health(far), Is.EqualTo(100f));
         }
 
@@ -328,7 +328,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var far = Gc("Far", 1000, "rivals");
             GrantHit(hero, 0f, ("Affiliation", "Hostile"));
-            hero.TryActivateAbility("GA_Hit");
+            hero.TryActivateAbilityByName("GA_Hit");
             Assert.That(Health(far), Is.EqualTo(90f));
         }
 
@@ -338,7 +338,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var far = Gc("Far", 4, "rivals");
             GrantHit(hero, 3f, ("Affiliation", "Hostile"));
-            hero.TryActivateAbility("GA_Hit");
+            hero.TryActivateAbilityByName("GA_Hit");
             Assert.That(Health(far), Is.EqualTo(100f), "ability MaxRange 3 bounds the task");
         }
 
@@ -350,9 +350,9 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var far = Gc("Far", 4, "rivals");
             var ability = GrantHit(hero, 3f, ("Affiliation", "Hostile"));
-            Assert.That(hero.TryActivateAbility("GA_Hit", far), Is.False);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", far), Is.False);
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
-            Assert.That(hero.TryActivateAbility("GA_Hit"), Is.True, "without a target there is no range to check");
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit"), Is.True, "without a target there is no range to check");
         }
 
         [Test]
@@ -361,7 +361,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var ghost = Gc("Ghost", 1, "rivals", spatial: false);
             GrantHit(hero, 3f);
-            Assert.That(hero.TryActivateAbility("GA_Hit", ghost), Is.False);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", ghost), Is.False);
         }
 
         [Test]
@@ -371,7 +371,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var rival = Gc("Rival", 1, "rivals");
             var ability = GrantHit(hero, 3f, ("Affiliation", "Hostile"));
             Object.DestroyImmediate(rival.gameObject);
-            Assert.That(hero.TryActivateAbility("GA_Hit", rival), Is.False, "a destroyed target has no anchor");
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", rival), Is.False, "a destroyed target has no anchor");
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
         }
 
@@ -381,7 +381,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var hero = Gc("Hero", 0, "heroes");
             var rival = Gc("Rival", 1, "rivals");
             var ability = GrantHit(hero);
-            hero.TryActivateAbility("GA_Hit", rival);
+            hero.TryActivateAbilityByName("GA_Hit", rival);
             Assert.That(ability.ActivationTarget, Is.Null);
         }
 

@@ -172,17 +172,17 @@ namespace Jbltx.Ugas.Tests.Editor
             SpecEntityMapper.PopulateAbility(abilitySo,
                 (Jbltx.Ugas.Editor.Yaml.YamlMapping)Jbltx.Ugas.Editor.Yaml.YamlParser.Parse(SpecData.Read("rpg_ability_whirlwind.yaml.txt")));
 
-            var ability = gc.GrantAbility(abilitySo, level: 5);
+            var ability = gc.GetAbility(gc.GrantAbility(abilitySo, level: 5));
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
 
             // Blocked while stunned.
             gc.OwnedTags.AddTag("State.Debuff.Stunned");
-            Assert.That(gc.TryActivateAbility("GA_Whirlwind"), Is.False);
+            Assert.That(gc.TryActivateAbilityByName("GA_Whirlwind"), Is.False);
             gc.OwnedTags.RemoveTag("State.Debuff.Stunned");
 
             // Requires State.Combat.
             gc.OwnedTags.AddTag("State.Combat");
-            Assert.That(gc.TryActivateAbility("GA_Whirlwind"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_Whirlwind"), Is.True);
             // §10.7 rule 2: the sequence runs during the activation. PlayMontage (presentation) and
             // WaitGameplayEvent (not modelled yet, so it completes at once) do not wait: the ability ends.
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));

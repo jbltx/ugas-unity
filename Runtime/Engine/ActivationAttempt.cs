@@ -71,11 +71,13 @@ namespace Jbltx.Ugas.Runtime
     {
         private readonly Dictionary<string, float> _setByCaller;
 
-        internal ActivationAttempt(string id, string abilityName, double timeoutMs, double deadline, int startOrder,
-            IReadOnlyDictionary<string, float> setByCaller)
+        internal ActivationAttempt(string id, string abilityName, AbilitySpecHandle handle, bool byHandle, double timeoutMs,
+            double deadline, int startOrder, IReadOnlyDictionary<string, float> setByCaller)
         {
             Id = id;
             AbilityName = abilityName;
+            Handle = handle;
+            RequestedByHandle = byHandle;
             TimeoutMs = timeoutMs;
             Deadline = deadline;
             StartOrder = startOrder;
@@ -87,7 +89,17 @@ namespace Jbltx.Ugas.Runtime
         }
 
         public string Id { get; }
+        /// <summary>The ability the request named, or the name of the grant it named by handle (null if unknown).</summary>
         public string AbilityName { get; }
+
+        /// <summary>
+        /// The grant this attempt is for (§8.8.1: a request names the grant by its handle). For a request by ability
+        /// name, the grant that admitted it; invalid when none did.
+        /// </summary>
+        public AbilitySpecHandle Handle { get; internal set; }
+
+        /// <summary>True when the request named a grant handle rather than an ability name.</summary>
+        public bool RequestedByHandle { get; }
         /// <summary>The resolved timeout (default applied); part of the payload.</summary>
         public double TimeoutMs { get; }
         /// <summary>Monotonic milliseconds at which the attempt fails if still pending.</summary>
@@ -106,10 +118,12 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Set when a cancel arrives while the attempt is still committing; honoured once it is Active.</summary>
         internal bool CancelRequested { get; set; }
 
-        /// <summary>Payload identity after defaults are applied: ability, resolved timeout, SetByCaller values.</summary>
-        internal bool SamePayload(string abilityName, double timeoutMs, IReadOnlyDictionary<string, float> setByCaller)
+        /// <summary>Payload identity after defaults are applied: grant handle or ability name, resolved timeout, SetByCaller values.</summary>
+        internal bool SamePayload(bool byHandle, string abilityName, AbilitySpecHandle handle, double timeoutMs,
+            IReadOnlyDictionary<string, float> setByCaller)
         {
-            if (!string.Equals(AbilityName, abilityName, StringComparison.Ordinal) || TimeoutMs != timeoutMs) return false;
+            if (byHandle != RequestedByHandle || TimeoutMs != timeoutMs) return false;
+            if (byHandle ? handle != Handle : !string.Equals(AbilityName, abilityName, StringComparison.Ordinal)) return false;
             int count = setByCaller?.Count ?? 0;
             if ((_setByCaller?.Count ?? 0) != count) return false;
             if (count == 0) return true;

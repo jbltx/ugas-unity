@@ -103,7 +103,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(router.IsActionActive("Fire"), Is.False);
             Assert.That(router.SendInput("Fire"), Is.False, "no player controls the bot");
             Assert.That(Firing(bot), Is.False);
-            Assert.That(bot.TryActivateAbility("GA_Fire"), Is.True, "code (AI) still activates its abilities");
+            Assert.That(bot.TryActivateAbilityByName("GA_Fire"), Is.True, "code (AI) still activates its abilities");
         }
 
         [Test]
