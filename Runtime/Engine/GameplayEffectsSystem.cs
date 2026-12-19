@@ -245,6 +245,12 @@ namespace Jbltx.Ugas.Runtime
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
 
+        // §9.8 rule 4: instances whose removal has begun. They are no longer instances of their effect (not in
+        // ActiveEffects), but their modifiers still count until their grants are gone (step 3), so an attribute
+        // recalculated by a callback the grant teardown runs reads them.
+        private readonly List<ActiveGameplayEffect> _ending = new List<ActiveGameplayEffect>();
+        internal IReadOnlyList<ActiveGameplayEffect> EndingEffects => _ending;
+
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
         internal UgasController Gate => _runtime as UgasController;
 
@@ -392,7 +398,9 @@ namespace Jbltx.Ugas.Runtime
 
                     case ExecutionPolicy.RunInSequence:
                         // Queue behind the active instance; promoted when it ends (see RemoveAt).
-                        var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
+                        // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
+            // and it makes new grants when it starts (§9.8 rule 2).
+            var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
                         handle = queued.Handle;
                         if (regionApplication) queued.RegionApplications++;
@@ -759,10 +767,10 @@ namespace Jbltx.Ugas.Runtime
                 return false;
             var retained = FindActive(effect);
             if (retained == null) return false;
-            // The retained instance is the running one the record describes: it holds the record's grants (§14.4 step 3).
-            Gate?.TakeSavedEffectGrants(retained, grantHandles);
             if (effect.ExecutionPolicy == ExecutionPolicy.RunInMerge)
             {
+                // The retained instance is the running one the record describes: it holds the record's grants (§14.4 step 3).
+                Gate?.TakeSavedEffectGrants(retained, grantHandles);
                 retained.InstanceCount += instanceCount < 1 ? 1 : instanceCount;
                 if (retained.HasDuration && hasDuration)
                 {
@@ -771,6 +779,8 @@ namespace Jbltx.Ugas.Runtime
                 }
                 return true;
             }
+            // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
+            // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
                 hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false);
             RestoreCaptured(queued, captured);
@@ -1007,8 +1017,10 @@ namespace Jbltx.Ugas.Runtime
             // §9.8 rule 4: its grants' attempts are cancelled and its grants removed before its modifiers and tags.
             // A throwing cancel callback must not skip the rest of the teardown: it is rethrown once that is done.
             System.Runtime.ExceptionServices.ExceptionDispatchInfo grantFail = null;
+            _ending.Add(active);
             try { Gate?.ReleaseEffectGrants(active); }
             catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            _ending.Remove(active);
             var granted = endedDef.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
 

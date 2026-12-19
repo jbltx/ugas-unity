@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Spatial;
+using Jbltx.Ugas.Tags;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -613,6 +615,90 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(granted, Is.True);
             Assert.That(dst.GetAbility("Kick"), Is.Not.Null, "the restore does not delete a grant its callbacks made");
+        }
+
+        [Test]
+        public void CancelCallbackDuringRemoval_StillReadsTheInstancesModifiers()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Stats", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Strength", DefaultBaseValue = 10f } });
+            var gc = Gc();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            var strike = Ability("Strike", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            var sword = Effect("Sword", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(strike));
+            sword.Populate("Sword", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Strength", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(5f) } },
+                new List<string> { "Status.Sword" }, null, null);
+            var instance = gc.ApplyEffect(sword);
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle);
+            float seen = float.NaN;
+            bool tagged = false;
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (e != ActivationEvent.Cancelled && e != ActivationEvent.Ended) return;
+                gc.RecalculateAttributes();
+                seen = gc.GetCurrentValue("Strength");
+                tagged = gc.OwnedTags.HasTag("Status.Sword");
+            };
+
+            gc.RemoveEffect(instance.Handle);
+
+            Assert.That(tagged, Is.True, "its tags go after its grants");
+            Assert.That(seen, Is.EqualTo(15f).Within(1e-4f), "its modifiers go after its grants, with its tags");
+            Assert.That(gc.GetCurrentValue("Strength"), Is.EqualTo(10f).Within(1e-4f));
+        }
+
+        [Test]
+        public void Restore_QueuedBehindARegionSequenceInstance_RegionGrantKeepsItsHandle()
+        {
+            var parry = Ability("Parry");
+            var stance = Effect("Stance", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInSequence, Entry(parry));
+            var src = Gc();
+            src.ApplyEffect(stance);
+            var saved = src.GetGrantedAbilities()[0].Handle;
+            var snap = src.CaptureSnapshot();
+
+            var dst = Gc();
+            dst.GrantAbility(Ability("Kick")); // moves the region grant off the saved handle
+            var world = new UgasSpatialWorld();
+            world.Register(dst);
+            Region(world, stance);
+            world.Tick();
+            var regionGrant = dst.GetGrantedAbilities()[1];
+            Assume.That(regionGrant.Handle, Is.Not.EqualTo(saved));
+            var before = regionGrant.Handle;
+
+            dst.RestoreSnapshot(snap);
+
+            Assert.That(dst.Effects.QueuedEffects.Count, Is.EqualTo(1), "the record waits behind the region's instance");
+            Assert.That(regionGrant.Handle, Is.EqualTo(before), "a waiting record makes no grant: the region's grant keeps its handle");
+            Assert.That(dst.GetAbility(saved), Is.Null);
+        }
+
+        [Test]
+        public void ThrowingTagChangeHandler_RunsAfterTheGrants_AndTheStateRoundTrips()
+        {
+            var gc = Gc();
+            var parry = Ability("Parry");
+            var stance = Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry));
+            int grantsSeen = -1;
+            gc.RecalculateAttributes(); // initializes the controller
+            gc.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                grantsSeen = gc.GetGrantedAbilities().Count;
+                throw new System.InvalidOperationException("boom");
+            };
+
+            Assert.Throws<System.InvalidOperationException>(() => gc.ApplyEffect(stance));
+
+            Assert.That(grantsSeen, Is.EqualTo(1), "the handler reads the state after the whole application");
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1));
+            var snap = gc.CaptureSnapshot();
+            Assert.DoesNotThrow(() => Gc().RestoreSnapshot(snap));
         }
     }
 }

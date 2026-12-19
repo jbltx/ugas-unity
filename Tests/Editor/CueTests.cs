@@ -190,11 +190,13 @@ namespace Jbltx.Ugas.Tests.Editor
             var events = new List<GameplayCueEvent>();
             gc.OnGameplayCue += ev => events.Add(ev);
             bool done = false;
+            int successorHandle = -1;
             gc.OwnedTags.OnTagChanged += (tag, added) =>
             {
                 if (!added || done) return;
                 done = true;
                 var successor = gc.Effects.ActiveEffects.First(a => a.Definition == e);
+                successorHandle = successor.Handle;
                 gc.RemoveEffect(successor.Handle);
                 gc.ApplyEffect(other);
             };
@@ -203,7 +205,9 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(done, Is.True);
             int replacement = gc.Effects.ActiveEffects.Single().Handle;
-            Assert.That(events.Where(ev => ev.CueTag == "GameplayCue.Seq" && ev.Type == CueNotifyType.Add), Is.Empty);
+            // The tag handler runs after the whole promotion (§9.8 rule 1): the successor's cue started, then stopped.
+            Assert.That(events.Where(ev => ev.CueTag == "GameplayCue.Seq" && ev.EffectHandle == successorHandle).Select(ev => (ev.Type, ev.EffectHandle)),
+                Is.EqualTo(new[] { (CueNotifyType.Add, successorHandle), (CueNotifyType.Remove, successorHandle) }));
             Assert.That(events.Where(ev => ev.EffectHandle == replacement).Select(ev => ev.CueTag),
                 Is.EqualTo(new[] { "GameplayCue.Other" }));
         }
