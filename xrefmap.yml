@@ -1801,6 +1801,162 @@ references:
   commentId: F:Jbltx.Ugas.Definitions.ControllerReplication.None
   fullName: Jbltx.Ugas.Definitions.ControllerReplication.None
   nameWithType: ControllerReplication.None
+- uid: Jbltx.Ugas.Definitions.CurveDefinition
+  name: CurveDefinition
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html
+  commentId: T:Jbltx.Ugas.Definitions.CurveDefinition
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition
+  nameWithType: CurveDefinition
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.CurveName
+  name: CurveName
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_CurveName
+  commentId: P:Jbltx.Ugas.Definitions.CurveDefinition.CurveName
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.CurveName
+  nameWithType: CurveDefinition.CurveName
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.CurveName*
+  name: CurveName
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_CurveName_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.CurveName
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.CurveName
+  nameWithType: CurveDefinition.CurveName
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Description
+  name: Description
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Description
+  commentId: P:Jbltx.Ugas.Definitions.CurveDefinition.Description
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Description
+  nameWithType: CurveDefinition.Description
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Description*
+  name: Description
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Description_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.Description
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Description
+  nameWithType: CurveDefinition.Description
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.DisplayName
+  name: DisplayName
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_DisplayName
+  commentId: P:Jbltx.Ugas.Definitions.CurveDefinition.DisplayName
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.DisplayName
+  nameWithType: CurveDefinition.DisplayName
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.DisplayName*
+  name: DisplayName
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_DisplayName_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.DisplayName
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.DisplayName
+  nameWithType: CurveDefinition.DisplayName
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Evaluate(System.Single)
+  name: Evaluate(float)
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Evaluate_System_Single_
+  commentId: M:Jbltx.Ugas.Definitions.CurveDefinition.Evaluate(System.Single)
+  name.vb: Evaluate(Single)
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Evaluate(float)
+  fullName.vb: Jbltx.Ugas.Definitions.CurveDefinition.Evaluate(Single)
+  nameWithType: CurveDefinition.Evaluate(float)
+  nameWithType.vb: CurveDefinition.Evaluate(Single)
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Evaluate*
+  name: Evaluate
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Evaluate_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.Evaluate
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Evaluate
+  nameWithType: CurveDefinition.Evaluate
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Points
+  name: Points
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Points
+  commentId: P:Jbltx.Ugas.Definitions.CurveDefinition.Points
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Points
+  nameWithType: CurveDefinition.Points
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Points*
+  name: Points
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Points_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.Points
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Points
+  nameWithType: CurveDefinition.Points
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Populate(System.String,System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.CurvePoint},System.String,System.String)
+  name: Populate(string, IEnumerable<CurvePoint>, string, string)
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Populate_System_String_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_CurvePoint__System_String_System_String_
+  commentId: M:Jbltx.Ugas.Definitions.CurveDefinition.Populate(System.String,System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.CurvePoint},System.String,System.String)
+  name.vb: Populate(String, IEnumerable(Of CurvePoint), String, String)
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Populate(string, System.Collections.Generic.IEnumerable<Jbltx.Ugas.Definitions.CurvePoint>, string, string)
+  fullName.vb: Jbltx.Ugas.Definitions.CurveDefinition.Populate(String, System.Collections.Generic.IEnumerable(Of Jbltx.Ugas.Definitions.CurvePoint), String, String)
+  nameWithType: CurveDefinition.Populate(string, IEnumerable<CurvePoint>, string, string)
+  nameWithType.vb: CurveDefinition.Populate(String, IEnumerable(Of CurvePoint), String, String)
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Populate*
+  name: Populate
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Populate_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.Populate
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Populate
+  nameWithType: CurveDefinition.Populate
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.RefusalReasons(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Definitions.CurveDefinition})
+  name: RefusalReasons(IReadOnlyList<CurveDefinition>)
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_RefusalReasons_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Definitions_CurveDefinition__
+  commentId: M:Jbltx.Ugas.Definitions.CurveDefinition.RefusalReasons(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Definitions.CurveDefinition})
+  name.vb: RefusalReasons(IReadOnlyList(Of CurveDefinition))
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.RefusalReasons(System.Collections.Generic.IReadOnlyList<Jbltx.Ugas.Definitions.CurveDefinition>)
+  fullName.vb: Jbltx.Ugas.Definitions.CurveDefinition.RefusalReasons(System.Collections.Generic.IReadOnlyList(Of Jbltx.Ugas.Definitions.CurveDefinition))
+  nameWithType: CurveDefinition.RefusalReasons(IReadOnlyList<CurveDefinition>)
+  nameWithType.vb: CurveDefinition.RefusalReasons(IReadOnlyList(Of CurveDefinition))
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.RefusalReasons*
+  name: RefusalReasons
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_RefusalReasons_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.RefusalReasons
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.RefusalReasons
+  nameWithType: CurveDefinition.RefusalReasons
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Validate
+  name: Validate()
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Validate
+  commentId: M:Jbltx.Ugas.Definitions.CurveDefinition.Validate
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Validate()
+  nameWithType: CurveDefinition.Validate()
+- uid: Jbltx.Ugas.Definitions.CurveDefinition.Validate*
+  name: Validate
+  href: api/Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Validate_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurveDefinition.Validate
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.CurveDefinition.Validate
+  nameWithType: CurveDefinition.Validate
+- uid: Jbltx.Ugas.Definitions.CurvePoint
+  name: CurvePoint
+  href: api/Jbltx.Ugas.Definitions.CurvePoint.html
+  commentId: T:Jbltx.Ugas.Definitions.CurvePoint
+  fullName: Jbltx.Ugas.Definitions.CurvePoint
+  nameWithType: CurvePoint
+- uid: Jbltx.Ugas.Definitions.CurvePoint.#ctor(System.Single,System.Single)
+  name: CurvePoint(float, float)
+  href: api/Jbltx.Ugas.Definitions.CurvePoint.html#Jbltx_Ugas_Definitions_CurvePoint__ctor_System_Single_System_Single_
+  commentId: M:Jbltx.Ugas.Definitions.CurvePoint.#ctor(System.Single,System.Single)
+  name.vb: New(Single, Single)
+  fullName: Jbltx.Ugas.Definitions.CurvePoint.CurvePoint(float, float)
+  fullName.vb: Jbltx.Ugas.Definitions.CurvePoint.New(Single, Single)
+  nameWithType: CurvePoint.CurvePoint(float, float)
+  nameWithType.vb: CurvePoint.New(Single, Single)
+- uid: Jbltx.Ugas.Definitions.CurvePoint.#ctor*
+  name: CurvePoint
+  href: api/Jbltx.Ugas.Definitions.CurvePoint.html#Jbltx_Ugas_Definitions_CurvePoint__ctor_
+  commentId: Overload:Jbltx.Ugas.Definitions.CurvePoint.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Jbltx.Ugas.Definitions.CurvePoint.CurvePoint
+  fullName.vb: Jbltx.Ugas.Definitions.CurvePoint.New
+  nameWithType: CurvePoint.CurvePoint
+  nameWithType.vb: CurvePoint.New
+- uid: Jbltx.Ugas.Definitions.CurvePoint.In
+  name: In
+  href: api/Jbltx.Ugas.Definitions.CurvePoint.html#Jbltx_Ugas_Definitions_CurvePoint_In
+  commentId: F:Jbltx.Ugas.Definitions.CurvePoint.In
+  fullName: Jbltx.Ugas.Definitions.CurvePoint.In
+  nameWithType: CurvePoint.In
+- uid: Jbltx.Ugas.Definitions.CurvePoint.Out
+  name: Out
+  href: api/Jbltx.Ugas.Definitions.CurvePoint.html#Jbltx_Ugas_Definitions_CurvePoint_Out
+  commentId: F:Jbltx.Ugas.Definitions.CurvePoint.Out
+  fullName: Jbltx.Ugas.Definitions.CurvePoint.Out
+  nameWithType: CurvePoint.Out
 - uid: Jbltx.Ugas.Definitions.DurationPolicy
   name: DurationPolicy
   href: api/Jbltx.Ugas.Definitions.DurationPolicy.html
@@ -4054,6 +4210,12 @@ references:
   commentId: F:Jbltx.Ugas.Editor.SpecEntityKind.AttributeSet
   fullName: Jbltx.Ugas.Editor.SpecEntityKind.AttributeSet
   nameWithType: SpecEntityKind.AttributeSet
+- uid: Jbltx.Ugas.Editor.SpecEntityKind.Curve
+  name: Curve
+  href: api/Jbltx.Ugas.Editor.SpecEntityKind.html#Jbltx_Ugas_Editor_SpecEntityKind_Curve
+  commentId: F:Jbltx.Ugas.Editor.SpecEntityKind.Curve
+  fullName: Jbltx.Ugas.Editor.SpecEntityKind.Curve
+  nameWithType: SpecEntityKind.Curve
 - uid: Jbltx.Ugas.Editor.SpecEntityKind.GameplayAbility
   name: GameplayAbility
   href: api/Jbltx.Ugas.Editor.SpecEntityKind.html#Jbltx_Ugas_Editor_SpecEntityKind_GameplayAbility
@@ -4148,6 +4310,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateController
   nameWithType: SpecEntityMapper.PopulateController
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateCurve(Jbltx.Ugas.Definitions.CurveDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: PopulateCurve(CurveDefinition, YamlMapping)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateCurve_Jbltx_Ugas_Definitions_CurveDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.PopulateCurve(Jbltx.Ugas.Definitions.CurveDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateCurve(Jbltx.Ugas.Definitions.CurveDefinition, Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: SpecEntityMapper.PopulateCurve(CurveDefinition, YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateCurve*
+  name: PopulateCurve
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateCurve_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.PopulateCurve
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateCurve
+  nameWithType: SpecEntityMapper.PopulateCurve
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
   name: PopulateEffect(GameplayEffectDefinition, YamlMapping)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_
@@ -4187,6 +4362,32 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry
   nameWithType: SpecEntityMapper.PopulateTagRegistry
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors
+  name: ResetNumberErrors()
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ResetNumberErrors
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors()
+  nameWithType: SpecEntityMapper.ResetNumberErrors()
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors*
+  name: ResetNumberErrors
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ResetNumberErrors_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors
+  nameWithType: SpecEntityMapper.ResetNumberErrors
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors
+  name: TakeNumberErrors()
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_TakeNumberErrors
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors()
+  nameWithType: SpecEntityMapper.TakeNumberErrors()
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors*
+  name: TakeNumberErrors
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_TakeNumberErrors_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors
+  nameWithType: SpecEntityMapper.TakeNumberErrors
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
   name: ValidateEffect(GameplayEffectDefinition)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_
@@ -4620,6 +4821,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.Yaml.YamlParser.AsStringList
   nameWithType: YamlParser.AsStringList
+- uid: Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent(Jbltx.Ugas.Editor.Yaml.YamlNode)
+  name: IsAbsent(YamlNode)
+  href: api/Jbltx.Ugas.Editor.Yaml.YamlParser.html#Jbltx_Ugas_Editor_Yaml_YamlParser_IsAbsent_Jbltx_Ugas_Editor_Yaml_YamlNode_
+  commentId: M:Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent(Jbltx.Ugas.Editor.Yaml.YamlNode)
+  fullName: Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent(Jbltx.Ugas.Editor.Yaml.YamlNode)
+  nameWithType: YamlParser.IsAbsent(YamlNode)
+- uid: Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent*
+  name: IsAbsent
+  href: api/Jbltx.Ugas.Editor.Yaml.YamlParser.html#Jbltx_Ugas_Editor_Yaml_YamlParser_IsAbsent_
+  commentId: Overload:Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent
+  nameWithType: YamlParser.IsAbsent
 - uid: Jbltx.Ugas.Editor.Yaml.YamlParser.Parse(System.String)
   name: Parse(string)
   href: api/Jbltx.Ugas.Editor.Yaml.YamlParser.html#Jbltx_Ugas_Editor_Yaml_YamlParser_Parse_System_String_
@@ -4652,6 +4866,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.Yaml.YamlParser.ParseAll
   nameWithType: YamlParser.ParseAll
+- uid: Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Double@)
+  name: TryParseNumber(YamlNode, out double)
+  href: api/Jbltx.Ugas.Editor.Yaml.YamlParser.html#Jbltx_Ugas_Editor_Yaml_YamlParser_TryParseNumber_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Double__
+  commentId: M:Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Double@)
+  name.vb: TryParseNumber(YamlNode, Double)
+  fullName: Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber(Jbltx.Ugas.Editor.Yaml.YamlNode, out double)
+  fullName.vb: Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber(Jbltx.Ugas.Editor.Yaml.YamlNode, Double)
+  nameWithType: YamlParser.TryParseNumber(YamlNode, out double)
+  nameWithType.vb: YamlParser.TryParseNumber(YamlNode, Double)
+- uid: Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber*
+  name: TryParseNumber
+  href: api/Jbltx.Ugas.Editor.Yaml.YamlParser.html#Jbltx_Ugas_Editor_Yaml_YamlParser_TryParseNumber_
+  commentId: Overload:Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber
+  nameWithType: YamlParser.TryParseNumber
 - uid: Jbltx.Ugas.Editor.Yaml.YamlScalar
   name: YamlScalar
   href: api/Jbltx.Ugas.Editor.Yaml.YamlScalar.html
@@ -10131,6 +10361,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.RegisterCurve
   nameWithType: UgasController.RegisterCurve
+- uid: Jbltx.Ugas.Runtime.UgasController.RegisterCurves(System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.CurveDefinition})
+  name: RegisterCurves(IEnumerable<CurveDefinition>)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RegisterCurves_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_CurveDefinition__
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.RegisterCurves(System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.CurveDefinition})
+  name.vb: RegisterCurves(IEnumerable(Of CurveDefinition))
+  fullName: Jbltx.Ugas.Runtime.UgasController.RegisterCurves(System.Collections.Generic.IEnumerable<Jbltx.Ugas.Definitions.CurveDefinition>)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.RegisterCurves(System.Collections.Generic.IEnumerable(Of Jbltx.Ugas.Definitions.CurveDefinition))
+  nameWithType: UgasController.RegisterCurves(IEnumerable<CurveDefinition>)
+  nameWithType.vb: UgasController.RegisterCurves(IEnumerable(Of CurveDefinition))
+- uid: Jbltx.Ugas.Runtime.UgasController.RegisterCurves*
+  name: RegisterCurves
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RegisterCurves_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.RegisterCurves
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.RegisterCurves
+  nameWithType: UgasController.RegisterCurves
 - uid: Jbltx.Ugas.Runtime.UgasController.RegisterEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
   name: RegisterEffect(GameplayEffectDefinition)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RegisterEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_

@@ -118,6 +118,14 @@ suppresses other non-exclusive sets at or below its priority.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.CurveDefinition.html">CurveDefinition</a></dt>
+      <dd><p>A named curve (SPEC §9.4.2, the <code>curve</code> entity): points in strictly ascending <code>In</code>, read by a
+ScalableFloat magnitude whose <code>Curve</code> names it. Imported from a spec <code>curve</code> file by the editor
+importer; registered on a controller as a data set with <code>UgasController.RegisterCurves</code>, which
+refuses a curve that <a class="xref" href="Jbltx.Ugas.Definitions.CurveDefinition.html#Jbltx_Ugas_Definitions_CurveDefinition_Validate">Validate()</a> rejects and every curve of a repeated name.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html">GameplayAbilityDefinition</a></dt>
       <dd><p>A gameplay ability, authored as a Unity asset (SPEC §8). Serialized to <code>.asset</code> YAML;
 imported from a spec <code>gameplay_ability.yaml</code> by the editor importer. Cost and cooldown
@@ -203,6 +211,11 @@ query at application time (a snapshot). Authored alongside the effect; consumed 
     <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Definitions.AttributeDefinition.html">AttributeDefinition</a></dt>
       <dd><p>An attribute declaration (SPEC §5). Serialized inline inside an attribute set asset.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Definitions.CurvePoint.html">CurvePoint</a></dt>
+      <dd><p>One point of a <a class="xref" href="Jbltx.Ugas.Definitions.CurveDefinition.html">CurveDefinition</a>: the curve's output <a class="xref" href="Jbltx.Ugas.Definitions.CurvePoint.html#Jbltx_Ugas_Definitions_CurvePoint_Out">Out</a> at input <a class="xref" href="Jbltx.Ugas.Definitions.CurvePoint.html#Jbltx_Ugas_Definitions_CurvePoint_In">In</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">

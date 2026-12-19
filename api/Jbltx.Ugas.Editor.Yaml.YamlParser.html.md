@@ -25,7 +25,8 @@ public static class YamlParser
 
 ### <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsBool_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Boolean_"></a> AsBool\(YamlNode, bool\)
 
-Interprets a scalar node as a bool (<code>true</code>/<code>false</code>, case-insensitive).
+Interprets a scalar node as a bool: the core-schema spellings <code>true True TRUE</code> and
+<code>false False FALSE</code>. Anything else returns <code class="paramref">fallback</code>.
 
 ```csharp
 public static bool AsBool(YamlNode node, bool fallback = false)
@@ -127,6 +128,23 @@ public static List<string> AsStringList(YamlNode node)
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
+### <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_IsAbsent_Jbltx_Ugas_Editor_Yaml_YamlNode_"></a> IsAbsent\(YamlNode\)
+
+Whether a node is absent or the YAML null (an omitted field, which takes its schema default). Unquoted
+core-schema nulls count: empty, <code>~</code>, <code>null</code>, <code>Null</code>, <code>NULL</code>. A quoted scalar never does.
+
+```csharp
+public static bool IsAbsent(YamlNode node)
+```
+
+#### Parameters
+
+`node` [YamlNode](Jbltx.Ugas.Editor.Yaml.YamlNode.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_Parse_System_String_"></a> Parse\(string\)
 
 Parse a single YAML document into a [YamlNode](Jbltx.Ugas.Editor.Yaml.YamlNode.md) tree. A stream holding several
@@ -161,3 +179,23 @@ public static List<YamlNode> ParseAll(string text)
 #### Returns
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[YamlNode](Jbltx.Ugas.Editor.Yaml.YamlNode.md)\>
+
+### <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_TryParseNumber_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Double__"></a> TryParseNumber\(YamlNode, out double\)
+
+Strictly reads an unquoted numeric scalar, including the YAML core-schema spellings <code>.nan .NaN .NAN</code>
+and <code>.inf .Inf .INF</code> with an optional sign. Other spellings (<code>.nAn</code>, <code>NaN</code>, <code>Infinity</code>)
+are not numbers. False for a quoted or non-numeric scalar, a mapping or a sequence.
+
+```csharp
+public static bool TryParseNumber(YamlNode node, out double value)
+```
+
+#### Parameters
+
+`node` [YamlNode](Jbltx.Ugas.Editor.Yaml.YamlNode.md)
+
+`value` [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)

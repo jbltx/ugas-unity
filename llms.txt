@@ -40,7 +40,7 @@ Package `com.jbltx.ugas` 0.2.0, Unity 6000.3+. Every page of this site is availa
 
 ## API: Jbltx.Ugas.Definitions
 
-- [Namespace Jbltx.Ugas.Definitions](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.md): 33 types.
+- [Namespace Jbltx.Ugas.Definitions](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.md): 35 types.
 - [<a id="Jbltx_Ugas_Definitions_AbilityTagSet"></a> Struct AbilityTagSet](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AbilityTagSet.md): Tag sets governing an ability's activation, blocking, and cancellation (SPEC §8).
 - [<a id="Jbltx_Ugas_Definitions_AbilityTaskDefinition"></a> Struct AbilityTaskDefinition](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.md): A single ability-task entry (SPEC §10).
 - [<a id="Jbltx_Ugas_Definitions_ActionSetDefinition"></a> Class ActionSetDefinition](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ActionSetDefinition.md): A context-based group of input actions that are active together (SPEC §11.3): the tag-driven contexts that switch input schemes (e.g. OnFoot vs InVehicle). A set is active only while the owning GC's tags satisfy…
@@ -52,6 +52,8 @@ Package `com.jbltx.ugas` 0.2.0, Unity 6000.3+. Every page of this site is availa
 - [<a id="Jbltx_Ugas_Definitions_AttributeReplication"></a> Enum AttributeReplication](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AttributeReplication.md): How an attribute replicates across the network (SPEC §5).
 - [<a id="Jbltx_Ugas_Definitions_AttributeSetDefinition"></a> Class AttributeSetDefinition](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AttributeSetDefinition.md): A named set of related attributes, authored as a Unity asset (SPEC §6). Serialized to .asset YAML; imported from a spec attribute_set.yaml by the editor importer.
 - [<a id="Jbltx_Ugas_Definitions_ControllerReplication"></a> Enum ControllerReplication](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ControllerReplication.md): GC replication strategy (SPEC §4).
+- [<a id="Jbltx_Ugas_Definitions_CurveDefinition"></a> Class CurveDefinition](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.CurveDefinition.md): A named curve (SPEC §9.4.2, the curve entity): points in strictly ascending In, read by a ScalableFloat magnitude whose Curve names it. Imported from a spec curve file by the editor importer; registered on a…
+- [<a id="Jbltx_Ugas_Definitions_CurvePoint"></a> Struct CurvePoint](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.CurvePoint.md): One point of a CurveDefinition: the curve's output Out at input In.
 - [<a id="Jbltx_Ugas_Definitions_DurationPolicy"></a> Enum DurationPolicy](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.DurationPolicy.md): How long a gameplay effect lasts (SPEC §9).
 - [<a id="Jbltx_Ugas_Definitions_ExecutionPolicy"></a> Enum ExecutionPolicy](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ExecutionPolicy.md): How concurrent applications of the same effect combine (SPEC §9).
 - [<a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition"></a> Class GameplayAbilityDefinition](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md): A gameplay ability, authored as a Unity asset (SPEC §8). Serialized to .asset YAML; imported from a spec gameplay_ability.yaml by the editor importer. Cost and cooldown reference GameplayEffectDefinition assets.

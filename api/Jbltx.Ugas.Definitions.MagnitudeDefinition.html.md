@@ -48,7 +48,7 @@ public float Coefficient
 
 ```csharp
 [Header("ScalableFloat curve (optional, §9.4.2)")]
-[Tooltip("Named curve-table reference; a ScalableFloat's Value is scaled by curve(CurveInput). The curve data is an engine seam registered via UgasController.RegisterCurve. Empty = flat Value.")]
+[Tooltip("Named curve-table reference; a ScalableFloat's Value is scaled by curve(CurveInput). The curve is registered via UgasController.RegisterCurves (or RegisterCurve); an unresolved curve fails the application. Empty = flat Value.")]
 public string Curve
 ```
 

@@ -724,6 +724,27 @@ public void RegisterCurve(string name, Func<float, float> curve)
 
 `curve` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<[float](https://learn.microsoft.com/dotnet/api/system.single), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_RegisterCurves_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_CurveDefinition__"></a> RegisterCurves\(IEnumerable<CurveDefinition\>\)
+
+Registers a curve data set (SPEC §9.4.2): every [CurveDefinition](Jbltx.Ugas.Definitions.CurveDefinition.md) that
+[Validate()](Jbltx.Ugas.Definitions.CurveDefinition.md#Jbltx_Ugas_Definitions_CurveDefinition_Validate) accepts and whose Name is unique within <code class="paramref">dataSet</code>.
+A refused curve does not stop the rest from loading; it is reported (returned and logged as a warning)
+and its Name resolves nothing afterwards, so a magnitude that names it fails its application.
+
+```csharp
+public IReadOnlyList<string> RegisterCurves(IEnumerable<CurveDefinition> dataSet)
+```
+
+#### Parameters
+
+`dataSet` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[CurveDefinition](Jbltx.Ugas.Definitions.CurveDefinition.md)\>
+
+#### Returns
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+One message per refused curve, empty when every curve was registered.
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_RegisterEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_"></a> RegisterEffect\(GameplayEffectDefinition\)
 
 Registers an effect by its [EffectName](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectName) so tasks can resolve it by name (§10).

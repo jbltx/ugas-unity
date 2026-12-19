@@ -73,6 +73,18 @@ public static void PopulateController(GameplayControllerConfig so, YamlMapping m
 
 `m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateCurve_Jbltx_Ugas_Definitions_CurveDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateCurve\(CurveDefinition, YamlMapping\)
+
+```csharp
+public static void PopulateCurve(CurveDefinition so, YamlMapping m)
+```
+
+#### Parameters
+
+`so` [CurveDefinition](Jbltx.Ugas.Definitions.CurveDefinition.md)
+
+`m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateEffect\(GameplayEffectDefinition, YamlMapping\)
 
 ```csharp
@@ -115,11 +127,32 @@ public static void PopulateTagRegistry(GameplayTagRegistry so, YamlMapping m)
 
 `m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ResetNumberErrors"></a> ResetNumberErrors\(\)
+
+Clears the numeric field errors recorded on this thread.
+
+```csharp
+public static void ResetNumberErrors()
+```
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_TakeNumberErrors"></a> TakeNumberErrors\(\)
+
+Returns and clears the numeric field errors recorded on this thread since the last reset.
+
+```csharp
+public static List<string> TakeNumberErrors()
+```
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_"></a> ValidateEffect\(GameplayEffectDefinition\)
 
 Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose
-Duration is a static ScalableFloat needs a finite Value greater than zero (an evaluated Duration is
-checked when the effect is applied instead).
+Duration is a flat ScalableFloat (no Curve) needs a finite Value greater than zero. A curve-backed or
+otherwise evaluated Duration resolves at apply time (Value × Curve(x) can be positive even when Value
+is not), so it is checked by the runtime on the resolved Duration instead.
 
 ```csharp
 public static string ValidateEffect(GameplayEffectDefinition effect)

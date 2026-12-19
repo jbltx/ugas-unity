@@ -115,6 +115,20 @@ All 15 vendored genre input mappings now import.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>§9.6: a <code>RunInMerge</code> merge takes the latest application's <code>Level</code>; its curve magnitudes and later periodic
+executions read the new Level (M09, M10).</li>
+<li>§9.4.2: a magnitude naming a curve the controller cannot resolve fails the whole application (and makes a cost
+unaffordable, and an area application affect nothing) instead of falling back to the flat <code>Value</code> (M11).</li>
+<li>§9.4.2: curves are data. New <code>CurveDefinition</code> (the <code>curve</code> entity) and <code>UgasController.RegisterCurves</code>, which
+registers a data set and refuses, with a warning, a curve with no points, non-finite values or points not in
+strictly ascending <code>In</code>, and every curve of a repeated <code>Name</code>; a refused name resolves nothing (M12). The
+importer reads <code>curve</code> entity files and a magnitude's <code>Curve</code> and <code>CurveInput</code> (<code>Value</code> defaults to 1 with a
+<code>Curve</code>). The importer judges a file's curves together with the same rules, reports every curve of a repeated
+<code>Name</code> (valid or not) and keeps refused curves, so registering the imported set still refuses their names.</li>
+<li>Import: numbers are read strictly. A curve point <code>In</code> or <code>Out</code> that is not a finite number (<code>.nan</code>, <code>.inf</code>,
+<code>-.inf</code>, a word, a quoted string) refuses the curve instead of reading as 0. Any other numeric field (magnitudes,
+durations, periods, priorities, attribute values, input modifier <code>Params</code>) that is present but not a number is
+an import error and the entity is not imported; omitted or <code>null</code> fields keep their schema defaults.</li>
 <li>Scene load (§17.4, §18.2, §18.3): <code>ScenePlacement.HasPosition</code> marks a non-spatial placement, which is not
 registered spatially. <code>SceneLoader.Load</code> takes an <code>onCreated</code> hook, called before a placement's startup state
 applies. Authoring errors (unknown controller, duplicate <code>InstanceId</code> including disabled placements, unresolved
@@ -134,7 +148,7 @@ conformance driver reads the whole new corpus: curves (<code>world.curves</code>
 <code>Duration</code>), the timeline <code>level</code> field (series M), scenes, regions, <code>move</code> and <code>evaluate</code> entries and the
 <code>scene</code> check (E17 to E36). The prediction adapter supports <code>blocked_by</code>, <code>seed</code>, <code>draws</code> and <code>rolls</code>.
 <code>run.sh</code> now accepts only the <code>KnownFailures</code> of each suite (core, behaviour, engine). Known runtime gaps:
-M09, M10, M11, M12, E15, E16, E17, E18, E20, E21, N5, N6-cancel-ends-local-activation and N6-cancel-wins.</p>
+E15, E16, E17, E18, E20 and E21.</p>
 </li>
 <li><p>§17.4: regions apply Effects instead of loose tags. <code>RegionDefinition</code> gains <code>AppliedEffects</code>. On entry a region
 applies them in listed order, then one generated Infinite effect for its <code>GrantedTags</code> (§9.7), at level 1 with no

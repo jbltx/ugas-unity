@@ -16,6 +16,13 @@ suppresses other non-exclusive sets at or below its priority.
 A named set of related attributes, authored as a Unity asset (SPEC §6). Serialized to
 <code>.asset</code> YAML; imported from a spec <code>attribute_set.yaml</code> by the editor importer.
 
+ [CurveDefinition](Jbltx.Ugas.Definitions.CurveDefinition.md)
+
+A named curve (SPEC §9.4.2, the <code>curve</code> entity): points in strictly ascending <code>In</code>, read by a
+ScalableFloat magnitude whose <code>Curve</code> names it. Imported from a spec <code>curve</code> file by the editor
+importer; registered on a controller as a data set with <code>UgasController.RegisterCurves</code>, which
+refuses a curve that [Validate()](Jbltx.Ugas.Definitions.CurveDefinition.md#Jbltx_Ugas_Definitions_CurveDefinition_Validate) rejects and every curve of a repeated name.
+
  [GameplayAbilityDefinition](Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md)
 
 A gameplay ability, authored as a Unity asset (SPEC §8). Serialized to <code>.asset</code> YAML;
@@ -90,6 +97,10 @@ A clamp bound: either a literal value or a reference to another attribute by nam
  [AttributeDefinition](Jbltx.Ugas.Definitions.AttributeDefinition.md)
 
 An attribute declaration (SPEC §5). Serialized inline inside an attribute set asset.
+
+ [CurvePoint](Jbltx.Ugas.Definitions.CurvePoint.md)
+
+One point of a [CurveDefinition](Jbltx.Ugas.Definitions.CurveDefinition.md): the curve's output [Out](Jbltx.Ugas.Definitions.CurvePoint.md#Jbltx_Ugas_Definitions_CurvePoint_Out) at input [In](Jbltx.Ugas.Definitions.CurvePoint.md#Jbltx_Ugas_Definitions_CurvePoint_In).
 
  [GameplayTagRegistry.Entry](Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry.md)
 

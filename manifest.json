@@ -479,6 +479,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.CurveDefinition.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.CurveDefinition.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.CurveDefinition",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.CurveDefinition.yml\" sourcestartlinenumber=\"1\">A named curve (SPEC §9.4.2, the <code>curve</code> entity): points in strictly ascending <code>In</code>, read by a\nScalableFloat magnitude whose <code>Curve</code> names it. Imported from a spec <code>curve</code> file by the editor\nimporter; registered on a controller as a data set with <code>UgasController.RegisterCurves</code>, which\nrefuses a curve that <xref href=\"Jbltx.Ugas.Definitions.CurveDefinition.Validate\" data-throw-if-not-resolved=\"false\"></xref> rejects and every curve of a repeated name.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Definitions.CurvePoint.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Definitions.CurvePoint.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Definitions.CurvePoint",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.CurvePoint.yml\" sourcestartlinenumber=\"1\">One point of a <xref href=\"Jbltx.Ugas.Definitions.CurveDefinition\" data-throw-if-not-resolved=\"false\"></xref>: the curve's output <xref href=\"Jbltx.Ugas.Definitions.CurvePoint.Out\" data-throw-if-not-resolved=\"false\"></xref> at input <xref href=\"Jbltx.Ugas.Definitions.CurvePoint.In\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Definitions.DurationPolicy.yml",
       "output": {
         ".html": {

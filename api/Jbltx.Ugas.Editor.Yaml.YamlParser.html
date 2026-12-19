@@ -171,10 +171,11 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsBool_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Boolean_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsBool(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Boolean)">
     <span dir="auto">AsBool(YamlNode, bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L649"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L695"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Interprets a scalar node as a bool (<code>true</code>/<code>false</code>, case-insensitive).</p>
+  <div class="markdown level1 summary"><p>Interprets a scalar node as a bool: the core-schema spellings <code>true True TRUE</code> and
+<code>false False FALSE</code>. Anything else returns <code class="paramref">fallback</code>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -288,7 +289,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsInt_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Int32_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsInt(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Int32)">
     <span dir="auto">AsInt(YamlNode, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L638"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L681"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Interprets a scalar node as an int using invariant culture.</p>
@@ -364,7 +365,7 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
 
   <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_AsStringList_Jbltx_Ugas_Editor_Yaml_YamlNode_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.AsStringList(Jbltx.Ugas.Editor.Yaml.YamlNode)">
     <span dir="auto">AsStringList(YamlNode)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L660"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L709"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reads a sequence-of-scalars node into a string list (empty if absent).</p>
@@ -384,6 +385,44 @@ mis-parsing. For the authoritative JSON schema variants, use Newtonsoft directly
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_IsAbsent_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_IsAbsent_Jbltx_Ugas_Editor_Yaml_YamlNode_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.IsAbsent(Jbltx.Ugas.Editor.Yaml.YamlNode)">
+    <span dir="auto">IsAbsent(YamlNode)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L641"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether a node is absent or the YAML null (an omitted field, which takes its schema default). Unquoted
+core-schema nulls count: empty, <code>~</code>, <code>null</code>, <code>Null</code>, <code>NULL</code>. A quoted scalar never does.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool IsAbsent(YamlNode node)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd></dd>
   </dl>
 
@@ -461,6 +500,47 @@ one before a leading <code>---</code>, are skipped.</p>
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Editor_Yaml_YamlParser_TryParseNumber_" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_Yaml_YamlParser_TryParseNumber_Jbltx_Ugas_Editor_Yaml_YamlNode_System_Double__" data-uid="Jbltx.Ugas.Editor.Yaml.YamlParser.TryParseNumber(Jbltx.Ugas.Editor.Yaml.YamlNode,System.Double@)">
+    <span dir="auto">TryParseNumber(YamlNode, out double)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/Yaml/YamlParser.cs/#L657"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Strictly reads an unquoted numeric scalar, including the YAML core-schema spellings <code>.nan .NaN .NAN</code>
+and <code>.inf .Inf .INF</code> with an optional sign. Other spellings (<code>.nAn</code>, <code>NaN</code>, <code>Infinity</code>)
+are not numbers. False for a quoted or non-numeric scalar, a mapping or a sequence.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool TryParseNumber(YamlNode node, out double value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlNode.html">YamlNode</a></dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd></dd>
   </dl>
 

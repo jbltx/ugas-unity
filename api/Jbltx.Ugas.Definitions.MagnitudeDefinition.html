@@ -255,7 +255,7 @@ public string CalculatorClass</code></pre>
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">[Header(&quot;ScalableFloat curve (optional, &#167;9.4.2)&quot;)]
-[Tooltip(&quot;Named curve-table reference; a ScalableFloat&#39;s Value is scaled by curve(CurveInput). The curve data is an engine seam registered via UgasController.RegisterCurve. Empty = flat Value.&quot;)]
+[Tooltip(&quot;Named curve-table reference; a ScalableFloat&#39;s Value is scaled by curve(CurveInput). The curve is registered via UgasController.RegisterCurves (or RegisterCurve); an unresolved curve fails the application. Empty = flat Value.&quot;)]
 public string Curve</code></pre>
   </div>
 
