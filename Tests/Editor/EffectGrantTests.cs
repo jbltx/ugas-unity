@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Spatial;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -218,6 +219,96 @@ namespace Jbltx.Ugas.Tests.Editor
             var e = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snap));
             Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
             Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(2), "a refused load changes nothing");
+        }
+
+        [Test]
+        public void Restore_FromBeforeARegionGrant_NeverReissuesTheKeptGrantsHandle()
+        {
+            var gc = Gc();
+            var snap = gc.CaptureSnapshot(); // no grant yet: LastGrantHandle 0
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var parry = Ability("Parry");
+            var stance = Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry));
+            var region = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(region);
+            region.Populate("Dojo", RegionShape.Sphere, 5f, new List<string> { "Zone.Dojo" });
+            region.SetAppliedEffects(new List<GameplayEffectDefinition> { stance });
+            world.AddRegion(region, Vector3.zero);
+            world.Tick();
+            var held = gc.GetGrantedAbilities();
+            Assert.That(held.Count, Is.EqualTo(1));
+
+            gc.RestoreSnapshot(snap); // the region's instance and its grant stay (§17.4)
+            Assert.That(gc.GetAbility(held[0].Handle), Is.SameAs(held[0]));
+
+            AbilitySpecHandle kick = default;
+            Assert.DoesNotThrow(() => kick = gc.GrantAbility(Ability("Kick")));
+            Assert.That(kick, Is.Not.EqualTo(held[0].Handle));
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void UngrantAllAbilities_KeepsTheGrantsAnEffectHolds()
+        {
+            var gc = Gc();
+            var attack = gc.GrantAbility(Ability("Attack"));
+            var kit = Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(Ability("Bandage")));
+            var instance = gc.ApplyEffect(kit);
+            var held = instance.GrantHandles[0];
+
+            gc.UngrantAllAbilities();
+
+            Assert.That(gc.GetAbility(attack), Is.Null);
+            Assert.That(gc.GetAbility(held), Is.Not.Null, "§9.8 rule 5: a held grant goes only with its instance");
+            Assert.That(gc.CaptureSnapshot().ActiveEffects[0].GrantHandles, Is.EqualTo(new[] { held }));
+        }
+
+        [Test]
+        public void RefusalCallback_ThatRemovesTheEffect_LeavesNoOrphanGrant()
+        {
+            var gc = Gc();
+            var ward = Effect("Ward", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInParallel);
+            var broken = Ability("Broken");
+            broken.BindEffects(ward, null);
+            var relic = Effect("Relic", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(broken), Entry(Ability("Known")));
+            gc.OnGrantRefused += (ability, reason) =>
+            {
+                foreach (var a in gc.Effects.ActiveEffects)
+                    if (a.Definition == relic) { gc.RemoveEffect(a.Handle); break; }
+            };
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            gc.ApplyEffect(relic);
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(gc.GetGrantedAbilities(), Is.Empty);
+        }
+
+        [Test]
+        public void ThrowingCancelCallback_StillTearsTheInstanceDown()
+        {
+            var gc = Gc();
+            var strike = Ability("Strike", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            var sword = Effect("Sword", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(strike));
+            var instance = gc.ApplyEffect(sword);
+            int handle = instance.Handle;
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle); // pending: the release cancels it
+            bool threw = false;
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (e == ActivationEvent.Ended || e == ActivationEvent.Cancelled) { threw = true; throw new System.InvalidOperationException("boom"); }
+            };
+
+            try { gc.RemoveEffect(handle); } catch (System.InvalidOperationException) { }
+
+            Assert.That(threw, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(gc.OwnedTags.HasTag("Status.Sword"), Is.False, "its tags are released");
+            Assert.That(gc.GetGrantedAbilities(), Is.Empty);
         }
     }
 }

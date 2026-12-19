@@ -619,17 +619,21 @@ namespace Jbltx.Ugas.Runtime
                     Emit(EffectEventKind.Removed, pending[p].Definition, pending[p].Handle, Now);
                     Return(pending[p]);
                 }
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
                 for (int i = 0; i < cleared.Count; i++)
                 {
                     var a = cleared[i];
                     Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
-                    Gate?.ReleaseEffectGrants(a);
+                    // A throwing cancel callback must not leave the rest uncleared: the first failure is rethrown last.
+                    try { Gate?.ReleaseEffectGrants(a); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                     var granted = a.Definition.GrantedTags;
                     for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
                     var cues = a.Definition.GameplayCues;
                     for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, a.Handle);
                     Return(a);
                 }
+                first?.Throw();
             }
             finally { EndOp(); }
         }
@@ -992,7 +996,10 @@ namespace Jbltx.Ugas.Runtime
             var endedDef = active.Definition;
             int endedHandle = active.Handle;
             // §9.8 rule 4: its grants' attempts are cancelled and its grants removed before its modifiers and tags.
-            Gate?.ReleaseEffectGrants(active);
+            // A throwing cancel callback must not skip the rest of the teardown: it is rethrown once that is done.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo grantFail = null;
+            try { Gate?.ReleaseEffectGrants(active); }
+            catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             var granted = endedDef.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
 
@@ -1007,10 +1014,10 @@ namespace Jbltx.Ugas.Runtime
             // application can undo the condition. A continuation that started another instance keeps the queue.
             if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence && HasQueued(endedDef))
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                var first = grantFail;
                 _runtime.RecalculateAttributes();
                 try { AfterEvent(); }
-                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 if (FindActive(endedDef) == null) PromoteNext(endedDef, at);
                 _runtime.RecalculateAttributes();
                 if (first != null)
@@ -1025,6 +1032,13 @@ namespace Jbltx.Ugas.Runtime
             }
 
             _runtime.RecalculateAttributes();
+            if (grantFail != null)
+            {
+                // The rethrow skips the caller's AfterEvent: the waits this removal met complete here.
+                try { AfterEvent(); }
+                catch (Exception) { }
+                grantFail.Throw();
+            }
         }
 
         private bool HasQueued(GameplayEffectDefinition def)

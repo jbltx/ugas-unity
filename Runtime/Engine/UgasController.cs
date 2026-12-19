@@ -304,11 +304,16 @@ namespace Jbltx.Ugas.Runtime
         // moves past a restored handle, so a later grant never takes it while it is live.
         private AbilitySpecHandle GrantAbilityCore(GameplayAbilityDefinition ability, int level, string inputId, AbilitySpecHandle handle)
         {
+            // A fresh handle skips any still live (a grant an effect kept across a restore may sit above the restored
+            // sequence); a handle is checked before anything changes, so a refused one leaves no partial grant.
+            if (!handle.IsValid)
+                do handle = new AbilitySpecHandle(++_lastGrantHandle); while (_grantsByHandle.ContainsKey(handle));
+            else if (_grantsByHandle.ContainsKey(handle))
+                throw new InvalidOperationException($"Grant handle {handle.Value} is already live.");
+            else if (handle.Value > _lastGrantHandle) _lastGrantHandle = handle.Value;
             var instance = new GameplayAbility(ability, level);
             instance.Grant(this);
             instance.Ended = OnAbilityEnded;
-            if (handle.IsValid) { if (handle.Value > _lastGrantHandle) _lastGrantHandle = handle.Value; }
-            else handle = new AbilitySpecHandle(++_lastGrantHandle);
             instance.Handle = handle;
             instance.InputID = string.IsNullOrEmpty(inputId) ? null : inputId;
             int at = _grants.Count; // keep _grants in ascending handle order (a restored handle may be lower)
@@ -365,6 +370,8 @@ namespace Jbltx.Ugas.Runtime
                 {
                     Debug.LogWarning($"UGAS: effect '{instance.Definition.EffectName}' does not grant '{entry.Name}': {why} (§9.8).");
                     OnGrantRefused?.Invoke(entry.Name, why);
+                    // The callback may have removed the instance (and pooled its record): nothing more to grant.
+                    if (instance.Definition == null || instance.Handle != handle) return;
                     continue;
                 }
                 var grant = saved != null && k < saved.Count ? saved[k] : AbilitySpecHandle.Invalid;
@@ -1011,7 +1018,7 @@ namespace Jbltx.Ugas.Runtime
             _grants.Remove(ability);
         }
 
-        /// <summary>Ungrants every ability, retiring all live attempts in the order they were started.</summary>
+        /// <summary>Ungrants every ability no effect instance holds (§9.8 rule 5), retiring their live attempts in start order.</summary>
         public void UngrantAllAbilities()
         {
             EnsureInitialized();
@@ -1023,10 +1030,11 @@ namespace Jbltx.Ugas.Runtime
             BeginTx();
             try
             {
-                var abilities = new List<GameplayAbility>(_grants);
-                _grants.Clear(); // unavailable before any retirement
-                _grantsByHandle.Clear();
-                RetireAttempts(_ => true);
+                // §9.8 rule 5: a grant an effect instance holds goes only with its instance, as in RemoveAbility.
+                var abilities = new List<GameplayAbility>(_grants.Count);
+                foreach (var a in _grants) if (a.HeldByEffect == 0) abilities.Add(a);
+                for (int i = 0; i < abilities.Count; i++) RemoveGrant(abilities[i]); // unavailable before any retirement
+                RetireAttempts(a => abilities.Contains(a.Ability));
                 for (int i = 0; i < abilities.Count; i++) abilities[i].Ungrant();
             }
             finally { EndTx(); }
@@ -1745,6 +1753,9 @@ namespace Jbltx.Ugas.Runtime
                     GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, g.Handle);
                 }
                 _lastGrantHandle = snapshot.LastGrantHandle != 0 ? snapshot.LastGrantHandle : greatest;
+                // A grant kept across the restore (one a runtime-generated instance holds, §9.7) keeps its handle
+                // live: the sequence never falls below it, so no later grant can take it.
+                foreach (var a in _grants) if (a.Handle.Value > _lastGrantHandle) _lastGrantHandle = a.Handle.Value;
 
                 for (int i = 0; i < records.Count; i++)
                 {
