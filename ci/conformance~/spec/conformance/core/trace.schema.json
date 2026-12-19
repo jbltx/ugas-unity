@@ -140,6 +140,35 @@
           "items": {
             "type": "string"
           }
+        },
+        "grants": {
+          "description": "In a scenario whose world can hold a grant (an inline world with `grants`, an effect with GrantedAbilities or a `grant` entry): every grant of the controller in grant order (8.1). No handle: handle numbers are the runtime's.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ability",
+              "level"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ability": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "input": {
+                "type": "string"
+              },
+              "held_by": {
+                "description": "The position, from 0, of the timeline entry whose application created the effect instance that holds the grant (9.8). Null for a grant held by an instance no timeline entry applied (a startup effect's, a region's). Absent for a grant no instance holds.",
+                "type": ["integer", "null"],
+                "minimum": 0
+              }
+            }
+          }
         }
       }
     },
@@ -168,9 +197,15 @@
             "activated",
             "ended",
             "cancelled",
+            "granted",
+            "ungranted",
             "moved",
             "entered",
-            "left"
+            "left",
+            "saved",
+            "restored",
+            "loaded",
+            "refused"
           ]
         },
         "effect": {
@@ -178,15 +213,34 @@
           "type": "string"
         },
         "ability": {
-          "description": "The Name of the ability, for an ability event.",
+          "description": "The Name of the ability, for an ability event, and for `granted` and `ungranted`: a grant made by a `grant` entry (GrantAbility) and its removal (RemoveAbility). A grant an effect makes or removes has no event of its own (9.8).",
           "type": "string"
         },
         "region": {
           "description": "The Name of the region, for `entered` and `left`.",
           "type": "string"
         },
+        "save": {
+          "description": "The name of the snapshot, for `saved` (the capture wrote it) and `restored` (the restore read it).",
+          "type": "string"
+        },
+        "load": {
+          "description": "The `id` of the `load` timeline entry, for `loaded` (the document replaced the state) and `refused` (it changed nothing).",
+          "type": "string"
+        },
+        "reason": {
+          "description": "For `refused`: the reason of 14.4.1 the runtime reported.",
+          "enum": [
+            "unsupported-version",
+            "malformed",
+            "unknown-reference",
+            "content-mismatch",
+            "dependency-cycle",
+            "value-mismatch"
+          ]
+        },
         "timeline": {
-          "description": "The position, from 0, of the timeline entry that directly caused the event: an application, an activation, a move, or the evaluation an entry or exit belongs to. Absent for anything that follows later and for the evaluation at load.",
+          "description": "The position, from 0, of the timeline entry that directly caused the event: an application, a grant, an activation, a move, the evaluation an entry or exit belongs to, a save or a restore. Absent for anything that follows later and for the evaluation at load.",
           "type": "integer",
           "minimum": 0
         },
@@ -227,6 +281,21 @@
                 "required": [
                   "region"
                 ]
+              },
+              {
+                "required": [
+                  "save"
+                ]
+              },
+              {
+                "required": [
+                  "load"
+                ]
+              },
+              {
+                "required": [
+                  "reason"
+                ]
               }
             ]
           },
@@ -259,6 +328,21 @@
                 "required": [
                   "region"
                 ]
+              },
+              {
+                "required": [
+                  "save"
+                ]
+              },
+              {
+                "required": [
+                  "load"
+                ]
+              },
+              {
+                "required": [
+                  "reason"
+                ]
               }
             ]
           },
@@ -268,7 +352,9 @@
                 "activated",
                 "rejected",
                 "ended",
-                "cancelled"
+                "cancelled",
+                "granted",
+                "ungranted"
               ]
             }
           }
@@ -287,6 +373,21 @@
               {
                 "required": [
                   "ability"
+                ]
+              },
+              {
+                "required": [
+                  "save"
+                ]
+              },
+              {
+                "required": [
+                  "load"
+                ]
+              },
+              {
+                "required": [
+                  "reason"
                 ]
               }
             ]
@@ -317,12 +418,126 @@
                 "required": [
                   "region"
                 ]
+              },
+              {
+                "required": [
+                  "save"
+                ]
+              },
+              {
+                "required": [
+                  "load"
+                ]
+              },
+              {
+                "required": [
+                  "reason"
+                ]
               }
             ]
           },
           "properties": {
             "event": {
               "const": "moved"
+            }
+          }
+        },
+        {
+          "required": [
+            "save"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "effect"
+                ]
+              },
+              {
+                "required": [
+                  "ability"
+                ]
+              },
+              {
+                "required": [
+                  "region"
+                ]
+              },
+              {
+                "required": [
+                  "load"
+                ]
+              },
+              {
+                "required": [
+                  "reason"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "event": {
+              "enum": [
+                "saved",
+                "restored"
+              ]
+            }
+          }
+        },
+        {
+          "required": [
+            "load",
+            "timeline"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "effect"
+                ]
+              },
+              {
+                "required": [
+                  "ability"
+                ]
+              },
+              {
+                "required": [
+                  "region"
+                ]
+              },
+              {
+                "required": [
+                  "save"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "event": {
+              "enum": [
+                "loaded",
+                "refused"
+              ]
+            }
+          },
+          "if": {
+            "properties": {
+              "event": {
+                "const": "refused"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "reason"
+              ]
             }
           }
         }

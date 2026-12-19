@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Scene;
 using Jbltx.Ugas.Spatial;
@@ -79,14 +80,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         if ((string)s.Expect[i]["check"] == "scene")
                             observations[i] = new Dictionary<string, object> { ["loaded"] = loaded != null };
                     if (loaded == null) return new List<object>(observations);
-                    foreach (string id in world.SceneIds)
-                    {
-                        var gc = loaded.Instance(id);
-                        if (world.SceneAbilities.TryGetValue(id, out var grants))
-                            foreach (var grant in grants)
-                                if (gc.GetAbility(grant.Key) == null && world.Abilities.TryGetValue(grant.Key, out var ability))
-                                    gc.GrantAbility(ability, grant.Value);
-                    }
                     // SceneLoader evaluated region membership once at load (§18.3); then only at `evaluate` entries.
                 }
 
@@ -105,13 +98,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     gc.RegisterCurves(world.Curves);
                     // A pack entry's `team` replaces the configuration's, as a scene placement's does (§17.2, §18.2).
                     gc.Bootstrap(spec.Config, spec.Team);
-                    // GrantedAbilities by name (the config asset holds references, which the importer resolves).
-                    foreach (var grant in spec.Abilities)
-                    {
-                        if (!world.Abilities.TryGetValue(grant.Key, out var ability))
-                            throw new InvalidOperationException($"{s.Id}: no ability named '{grant.Key}'");
-                        gc.GrantAbility(ability, grant.Value);
-                    }
+                    // The configuration's GrantedAbilities are the runtime's to make, at creation (§4.3 step 4).
                     if (spec.Position.HasValue)
                     {
                         spatial.Register(gc);
@@ -126,7 +113,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 Live Observed(Dictionary<string, object> x) => Of(x.TryGetValue("controller", out var c) ? (string)c : null);
 
                 var handles = new Dictionary<int, int?>();
+                var saves = new Dictionary<string, GCSnapshot>();
                 var activated = new Dictionary<int, GameplayAbility>();
+                // The grant each `grant` entry made, for its `ungrant_at` and for an `activate` whose handle names it.
+                var granted = new Dictionary<int, GameplayAbility>();
                 // The entry whose attempt each ability is running: `cancel_at` cancels that attempt only, so a cancel
                 // for an attempt that ended and was followed by another activation is a no-op.
                 var attempt = new Dictionary<GameplayAbility, int>();
@@ -139,7 +129,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     // and cancellations in timeline order (§9.3 rule 6).
                     foreach (var entry in s.Timeline)
                     {
-                        if (!Same(entry.At, t)) continue;
+                        if (!Same(entry.At, t) || entry.IsPersistence) continue;
                         Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
                         var actor = Of(entry.Actor);
                         if (entry.Move != null)
@@ -152,18 +142,43 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             if (spatialWorld == null) throw new InvalidOperationException($"{s.Id}: `evaluate` needs a scene");
                             spatialWorld.Tick();
                         }
+                        else if (entry.Grant != null)
+                        {
+                            // Title code's GrantAbility (§4.5). The runtime keeps no InputID on a grant it is given.
+                            if (!world.Abilities.TryGetValue(entry.Grant, out var def))
+                                throw new InvalidOperationException($"{s.Id}: no ability named '{entry.Grant}'");
+                            granted[entry.Index] = actor.Gc.GrantAbility(def, entry.Level);
+                            if (entry.Input != null) Note(world, $"`grant` {entry.Grant} input {entry.Input} (no InputID on a title grant, §4.5)");
+                        }
+                        else if (entry.Trigger != null)
+                        {
+                            // §11.9 rule 4 attempts every grant bound to the Action; the runtime binds an Action to one
+                            // ability name through an input router and keeps no InputID per grant, so nothing is attempted.
+                            Note(world, $"`trigger` {entry.Trigger} (no InputID fan-out over grants, §11.9 rule 4)");
+                        }
+                        else if (entry.Ungrant != null)
+                        {
+                            // RemoveAbility on a grant an effect instance holds (§9.8 rule 5): the runtime's effects hold no
+                            // grant, so there is no grant to name and no call is made.
+                            Note(world, $"`ungrant` {entry.Ungrant} (no grant held by an effect instance, §9.8)");
+                        }
                         else if (entry.Activate != null)
                         {
                             // The entry's `target` is the activation's target data (§4.5): §8.3 range, §10.8 rule 1.
                             var target = entry.Target != null ? Of(entry.Target).Gc : null;
-                            bool ok = actor.Gc.TryActivateAbility(entry.Activate, target);
-                            if (ok)
+                            bool? ok = null;
+                            if (entry.Handle == null) ok = actor.Gc.TryActivateAbility(entry.Activate, target);
+                            else if (GrantOf(s, entry, actor.Gc, granted) is GameplayAbility grant)
+                                ok = actor.Gc.GetAbility(entry.Activate) == grant && actor.Gc.TryActivateAbility(entry.Activate, target);
+                            else
+                                Note(world, $"`activate` {entry.Activate} by handle {MiniJson.Write(entry.Handle)} (one grant per ability name, none held by an effect)");
+                            if (ok == true)
                             {
                                 var started = actor.Gc.GetAbility(entry.Activate);
                                 activated[entry.Index] = started;
                                 attempt[started] = entry.Index;
                             }
-                            RecordActivation(s, observations, entry, ok);
+                            if (ok.HasValue) RecordActivation(s, observations, entry, ok.Value);
                         }
                         else
                         {
@@ -181,6 +196,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     {
                         if (entry.RemoveAt is double r && Same(r, t) && handles.TryGetValue(entry.Index, out var h) && h.HasValue)
                             Of(entry.Actor).Gc.RemoveEffect(h.Value);
+                        // RemoveAbility on the grant the entry made; nothing happens when it is no longer held.
+                        if (entry.UngrantAt is double u && Same(u, t) && granted.TryGetValue(entry.Index, out var g)
+                            && Of(entry.Actor).Gc.GetAbility(entry.Grant) == g)
+                            Of(entry.Actor).Gc.UngrantAbility(entry.Grant);
                         if (entry.CancelAt is double c && Same(c, t) && activated.TryGetValue(entry.Index, out var a)
                             && a.State == AbilityState.Active && attempt.TryGetValue(a, out var owner) && owner == entry.Index)
                             a.CancelAbility();
@@ -188,7 +207,44 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
                     // Every application and removal of this instant is made: let the runtime run what is due at it.
                     clock.CloseInstant();
-                    Observe(s, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t), Observed);
+
+                    // A save, then a restore or a load, end their instant (§14.2; corpus "Order within one instant",
+                    // step 5): they run once everything due at it is processed, in timeline order.
+                    foreach (var entry in s.Timeline)
+                    {
+                        if (!Same(entry.At, t) || !entry.IsPersistence) continue;
+                        Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
+                        var gc = live[0].Gc;
+                        if (entry.Save != null)
+                        {
+                            var snap = gc.CaptureSnapshot();
+                            saves[entry.Save] = snap;
+                            var doc = SnapshotDocument.Write(gc, snap);
+                            for (int i = 0; i < s.Expect.Count; i++)
+                                if ((string)s.Expect[i]["check"] == "saved" && (string)s.Expect[i]["save"] == entry.Save)
+                                    observations[i] = new Dictionary<string, object> { ["document"] = doc };
+                        }
+                        else if (entry.Restore != null)
+                        {
+                            if (!saves.TryGetValue(entry.Restore, out var snap))
+                                throw new InvalidOperationException($"{s.Id}: restore of '{entry.Restore}', which no earlier save wrote");
+                            gc.RestoreSnapshot(snap);
+                        }
+                        else
+                        {
+                            // The runtime reports a refusal as an exception with no §14.4.1 reason, so none is observed.
+                            // Any throw is a refusal here, so one load never aborts the rest of the scenario.
+                            var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
+                            try { gc.RestoreSnapshot(SnapshotDocument.Read(entry.Load, world, gc)); }
+                            catch (Exception) { outcome["outcome"] = "refused"; }
+                            for (int i = 0; i < s.Expect.Count; i++)
+                                if ((string)s.Expect[i]["check"] == "load" && (string)s.Expect[i]["id"] == entry.Id)
+                                    observations[i] = outcome;
+                        }
+                        Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
+                    }
+
+                    Observe(s, observations, x => IsMoment(x) && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t), Observed);
                     for (int i = 0; i < s.Expect.Count; i++)
                     {
                         var x = s.Expect[i];
@@ -246,6 +302,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 set.Add(e.At);
                 if (e.RemoveAt is double r) set.Add(r);
                 if (e.CancelAt is double c) set.Add(c);
+                if (e.UngrantAt is double u) set.Add(u);
             }
             foreach (var x in s.Expect)
             {
@@ -271,16 +328,53 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             now = target;
         }
 
+        private static void Note(World world, string unsupported)
+        {
+            if (!world.Unsupported.Contains(unsupported)) world.Unsupported.Add(unsupported);
+        }
+
         private static bool Same(double a, double b) => Math.Abs(a - b) <= TimeEps;
 
         private static bool Is(Dictionary<string, object> x, string key, string id) =>
-            id != null && (string)x["check"] == "state" && x.TryGetValue(key, out var v) && (string)v == id;
+            id != null && IsMoment(x) && x.TryGetValue(key, out var v) && (string)v == id;
+
+        // The checks observed at one moment (`at`, `before` or `after` an entry): `state` and `grants`.
+        private static bool IsMoment(Dictionary<string, object> x) => (string)x["check"] == "state" || (string)x["check"] == "grants";
+
+        // The grant an `activate` handle names, when the runtime can tell it: the one a `grant` entry made, or the
+        // first (only) grant of the ability. A grant an effect instance holds (`held_by`) does not exist here.
+        private static GameplayAbility GrantOf(Scenario s, TimelineEntry entry, UgasController gc, Dictionary<int, GameplayAbility> granted)
+        {
+            if (entry.Handle.TryGetValue("grant", out var id))
+                return granted.TryGetValue(s.Entry((string)id).Index, out var g) ? g : null;
+            if (entry.Handle.TryGetValue("position", out var pos) && Scenario.Num(pos) == 0)
+                return gc.GetAbility(entry.Activate);
+            return null;
+        }
+
+        private static readonly System.Reflection.FieldInfo AbilitiesField =
+            typeof(UgasController).GetField("_abilities", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        // What GetGrantedAbilities (§4.5) returns. The runtime has no such call and no grant handles yet: read its
+        // grants in the order it holds them. None is held by an effect instance, so none has `held_by`, and a grant
+        // keeps no InputID, so none has `input`.
+        private static Dictionary<string, object> ObserveGrants(UgasController gc)
+        {
+            var list = new List<object>();
+            if (AbilitiesField?.GetValue(gc) is Dictionary<string, GameplayAbility> abilities)
+                foreach (var a in abilities.Values)
+                    list.Add(new Dictionary<string, object> { ["ability"] = a.Definition.AbilityName, ["level"] = a.Level });
+            return new Dictionary<string, object> { ["grants"] = list };
+        }
 
         private static void Observe(Scenario s, object[] observations, Func<Dictionary<string, object>, bool> match,
             Func<Dictionary<string, object>, Live> controllerOf)
         {
             for (int i = 0; i < s.Expect.Count; i++)
-                if (match(s.Expect[i])) observations[i] = ObserveState(controllerOf(s.Expect[i]).Gc, s.Expect[i]);
+                if (match(s.Expect[i]))
+                    observations[i] = (string)s.Expect[i]["check"] == "grants"
+                        ? ObserveGrants(controllerOf(s.Expect[i]).Gc)
+                        : ObserveState(controllerOf(s.Expect[i]).Gc, s.Expect[i]);
         }
 
         private static void RecordActivation(Scenario s, object[] observations, TimelineEntry entry, bool ok)

@@ -131,6 +131,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Move = e.TryGetValue("move", out var mv) ? (string)mv : null,
                     To = e.TryGetValue("to", out var to) ? (List<object>)to : null,
                     Evaluate = e.TryGetValue("evaluate", out var ev) ? (string)ev : null,
+                    Save = e.TryGetValue("save", out var sv) ? (string)sv : null,
+                    Restore = e.TryGetValue("restore", out var rs) ? (string)rs : null,
+                    Load = e.TryGetValue("load", out var ld) ? (Dictionary<string, object>)ld : null,
+                    Grant = e.TryGetValue("grant", out var gr) ? (string)gr : null,
+                    Input = e.TryGetValue("input", out var inp) ? (string)inp : null,
+                    UngrantAt = e.TryGetValue("ungrant_at", out var ua) ? Num(ua) : (double?)null,
+                    Trigger = e.TryGetValue("trigger", out var tr) ? (string)tr : null,
+                    Ungrant = e.TryGetValue("ungrant", out var ug) ? (string)ug : null,
+                    Handle = e.TryGetValue("handle", out var hd) ? (Dictionary<string, object>)hd : null,
                 });
             }
             foreach (var o in (List<object>)d["expect"]) s.Expect.Add((Dictionary<string, object>)o);
@@ -172,7 +181,30 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scene part: `evaluate: "regions"`, one §17.4 evaluation.</summary>
         public string Evaluate;
 
+        /// <summary>Series S: capture the controller as the snapshot of this name (§14.2).</summary>
+        public string Save;
+        /// <summary>Series S: restore the snapshot of this name in place (§14.4).</summary>
+        public string Restore;
+        /// <summary>Series S: load this GCSnapshot document in place (§14.4, §14.4.1).</summary>
+        public Dictionary<string, object> Load;
+
+        /// <summary>A grant made by title code (`GrantAbility`, §4.5): the ability's name, at <see cref="Level"/>.</summary>
+        public string Grant;
+        /// <summary>With `grant`: the Input Action bound to the grant (InputID), or null.</summary>
+        public string Input;
+        /// <summary>With `grant`: when `RemoveAbility` removes the grant it made, with the explicit removals.</summary>
+        public double? UngrantAt;
+        /// <summary>Engine part: an Input Action that triggers on the controller (§11.9 rule 4).</summary>
+        public string Trigger;
+        /// <summary>Engine part: `RemoveAbility` on the grant of this ability that <see cref="Handle"/> names.</summary>
+        public string Ungrant;
+        /// <summary>With `activate` or `ungrant`: one grant, as {held_by, entry?}, {grant} or {position}.</summary>
+        public Dictionary<string, object> Handle;
+
+        /// <summary>A save, a restore or a load: processed after everything else of its instant (step 5).</summary>
+        public bool IsPersistence => Save != null || Restore != null || Load != null;
+
         /// <summary>The controller this entry acts on (null with a single controller).</summary>
-        public string Actor => Activate != null ? Controller : Move ?? Target;
+        public string Actor => Activate != null || Trigger != null || Ungrant != null ? Controller : Move ?? Target;
     }
 }

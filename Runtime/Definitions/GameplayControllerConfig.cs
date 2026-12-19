@@ -17,7 +17,7 @@ namespace Jbltx.Ugas.Definitions
 
     /// <summary>
     /// An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's
-    /// <c>ActiveEffects</c>). <see cref="Effect"/> is the asset reference; when it is empty the effect is
+    /// <c>StartupEffects</c>). <see cref="Effect"/> is the asset reference; when it is empty the effect is
     /// resolved by <see cref="EffectClass"/> through <c>UgasController.RegisterEffect</c>.
     /// </summary>
     [Serializable]
@@ -53,7 +53,7 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private List<GrantedAbilityConfig> _grantedAbilities = new List<GrantedAbilityConfig>();
         [SerializeField] private List<string> _startingTags = new List<string>();
         [SerializeField] private List<StartingAttribute> _startingAttributeValues = new List<StartingAttribute>();
-        [SerializeField] private List<StartupEffectConfig> _activeEffects = new List<StartupEffectConfig>();
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("_activeEffects")] private List<StartupEffectConfig> _startupEffects = new List<StartupEffectConfig>();
         [SerializeField] private ControllerReplication _replication = ControllerReplication.Mixed;
         [Tooltip("The team every controller created from this configuration is on (§4.6, §17.2), unless a scene placement or the creating code names another. Empty = no team (Neutral to everyone).")]
         [SerializeField] private string _team;
@@ -68,7 +68,7 @@ namespace Jbltx.Ugas.Definitions
         public IReadOnlyList<StartingAttribute> StartingAttributeValues => _startingAttributeValues;
 
         /// <summary>Effects applied at initialisation, in declared order, after the owned tags (§4.3).</summary>
-        public IReadOnlyList<StartupEffectConfig> ActiveEffects => _activeEffects;
+        public IReadOnlyList<StartupEffectConfig> StartupEffects => _startupEffects;
         public ControllerReplication Replication => _replication;
 
         /// <summary>The configuration's <c>Team</c> (§4.6, §17.2), or null. Never part of a snapshot.</summary>
@@ -79,7 +79,7 @@ namespace Jbltx.Ugas.Definitions
 
         public void SetTagRegistry(GameplayTagRegistry registry) => _tagRegistry = registry;
         public void SetAttributeSets(List<AttributeSetDefinition> sets) => _attributeSets = sets ?? new List<AttributeSetDefinition>();
-        public void SetActiveEffects(List<StartupEffectConfig> effects) => _activeEffects = effects ?? new List<StartupEffectConfig>();
+        public void SetStartupEffects(List<StartupEffectConfig> effects) => _startupEffects = effects ?? new List<StartupEffectConfig>();
         public void SetStartingAttributeValues(List<StartingAttribute> values) => _startingAttributeValues = values ?? new List<StartingAttribute>();
 
         /// <summary>Populates the asset (used by the editor importer).</summary>

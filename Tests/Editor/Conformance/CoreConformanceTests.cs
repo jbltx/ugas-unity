@@ -32,6 +32,68 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Genre packs
 
             // Curves (series M, draft.19)
+
+            // Saves and restores (series S, draft.20)
+            ["S01-a-round-trip-mid-period"] = "RestoreSnapshot emits `removed` for the instance it replaces (ClearForRestore); a restore emits no effect event (§14.4)",
+            ["S02-the-execution-on-application-is-neither-counted-nor-repeated"] = "RestoreSnapshot emits `removed` for the instance it replaces (ClearForRestore); a restore emits no effect event (§14.4)",
+            ["S04-an-expiry-on-its-own-execution-survives"] = "RestoreSnapshot emits `removed` for the instance it replaces (ClearForRestore); a restore emits no effect event (§14.4)",
+            ["S06-a-queue-comes-back-in-order-with-its-handles"] = "RestoreSnapshot emits `removed` for the instances it replaces, and RestoreRecord issues new handles, so the remove_at after the restore misses (§14.4 handles preserved)",
+            ["S09-the-last-applied-override-still-wins"] = "RestoreSnapshot emits `removed` for the instances it replaces, and RestoreRecord issues new handles, so the remove_at after the restore misses (§14.4 handles preserved)",
+            ["S13-a-written-snapshot-loads"] = "a load emits `removed` for the instance it replaces (ClearForRestore); a load emits no effect event (§14.4)",
+            ["S20-another-version-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (unsupported-version)",
+            ["S21-a-gap-in-a-queue-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; malformed)",
+            ["S22-a-repeated-handle-is-refused"] = "the load is accepted: the runtime's snapshot has no Handle, so a repeated one is not seen (malformed)",
+            ["S23-a-waiting-record-with-progress-is-refused"] = "the load is accepted: the runtime does not check period progress on a waiting record (malformed)",
+            ["S24-an-unknown-effect-is-refused"] = "the harness cannot resolve the EffectClass and refuses with no reason: the runtime has no document loader (unknown-reference)",
+            ["S25-an-unknown-attribute-is-refused"] = "the load is accepted: RestoreSnapshot skips an attribute it does not register (unknown-reference)",
+            ["S26-a-changed-duration-policy-is-refused"] = "the load is accepted: the runtime does not compare a record's DurationPolicy with its effect (content-mismatch)",
+            ["S27-a-period-that-is-gone-is-refused"] = "the load is accepted: the runtime does not check PeriodicState against the effect's Period (content-mismatch)",
+            ["S28-a-period-elapsed-past-the-period-is-refused"] = "the load is accepted: the runtime does not check PeriodElapsed < Period (content-mismatch)",
+            ["S29-a-missing-base-value-is-refused"] = "the load is accepted: the runtime does not require a Base Value for every registered attribute (content-mismatch)",
+            ["S30-a-current-value-that-does-not-come-back-is-refused"] = "the load is accepted: the runtime does not check a written CurrentValue against the restored one (value-mismatch)",
+            ["S31-a-last-handle-below-a-handle-is-refused"] = "the load is accepted: the runtime's snapshot has no LastEffectHandle or Handle (malformed)",
+            ["S32-a-running-record-after-a-waiting-one-is-refused"] = "the load is accepted or refused by queue rules, with no §14.4.1 reason: record order is not checked (malformed)",
+            ["S33-an-activation-order-on-some-records-is-refused"] = "the load is accepted: the runtime's snapshot has no ActivationOrder (malformed)",
+            ["S34-an-activation-order-that-does-not-ascend-is-refused"] = "the load is accepted: the runtime's snapshot has no ActivationOrder (malformed)",
+            ["S35-a-missing-required-field-is-refused"] = "no schema validation on load: refused only when the harness needs the missing field, and with no §14.4.1 reason (malformed)",
+            ["S36-a-snapshot-of-another-controller-is-refused"] = "the load is accepted: the runtime does not check OwnerActorID (content-mismatch)",
+            ["S37-an-unknown-attribute-set-is-refused"] = "the load is accepted: RestoreSnapshot looks attributes up by name and ignores the set (unknown-reference)",
+            ["S38-an-unknown-ability-is-refused"] = "the harness cannot resolve the AbilityClass and refuses with no reason: the runtime has no document loader (unknown-reference)",
+            ["S39-a-periodic-record-without-its-state-is-refused"] = "the load is accepted: the runtime does not require PeriodicState on a periodic record (malformed)",
+            ["S40-a-queue-position-on-a-parallel-effect-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; content-mismatch)",
+            ["S41-a-sequence-record-without-its-position-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; content-mismatch)",
+            ["S42-two-records-of-a-merge-are-refused"] = "the load is accepted: the runtime does not check for two records of one merged instance (content-mismatch)",
+            ["S43-a-magnitude-that-cannot-be-evaluated-is-refused"] = "the load is accepted: the runtime does not evaluate magnitudes before it changes state (value-mismatch)",
+            ["S44-a-pack-world-saves-the-attributes-it-keeps"] = "the runtime's snapshot keeps no InputID on a grant, so the saved GrantedAbilities has none (§14.2)",
+            ["S45-a-record-lists-the-grants-it-holds"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S46-a-restore-keeps-grant-order"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S47-a-waiting-record-holds-no-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S48-a-restored-grant-keeps-its-handle"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S49-a-grant-made-after-a-restore-comes-last"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S50-a-waiting-record-with-grant-handles-is-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+            ["S51-grant-handles-that-disagree-with-the-effect-are-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+            ["S52-a-grant-handle-used-twice-is-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+            ["S53-a-last-grant-handle-below-a-grant-handle-is-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+
+            // Configuration and effect grants (series G, draft.21)
+            ["G17-rpg-the-configuration-grants-come-first"] = "one grant per ability name (a title grant of an ability the configuration grants replaces it) and no InputID on a grant (§8.1, §4.5)",
+            ["G18-rpg-the-sword-lends-its-skill"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); one grant per ability name (§8.1)",
+
+            // Abilities granted by an effect (series H, draft.21)
+            ["H01-an-effect-grants-while-it-runs"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H02-the-grant-ends-with-the-expiry"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H03-the-level-is-the-entrys"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H04-each-parallel-instance-holds-its-own"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H05-a-merge-makes-no-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H06-a-queued-instance-grants-when-it-starts"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H07-a-queued-instance-removed-while-waiting-grants-nothing"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H09-grants-are-ordered-by-when-they-were-made"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H10-entries-are-granted-in-declaration-order"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H11-an-application-at-the-expiry-instant-comes-first"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H12-a-merge-at-the-expiry-instant-keeps-the-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H13-the-cap-refuses-the-application-and-the-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H14-a-title-grant-is-not-held"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H15-an-execution-on-application-grants-before-it-executes"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();

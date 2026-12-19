@@ -226,7 +226,7 @@ namespace Jbltx.Ugas.Runtime
             if (ownedTagsEffect != null) ApplyEffect(ownedTagsEffect);
 
             // §4.3 step 6: initial effects, in declared order.
-            foreach (var startup in config.ActiveEffects)
+            foreach (var startup in config.StartupEffects)
             {
                 var effect = startup.Effect != null ? startup.Effect : ResolveEffect(startup.EffectClass);
                 if (effect == null)

@@ -8,6 +8,12 @@ Values, tag counts, execution counts, application outcomes, cost affordability.
 The format is described in `conformance/core/README.md` and pinned by
 `conformance/core/format.schema.json`.
 
+A one-controller scenario may also save the controller and restore it (series S,
+§14): the reference writes each save as a `GCSnapshot`, and a `saved` check
+compares that document, validated against `schemas/gc_snapshot.json`. A `load`
+entry loads a document written in the scenario: the reference makes the checks of
+§14.4 step 0 and §14.4.1, and a `load` check compares the outcome and the reason.
+
 The format also writes what only a full runtime executes: several controllers,
 an `AttributeBased` magnitude written inline, ability activation, a scene with
 its regions, moves and region evaluations. Those are the
@@ -20,6 +26,7 @@ Run from anywhere:
     python scripts/run_core_conformance.py --results observed.json
     python scripts/run_core_conformance.py --results observed.json --rel-tol 1e-5 --abs-tol 1e-5
     python scripts/run_core_conformance.py --corpus conformance/engine --results observed.json
+    python scripts/run_core_conformance.py --round-trip
 
 Without `--results` the scenarios are executed by the reference implementation,
 the simulator bundled with the `ugas-schema-author` skill. With `--results` the
@@ -28,6 +35,11 @@ expectations are compared against observations produced by another runtime:
 `expect` list, in order (see "Consuming the corpus" in the README). `--rel-tol`
 and `--abs-tol` loosen the number comparison for a runtime that computes in single
 precision; the summary line then states the tolerance the result was obtained at.
+
+`--round-trip` is the round-trip pass of §14.1: every scenario that does not save,
+restore or load runs again with a save and an immediate restore inserted at the
+instants of its `state` and `grants` checks, and must give the same observations and
+trace ("The round-trip pass" in the README).
 
 Expectations are authored by hand from the specification. This runner never
 writes them.
@@ -38,6 +50,8 @@ last line printed is a one-line summary.
 from __future__ import annotations
 
 import argparse
+import copy
+import dataclasses
 import json
 import math
 import re
@@ -70,11 +84,25 @@ SUPPORT_FILES = frozenset({"README.md", "format.schema.json", "manifest.json",
 FORMAT_SCHEMA = "format.schema.json"
 TRACE_SCHEMA = "trace.schema.json"
 # The series the reference implementation runs, and the one it does not.
-SERIES = "CBPXTMG"
+SERIES = "CBPXTMGSH"
 ENGINE_SERIES = "E"
 
 # The name of the generated effect that holds a controller's `OwnedTags` (§9.7).
 OWNED_TAGS_EFFECT = "<OwnedTags>"
+# The fixed names of a one-controller snapshot: its `OwnerActorID`, which is also
+# every record's `InstigatorGC` (every application is self-applied), and the one
+# Attribute Set of an inline world.
+OWNER = "controller"
+ATTRIBUTE_SET = "attributes"
+GC_SNAPSHOT_SCHEMA = ROOT / "schemas" / "gc_snapshot.json"
+# Fields of an `ActiveEffectRecord` that an expected record of a `saved` check
+# compares, and the document field each is read from. A field the expectation
+# leaves out must be absent from the document. `Handle`, `ActivationOrder` and
+# `SourceLastValues` are not compared: handle numbers are the runtime's, and the
+# other two are not written for one controller that applies to itself.
+RECORD_FIELDS = ("EffectClass", "DurationPolicy", "Level", "InstigatorGC", "SourceAbility",
+                 "RemainingDuration", "PeriodicState", "QueueIndex", "CapturedAttributes",
+                 "SetByCallerMagnitudes", "Stream", "GrantHandles")
 # The simulator has no application that fails for its magnitudes. An application
 # whose curve cannot be resolved (§9.4.2) is given this required tag, which no
 # controller holds, so it fails as §9.1 says: rejected, and nothing changes.
@@ -84,8 +112,14 @@ UNRESOLVED_CURVE_TAG = "Reference.UnresolvedCurve"
 EVENT_NAMES = {
     "apply": "applied", "tick": "executed", "expire": "expired",
     "remove": "removed", "merge": "merged", "queued": "queued",
-    "rejected": "rejected",
+    "rejected": "rejected", "save": "saved", "restore": "restored",
+    "loaded": "loaded", "refused": "refused", "grant": "granted", "ungrant": "ungranted",
 }
+# The reasons a load is refused for (§14.4.1), in the order of its table: the
+# order a runtime SHOULD check them in. When several apply, any one is correct,
+# so every refused load of the corpus holds exactly one fault.
+REASONS = ("unsupported-version", "malformed", "unknown-reference", "content-mismatch",
+           "dependency-cycle", "value-mismatch")
 
 
 class CorpusError(Exception):
@@ -197,7 +231,8 @@ def load_corpus(corpus: Path, genres: Path | None = None) -> list:
                                 f"runs this one")
             else:
                 found = [f"{path.name}: {problem}"
-                         for problem in engine_problems(scenario, genres)]
+                         for problem in engine_problems(scenario, genres)
+                         + persistence_problems(scenario)]
                 problems.extend(found)
                 if not found:
                     scenarios.append(scenario)
@@ -224,10 +259,18 @@ def engine_parts(scenario: dict) -> list:
     if any(isinstance(effect.get("Duration"), dict) and not is_scalable(effect["Duration"])
            for effect in world.get("effects", [])):
         parts.append("an AttributeBased Duration written inline")
+    if "abilities" in world:
+        parts.append("abilities written inline")
     if any("activate" in step for step in scenario["timeline"]):
         parts.append("ability activation")
+    if any("trigger" in step for step in scenario["timeline"]):
+        parts.append("an input trigger")
+    if any("ungrant" in step for step in scenario["timeline"]):
+        parts.append("an `ungrant` entry")
     if any(e["check"] == "active" for e in scenario["expect"]):
         parts.append("an `active` check")
+    if any(e["check"] == "ungrant" for e in scenario["expect"]):
+        parts.append("an `ungrant` check")
     if "scene" in world or "scene" in pack:
         parts.append("a scene")
     if any("move" in step for step in scenario["timeline"]):
@@ -297,7 +340,7 @@ def engine_problems(scenario: dict, genres: Path | None = None) -> list:
             for duplicate in sorted({c for c in configurations if configurations.count(c) > 1}):
                 problems.append(f"duplicate configuration name {duplicate!r}")
             for configuration in world["configurations"]:
-                for name in configuration.get("active_effects", []):
+                for name in configuration.get("startup_effects", []):
                     if name not in effects:
                         problems.append(f"configuration {configuration['name']!r} names "
                                         f"unknown effect {name!r}")
@@ -309,7 +352,8 @@ def engine_problems(scenario: dict, genres: Path | None = None) -> list:
             if placement.get("Controller") not in configurations:
                 problems.append(f"{where} names unknown configuration "
                                 f"{placement.get('Controller')!r}")
-            for name in placement.get("StartupEffects", []):
+            for entry in placement.get("StartupEffects", []):
+                name = entry.get("EffectClass")
                 if name not in effects:
                     problems.append(f"{where} names unknown effect {name!r}")
         for region in regions:
@@ -348,8 +392,17 @@ def engine_problems(scenario: dict, genres: Path | None = None) -> list:
         if "id" in step:
             if step["id"] in kinds:
                 problems.append(f"{where}: duplicate timeline id {step['id']!r}")
-            kinds[step["id"]] = next(k for k in ("activate", "apply", "move", "evaluate")
-                                     if k in step)
+            kinds[step["id"]] = next(k for k in ("activate", "apply", "move", "evaluate",
+                                                 "save", "restore", "load", "grant", "trigger",
+                                                 "ungrant") if k in step)
+    for number, step in enumerate(scenario["timeline"], start=1):
+        # An activation that names one grant names it by a timeline entry.
+        target = step.get("handle", {})
+        for key, wanted in (("held_by", "apply"), ("grant", "grant")):
+            if key in target and kinds.get(target[key]) != wanted:
+                problems.append(f"timeline[{number}]: handle {key} {target[key]!r} is not the "
+                                f"id of a `{wanted}` entry")
+    problems += ability_problems(scenario, kinds)
     for number, expectation in enumerate(scenario["expect"], start=1):
         where = f"expect[{number}]"
         known(expectation.get("controller"), f"{where}: controller")
@@ -360,7 +413,8 @@ def engine_problems(scenario: dict, genres: Path | None = None) -> list:
             if key in expectation and expectation[key] not in kinds:
                 problems.append(f"{where}: {key} names unknown timeline id "
                                 f"{expectation[key]!r}")
-        wanted = {"application": "apply", "activation": "activate"}.get(expectation["check"])
+        wanted = {"application": "apply", "activation": "activate",
+                  "ungrant": "ungrant"}.get(expectation["check"])
         if wanted and kinds.get(expectation["id"]) != wanted:
             problems.append(f"{where}: id {expectation['id']!r} is not the id of an "
                             f"`{wanted}` entry")
@@ -378,6 +432,353 @@ def engine_problems(scenario: dict, genres: Path | None = None) -> list:
                 problems.append(f"timeline[{number}]: the last `move` at t={at:g} is not "
                                 f"followed by an `evaluate` at that instant")
     return problems
+
+
+def ability_problems(scenario: dict, kinds: dict) -> list:
+    """The names of an inline world's abilities (`world.abilities`): every ability a
+    grant, an activation or an `ungrant` names is one of them, every effect an
+    ability names is an effect of the world, every Input Action a `trigger` names is
+    bound to a grant, and every `held_by` of a `grants` check names an application.
+    Empty for a world without abilities. An ability a runtime must refuse to grant (a
+    `Cost` that is not Instant, an unknown task type) is not a problem here: the
+    scenario says that the runtime refuses it."""
+    world = scenario.get("world", {})
+    if "abilities" not in world:
+        return []
+    problems = []
+    names = [a["Name"] for a in world["abilities"]]
+    for duplicate in sorted({n for n in names if names.count(n) > 1}):
+        problems.append(f"duplicate ability name {duplicate!r}")
+    effects = {e["Name"] for e in world.get("effects", [])}
+
+    def tasks(listed):
+        for task in listed:
+            yield task
+            yield from tasks(task.get("Params", {}).get("Tasks", []))
+
+    for ability in world["abilities"]:
+        where = f"ability {ability['Name']!r}"
+        for key in ("Cost", "Cooldown"):
+            if key in ability and ability[key] not in effects:
+                problems.append(f"{where}: {key} names unknown effect {ability[key]!r}")
+        for task in tasks(ability.get("Tasks", [])):
+            effect = task.get("Params", {}).get("EffectClass")
+            if effect is not None and effect not in effects:
+                problems.append(f"{where}: task {task['Type']} names unknown effect {effect!r}")
+    grants = list(world.get("grants", []))
+    for effect in world.get("effects", []):
+        grants += effect.get("GrantedAbilities", [])
+    for grant in grants:
+        if grant["AbilityClass"] not in names:
+            problems.append(f"a grant names unknown ability {grant['AbilityClass']!r}")
+    inputs = {g["InputID"] for g in grants if "InputID" in g}
+    for number, step in enumerate(scenario["timeline"], start=1):
+        where = f"timeline[{number}]"
+        for key in ("activate", "grant", "ungrant"):
+            if key in step and step[key] not in names:
+                problems.append(f"{where}: {key} names unknown ability {step[key]!r}")
+        if "input" in step:
+            inputs.add(step["input"])
+    for number, step in enumerate(scenario["timeline"], start=1):
+        if "trigger" in step and step["trigger"] not in inputs:
+            problems.append(f"timeline[{number}]: trigger {step['trigger']!r} is the InputID "
+                            f"of no grant")
+    for number, expectation in enumerate(scenario["expect"], start=1):
+        for listed in expectation.get("grants", []) if expectation["check"] == "grants" else []:
+            if listed.get("held_by") is not None and kinds.get(listed["held_by"]) != "apply":
+                problems.append(f"expect[{number}]: held_by {listed['held_by']!r} is not the id "
+                                f"of an `apply` entry")
+            if listed["ability"] not in names:
+                problems.append(f"expect[{number}]: lists unknown ability {listed['ability']!r}")
+        if expectation["check"] == "active" and expectation["ability"] not in names:
+            problems.append(f"expect[{number}]: names unknown ability {expectation['ability']!r}")
+    return problems
+
+
+# ------------------------------------------------------------- persistence (§14)
+def persistence_problems(scenario: dict) -> list:
+    """The writing rules of `save` and `restore` entries that the schema cannot
+    state (README, "Saves and restores"). Empty for a scenario without them."""
+    timeline = scenario["timeline"]
+    if not any("save" in step or "restore" in step or "load" in step for step in timeline):
+        if any(e["check"] == "saved" for e in scenario["expect"]):
+            return ["a `saved` check names a save, and the timeline has none"]
+        if any(e["check"] == "load" for e in scenario["expect"]):
+            return ["a `load` check names a load, and the timeline has none"]
+        return []
+    problems, saves = [], {}
+    loads = [step for step in timeline if "load" in step]
+    for number, step in enumerate(timeline, start=1):
+        where = f"timeline[{number}]"
+        later = timeline[number] if number < len(timeline) else None
+        same_instant = later is not None and later["at"] == step["at"]
+        if "save" in step:
+            if step["save"] in saves:
+                problems.append(f"{where}: a second save named {step['save']!r}")
+            saves[step["save"]] = step["at"]
+            if same_instant and "restore" not in later:
+                problems.append(f"{where}: a save is the last entry of its instant, "
+                                f"or is followed by a restore only")
+        if "restore" in step:
+            if step["restore"] not in saves:
+                problems.append(f"{where}: restores {step['restore']!r}, which no earlier "
+                                f"entry saves")
+            elif saves[step["restore"]] < step["at"] and any(
+                    "apply" in other and saves[step["restore"]] < other["at"] <= step["at"]
+                    for other in timeline):
+                problems.append(f"{where}: an application between a save and its later "
+                                f"restore would hold a handle the restored controller "
+                                f"issues again")
+            elif saves[step["restore"]] < step["at"] and any(
+                    "grant" in other and saves[step["restore"]] < other["at"] <= step["at"]
+                    for other in timeline):
+                problems.append(f"{where}: a grant between a save and its later restore "
+                                f"would hold a grant handle the restored controller "
+                                f"issues again")
+            if same_instant:
+                problems.append(f"{where}: a restore is the last entry of its instant")
+        if "load" in step:
+            if same_instant:
+                problems.append(f"{where}: a load is the last entry of its instant")
+        if "apply" in step and "remove_at" in step and any(
+                step["at"] <= load["at"] < step["remove_at"] for load in loads):
+            problems.append(f"{where}: a removal after a load names a handle of the state "
+                            f"the load replaced")
+        if "grant" in step and "ungrant_at" in step and any(
+                step["at"] <= load["at"] < step["ungrant_at"] for load in loads):
+            problems.append(f"{where}: a grant removal after a load names a grant handle of "
+                            f"the state the load replaced")
+    for number, expectation in enumerate(scenario["expect"], start=1):
+        if expectation["check"] == "saved" and expectation["save"] not in saves:
+            problems.append(f"expect[{number}]: names save {expectation['save']!r}, which "
+                            f"no timeline entry writes")
+        if expectation["check"] == "load" and expectation["id"] not in \
+                {step["id"] for step in loads}:
+            problems.append(f"expect[{number}]: names load {expectation['id']!r}, which is "
+                            f"not the id of a `load` entry")
+    return problems
+
+
+_SNAPSHOT_VALIDATOR = None
+
+
+def snapshot_validator() -> Draft7Validator:
+    global _SNAPSHOT_VALIDATOR
+    if _SNAPSHOT_VALIDATOR is None:
+        schema = load_json(GC_SNAPSHOT_SCHEMA)
+        Draft7Validator.check_schema(schema)
+        _SNAPSHOT_VALIDATOR = Draft7Validator(schema)
+    return _SNAPSHOT_VALIDATOR
+
+
+def queue_index(record: dict) -> int:
+    policy = record.get("ExecutionPolicyState")
+    return policy.get("QueueIndex", 0) if isinstance(policy, dict) else 0
+
+
+def document_problems(document) -> list:
+    """What makes a captured document not a snapshot of the scenario's controller:
+    it is malformed (`form_problems`), or its `OwnerActorID` is not `controller`.
+    Empty for a well-formed snapshot."""
+    problems = form_problems(document)
+    if not problems and document["OwnerActorID"] != OWNER:
+        problems.append(f"OwnerActorID is {document['OwnerActorID']!r}, expected {OWNER!r}")
+    if not problems:
+        # GrantedAbilities is written in grant order (14.2), ascending handle order
+        # (8.1). Not a load refusal: a restore orders the grants by handle itself.
+        granted = [int(g["Handle"]) for g in document["GrantedAbilities"]]
+        if granted != sorted(granted):
+            problems.append("GrantedAbilities is not in grant order (ascending Handle)")
+        # A record's GrantHandles are in declaration order, which is the order the
+        # grants were made in (8.1): ascending.
+        for record in document["ActiveEffects"]:
+            held = [int(h) for h in record.get("GrantHandles", [])]
+            if held != sorted(held):
+                problems.append(f"the GrantHandles of record {record['Handle']} do not ascend")
+    return problems
+
+
+def form_problems(document) -> list:
+    """What makes a document `malformed` (§14.4.1): it does not validate against
+    `schemas/gc_snapshot.json`, or breaks a rule of its form that needs no game
+    data. Empty for a well-formed snapshot."""
+    errors = sorted(snapshot_validator().iter_errors(document), key=lambda e: list(e.path))
+    if errors:
+        where = "/".join(str(p) for p in errors[0].path) or "(root)"
+        return [f"the document does not validate against schemas/gc_snapshot.json at "
+                f"{where}: {errors[0].message}"]
+    problems = []
+    records = document["ActiveEffects"]
+    handles = [int(r["Handle"]) for r in records]
+    if len(set(handles)) != len(handles):
+        problems.append("a Handle is used twice")
+    if "LastEffectHandle" in document and handles and \
+            int(document["LastEffectHandle"]) < max(handles):
+        problems.append("LastEffectHandle is below a Handle")
+    # Grant handles: one sequence for the grants no instance holds and the grants
+    # each record holds (14.4.1). A waiting record with GrantHandles fails the schema.
+    granted = [int(g["Handle"]) for g in document["GrantedAbilities"]]
+    granted += [int(h) for r in records for h in r.get("GrantHandles", [])]
+    if len(set(granted)) != len(granted):
+        problems.append("a grant handle is used twice")
+    if "LastGrantHandle" in document and granted and \
+            int(document["LastGrantHandle"]) < max(granted):
+        problems.append("LastGrantHandle is below a grant handle")
+    waiting = [queue_index(r) > 0 for r in records]
+    if any(w and not later for w, later in zip(waiting, waiting[1:])):
+        problems.append("a running record is listed after a waiting record")
+    for name in dict.fromkeys(r["EffectClass"] for r in records if "ExecutionPolicyState" in r):
+        indices = sorted(queue_index(r) for r in records
+                         if r["EffectClass"] == name and "ExecutionPolicyState" in r)
+        if indices != list(range(len(indices))):
+            problems.append(f"the QueueIndex values of {name!r} are not 0 .. n-1")
+    for record in records:
+        progress = record.get("PeriodicState", {})
+        if queue_index(record) > 0 and (progress.get("PeriodElapsed", 0) != 0
+                                        or progress.get("ExecutionCount", 0) != 0):
+            problems.append(f"waiting record {record['Handle']} has period progress")
+    # §14.3.5: in a snapshot, ActivationOrder is on every running record or on none,
+    # and ascends strictly along them. (A waiting record with one fails the schema.)
+    ranks = [r.get("ActivationOrder") for r in records if queue_index(r) == 0]
+    given = [rank for rank in ranks if rank is not None]
+    if given and len(given) != len(ranks):
+        problems.append("some but not all running records carry an ActivationOrder")
+    elif any(a >= b for a, b in zip(given, given[1:])):
+        problems.append("the ActivationOrder values repeat or do not ascend")
+    return problems
+
+
+def load_refusal(document, sets: list, definitions: dict, curves: dict,
+                 abilities: frozenset = frozenset()):
+    """§14.4 step 0: `(reason, detail)` when the document must be refused, None
+    when it passes every check that changes nothing. `value-mismatch` needs the
+    restored state and is checked by the caller (`Reference.load`).
+
+    `sets` is `[(set name, [attribute names])]` the controller registers,
+    `definitions` the world's effects by name, `abilities` the abilities the world
+    knows (`world_abilities`). The world of a scenario has no region and no
+    `Executions`, so every document that names one of them is refused, and there
+    is never a cycle to find (`dependency-cycle` needs live magnitudes, which only
+    a runtime has)."""
+    version = document.get("Version") if isinstance(document, dict) else None
+    if type(version) is int and version != S.SNAPSHOT_VERSION:
+        return "unsupported-version", f"Version {version}"
+    problems = form_problems(document)
+    if problems:
+        return "malformed", problems[0]
+    if "Stream" in document:
+        raise CorpusError("a document names a controller stream, which the reference "
+                          "implementation does not model")
+
+    # unknown-reference: what the document names that the world does not have.
+    if document["OwnerActorID"] != OWNER:
+        return "unknown-reference", f"OwnerActorID {document['OwnerActorID']!r}"
+    registered = dict(sets)
+    for attribute_set in document["AttributeSets"]:
+        if attribute_set["Name"] not in registered:
+            return "unknown-reference", f"Attribute Set {attribute_set['Name']!r}"
+        for attribute in attribute_set["Attributes"]:
+            if attribute["Name"] not in registered[attribute_set["Name"]]:
+                return "unknown-reference", f"Attribute {attribute['Name']!r}"
+    for record in document["ActiveEffects"]:
+        if record["EffectClass"] not in definitions:
+            return "unknown-reference", f"effect {record['EffectClass']!r}"
+    for grant in document["GrantedAbilities"]:
+        if grant["AbilityClass"] not in abilities:
+            return "unknown-reference", f"ability {grant['AbilityClass']!r}"
+    for membership in document.get("Regions", []):
+        return "unknown-reference", f"region {membership['Region']!r}"
+
+    # content-mismatch: a record against the definition it names, and a
+    # registered attribute without a Base Value.
+    merged = set()
+    for record in document["ActiveEffects"]:
+        effect = definitions[record["EffectClass"]]
+        name = record["EffectClass"]
+        period = effect.get("Period", {}).get("Period")
+        if record["DurationPolicy"] != effect["DurationPolicy"]:
+            return "content-mismatch", f"{name}: DurationPolicy {record['DurationPolicy']}"
+        if ("PeriodicState" in record) != (period is not None):
+            return "content-mismatch", f"{name}: PeriodicState and Period disagree"
+        if period is not None and not record["PeriodicState"]["PeriodElapsed"] < period:
+            return "content-mismatch", f"{name}: PeriodElapsed is not below the Period"
+        sequence = effect.get("ExecutionPolicy") == "RunInSequence"
+        if ("ExecutionPolicyState" in record) != sequence:
+            return "content-mismatch", f"{name}: ExecutionPolicyState and policy disagree"
+        if effect.get("ExecutionPolicy") == "RunInMerge":
+            if name in merged:
+                return "content-mismatch", f"{name}: two records of a RunInMerge effect"
+            merged.add(name)
+        if "Stream" in record:
+            return "content-mismatch", f"{name}: a Stream on an effect without Executions"
+        # A running record holds one grant per entry of its effect (9.8): no ability
+        # of a core world is refused, so every entry grants. Absent counts as none.
+        if queue_index(record) == 0 and \
+                len(record.get("GrantHandles", [])) != len(effect.get("GrantedAbilities", [])):
+            return "content-mismatch", (f"{name}: GrantHandles are not as many as the "
+                                        f"grants of its effect")
+        try:
+            for modifier in effect.get("Modifiers", []):
+                magnitude_at(modifier["Magnitude"], record["Level"], curves)
+            magnitude_at(effect.get("Duration"), record["Level"], curves)
+        except UnresolvedCurve:
+            return "content-mismatch", f"{name}: a magnitude cannot be evaluated"
+    given = {a["Name"] for s in document["AttributeSets"] for a in s["Attributes"]}
+    for _, names in sets:
+        for attribute in names:
+            if attribute not in given:
+                return "content-mismatch", f"no Base Value for {attribute!r}"
+    return None
+
+
+def expected_record(expected: dict) -> dict:
+    """An expected record in the document's shape: `QueueIndex` is written flat."""
+    record = {k: v for k, v in expected.items() if k != "QueueIndex"}
+    if "QueueIndex" in expected:
+        record["ExecutionPolicyState"] = {"QueueIndex": expected["QueueIndex"]}
+    return record
+
+
+def record_problems(expected: dict, observed: dict, rel_tol: float, abs_tol: float) -> list:
+    """Differences between one expected record and one record of the document."""
+    want = expected_record(expected)
+    problems = []
+    for field in RECORD_FIELDS:
+        key = "ExecutionPolicyState" if field == "QueueIndex" else field
+        if key not in want:
+            if key in observed:
+                problems.append(f"{key} is {observed[key]!r}, expected none")
+            continue
+        if key not in observed:
+            problems.append(f"{key} is missing, expected {want[key]!r}")
+        elif key == "GrantHandles":
+            # A count: the handle numbers are the runtime's.
+            if len(observed[key]) != want[key]:
+                problems.append(f"GrantHandles holds {len(observed[key])} handle(s), "
+                                f"expected {want[key]}")
+        elif not values_equal(want[key], observed[key], rel_tol, abs_tol, key):
+            problems.append(f"{key} is {observed[key]!r}, expected {want[key]!r}")
+    return problems
+
+
+# Record fields that are integers: compared exactly. Every other number is a value
+# or a time, compared within the tolerance.
+INTEGER_FIELDS = frozenset({"Level", "ExecutionCount", "QueueIndex"})
+
+
+def values_equal(want, have, rel_tol: float, abs_tol: float, key: str = "") -> bool:
+    """Numbers within the tolerance (an integer field exactly), everything else
+    exactly, objects key by key."""
+    if isinstance(want, dict):
+        return isinstance(have, dict) and set(want) == set(have) and all(
+            values_equal(want[k], have[k], rel_tol, abs_tol, k) for k in want)
+    if isinstance(want, (bool, str)):
+        return type(have) is type(want) and have == want
+    if isinstance(want, (int, float)):
+        if key in INTEGER_FIELDS:
+            return type(have) is int and have == want
+        return numbers_equal(have, want, rel_tol, abs_tol)
+    return want == have
 
 
 # ------------------------------------------------------------------ curves (§9.4.2)
@@ -454,7 +855,7 @@ def load_pack(genres: Path, name: str) -> dict:
 CONVERTED_EFFECT_FIELDS = frozenset({
     "Name", "DurationPolicy", "Duration", "Period", "Modifiers", "GrantedTags",
     "ApplicationRequiredTags", "ApplicationBlockedTags", "ExecutionPolicy",
-    "MaxInstances", "Priority",
+    "MaxInstances", "Priority", "GrantedAbilities",
 })
 INERT_EFFECT_FIELDS = frozenset({"$schema", "EffectTags", "GameplayCues", "Metadata"})
 
@@ -482,7 +883,16 @@ def neutral_effect(document: dict, where: str) -> dict:
     effect = {k: document[k] for k in CONVERTED_EFFECT_FIELDS if k in document}
     if "Duration" in effect:
         effect["Duration"] = scalar_magnitude(effect["Duration"], f"{where}: {name} Duration")
+    if "GrantedAbilities" in effect:
+        effect["GrantedAbilities"] = grant_entries(effect["GrantedAbilities"])
     return effect
+
+
+def grant_entries(entries: list) -> list:
+    """A pack's `GrantedAbilities` entries with the fields a grant reads (§4.6, §9.8):
+    `AbilityClass`, `Level` (1 when absent) and `InputID` when given."""
+    return [{k: entry[k] for k in ("AbilityClass", "Level", "InputID") if k in entry}
+            for entry in entries]
 
 
 def pack_world(scenario: dict, genres: Path) -> dict:
@@ -532,7 +942,7 @@ def pack_world(scenario: dict, genres: Path) -> dict:
 
     startup, startup_levels = [], []
     if spec.get("startup_effects", True):
-        for active in controller.get("ActiveEffects", []):
+        for active in controller.get("StartupEffects", []):
             # §4.6: a configuration entry needs only its EffectClass, and may give a
             # Level (1 when it does not, §9.9). Every other field is snapshot state,
             # "ignored when a GC is created from a configuration".
@@ -541,8 +951,13 @@ def pack_world(scenario: dict, genres: Path) -> dict:
                                   f"EffectClass")
             startup.append(active["EffectClass"])
             startup_levels.append(active.get("Level", 1))
-    used = set(startup) | {step["apply"] for step in scenario["timeline"]}
+    used = set(startup) | {step["apply"] for step in scenario["timeline"] if "apply" in step}
     used |= {e["cost"] for e in scenario["expect"] if e["check"] == "affordable"}
+    # The effects a loaded document names, when the pack has them: one it does not
+    # have is an unknown reference the load refuses.
+    used |= {r.get("EffectClass") for step in scenario["timeline"] if "load" in step
+             for r in step["load"].get("ActiveEffects", []) if isinstance(r, dict)
+             and r.get("EffectClass") in pack.get("gameplay_effect", {})}
     effects = []
     for name in sorted(used):
         document = pack.get("gameplay_effect", {}).get(name)
@@ -566,6 +981,19 @@ def pack_world(scenario: dict, genres: Path) -> dict:
                     magnitude, attributes, written, modifier_where)
             else:
                 modifier["Magnitude"] = scalar_magnitude(magnitude, modifier_where)
+    # Grants: the controller's GrantedAbilities are made at creation, in declaration
+    # order, before the owned tags and the startup effects (§4.3 step 4), as an
+    # inline world's `grants` are. The world knows the abilities the pack declares,
+    # by name; the reference grants them and never runs one.
+    grants = grant_entries(controller.get("GrantedAbilities", []))
+    abilities = frozenset(pack.get("gameplay_ability", {}))
+    named = [g["AbilityClass"] for g in grants]
+    named += [g["AbilityClass"] for e in effects for g in e.get("GrantedAbilities", [])]
+    named += [step["grant"] for step in scenario["timeline"] if "grant" in step]
+    for name in named:
+        if name not in abilities:
+            raise CorpusError(f"{where}: a grant names {name!r}, which is no ability "
+                              f"of the pack")
     return {
         "attributes": list(attributes.values()),
         "effects": effects,
@@ -573,6 +1001,13 @@ def pack_world(scenario: dict, genres: Path) -> dict:
         "startup": startup,
         "startup_levels": startup_levels,
         "curves": usable_curves(pack.get("curve", {}).values()),
+        "grants": grants,
+        "abilities": abilities,
+        # The Attribute Sets the controller registers, for a snapshot.
+        "sets": [(registration["Name"],
+                  [a["Name"] for a in pack["attribute_set"][registration["Name"]]["Attributes"]
+                   if a["Name"] in attributes])
+                 for registration in controller.get("AttributeSets", [])],
     }
 
 
@@ -622,7 +1057,42 @@ def neutral_world(scenario: dict, genres: Path) -> dict:
         "startup": [],
         "startup_levels": [],
         "curves": usable_curves(world.get("curves", [])),
+        "grants": world.get("grants", []),
+        "abilities": world_abilities(scenario),
+        "sets": [(ATTRIBUTE_SET, [a["Name"] for a in world["attributes"]])],
     }
+
+
+def world_abilities(scenario: dict) -> frozenset:
+    """The abilities an inline world knows: a core world defines no ability, so it
+    knows the names its grants make, those of `world.grants`, of the effects'
+    `GrantedAbilities` and of the timeline's `grant` entries. A document that
+    grants another one names an unknown reference (14.4.1)."""
+    world = scenario.get("world", {})
+    names = {g["AbilityClass"] for g in world.get("grants", [])}
+    names |= {g["AbilityClass"] for e in world.get("effects", [])
+              for g in e.get("GrantedAbilities", [])}
+    names |= {step["grant"] for step in scenario["timeline"] if "grant" in step}
+    return frozenset(names)
+
+
+def has_grants(scenario: dict, genres: Path | None = None) -> bool:
+    """Whether the scenario's world can hold a grant: only then does a trace state
+    carry `grants` (README, "Run traces"). A pack world can when its controller's
+    configuration grants, an effect it uses grants or a `grant` entry grants."""
+    if "pack" not in scenario:
+        return bool(world_abilities(scenario))
+    world = pack_world(scenario, genres or ROOT / "genres")
+    return bool(world["grants"]
+                or any(e.get("GrantedAbilities") for e in world["effects"])
+                or any("grant" in step for step in scenario["timeline"]))
+
+
+def simulator_grants(grants: list) -> list:
+    """Grant entries (`AbilityClass`, `Level`, `InputID`) in the simulator's keys."""
+    return [{"ability": g["AbilityClass"],
+             **({"level": g["Level"]} if "Level" in g else {}),
+             **({"input": g["InputID"]} if "InputID" in g else {})} for g in grants]
 
 
 def simulator_effect(effect: dict, apply_at: float, remove_at=None, level: int = 1,
@@ -670,17 +1140,14 @@ def simulator_effect(effect: dict, apply_at: float, remove_at=None, level: int =
             entry[key] = effect[neutral]
     if remove_at is not None:
         entry["remove_at"] = remove_at
+    if effect.get("GrantedAbilities"):
+        entry["granted_abilities"] = simulator_grants(effect["GrantedAbilities"])
     return entry
 
 
-def simulator_config(scenario: dict, world: dict) -> tuple:
-    """`(config, {timeline id: index of its config entry})`.
-
-    Initialisation comes first, at t = 0 and in this order: the generated effect
-    holding the controller's owned tags, then its startup effects in declared
-    order. The timeline follows in file order, which is the application order of
-    entries that share an instant.
-    """
+def effect_definitions(scenario: dict, world: dict) -> dict:
+    """`{Name: effect}` of the world, each without the Modifiers on an attribute
+    the controller does not register (§9.1)."""
     where = scenario["id"]
     registered = {attribute["Name"] for attribute in world["attributes"]}
     by_name = {}
@@ -693,31 +1160,69 @@ def simulator_config(scenario: dict, world: dict) -> tuple:
             effect = {**effect, "Modifiers": [m for m in effect["Modifiers"]
                                               if m["Attribute"] in registered]}
         by_name[effect["Name"]] = effect
+    return by_name
+
+
+def simulator_config(scenario: dict, world: dict) -> tuple:
+    """`(config, {timeline id: index of its config entry}, details)`.
+
+    `details` holds what the simulator's config does not: `levels` (the Level of
+    each config entry), `generated` (the entry of the owned-tags effect),
+    `positions` (the timeline position of each config entry that has one),
+    `grants` (the configuration's grants) and `title_grants` (the timeline's
+    `grant` entries, each ordered among the applications of its instant by its
+    place in the file, and keyed by its timeline position).
+
+    Initialisation comes first, at t = 0 and in this order: the generated effect
+    holding the controller's owned tags, then its startup effects in declared
+    order. The timeline follows in file order, which is the application order of
+    entries that share an instant.
+    """
+    where = scenario["id"]
+    by_name = effect_definitions(scenario, world)
 
     def lookup(name):
         if name not in by_name:
             raise CorpusError(f"{where}: unknown effect {name!r}")
         return by_name[name]
 
-    entries = []
+    entries, levels, generated = [], [], []
     if world["owned_tags"]:
+        generated.append(len(entries))
+        levels.append(1)
         entries.append(simulator_effect(
             {"Name": OWNED_TAGS_EFFECT, "DurationPolicy": "Infinite",
              "GrantedTags": world["owned_tags"]}, 0.0))
     for name, level in zip(world["startup"], world["startup_levels"]):
+        levels.append(level)
         entries.append(simulator_effect(lookup(name), 0.0, None, level, world["curves"]))
 
-    indices = {}
+    indices, positions, seen, title_grants = {}, {}, set(), []
     previous = 0.0
-    for step in scenario["timeline"]:
+    for position, step in enumerate(scenario["timeline"]):
         if step["at"] < previous:
             raise CorpusError(f"{where}: timeline is not in time order at "
                               f"t={step['at']}")
         previous = step["at"]
         if "id" in step:
-            if step["id"] in indices:
+            if step["id"] in seen:
                 raise CorpusError(f"{where}: duplicate timeline id {step['id']!r}")
+            seen.add(step["id"])
+        if "grant" in step:
+            if step.get("ungrant_at", step["at"]) < step["at"]:
+                raise CorpusError(f"{where}: ungrant_at is before the grant's own time")
+            # Between the application before it and the one after it in the file.
+            grant = S.TitleGrant(position, step["grant"], step.get("level", 1),
+                                 step.get("input"),
+                                 None if "ungrant_at" not in step else float(step["ungrant_at"]))
+            title_grants.append((float(step["at"]), len(entries) - 0.5, grant))
+            continue
+        if "apply" not in step:
+            continue  # a save or a restore: a call, not a config entry
+        if "id" in step:
             indices[step["id"]] = len(entries)
+        positions[len(entries)] = position
+        levels.append(step.get("level", 1))
         entries.append(simulator_effect(lookup(step["apply"]), step["at"],
                                         step.get("remove_at"), step.get("level", 1),
                                         world["curves"]))
@@ -733,7 +1238,10 @@ def simulator_config(scenario: dict, world: dict) -> tuple:
     config = {"attributes": attributes, "effects": entries}
     if clamping:
         config["clamping"] = clamping
-    return config, indices
+    grants = [(g["ability"], g.get("level", 1), g.get("input"))
+              for g in simulator_grants(world["grants"])]
+    return config, indices, {"levels": levels, "generated": generated, "positions": positions,
+                             "grants": grants, "title_grants": title_grants}
 
 
 # ------------------------------------------------------------------ observations
@@ -759,26 +1267,109 @@ class Reference:
                               f"against a runtime with --results")
         self.scenario = scenario
         self.world = neutral_world(scenario, genres)
-        config, self.indices = simulator_config(scenario, self.world)
+        config, self.indices, details = simulator_config(scenario, self.world)
+        self.positions = details["positions"]
+        # Saves and restores are calls at the end of their instant, by timeline
+        # position. `calls` maps a save or restore entry's id to that position.
+        self.calls = {step["id"]: position for position, step in enumerate(scenario["timeline"])
+                      if "id" in step and "apply" not in step}
+        self.saves: dict = {}
+        # `{load id: (outcome, reason or None)}`
+        self.loads: dict = {}
+        calls = [(step["at"], position, self.call(step))
+                 for position, step in enumerate(scenario["timeline"])
+                 if "apply" not in step and "grant" not in step]
+        self.grants = has_grants(scenario, genres)
         try:
-            self.trace = S.run_trace(config, scenario["duration"])
+            self.trace = S.run_trace(config, scenario["duration"], details["levels"],
+                                     details["generated"], calls, details["grants"],
+                                     details["title_grants"])
         except S.ConfigError as exc:
             raise CorpusError(f"{scenario['id']}: the reference implementation "
                               f"rejects the scenario: {exc}") from exc
         self.clamping = {a["Name"]: a.get("Clamping", {}) for a in self.world["attributes"]}
-        # Config entries that come before the timeline: the generated owned-tags
-        # effect, then the startup effects (see `simulator_config`).
-        self.offset = (1 if self.world["owned_tags"] else 0) + len(self.world["startup"])
+
+    def call(self, step: dict):
+        """The simulator call of a `save` or `restore` entry."""
+        if "save" in step:
+            def save(engine, now):
+                document = engine.capture(now, OWNER, self.world["sets"])
+                problems = document_problems(document)
+                if problems:
+                    raise CorpusError(f"{self.scenario['id']}: the reference wrote an invalid "
+                                      f"snapshot {step['save']!r}: {problems[0]}")
+                self.saves[step["save"]] = document
+                engine.record_call(now, "save", step["save"])
+            return save
+
+        if "load" in step:
+            def load(engine, now):
+                document = json.loads(json.dumps(step["load"]))
+                refusal = self.refusal(document, engine, now)
+                if refusal is None:
+                    engine.restore(document, now, self.definition)
+                    self.loads[step["id"]] = ("loaded", None)
+                    engine.record_call(now, "loaded", step["id"])
+                else:
+                    # All or nothing (§14.4.1): the controller is left as it was.
+                    self.loads[step["id"]] = ("refused", refusal[0])
+                    engine.record_call(now, "refused", step["id"])
+            return load
+
+        def restore(engine, now):
+            # The document as written, read again: the restore shares nothing with
+            # the world it was captured from. It is checked as any load is.
+            document = json.loads(json.dumps(self.saves[step["restore"]]))
+            refusal = self.refusal(document, engine, now)
+            if refusal is not None:
+                raise CorpusError(f"{self.scenario['id']}: the reference refuses its own "
+                                  f"snapshot {step['restore']!r}: {refusal[0]} ({refusal[1]})")
+            engine.restore(document, now, self.definition)
+            engine.record_call(now, "restore", step["restore"])
+        return restore
+
+    def refusal(self, document, engine, now):
+        """§14.4 step 0 for `document` loaded into `engine` at `now`: `(reason,
+        detail)` or None. Step 6 is made on a copy of the engine, so a refused
+        load leaves the controller exactly as it was."""
+        definitions = effect_definitions(self.scenario, self.world)
+        found = load_refusal(document, self.world["sets"], definitions, self.world["curves"],
+                             self.world["abilities"])
+        if found is not None:
+            return found
+        trial = copy.deepcopy(engine)
+        trial.restore(json.loads(json.dumps(document)), now, self.definition)
+        current = trial.current_values()
+        for attribute_set in document["AttributeSets"]:
+            for attribute in attribute_set["Attributes"]:
+                if "CurrentValue" in attribute and not numbers_equal(
+                        current[attribute["Name"]], attribute["CurrentValue"]):
+                    return "value-mismatch", (f"{attribute['Name']} recomputes to "
+                                              f"{current[attribute['Name']]!r}")
+        return None
+
+    def definition(self, name: str, level: int):
+        """An effect of the world evaluated at `level`, as the simulator holds it."""
+        effects = effect_definitions(self.scenario, self.world)
+        if name not in effects:
+            raise CorpusError(f"{self.scenario['id']}: a snapshot names unknown effect {name!r}")
+        entry = simulator_effect(effects[name], 0.0, None, level, self.world["curves"])
+        return dataclasses.replace(S.parse_effects([entry])[0], level=level, instance_id=-1)
 
     def trace_document(self) -> dict:
         """The run as a trace (`trace.schema.json`): every event in processing
         order, each with the controller's complete state after it."""
         def state(event) -> dict:
-            return {"current": dict(event.attributes), "base": dict(event.base_values),
-                    "tags": {t: n for t, n in sorted(event.tags.items()) if n > 0}}
+            found = {"current": dict(event.attributes), "base": dict(event.base_values),
+                     "tags": {t: n for t, n in sorted(event.tags.items()) if n > 0}}
+            if self.grants:
+                found["grants"] = self.grant_list(event.grants, positions=True)
+            return found
 
         initial = {"current": dict(self.trace.initial_attributes),
                    "base": dict(self.trace.initial_base_values), "tags": {}}
+        if self.grants:
+            initial["grants"] = self.grant_list(self.trace.initial_grants, positions=True)
         events = []
         for event in self.trace.events:
             if event.effect == OWNED_TAGS_EFFECT:
@@ -786,31 +1377,90 @@ class Reference:
                 # owned tags are part of the state it is created with.
                 initial = state(event)
                 continue
-            entry = {"at": event.time, "event": EVENT_NAMES[event.kind],
-                     "effect": event.effect}
-            if event.application is not None and event.application >= self.offset:
-                entry["timeline"] = event.application - self.offset
+            if event.kind in ("grant", "ungrant"):
+                # A title grant (GrantAbility) and its removal (RemoveAbility).
+                step = self.scenario["timeline"][event.title]
+                entry = {"at": event.time, "event": EVENT_NAMES[event.kind],
+                         "ability": step["grant"]}
+                if event.kind == "grant":
+                    entry["timeline"] = event.title
+            elif event.kind in ("loaded", "refused"):
+                entry = {"at": event.time, "event": event.kind, "load": event.save,
+                         "timeline": event.call}
+                if event.kind == "refused":
+                    entry["reason"] = self.loads[event.save][1]
+            elif event.save is not None:
+                entry = {"at": event.time, "event": EVENT_NAMES[event.kind],
+                         "save": event.save, "timeline": event.call}
+            else:
+                entry = {"at": event.time, "event": EVENT_NAMES[event.kind],
+                         "effect": event.effect}
+                if event.application in self.positions:
+                    entry["timeline"] = self.positions[event.application]
             entry["state"] = state(event)
             events.append(entry)
         return {"scenario": self.scenario["id"], "duration": self.scenario["duration"],
                 "initial": initial, "events": events}
 
+    def grant_list(self, grants, positions: bool = False) -> list:
+        """The grants in grant order, as a `grants` check or a trace writes them:
+        `held_by` names the application whose instance holds the grant, by its
+        timeline `id` (or, in a trace, its timeline position). A grant held by an
+        instance no timeline entry applied (a startup effect's) has `held_by` null:
+        held, but by no entry. Handle numbers are the runtime's and are never written."""
+        listed = []
+        for grant in grants:
+            entry = {"ability": grant.ability, "level": grant.level}
+            if grant.input is not None:
+                entry["input"] = grant.input
+            if grant.holder:
+                position = self.positions.get(self.trace.creators.get(grant.holder))
+                if position is None:
+                    entry["held_by"] = None
+                elif positions:
+                    entry["held_by"] = position
+                else:
+                    step = self.scenario["timeline"][position]
+                    if "id" not in step:
+                        raise CorpusError(f"{self.scenario['id']}: timeline[{position + 1}] "
+                                          f"holds a grant a `grants` check lists, and has "
+                                          f"no id to name it by")
+                    entry["held_by"] = step["id"]
+            listed.append(entry)
+        return listed
+
     def index(self, timeline_id: str) -> int:
+        if timeline_id in self.calls and "grant" in self.scenario["timeline"][self.calls[timeline_id]]:
+            raise CorpusError(f"{self.scenario['id']}: timeline id {timeline_id!r} is a "
+                              f"grant, not an application")
+        if timeline_id in self.calls:
+            raise CorpusError(f"{self.scenario['id']}: timeline id {timeline_id!r} is a "
+                              f"save, a restore or a load, not an application")
         if timeline_id not in self.indices:
             raise CorpusError(f"{self.scenario['id']}: expectation names unknown "
                               f"timeline id {timeline_id!r}")
         return self.indices[timeline_id]
 
-    def snapshot(self, expectation: dict) -> tuple:
-        """`(current, base, explicit tag counts)` at the expectation's moment."""
+    def moment(self, expectation: dict):
+        """The trace event whose state is the expectation's moment, or None for the
+        controller as it was created."""
         trace = self.trace
         if "at" in expectation:
             t = expectation["at"]
             if t > self.scenario["duration"]:
                 raise CorpusError(f"{self.scenario['id']}: expectation at t={t} is "
                                   f"past the scenario's duration")
-            return trace.values_at(t), trace.base_values_at(t), trace.tag_counts_at(t)
+            return trace._last(t)
         key = "after" if "after" in expectation else "before"
+        if expectation[key] in self.calls:
+            position = self.calls[expectation[key]]
+            events = [i for i, e in enumerate(trace.events) if e.call == position
+                      or (e.kind == "grant" and e.title == position)]
+            if not events:
+                raise CorpusError(f"{self.scenario['id']}: timeline entry "
+                                  f"{expectation[key]!r} is never reached")
+            at = events[-1] if key == "after" else events[0] - 1
+            return trace.events[at] if at >= 0 else None
         index = self.index(expectation[key])
         event = trace.after_application(index)
         if event is None:
@@ -818,10 +1468,15 @@ class Reference:
                               f"{expectation[key]!r} is never reached")
         if key == "before":
             first = next(i for i, e in enumerate(trace.events) if e.application == index)
-            if first == 0:
-                return dict(trace.initial_attributes), dict(trace.initial_base_values), {}
-            event = trace.events[first - 1]
-        return event.attributes, event.base_values, event.tags
+            return trace.events[first - 1] if first else None
+        return event
+
+    def snapshot(self, expectation: dict) -> tuple:
+        """`(current, base, explicit tag counts)` at the expectation's moment."""
+        event = self.moment(expectation)
+        if event is None:
+            return dict(self.trace.initial_attributes), dict(self.trace.initial_base_values), {}
+        return dict(event.attributes), dict(event.base_values), dict(event.tags)
 
     def observe(self, expectation: dict) -> dict:
         check = expectation["check"]
@@ -840,6 +1495,10 @@ class Reference:
                 if key in expectation:
                     observed[key] = {tag: source.get(tag, 0) for tag in expectation[key]}
             return observed
+        if check == "grants":
+            event = self.moment(expectation)
+            return {"grants": self.grant_list(self.trace.initial_grants if event is None
+                                              else event.grants)}
         if check == "executions":
             return {"count": self.trace.tick_count(expectation["effect"],
                                                    expectation.get("until"))}
@@ -857,6 +1516,17 @@ class Reference:
             ]}
         if check == "affordable":
             return {"affordable": self.affordable(expectation["cost"], expectation["at"])}
+        if check == "saved":
+            if expectation["save"] not in self.saves:
+                raise CorpusError(f"{self.scenario['id']}: save {expectation['save']!r} is "
+                                  f"never reached")
+            return {"document": self.saves[expectation["save"]]}
+        if check == "load":
+            if expectation["id"] not in self.loads:
+                raise CorpusError(f"{self.scenario['id']}: load {expectation['id']!r} is "
+                                  f"never reached")
+            outcome, reason = self.loads[expectation["id"]]
+            return {"outcome": outcome, **({"reason": reason} if reason else {})}
         raise CorpusError(f"{self.scenario['id']}: unknown check {check!r}")
 
     def affordable(self, cost_name: str, t: float) -> bool:
@@ -903,11 +1573,12 @@ def numbers_equal(actual, expected, rel_tol: float = REL_TOL,
 
 
 def compare(expectation: dict, observed, rel_tol: float = REL_TOL,
-            abs_tol: float = ABS_TOL) -> list:
+            abs_tol: float = ABS_TOL, sets=None) -> list:
     """Differences between one expectation and its observation (empty = pass).
 
     The tolerances apply to attribute values and event times only; counts,
-    outcomes, event names and booleans are always compared exactly.
+    outcomes, event names and booleans are always compared exactly. `sets` is the
+    names of the Attribute Sets a snapshot of the scenario registers, in order.
     """
     if not isinstance(observed, dict):
         return [f"observation must be an object, got {observed!r}"]
@@ -928,6 +1599,10 @@ def compare(expectation: dict, observed, rel_tol: float = REL_TOL,
                     else numbers_equal(have, want, rel_tol, abs_tol)
                 if not same:
                     problems.append(f"{key}.{name}: expected {want!r}, got {have!r}")
+    elif check == "grants":
+        got = observed.get("grants")
+        if not grants_equal(expectation["grants"], got):
+            problems.append(f"grants: expected {expectation['grants']!r}, got {got!r}")
     elif check == "executions":
         if type(observed.get("count")) is not int or observed["count"] != expectation["count"]:
             problems.append(f"count: expected {expectation['count']!r}, got "
@@ -952,6 +1627,10 @@ def compare(expectation: dict, observed, rel_tol: float = REL_TOL,
         if observed.get("outcome") != expectation["outcome"]:
             problems.append(f"outcome: expected {expectation['outcome']!r}, got "
                             f"{observed.get('outcome')!r}")
+    elif check == "ungrant":
+        if observed.get("removed") is not expectation["removed"]:
+            problems.append(f"removed: expected {expectation['removed']!r}, got "
+                            f"{observed.get('removed')!r}")
     elif check == "active":
         if observed.get("active") is not expectation["active"]:
             problems.append(f"active: expected {expectation['active']!r}, got "
@@ -960,6 +1639,61 @@ def compare(expectation: dict, observed, rel_tol: float = REL_TOL,
         if observed.get("loaded") is not expectation["loaded"]:
             problems.append(f"loaded: expected {expectation['loaded']!r}, got "
                             f"{observed.get('loaded')!r}")
+    elif check == "load":
+        for key in ("outcome", "reason"):
+            if observed.get(key) != expectation.get(key):
+                problems.append(f"{key}: expected {expectation.get(key)!r}, got "
+                                f"{observed.get(key)!r}")
+    elif check == "saved":
+        problems += saved_problems(expectation, observed.get("document"), rel_tol, abs_tol, sets)
+    return problems
+
+
+def grants_equal(want: list, got) -> bool:
+    """Two grant lists are the same: the same entries in the same order, each with
+    the same keys, levels compared exactly."""
+    return isinstance(got, list) and len(got) == len(want) and all(
+        isinstance(g, dict) and set(g) == set(w)
+        and all(type(g[k]) is type(w[k]) and g[k] == w[k] for k in w)
+        for g, w in zip(got, want))
+
+
+def saved_problems(expectation: dict, document, rel_tol: float, abs_tol: float,
+                   sets=None) -> list:
+    """Differences between a `saved` check and the document a runtime wrote."""
+    problems = document_problems(document)
+    if problems:
+        return problems
+    names = [s["Name"] for s in document["AttributeSets"]]
+    if sets is not None and names != [name for name, _ in sets]:
+        problems.append(f"AttributeSets are {names}, expected {[name for name, _ in sets]}")
+    elif sets is not None:
+        # Every attribute the controller registers, and no other (a pack world
+        # registers the attributes it keeps).
+        for attribute_set, (name, wanted) in zip(document["AttributeSets"], sets):
+            held = sorted(a["Name"] for a in attribute_set["Attributes"])
+            if held != sorted(wanted):
+                problems.append(f"AttributeSet {name!r} holds {held}, expected {sorted(wanted)}")
+    if "base" in expectation:
+        bases = {a["Name"]: a["BaseValue"] for s in document["AttributeSets"]
+                 for a in s["Attributes"]}
+        for name, want in expectation["base"].items():
+            if not numbers_equal(bases.get(name), want, rel_tol, abs_tol):
+                problems.append(f"base.{name}: expected {want!r}, got {bases.get(name)!r}")
+    if "grants" in expectation:
+        # The grants no instance holds, in grant order, without their handles.
+        got = [{k: v for k, v in g.items() if k != "Handle"} for g in document["GrantedAbilities"]]
+        if not grants_equal(expectation["grants"], got):
+            problems.append(f"grants: expected {expectation['grants']!r}, got {got!r}")
+    if "effects" in expectation:
+        want, got = expectation["effects"], document["ActiveEffects"]
+        if len(want) != len(got):
+            names = [r["EffectClass"] for r in got]
+            problems.append(f"effects: expected {len(want)} record(s), got {len(got)} {names}")
+        else:
+            for number, (w, g) in enumerate(zip(want, got)):
+                problems += [f"effects[{number}] ({w['EffectClass']}): {p}"
+                             for p in record_problems(w, g, rel_tol, abs_tol)]
     return problems
 
 
@@ -982,6 +1716,11 @@ def state_problems(expected: dict, observed: dict, rel_tol: float, abs_tol: floa
                 problems.append(f"{key} {name} is {got[name]!r}, expected {want[name]!r}")
     if expected["tags"] != observed["tags"]:
         problems.append(f"tags are {observed['tags']!r}, expected {expected['tags']!r}")
+    if ("grants" in expected) != ("grants" in observed):
+        problems.append("grants are listed in one trace and not in the other")
+    elif "grants" in expected and not grants_equal(expected["grants"], observed["grants"]):
+        problems.append(f"grants are {observed.get('grants')!r}, expected "
+                        f"{expected.get('grants')!r}")
     return problems
 
 
@@ -1003,9 +1742,12 @@ def compare_traces(expected: dict, observed: dict, rel_tol: float = REL_TOL,
     if len(want) != len(got):
         problems.append(f"{len(got)} event(s), expected {len(want)}")
     for number, (e, o) in enumerate(zip(want, got)):
-        label = f"events[{number}] ({e['event']} {e['effect']} at {e['at']:g})"
-        if (o["event"], o.get("effect"), o.get("ability")) != (e["event"], e["effect"], None):
-            name = o.get("effect", o.get("ability"))
+        label = (f"events[{number}] ({e['event']} "
+                 f"{e.get('effect', e.get('save', e.get('load')))} at {e['at']:g})")
+        if (o["event"], o.get("effect"), o.get("ability"), o.get("save"), o.get("load"),
+                o.get("reason")) != (e["event"], e.get("effect"), e.get("ability"), e.get("save"),
+                                     e.get("load"), e.get("reason")):
+            name = o.get("effect", o.get("ability", o.get("save")))
             problems.append(f"{label}: is {o['event']} {name}")
             # Everything after an event out of place differs too: report the first.
             break
@@ -1086,6 +1828,264 @@ def check_traces(directory: Path, corpus: Path = DEFAULT_CORPUS, genres: Path | 
     return {"traces": compared, "validated": validated, "failures": failures}
 
 
+# ------------------------------------------------------------- round-trip pass
+# §14.1: a save is faithful. The round-trip pass runs a scenario again with a save
+# and an immediate restore of that save inserted at chosen instants, and requires
+# the same observations and the same trace (README, "The round-trip pass").
+ROUND_TRIP_SAVE = "round-trip-{}"
+# Why a scenario, or one instant of it, takes no insertion.
+SKIP_PERSISTENCE = "it saves, restores or loads already (series S)"
+SKIP_WORLD = "several controllers or a scene: no save in the format"
+SKIP_NO_INSTANT = "no `state` or `grants` check `at` an instant before its duration"
+SKIP_HARNESS = "an insertion breaks a writing rule of saves and restores"
+SKIP_ABILITY = "an ability may be active (§14.2: a save holds no attempt in progress)"
+
+
+def round_trip_plan(scenario: dict) -> tuple:
+    """`(instants, skipped instants by reason, reason the scenario is skipped or None)`.
+
+    The instants are every distinct `at` of a `state` or `grants` check (the two
+    checks of the controller's state at a moment) below the scenario's duration. An instant at or after the scenario's first `activate` or `trigger` entry takes no
+    insertion: an attempt may be in progress there, and a save holds none (§14.2,
+    as if cancelled), so the continuation rule does not cover it."""
+    world, pack = scenario.get("world", {}), scenario.get("pack", {})
+    if any(k in world or k in pack for k in ("controllers", "scene")):
+        return [], {}, SKIP_WORLD
+    if any(k in step for step in scenario["timeline"] for k in ("save", "restore", "load")) \
+            or any(e["check"] in ("saved", "load") for e in scenario["expect"]):
+        return [], {}, SKIP_PERSISTENCE
+    activations = [step["at"] for step in scenario["timeline"]
+                   if "activate" in step or "trigger" in step]
+    instants, skipped = [], {}
+    for t in sorted({e["at"] for e in scenario["expect"]
+                     if e["check"] in ("state", "grants") and "at" in e and e["at"] < scenario["duration"]}):
+        if activations and t >= min(activations):
+            skipped[SKIP_ABILITY] = skipped.get(SKIP_ABILITY, 0) + 1
+        else:
+            instants.append(t)
+    if not instants:
+        return [], skipped, SKIP_NO_INSTANT
+    return instants, skipped, None
+
+
+def round_trip_scenario(scenario: dict, instants: list) -> tuple:
+    """`(rewritten scenario, timeline positions of the inserted entries)`.
+
+    At each instant a `save` named `round-trip-<n>` and a `restore` of it are
+    inserted after the last timeline entry of that instant (before the first entry
+    of a later one). Nothing else changes: ids, expectations and duration stay."""
+    rewritten = copy.deepcopy(scenario)
+    timeline, pending, inserted = [], list(instants), []
+
+    def insert(t):
+        name = ROUND_TRIP_SAVE.format(len(inserted) // 2 + 1)
+        for entry in ({"at": t, "save": name}, {"at": t, "restore": name}):
+            inserted.append(len(timeline))
+            timeline.append({**entry, "comment": "round-trip pass (§14.1)"})
+
+    for step in scenario["timeline"]:
+        while pending and step["at"] > pending[0]:
+            insert(pending.pop(0))
+        timeline.append(copy.deepcopy(step))
+    while pending:
+        insert(pending.pop(0))
+    rewritten["timeline"] = timeline
+    return rewritten, inserted
+
+
+def round_trip_corpus(scenarios: list) -> dict:
+    """The pass over a corpus: `{"runs": [(original, rewritten, instants,
+    inserted positions)], "skipped": {reason: scenarios}, "skipped_instants":
+    {reason: instants}}`."""
+    runs, skipped, skipped_instants = [], {}, {}
+    for scenario in scenarios:
+        instants, lost, reason = round_trip_plan(scenario)
+        for key, count in lost.items():
+            skipped_instants[key] = skipped_instants.get(key, 0) + count
+        if reason is None:
+            rewritten, inserted = round_trip_scenario(scenario, instants)
+            if persistence_problems(rewritten):
+                reason = SKIP_HARNESS
+            else:
+                runs.append((scenario, rewritten, instants, inserted))
+                continue
+        skipped[reason] = skipped.get(reason, 0) + 1
+    return {"runs": runs, "skipped": skipped, "skipped_instants": skipped_instants}
+
+
+def round_trip_trace_problems(plain: dict, observed: dict, instants: list, inserted: list,
+                              rel_tol: float = REL_TOL, abs_tol: float = ABS_TOL) -> list:
+    """Problems that make the trace of a rewritten scenario a different run from the
+    plain trace. At each instant there must be one `saved` event and then one
+    `restored` event of its save, adjacent, the restore changing nothing; with them
+    taken out and timeline positions read back in the plain timeline, the trace
+    must be the plain one."""
+    problems = []
+    names = {ROUND_TRIP_SAVE.format(n) for n in range(1, len(instants) + 1)}
+    events = observed["events"]
+    for number, t in enumerate(instants, start=1):
+        name = ROUND_TRIP_SAVE.format(number)
+        at = [i for i, e in enumerate(events) if e.get("save") == name]
+        kinds = [events[i]["event"] for i in at]
+        if kinds != ["saved", "restored"] or at[1] != at[0] + 1:
+            problems.append(f"round trip {number} at {t:g}: events {kinds}, expected a "
+                            f"saved event and then a restored event")
+            continue
+        if not numbers_equal(events[at[0]]["at"], t, rel_tol, abs_tol):
+            problems.append(f"round trip {number}: saved at {events[at[0]]['at']!r}, "
+                            f"expected {t!r}")
+        problems += [f"round trip {number} at {t:g}: the restore changed the state: {p}"
+                     for p in state_problems(events[at[0]]["state"], events[at[1]]["state"],
+                                             rel_tol, abs_tol)]
+
+    def back(position):
+        return position - sum(1 for p in inserted if p < position)
+
+    def state(found):
+        found = copy.deepcopy(found)
+        for grant in found.get("grants", []):
+            if grant.get("held_by") is not None:
+                grant["held_by"] = back(grant["held_by"])
+        return found
+
+    stripped = copy.deepcopy(observed)
+    stripped["events"] = []
+    for event in events:
+        if event.get("save") in names:
+            continue
+        event = dict(event, state=state(event["state"]))
+        if "timeline" in event:
+            event["timeline"] = back(event["timeline"])
+        stripped["events"].append(event)
+    stripped["initial"] = state(observed["initial"])
+    return problems + compare_traces(plain, stripped, rel_tol, abs_tol)
+
+
+def run_round_trip(corpus: Path = DEFAULT_CORPUS, genres: Path | None = None, results=None,
+                   rel_tol: float = REL_TOL, abs_tol: float = ABS_TOL) -> dict:
+    """The round-trip pass. Returns `{"scenarios", "insertions", "checks",
+    "failures", "skipped", "skipped_instants"}`.
+
+    On the reference: each rewritten scenario's observations are compared with the
+    scenario's expectations, and its trace with the plain run's
+    (`round_trip_trace_problems`). With `results`: a runtime's observations of the
+    rewritten scenarios (`--round-trip-corpus`), one key per scenario of the pass."""
+    if results is None and (rel_tol, abs_tol) != (REL_TOL, ABS_TOL):
+        raise ValueError("a tolerance applies to `results` only: the reference "
+                         "implementation is held to the corpus's own")
+    genres = genres or corpus.parent.parent / "genres"
+    plan = round_trip_corpus(load_corpus(corpus, genres))
+    failures, checks, insertions = [], 0, 0
+    if results is not None:
+        unknown = sorted(set(results) - {original["id"] for original, *_ in plan["runs"]})
+        if unknown:
+            failures.append(f"results name scenario(s) not in the round-trip pass {unknown}")
+    for original, rewritten, instants, inserted in plan["runs"]:
+        sid = original["id"]
+        insertions += len(instants)
+        try:
+            reference = None
+            if results is None or not engine_parts(rewritten):
+                reference = Reference(rewritten, genres)
+            if results is None:
+                observations = [reference.observe(e) for e in rewritten["expect"]]
+                plain = Reference(original, genres).trace_document()
+                failures += [f"{sid}: round-trip trace: {p}" for p in round_trip_trace_problems(
+                    plain, reference.trace_document(), instants, inserted)]
+            else:
+                observations = results.get(sid)
+                if not isinstance(observations, list) or \
+                        len(observations) != len(rewritten["expect"]):
+                    failures.append(f"{sid}: results must hold one observation per "
+                                    f"expectation ({len(rewritten['expect'])})")
+                    continue
+        except CorpusError as exc:
+            failures.append(f"{sid}: round trip: {exc}")
+            continue
+        sets = reference.world["sets"] if reference else None
+        for number, (expectation, observed) in enumerate(
+                zip(rewritten["expect"], observations), start=1):
+            checks += 1
+            for problem in compare(expectation, observed, rel_tol, abs_tol, sets):
+                failures.append(f"{sid}: round trip: expect[{number}] "
+                                f"({where_of(expectation)}): {problem}")
+    return {"scenarios": len(plan["runs"]), "insertions": insertions, "checks": checks,
+            "failures": failures, "skipped": plan["skipped"],
+            "skipped_instants": plan["skipped_instants"]}
+
+
+def check_round_trip_traces(directory: Path, corpus: Path = DEFAULT_CORPUS,
+                            genres: Path | None = None, rel_tol: float = REL_TOL,
+                            abs_tol: float = ABS_TOL) -> dict:
+    """Compare a runtime's traces of the rewritten scenarios with the reference's
+    plain traces (`round_trip_trace_problems`). Every run of the pass the reference
+    can run needs `<id>.trace.json` in `directory`; one with engine parts is
+    validated against the schema only."""
+    genres = genres or corpus.parent.parent / "genres"
+    validator = trace_validator()
+    plan = round_trip_corpus(load_corpus(corpus, genres))
+    runs = plan["runs"]
+    known = {original["id"] for original, *_ in runs}
+    failures, compared, validated = [], 0, 0
+    for path in sorted(directory.iterdir()):
+        if not path.name.endswith(".trace.json") or path.name[:-11] not in known:
+            failures.append(f"{path.name}: not the trace of a scenario of the round-trip pass")
+    for original, rewritten, instants, inserted in runs:
+        sid = original["id"]
+        path = directory / f"{sid}.trace.json"
+        engine = bool(engine_parts(original))
+        if not path.is_file():
+            if not engine:
+                failures.append(f"{sid}: no trace ({path.name})")
+            continue
+        try:
+            observed = load_json(path)
+        except CorpusError as exc:
+            failures.append(str(exc))
+            continue
+        errors = sorted(validator.iter_errors(observed), key=lambda e: list(e.path))
+        if errors:
+            location = "/".join(str(p) for p in errors[0].path) or "(root)"
+            failures.append(f"{sid}: trace does not match trace.schema.json at "
+                            f"{location}: {errors[0].message}")
+            continue
+        if engine:
+            validated += 1
+            continue
+        compared += 1
+        try:
+            plain = Reference(original, genres).trace_document()
+        except CorpusError as exc:
+            failures.append(str(exc))
+            continue
+        failures += [f"{sid}: round-trip trace: {p}" for p in round_trip_trace_problems(
+            plain, observed, instants, inserted, rel_tol, abs_tol)]
+    return {"traces": compared, "validated": validated, "failures": failures,
+            "skipped": plan["skipped"], "skipped_instants": plan["skipped_instants"]}
+
+
+def round_trip_summary(outcome: dict) -> list:
+    """The lines the pass prints before its summary: what was skipped, by reason."""
+    lines = [f"round trip: {count} scenario(s) skipped: {reason}"
+             for reason, count in sorted(outcome["skipped"].items())]
+    lines += [f"round trip: {count} instant(s) skipped: {reason}"
+              for reason, count in sorted(outcome["skipped_instants"].items())]
+    return lines
+
+
+def write_round_trip(out: Path, corpus: Path = DEFAULT_CORPUS,
+                     genres: Path | None = None) -> int:
+    """Write the rewritten scenario of every run of the pass to `out/<id>.json`:
+    what a runtime's adapter executes for `--results ... --round-trip`."""
+    genres = genres or corpus.parent.parent / "genres"
+    out.mkdir(parents=True, exist_ok=True)
+    runs = round_trip_corpus(load_corpus(corpus, genres))["runs"]
+    for _, rewritten, _, _ in runs:
+        (out / f"{rewritten['id']}.json").write_text(
+            json.dumps(rewritten, indent=2) + "\n", encoding="utf-8")
+    return len(runs)
+
+
 def where_of(expectation: dict) -> str:
     for key in ("at", "after", "before", "until", "id"):
         if key in expectation:
@@ -1136,10 +2136,11 @@ def run(corpus: Path = DEFAULT_CORPUS, genres: Path | None = None, results=None,
         except CorpusError as exc:
             failures.append(str(exc))
             continue
+        sets = reference.world["sets"] if reference else None
         for number, (expectation, observed) in enumerate(
                 zip(scenario["expect"], observations), start=1):
             checks += 1
-            for problem in compare(expectation, observed, rel_tol, abs_tol):
+            for problem in compare(expectation, observed, rel_tol, abs_tol, sets):
                 failures.append(f"{sid}: expect[{number}] ({where_of(expectation)}): "
                                 f"{problem}")
     return {"scenarios": len(scenarios), "checks": checks, "failures": failures}
@@ -1180,7 +2181,29 @@ def main(argv=None) -> int:
     parser.add_argument("--abs-tol", type=tolerance, default=ABS_TOL, metavar="TOL",
                         help="absolute tolerance for attribute values and event times "
                              f"in --results (default and minimum: {ABS_TOL:g})")
+    parser.add_argument("--round-trip", action="store_true",
+                        help="the round-trip pass (§14.1): run every eligible scenario "
+                             "again with a save and a restore inserted at the instants of "
+                             "its state checks, and require the same observations and "
+                             "trace; with --results or --traces, check a runtime's run "
+                             "of the rewritten scenarios")
+    parser.add_argument("--round-trip-corpus", type=Path, metavar="DIR",
+                        help="write the rewritten scenario of every run of the round-trip "
+                             "pass to DIR/<id>.json, for a runtime's adapter")
     args = parser.parse_args(argv)
+    if args.round_trip_corpus:
+        try:
+            written = write_round_trip(args.round_trip_corpus, args.corpus, args.genres)
+        except CorpusError as exc:
+            for line in str(exc).splitlines():
+                print(f"FAIL {line}")
+            print("core conformance: FAILED — the corpus could not be loaded")
+            return 1
+        print(f"wrote {written} round-trip scenario(s) to {args.round_trip_corpus}")
+        if not args.round_trip:
+            return 0
+    if args.round_trip and args.trace:
+        parser.error("--trace cannot be combined with --round-trip")
     loosened = (args.rel_tol, args.abs_tol) != (REL_TOL, ABS_TOL)
     if loosened and not (args.results or args.traces):
         parser.error("--rel-tol and --abs-tol apply to --results and --traces only: "
@@ -1192,8 +2215,8 @@ def main(argv=None) -> int:
         try:
             if not args.traces.is_dir():
                 raise CorpusError(f"trace directory {args.traces} does not exist")
-            outcome = check_traces(args.traces, args.corpus, args.genres,
-                                   args.rel_tol, args.abs_tol)
+            check = check_round_trip_traces if args.round_trip else check_traces
+            outcome = check(args.traces, args.corpus, args.genres, args.rel_tol, args.abs_tol)
         except CorpusError as exc:
             for line in str(exc).splitlines():
                 print(f"FAIL {line}")
@@ -1201,13 +2224,42 @@ def main(argv=None) -> int:
             return 1
         for failure in outcome["failures"]:
             print(f"FAIL {failure}")
-        mode = "traces"
+        mode = "round-trip, traces" if args.round_trip else "traces"
+        if args.round_trip:
+            for line in round_trip_summary(outcome):
+                print(line)
         if loosened:
             mode += f", rel-tol {args.rel_tol:g}, abs-tol {args.abs_tol:g}"
         status = "FAILED" if outcome["failures"] else "ok"
         print(f"core conformance ({mode}): {status} — {outcome['traces']} trace(s) "
               f"compared, {outcome['validated']} validated only, "
               f"{len(outcome['failures'])} failure(s)")
+        return 1 if outcome["failures"] else 0
+    if args.round_trip:
+        try:
+            results = load_json(args.results) if args.results else None
+            if results is not None and not isinstance(results, dict):
+                raise CorpusError(f"{args.results.name}: expected an object keyed by "
+                                  f"scenario id")
+            outcome = run_round_trip(args.corpus, args.genres, results, args.rel_tol,
+                                     args.abs_tol)
+        except CorpusError as exc:
+            for line in str(exc).splitlines():
+                print(f"FAIL {line}")
+            print("core conformance: FAILED — the corpus could not be loaded")
+            return 1
+        for failure in outcome["failures"]:
+            print(f"FAIL {failure}")
+        for line in round_trip_summary(outcome):
+            print(line)
+        mode = "round-trip, " + ("results" if args.results else "reference")
+        if loosened:
+            mode += f", rel-tol {args.rel_tol:g}, abs-tol {args.abs_tol:g}"
+        status = "FAILED" if outcome["failures"] else "ok"
+        skipped = sum(outcome["skipped"].values())
+        print(f"core conformance ({mode}): {status} — {outcome['scenarios']} scenarios, "
+              f"{outcome['insertions']} insertions, {outcome['checks']} checks, "
+              f"{skipped} scenarios skipped, {len(outcome['failures'])} failure(s)")
         return 1 if outcome["failures"] else 0
     try:
         results = load_json(args.results) if args.results else None

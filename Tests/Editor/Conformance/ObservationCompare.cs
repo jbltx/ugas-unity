@@ -53,6 +53,26 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 case "affordable":
                     Exact(x["affordable"], o, "affordable", where, failures);
                     break;
+                case "saved":
+                    SnapshotDocument.Compare(x, o.TryGetValue("document", out var doc) ? doc as Dictionary<string, object> : null, where, failures);
+                    break;
+                case "load":
+                    Exact(x["outcome"], o, "outcome", where, failures);
+                    if (x.TryGetValue("reason", out var reason)) Exact(reason, o, "reason", where, failures);
+                    break;
+                case "ungrant":
+                    Exact(x["removed"], o, "removed", where, failures);
+                    break;
+                case "grants":
+                {
+                    // Every grant in grant order; `input` and `held_by` must be there exactly when expected (a null
+                    // `held_by` is a grant held by an instance no entry applied, a missing one a grant no instance holds).
+                    var expected = (List<object>)x["grants"];
+                    var got = o.TryGetValue("grants", out var g) ? g as List<object> : null;
+                    if (got == null || !GrantsEqual(expected, got))
+                        failures.Add($"{where} grants: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
+                    break;
+                }
                 case "events":
                 {
                     var expected = (List<object>)x["sequence"];
@@ -62,6 +82,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     break;
                 }
             }
+        }
+
+        private static bool GrantsEqual(List<object> expected, List<object> got)
+        {
+            if (expected.Count != got.Count) return false;
+            for (int i = 0; i < expected.Count; i++)
+            {
+                var e = (Dictionary<string, object>)expected[i];
+                var g = (Dictionary<string, object>)got[i];
+                if (e.Count != g.Count) return false;
+                foreach (var kv in e)
+                    if (!g.TryGetValue(kv.Key, out var v) || !NumberEquals(kv.Value, v, 0)) return false;
+            }
+            return true;
         }
 
         private static bool SequenceEquals(List<object> expected, List<object> got)

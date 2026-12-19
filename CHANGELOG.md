@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pinned to UGAS spec 1.0.0-draft.21 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+  (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
+  `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
+  `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
+- The importer refuses an Instant effect that has `GrantedAbilities` (§9.8).
+- Conformance driver: scenario key `startup_effects`, placement `StartupEffects` objects, and core series S
+  (`save`, `restore` and `load` timeline entries, `saved` and `load` checks). An inline world's set is named
+  `attributes`. `sync.sh` also vendors `schemas/gc_snapshot.json`. New runtime gaps are listed in `KnownFailures`.
+- Conformance driver (draft.21): `world.grants`, inline `world.abilities`, `grant` entries with `ungrant_at`,
+  `trigger` and `ungrant` entries, `activate` with a `handle`, and the `grants` and `ungrant` checks. A `saved` check
+  compares `grants`. Pack and inline configurations now make their `GrantedAbilities` through the runtime at creation
+  (§4.3). Effect grants, grant handles and InputID fan-out are not in the runtime yet: series H, `G17`/`G18`,
+  `S44`–`S53` and `E37`–`E52` are listed in `KnownFailures`.
+- `ci/conformance~/run.sh`: `UGAS_ROUNDTRIP=1` also runs the core round-trip pass (§14.1) through the new
+  `RoundTrip` test category.
+
 ### Added
 
 - §11.5: axis bindings. `BindingKind.Axis` reads `Inputs` as independent X/Y/Z components, or one 2D input
