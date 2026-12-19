@@ -818,12 +818,21 @@ namespace Jbltx.Ugas.Runtime
             return true;
         }
 
+        // The handle an instance is known by: while a restore holds it off a saved handle (BeginRestoreHandles), the
+        // one it was applied under, not the temporary one.
+        private int PublicHandle(ActiveGameplayEffect a)
+        {
+            if (a.Handle >= 0) return a.Handle;
+            int moved = _movedOnRestore.FindIndex(m => m.record == a);
+            return moved >= 0 ? _movedOnRestore[moved].from : a.Handle;
+        }
+
         private bool RemoveEffectCore(int handle)
         {
             int idx = _active.FindIndex(a => a.Handle == handle);
             if (idx >= 0)
             {
-                Emit(EffectEventKind.Removed, _active[idx].Definition, handle, Now);
+                Emit(EffectEventKind.Removed, _active[idx].Definition, PublicHandle(_active[idx]), Now);
                 RemoveAt(idx, Now);
                 return true;
             }
@@ -832,8 +841,11 @@ namespace Jbltx.Ugas.Runtime
             int p = _pending.FindIndex(a => a.Handle == handle);
             if (p >= 0)
             {
-                Emit(EffectEventKind.Removed, _pending[p].Definition, handle, Now);
-                Return(_pending[p]);
+                var queued = _pending[p];
+                Emit(EffectEventKind.Removed, queued.Definition, PublicHandle(queued), Now);
+                int moved = _movedOnRestore.FindIndex(m => m.record == queued);
+                if (moved >= 0) _movedOnRestore.RemoveAt(moved);
+                Return(queued);
                 _pending.RemoveAt(p);
                 return true;
             }

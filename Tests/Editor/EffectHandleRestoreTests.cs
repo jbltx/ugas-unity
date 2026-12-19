@@ -601,6 +601,35 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(live, Is.Empty);
         }
 
+        // Review PR 105 (round 9), finding 2: an instance removed while a restore has it off its saved handle reports
+        // its Removed event under the handle it was applied with, not the temporary one.
+        [Test]
+        public void Restore_RemovingAParkedRegionInstance_ReportsItsOriginalHandle()
+        {
+            var buff = MmcBuff();
+            var src = GcWithHealth();
+            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            src.ApplyEffect(buff);
+            var snapshot = src.CaptureSnapshot(); // saves handle 1
+
+            var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
+            var gc = GcWithHealth();
+            var mmc = new CallbackMMC();
+            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var region = world.AddRegion(RegionOf(aura), Vector3.zero);
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(1));
+            var removedHandles = new List<int>();
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Removed && e.EffectName == "Aura") removedHandles.Add(e.Handle); };
+            bool released = false;
+            mmc.OnCalculate = () => { if (!released) released = world.RemoveRegion(region); };
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(released, Is.True);
+            Assert.That(removedHandles, Is.EqualTo(new[] { 1 }));
+        }
+
         private GameplayEffectDefinition MmcBuff()
         {
             var buff = ScriptableObject.CreateInstance<GameplayEffectDefinition>();

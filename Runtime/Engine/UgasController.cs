@@ -1921,6 +1921,10 @@ namespace Jbltx.Ugas.Runtime
             // outer restore's handle bookkeeping, so it is refused before anything changes.
             if (_restoring)
                 throw new UgasException("RestoreSnapshot cannot run while another restore on this controller is in progress.");
+            // A restore started from a callback of an instance's teardown (e.g. a cancel callback of its grants) would
+            // reuse its handle before its cues stop, so it is refused too.
+            if (_effects != null && _effects.EndingEffects.Count > 0)
+                throw new UgasException("RestoreSnapshot cannot run while an effect on this controller is being removed.");
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
