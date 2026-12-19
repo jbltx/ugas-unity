@@ -139,6 +139,20 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void LevelCurveInput_ReadsTheSpecLevel_NotAnAttributeNamedLevel()
+        {
+            // §9.4.2: CurveInput Level is the EffectSpec.Level, so an Attribute named Level is no input and
+            // A <- curve(Level) with Level <- A is no cycle; A keeps tracking the spec level (1) when Level changes.
+            var gc = Controller(Attr("A", 0f), Attr("Level", 50f));
+            RegisterRamp(gc);
+            Assert.That(gc.ApplyEffect(Effect("Scaled", DurationPolicy.Infinite, CurveMod("A", "Level"))), Is.Not.Null);
+            Assert.That(gc.GetCurrentValue("A"), Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(gc.ApplyEffect(Effect("Feedback", DurationPolicy.Infinite, Mod("Level", "A", MagnitudeSource.Target))), Is.Not.Null);
+            Assert.That(gc.GetCurrentValue("A"), Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(gc.GetCurrentValue("Level"), Is.EqualTo(51f).Within(1e-4f));
+        }
+
+        [Test]
         public void SelfReference_IsACycleByItself()
         {
             var gc = Controller(Attr("Strength", 10f));

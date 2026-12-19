@@ -1498,7 +1498,8 @@ namespace Jbltx.Ugas.Runtime
                     // value is read (CanResolveCurves), so it never falls back to the flat Value; 0 is never used.
                     if (string.IsNullOrEmpty(magnitude.Curve)) return magnitude.Value;
                     if (!TryGetCurve(magnitude.Curve, out var curve)) return 0f;
-                    float input = string.IsNullOrEmpty(magnitude.CurveInput)
+                    // §9.4.2: CurveInput Level is the EffectSpec.Level, never an Attribute that happens to be named Level.
+                    float input = string.IsNullOrEmpty(magnitude.CurveInput) || magnitude.CurveInput == "Level"
                         ? level
                         : (FindAttribute(magnitude.CurveInput)?.CurrentValue ?? level);
                     return magnitude.Value * curve(input);
