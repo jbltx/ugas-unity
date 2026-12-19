@@ -115,6 +115,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 Live Observed(Dictionary<string, object> x) => Of(x.TryGetValue("controller", out var c) ? (string)c : null);
 
                 var handles = new Dictionary<int, int?>();
+                // `held_by` names the timeline entry whose application made the instance that holds a grant (§9.8).
+                // Effect handles are controller-local: the entry must also have applied to the observed controller.
+                var appliedTo = new Dictionary<int, UgasController>();
+                HeldBy = (gc, effect) =>
+                {
+                    foreach (var e in s.Timeline)
+                        if (e.Id != null && e.Apply != null && handles.TryGetValue(e.Index, out var h) && h == effect
+                            && appliedTo.TryGetValue(e.Index, out var on) && on == gc) return e.Id;
+                    return null;
+                };
                 var saves = new Dictionary<string, GCSnapshot>();
                 var activated = new Dictionary<int, GameplayAbility>();
                 // The grant each `grant` entry made, for its `ungrant_at` and for an `activate` whose handle names it.
@@ -164,9 +174,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                         else if (entry.Ungrant != null)
                         {
-                            // RemoveAbility on a grant an effect instance holds (§9.8 rule 5): the runtime's effects hold no
-                            // grant, so there is no grant to name and no call is made.
-                            Note(world, $"`ungrant` {entry.Ungrant} (no grant held by an effect instance, §9.8)");
+                            // Title code's RemoveAbility (§4.5) on the grant the entry's handle names.
+                            var named = GrantOf(s, entry, entry.Ungrant, actor.Gc, granted, handles);
+                            bool removed = named.IsValid && actor.Gc.RemoveAbility(named);
+                            for (int i = 0; i < s.Expect.Count; i++)
+                                if ((string)s.Expect[i]["check"] == "ungrant" && (string)s.Expect[i]["id"] == entry.Id)
+                                    observations[i] = new Dictionary<string, object> { ["removed"] = removed };
                         }
                         else if (entry.Activate != null)
                         {
@@ -180,15 +193,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 wasActive = ActiveGrants(actor.Gc, entry.Activate);
                                 ok = actor.Gc.TryActivateAbilityByName(entry.Activate, target);
                             }
-                            else if ((grant = GrantOf(s, entry, actor.Gc, granted)).IsValid)
+                            else if ((grant = GrantOf(s, entry, entry.Activate, actor.Gc, granted, handles)).IsValid)
                                 ok = actor.Gc.TryActivateAbility(grant, target);
                             else
-                                Note(world, $"`activate` {entry.Activate} by handle {MiniJson.Write(entry.Handle)} (no grant held by an effect instance, §9.8)");
+                                Note(world, $"`activate` {entry.Activate} by handle {MiniJson.Write(entry.Handle)} (no such grant)");
                             if (ok == true)
                             {
+                                // An attempt that ended within the call (its grant removed by its own task, §9.8 rule 6)
+                                // has no running grant left to cancel.
                                 var started = grant.IsValid ? actor.Gc.GetAbility(grant) : NewlyActive(actor.Gc, entry.Activate, wasActive);
-                                activated[entry.Index] = started;
-                                attempt[started] = entry.Index;
+                                if (started != null)
+                                {
+                                    activated[entry.Index] = started;
+                                    attempt[started] = entry.Index;
+                                }
                             }
                             if (ok.HasValue) RecordActivation(s, observations, entry, ok.Value);
                         }
@@ -200,6 +218,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 ? actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level, source)
                                 : actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level);
                             handles[entry.Index] = instance != null ? instance.Handle : (int?)null;
+                            appliedTo[entry.Index] = actor.Gc;
                             RecordOutcome(s, observations, entry, actor.Events, first);
                         }
                         Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
@@ -255,10 +274,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                         else
                         {
-                            // The runtime reports a refusal as an exception with no §14.4.1 reason, so none is observed.
+                            // A refusal is an exception; a SnapshotRefusedException carries its §14.4.1 reason.
                             // Any throw is a refusal here, so one load never aborts the rest of the scenario.
                             var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
                             try { gc.RestoreSnapshot(SnapshotDocument.Read(entry.Load, world, gc)); }
+                            catch (SnapshotRefusedException e) { outcome["outcome"] = "refused"; outcome["reason"] = e.Reason; }
                             catch (Exception) { outcome["outcome"] = "refused"; }
                             for (int i = 0; i < s.Expect.Count; i++)
                                 if ((string)s.Expect[i]["check"] == "load" && (string)s.Expect[i]["id"] == entry.Id)
@@ -364,15 +384,25 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         // The checks observed at one moment (`at`, `before` or `after` an entry): `state` and `grants`.
         private static bool IsMoment(Dictionary<string, object> x) => (string)x["check"] == "state" || (string)x["check"] == "grants";
 
-        // The grant an `activate` handle names: the one a `grant` entry made, or the n-th grant of the ability in
-        // grant order. A grant an effect instance holds (`held_by`) does not exist here: the runtime's effects make none.
-        private static AbilitySpecHandle GrantOf(Scenario s, TimelineEntry entry, UgasController gc, Dictionary<int, AbilitySpecHandle> granted)
+        // The grant an `activate` or `ungrant` handle names: the one a `grant` entry made, the grant of the ability that
+        // the instance an `apply` entry made holds (`held_by`, §9.8), or the n-th grant of the ability in grant order.
+        internal static AbilitySpecHandle GrantOf(Scenario s, TimelineEntry entry, string ability, UgasController gc,
+            Dictionary<int, AbilitySpecHandle> granted, Dictionary<int, int?> applied)
         {
             if (entry.Handle.TryGetValue("grant", out var id))
                 return granted.TryGetValue(s.Entry((string)id).Index, out var g) ? g : AbilitySpecHandle.Invalid;
+            if (entry.Handle.TryGetValue("held_by", out var by))
+            {
+                if (!applied.TryGetValue(s.Entry((string)by).Index, out var effect) || !effect.HasValue) return AbilitySpecHandle.Invalid;
+                // `entry` counts the instance's grants of the ability from 0, in declaration order (default 0).
+                int skip = entry.Handle.TryGetValue("entry", out var nth) ? (int)Scenario.Num(nth) : 0;
+                foreach (var a in gc.GetGrantedAbilities())
+                    if (a.HeldByEffect == effect.Value && a.Definition.AbilityName == ability && skip-- == 0) return a.Handle;
+                return AbilitySpecHandle.Invalid;
+            }
             if (entry.Handle.TryGetValue("position", out var pos))
             {
-                var handles = gc.GetAbilityHandles(entry.Activate);
+                var handles = gc.GetAbilityHandles(ability);
                 int n = (int)Scenario.Num(pos);
                 return n >= 0 && n < handles.Count ? handles[n] : AbilitySpecHandle.Invalid;
             }
@@ -401,8 +431,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             return firstActive ?? gc.GetAbility(ability);
         }
 
-        // What GetGrantedAbilities (§4.5) returns, in grant order. None is held by an effect instance, so none has
-        // `held_by`.
+        // The `apply` entry whose instance has this effect handle, or null (set per scenario run).
+        [ThreadStatic] private static Func<UgasController, int, string> HeldBy;
+
+        // What GetGrantedAbilities (§4.5) returns, in grant order. A grant an instance holds has `held_by`: the entry
+        // that applied the instance, or null for an instance no entry applied (a startup effect).
         private static Dictionary<string, object> ObserveGrants(UgasController gc)
         {
             var list = new List<object>();
@@ -410,6 +443,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 var d = new Dictionary<string, object> { ["ability"] = a.Definition.AbilityName, ["level"] = a.Level };
                 if (!string.IsNullOrEmpty(a.InputID)) d["input"] = a.InputID;
+                if (a.HeldByEffect != 0) d["held_by"] = HeldBy?.Invoke(gc, a.HeldByEffect);
                 list.Add(d);
             }
             return new Dictionary<string, object> { ["grants"] = list };

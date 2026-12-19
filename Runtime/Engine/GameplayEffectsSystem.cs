@@ -124,6 +124,42 @@ namespace Jbltx.Ugas.Runtime
             else notification();
         }
 
+        // Holds a notification until the current operation commits (inline when none is open).
+        internal void Hold(Action notification)
+        {
+            if (_opDepth > 0 || _flushing) _eventBuffer.Add(notification);
+            else notification();
+        }
+
+        // Notifications that wait only for the effect mutation that raised them (a tag change, §9.8 rules 1 and 4).
+        // While the world processes an instant (UgasWorld.ProcessInstant, the only settle point) they run once each
+        // due wait, execution or expiry settles, before the instant goes on, so a handler sees (and applies at) the
+        // instant it happened whatever the tick size (§9.3); otherwise they join the operation's held events.
+        private readonly Queue<Action> _settleBuffer = new Queue<Action>();
+
+        internal void HoldUntilSettled(Action notification)
+        {
+            if (World.ProcessingInstant && _opDepth > 0 && _batchDepth == 0 && !_flushing) _settleBuffer.Enqueue(notification);
+            else Hold(notification);
+        }
+
+        // Runs the notifications held until the last mutation settled (handlers may add more; they run too). Each
+        // one is dequeued before it runs, so a drain re-entered from a handler never runs an entry twice. Every
+        // entry runs even if one throws; the first failure is rethrown once the buffer is empty.
+        internal bool HasSettled => _settleBuffer.Count > 0;
+
+        internal void FlushSettled()
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            while (_settleBuffer.Count > 0)
+            {
+                var notification = _settleBuffer.Dequeue();
+                try { notification(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
         private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
 
         /// <summary>
@@ -237,6 +273,12 @@ namespace Jbltx.Ugas.Runtime
         internal IUgasRuntime Runtime => _runtime;
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
+
+        // §9.8 rule 4: instances whose removal has begun. They are no longer instances of their effect (not in
+        // ActiveEffects), but their modifiers still count until their grants are gone (step 3), so an attribute
+        // recalculated by a callback the grant teardown runs reads them.
+        private readonly List<ActiveGameplayEffect> _ending = new List<ActiveGameplayEffect>();
+        internal IReadOnlyList<ActiveGameplayEffect> EndingEffects => _ending;
 
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
         internal UgasController Gate => _runtime as UgasController;
@@ -385,7 +427,9 @@ namespace Jbltx.Ugas.Runtime
 
                     case ExecutionPolicy.RunInSequence:
                         // Queue behind the active instance; promoted when it ends (see RemoveAt).
-                        var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
+                        // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
+            // and it makes new grants when it starts (§9.8 rule 2).
+            var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
                         handle = queued.Handle;
                         if (regionApplication) queued.RegionApplications++;
@@ -502,6 +546,8 @@ namespace Jbltx.Ugas.Runtime
 
             var granted = effect.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
+            // §9.8 rule 1: its grants after its modifiers and tags, before its execution on application.
+            Gate?.GrantForEffect(active, handle);
 
             if (active.IsPeriodic && effect.Period.ExecuteOnApplication)
             {
@@ -555,6 +601,7 @@ namespace Jbltx.Ugas.Runtime
             if (idx < 0) return false;
             var active = _active[idx];
             _active.RemoveAt(idx);
+            Gate?.DropEffectGrants(active);
             Return(active);
             return true;
         }
@@ -616,16 +663,21 @@ namespace Jbltx.Ugas.Runtime
                     Emit(EffectEventKind.Removed, pending[p].Definition, pending[p].Handle, Now);
                     Return(pending[p]);
                 }
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
                 for (int i = 0; i < cleared.Count; i++)
                 {
                     var a = cleared[i];
                     Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
+                    // A throwing cancel callback must not leave the rest uncleared: the first failure is rethrown last.
+                    try { Gate?.ReleaseEffectGrants(a); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                     var granted = a.Definition.GrantedTags;
                     for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
                     var cues = a.Definition.GameplayCues;
                     for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, a.Handle);
                     Return(a);
                 }
+                first?.Throw();
             }
             finally { EndOp(); }
         }
@@ -705,14 +757,14 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null)
+            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
             BeginOp();
             try
             {
-                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured)) return;
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles)) return;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
@@ -724,7 +776,7 @@ namespace Jbltx.Ugas.Runtime
                 // Infinite instance uses, instead of a NaN or negative scale.
                 double resolved = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
                 a.Duration = IsValidDuration(resolved) ? resolved : 0.0;
-                FinishRestore(a);
+                FinishRestore(a, grantHandles);
             }
             finally { EndOp(); }
         }
@@ -738,7 +790,7 @@ namespace Jbltx.Ugas.Runtime
         // Returns true when the record was absorbed this way.
         private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
             int level, int instanceCount, IUgasRuntime source, int instigatorId,
-            IReadOnlyDictionary<string, float> setByCaller, float[] captured)
+            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles)
         {
             if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
                 return false;
@@ -746,6 +798,8 @@ namespace Jbltx.Ugas.Runtime
             if (retained == null) return false;
             if (effect.ExecutionPolicy == ExecutionPolicy.RunInMerge)
             {
+                // The retained instance is the running one the record describes: it holds the record's grants (§14.4 step 3).
+                Gate?.TakeSavedEffectGrants(retained, grantHandles);
                 retained.InstanceCount += instanceCount < 1 ? 1 : instanceCount;
                 if (retained.HasDuration && hasDuration)
                 {
@@ -754,6 +808,8 @@ namespace Jbltx.Ugas.Runtime
                 }
                 return true;
             }
+            // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
+            // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
                 hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false);
             RestoreCaptured(queued, captured);
@@ -854,13 +910,16 @@ namespace Jbltx.Ugas.Runtime
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
         }
 
-        private void FinishRestore(ActiveGameplayEffect a)
+        private void FinishRestore(ActiveGameplayEffect a, IReadOnlyList<AbilitySpecHandle> grantHandles)
         {
+            int h = a.Handle;
             a.ActivationOrder = World.NextActivationOrder();
             _active.Add(a);
             _restoredHandles.Add(a.Handle);
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
+            // §14.4 step 3: a restored running instance holds its grants again, each under its saved handle.
+            Gate?.GrantForEffect(a, h, grantHandles);
             _runtime.RecalculateAttributes();
         }
 
@@ -984,6 +1043,13 @@ namespace Jbltx.Ugas.Runtime
 
             var endedDef = active.Definition;
             int endedHandle = active.Handle;
+            // §9.8 rule 4: its grants' attempts are cancelled and its grants removed before its modifiers and tags.
+            // A throwing cancel callback must not skip the rest of the teardown: it is rethrown once that is done.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo grantFail = null;
+            _ending.Add(active);
+            try { Gate?.ReleaseEffectGrants(active); }
+            catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            _ending.Remove(active);
             var granted = endedDef.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
 
@@ -998,10 +1064,10 @@ namespace Jbltx.Ugas.Runtime
             // application can undo the condition. A continuation that started another instance keeps the queue.
             if (endedDef.ExecutionPolicy == ExecutionPolicy.RunInSequence && HasQueued(endedDef))
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                var first = grantFail;
                 _runtime.RecalculateAttributes();
                 try { AfterEvent(); }
-                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 if (FindActive(endedDef) == null) PromoteNext(endedDef, at);
                 _runtime.RecalculateAttributes();
                 if (first != null)
@@ -1016,6 +1082,13 @@ namespace Jbltx.Ugas.Runtime
             }
 
             _runtime.RecalculateAttributes();
+            if (grantFail != null)
+            {
+                // The rethrow skips the caller's AfterEvent: the waits this removal met complete here.
+                try { AfterEvent(); }
+                catch (Exception) { }
+                grantFail.Throw();
+            }
         }
 
         private bool HasQueued(GameplayEffectDefinition def)
@@ -1043,6 +1116,8 @@ namespace Jbltx.Ugas.Runtime
             Emit(EffectEventKind.Applied, def, next.Handle, at);
             var granted = def.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
+            // §9.8 rule 2: a waiting instance makes its grants when it starts, after its predecessor's are gone.
+            Gate?.GrantForEffect(next, handle);
             if (next.IsPeriodic && def.Period.ExecuteOnApplication)
             {
                 // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.

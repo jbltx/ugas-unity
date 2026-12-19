@@ -26,6 +26,12 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>The Input Action this grant is bound to (§4.6 <c>InputID</c>, §11.9), or null.</summary>
         public string InputID { get; internal set; }
 
+        /// <summary>
+        /// The handle of the effect instance that holds this grant (§9.8), or 0 for a grant no instance holds
+        /// (configuration or title code). A held grant goes only with its instance: RemoveAbility refuses it.
+        /// </summary>
+        public int HeldByEffect { get; internal set; }
+
         protected IUgasRuntime Runtime { get; private set; }
 
         // Activation-tag handles, resolved once when granted.

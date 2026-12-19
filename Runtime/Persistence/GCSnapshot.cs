@@ -128,6 +128,13 @@ namespace Jbltx.Ugas.Persistence
         /// queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instance.
         /// </summary>
         public ExecutionPolicyState? ExecutionPolicyState;
+
+        /// <summary>
+        /// §9.8 / §14.3: the handles of the grants a running instance holds, one per granted entry of its effect's
+        /// GrantedAbilities in declaration order. Null or empty when it holds none; a waiting record holds none.
+        /// The grants themselves are not in <see cref="GCSnapshot.GrantedAbilities"/>: the restore makes them again.
+        /// </summary>
+        public List<AbilitySpecHandle> GrantHandles;
     }
 
     /// <summary>A RunInSequence record's place in its queue (SPEC §14.3.4).</summary>
