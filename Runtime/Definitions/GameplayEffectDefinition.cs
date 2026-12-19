@@ -113,6 +113,29 @@ namespace Jbltx.Ugas.Definitions
         public Jbltx.Ugas.Spatial.Affiliation Affiliation;
     }
 
+    /// <summary>One entry of an effect's <c>GrantedAbilities</c> (§9.8, written like a controller grant, §4.6).</summary>
+    [Serializable]
+    public struct EffectAbilityGrant
+    {
+        /// <summary>The ability granted; when null, <see cref="AbilityClass"/> names it (bound later by name).</summary>
+        public GameplayAbilityDefinition Ability;
+
+        [Tooltip("Name of the ability, used when Ability is not assigned.")]
+        public string AbilityClass;
+
+        [Tooltip("Level of the grant (>= 1). 0 or less means 1. The effect's own level plays no part (§9.8 rule 3).")]
+        public int Level;
+
+        [Tooltip("Input Action bound to the grant (§11.2), or empty.")]
+        public string InputID;
+
+        /// <summary>The grant's level: <see cref="Level"/>, or 1 when it gives none.</summary>
+        public int GrantLevel => Level < 1 ? 1 : Level;
+
+        /// <summary>The ability's name: the bound definition's, else <see cref="AbilityClass"/>.</summary>
+        public string Name => Ability != null ? Ability.AbilityName : AbilityClass;
+    }
+
     /// <summary>
     /// A gameplay effect, authored as a Unity asset (SPEC §9). Serialized to <c>.asset</c> YAML;
     /// imported from a spec <c>gameplay_effect.yaml</c> by the editor importer. The runtime applies
@@ -135,6 +158,8 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private List<string> _applicationBlockedTags = new List<string>();
         [SerializeField] private List<string> _gameplayCues = new List<string>();
         [SerializeField] private AreaDefinition _area;
+        [Tooltip("§9.8: abilities a running instance grants to its target, one grant per entry, in order. Not on Instant effects.")]
+        [SerializeField] private List<EffectAbilityGrant> _grantedAbilities = new List<EffectAbilityGrant>();
 
         [Tooltip("Optional ExecCalc_* class name (§9.6): stateful/branching math run when this effect executes.")]
         [SerializeField] private string _executionClass;
@@ -166,6 +191,32 @@ namespace Jbltx.Ugas.Definitions
         public void SetApplicationBlockedTags(List<string> tags) => _applicationBlockedTags = tags ?? new List<string>();
         public IReadOnlyList<string> GameplayCues => _gameplayCues;
         public AreaDefinition Area => _area;
+
+        /// <summary>
+        /// §9.8: the abilities a running instance of this effect grants to its target, one grant per entry in
+        /// declaration order, each at the entry's level. Empty on an Instant effect.
+        /// </summary>
+        public IReadOnlyList<EffectAbilityGrant> GrantedAbilities => _grantedAbilities;
+
+        /// <summary>Sets <see cref="GrantedAbilities"/> (importer / authoring / tests).</summary>
+        public void SetGrantedAbilities(List<EffectAbilityGrant> grants) => _grantedAbilities = grants ?? new List<EffectAbilityGrant>();
+
+        /// <summary>
+        /// Binds every entry that names its ability by <see cref="EffectAbilityGrant.AbilityClass"/> only, through
+        /// <paramref name="lookup"/> (as an ability's Cost and Cooldown are bound by name). An entry the lookup
+        /// cannot resolve stays unbound, and the runtime refuses it when an instance starts (§9.8 rule 7).
+        /// </summary>
+        public void BindGrantedAbilities(System.Func<string, GameplayAbilityDefinition> lookup)
+        {
+            if (lookup == null) return;
+            for (int i = 0; i < _grantedAbilities.Count; i++)
+            {
+                var g = _grantedAbilities[i];
+                if (g.Ability != null || string.IsNullOrEmpty(g.AbilityClass)) continue;
+                g.Ability = lookup(g.AbilityClass);
+                _grantedAbilities[i] = g;
+            }
+        }
 
         /// <summary>True if this effect has periodic execution configured.</summary>
         /// <summary>

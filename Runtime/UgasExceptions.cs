@@ -13,4 +13,15 @@ namespace Jbltx.Ugas.Runtime
     {
         public UgasDependencyException(string message) : base(message) { }
     }
+
+    /// <summary>
+    /// Thrown when a load of a snapshot is refused (SPEC §14.4.1). <see cref="Reason"/> is the §14.4.1 reason
+    /// (<c>malformed</c>, <c>content-mismatch</c>, ...). A refused load changes nothing.
+    /// </summary>
+    public sealed class SnapshotRefusedException : UgasException
+    {
+        public string Reason { get; }
+
+        public SnapshotRefusedException(string reason, string message) : base(message) { Reason = reason; }
+    }
 }

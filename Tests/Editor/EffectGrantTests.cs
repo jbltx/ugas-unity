@@ -1,0 +1,223 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// Effect grants (§9.8): a running instance holds one grant per GrantedAbilities entry at the entry's level;
+    /// the grants go when it ends; a merge or a waiting instance makes none; RemoveAbility refuses a held grant;
+    /// a refused entry makes no grant; a save lists the handles a record holds and a restore keeps them (§14).
+    /// </summary>
+    [TestFixture]
+    public class EffectGrantTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private UgasController Gc()
+        {
+            var go = new GameObject("EffectGrants");
+            _spawned.Add(go);
+            return go.AddComponent<UgasController>();
+        }
+
+        private GameplayAbilityDefinition Ability(string name, List<AbilityTaskDefinition> tasks = null)
+        {
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, default, tasks ?? new List<AbilityTaskDefinition>(), null, null);
+            return so;
+        }
+
+        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, ExecutionPolicy exec,
+            params EffectAbilityGrant[] grants)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, MagnitudeDefinition.Scalable(duration), default, exec, 0,
+                new List<ModifierDefinition>(), new List<string> { "Status." + name }, null, null);
+            e.SetGrantedAbilities(new List<EffectAbilityGrant>(grants));
+            return e;
+        }
+
+        private static EffectAbilityGrant Entry(GameplayAbilityDefinition ability, int level = 0, string input = null) =>
+            new EffectAbilityGrant { Ability = ability, Level = level, InputID = input };
+
+        [Test]
+        public void RunningInstance_HoldsOneGrantPerEntry_AtTheEntrysLevel()
+        {
+            var gc = Gc();
+            var bandage = Ability("Bandage");
+            var splint = Ability("Splint");
+            var kit = Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(bandage), Entry(splint, 3, "Heal"));
+
+            var instance = gc.ApplyEffect(kit, 5);
+
+            var grants = gc.GetGrantedAbilities();
+            Assert.That(grants.Count, Is.EqualTo(2));
+            Assert.That(grants[0].Definition, Is.SameAs(bandage));
+            Assert.That(grants[0].Level, Is.EqualTo(1), "the entry gives no level: 1, not the effect's 5");
+            Assert.That(grants[1].Definition, Is.SameAs(splint));
+            Assert.That(grants[1].Level, Is.EqualTo(3));
+            Assert.That(grants[1].InputID, Is.EqualTo("Heal"));
+            Assert.That(grants[0].HeldByEffect, Is.EqualTo(instance.Handle));
+            Assert.That(instance.GrantHandles, Is.EqualTo(new[] { grants[0].Handle, grants[1].Handle }));
+        }
+
+        [Test]
+        public void Expiry_RemovesTheGrants()
+        {
+            var gc = Gc();
+            var parry = Ability("Parry");
+            var stance = Effect("Stance", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInParallel, Entry(parry));
+
+            gc.ApplyEffect(stance);
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1));
+            gc.Effects.Tick(2f);
+            gc.Effects.CloseInstant();
+            Assert.That(gc.GetGrantedAbilities(), Is.Empty);
+        }
+
+        [Test]
+        public void ParallelInstances_EachHoldTheirOwn_MergeMakesNone()
+        {
+            var gc = Gc();
+            var strike = Ability("Strike");
+            var parallel = Effect("Blade", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(strike));
+            var merge = Effect("Aura", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInMerge, Entry(strike));
+
+            gc.ApplyEffect(parallel);
+            gc.ApplyEffect(parallel);
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(2));
+
+            gc.ApplyEffect(merge);
+            gc.ApplyEffect(merge);
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(3), "a merge makes no grant");
+        }
+
+        [Test]
+        public void WaitingInstance_GrantsWhenItStarts_WithANewHandle()
+        {
+            var gc = Gc();
+            var parry = Ability("Parry");
+            var stance = Effect("Stance", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInSequence, Entry(parry));
+
+            gc.ApplyEffect(stance);
+            gc.ApplyEffect(stance); // waits
+            var first = gc.GetGrantedAbilities();
+            Assert.That(first.Count, Is.EqualTo(1), "a waiting instance holds no grant");
+
+            var kick = gc.GrantAbility(Ability("Kick"));
+            gc.Effects.Tick(2f);
+            gc.Effects.CloseInstant();
+
+            var after = gc.GetGrantedAbilities();
+            Assert.That(after.Count, Is.EqualTo(2));
+            Assert.That(after[0].Handle, Is.EqualTo(kick), "the next instance's grant is made after Kick");
+            Assert.That(after[1].Definition, Is.SameAs(parry));
+            Assert.That(after[1].Handle.Value, Is.GreaterThan(first[0].Handle.Value));
+        }
+
+        [Test]
+        public void RemoveAbility_RefusesAHeldGrant_AndRemovingTheEffectCancelsItsAttempt()
+        {
+            var gc = Gc();
+            var strike = Ability("Strike", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            var sword = Effect("Sword", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(strike));
+
+            var instance = gc.ApplyEffect(sword);
+            int handle = instance.Handle;
+            var grant = gc.GetGrantedAbilities()[0];
+            Assert.That(gc.TryActivateAbility(grant.Handle), Is.True);
+
+            Assert.That(gc.RemoveAbility(grant.Handle), Is.False);
+            Assert.That(grant.State, Is.EqualTo(AbilityState.Active));
+
+            Assert.That(gc.RemoveEffect(handle), Is.True);
+            Assert.That(gc.GetGrantedAbilities(), Is.Empty);
+            Assert.That(grant.State, Is.Not.EqualTo(AbilityState.Active));
+        }
+
+        [Test]
+        public void RefusedEntry_MakesNoGrant_TheOthersAreGranted()
+        {
+            var gc = Gc();
+            var ward = Effect("Ward", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInParallel);
+            var broken = Ability("Broken");
+            broken.BindEffects(ward, null); // a Cost that is not Instant (§8.3)
+            var known = Ability("Known");
+            var relic = Effect("Relic", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(broken), Entry(known));
+            string refused = null;
+            gc.OnGrantRefused += (ability, reason) => refused = ability;
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            var instance = gc.ApplyEffect(relic);
+
+            Assert.That(instance, Is.Not.Null);
+            Assert.That(refused, Is.EqualTo("Broken"));
+            var grants = gc.GetGrantedAbilities();
+            Assert.That(grants.Count, Is.EqualTo(1));
+            Assert.That(grants[0].Definition, Is.SameAs(known));
+            Assert.That(instance.GrantHandles.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Snapshot_ListsHeldHandlesOnTheRecord_AndRestoreKeepsThem()
+        {
+            var gc = Gc();
+            var attack = gc.GrantAbility(Ability("Attack"));
+            var bandage = Ability("Bandage");
+            var splint = Ability("Splint");
+            var kit = Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(bandage), Entry(splint));
+            gc.ApplyEffect(kit);
+            var before = gc.GetGrantedAbilities();
+
+            var snap = gc.CaptureSnapshot();
+            Assert.That(snap.GrantedAbilities.Count, Is.EqualTo(1), "a held grant is not in GrantedAbilities");
+            Assert.That(snap.GrantedAbilities[0].Handle, Is.EqualTo(attack));
+            Assert.That(snap.ActiveEffects[0].GrantHandles, Is.EqualTo(new[] { before[1].Handle, before[2].Handle }));
+
+            var dst = Gc();
+            dst.RestoreSnapshot(snap);
+            var after = dst.GetGrantedAbilities();
+            Assert.That(after.Count, Is.EqualTo(3));
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(after[i].Handle, Is.EqualTo(before[i].Handle));
+                Assert.That(after[i].Definition, Is.SameAs(before[i].Definition));
+            }
+            Assert.That(after[0].HeldByEffect, Is.EqualTo(0));
+            Assert.That(after[1].HeldByEffect, Is.EqualTo(dst.Effects.ActiveEffects[0].Handle));
+        }
+
+        [Test]
+        public void Restore_RefusesHandlesThatDisagreeWithTheEffect()
+        {
+            var gc = Gc();
+            var kit = Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(Ability("Bandage")), Entry(Ability("Splint")));
+            gc.ApplyEffect(kit);
+            var snap = gc.CaptureSnapshot();
+            var r = snap.ActiveEffects[0];
+            r.GrantHandles.RemoveAt(1);
+            snap.ActiveEffects[0] = r;
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snap));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(2), "a refused load changes nothing");
+        }
+    }
+}

@@ -163,6 +163,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
                 foreach (var ability in world.Abilities.Values)
                     ability.BindEffects(EffectOrNull(world, ability.CostRef), EffectOrNull(world, ability.CooldownRef));
+                BindEffectGrants(world);
                 return;
             }
             var names = new List<string>();
@@ -182,6 +183,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 SpecEntityMapper.PopulateAbility(ability, m);
                 world.Abilities[name] = ability;
             }
+            BindEffectGrants(world);
         }
 
         // The JSON reader's objects as a YAML node, so an inline entity is read by the same mapper as an entity file.
@@ -342,8 +344,22 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var so = world.New<GameplayEffectDefinition>();
             so.Populate(name, policy, duration, period, exec, priority, mods,
                 Strings(e, "GrantedTags"), Strings(e, "ApplicationRequiredTags"), null);
-            // §9.8: the runtime's effects make no grants, so an effect's GrantedAbilities is dropped (and reported).
-            if (e.ContainsKey("GrantedAbilities")) world.Unsupported.Add($"{name}.GrantedAbilities (effect grants, §9.8)");
+            // §9.8: the abilities by name, bound once the world's abilities exist (BindEffectGrants).
+            if (e.TryGetValue("GrantedAbilities", out var ga))
+            {
+                var grants = new List<EffectAbilityGrant>();
+                foreach (var o in (List<object>)ga)
+                {
+                    var g = (Dictionary<string, object>)o;
+                    grants.Add(new EffectAbilityGrant
+                    {
+                        AbilityClass = (string)g["AbilityClass"],
+                        Level = g.TryGetValue("Level", out var lv) ? (int)Scenario.Num(lv) : 1,
+                        InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
+                    });
+                }
+                so.SetGrantedAbilities(grants);
+            }
             if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
             so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
             if (e.TryGetValue("Executions", out var execs)) AddExecutions(world, so, name, (List<object>)execs);
@@ -577,6 +593,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Cost and Cooldown are effect names; bind them as the importer does.
             foreach (var ability in world.Abilities.Values)
                 ability.BindEffects(EffectOrNull(world, ability.CostRef), EffectOrNull(world, ability.CooldownRef));
+            BindEffectGrants(world);
 
             // `attributes` restricts the world: a modifier is dropped only when no controller of the world
             // holds its attribute (the union of the entries' scopes; an unrestricted entry keeps them all).
@@ -651,6 +668,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 foreach (var a in (List<object>)attrs) scope.Add((string)a);
             }
             return scope;
+        }
+
+        // An effect's GrantedAbilities name abilities (§9.8): bind them to the world's definitions.
+        private static void BindEffectGrants(World world)
+        {
+            foreach (var effect in world.Effects.Values)
+                effect.BindGrantedAbilities(n => world.Abilities.TryGetValue(n, out var a) ? a : null);
         }
 
         private static GameplayEffectDefinition EffectOrNull(World world, string name) =>

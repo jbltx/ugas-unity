@@ -137,6 +137,19 @@ namespace Jbltx.Ugas.Editor
             so.SetMaxInstances(I(m, "MaxInstances"));
             so.SetApplicationBlockedTags(StrList(m.Get("ApplicationBlockedTags")));
 
+            // §9.8 GrantedAbilities: abilities by name, bound to definitions with BindGrantedAbilities.
+            var grants = new List<EffectAbilityGrant>();
+            if (m.Get("GrantedAbilities") is YamlSequence gs)
+                foreach (var item in gs.Items)
+                    if (item is YamlMapping gm)
+                        grants.Add(new EffectAbilityGrant
+                        {
+                            AbilityClass = Str(gm.Get("AbilityClass")),
+                            Level = gm.Has("Level") ? I(gm, "Level") : 1,
+                            InputID = Str(gm.Get("InputID")),
+                        });
+            so.SetGrantedAbilities(grants);
+
             // §9.1 Metadata (draft.16): presentation only, imported like an ability's.
             string display = null, desc = null;
             if (m.Get("Metadata") is YamlMapping meta)

@@ -281,11 +281,11 @@ namespace Jbltx.Ugas.Tests.Editor
             src.GrantAbility(def);
             var twice = src.CaptureSnapshot();
             twice.GrantedAbilities[1] = twice.GrantedAbilities[0];
-            Assert.Throws<UgasException>(() => Gc().RestoreSnapshot(twice));
+            Assert.That(Assert.Throws<SnapshotRefusedException>(() => Gc().RestoreSnapshot(twice)).Reason, Is.EqualTo("malformed"));
 
             var low = src.CaptureSnapshot();
             low.LastGrantHandle = 1;
-            Assert.Throws<UgasException>(() => Gc().RestoreSnapshot(low));
+            Assert.That(Assert.Throws<SnapshotRefusedException>(() => Gc().RestoreSnapshot(low)).Reason, Is.EqualTo("malformed"));
         }
 
         [Test]

@@ -110,6 +110,13 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal int RegionApplications;
 
+        // §9.8: the handles of the grants this instance holds, in declaration order (refused entries skipped).
+        // Empty while it waits in a RunInSequence queue and once it has ended.
+        internal readonly List<AbilitySpecHandle> HeldGrants = new List<AbilitySpecHandle>();
+
+        /// <summary>The grants this running instance holds (§9.8), in declaration order; empty when it holds none.</summary>
+        public IReadOnlyList<AbilitySpecHandle> GrantHandles => HeldGrants;
+
         /// <summary>Whether every application of this instance was a region's.</summary>
         internal bool RegionApplied => RegionApplications > 0 && RegionApplications >= InstanceCount;
 
@@ -141,6 +148,7 @@ namespace Jbltx.Ugas.Runtime
             Captured = null;
             PendingCapture = false;
             RegionApplications = 0;
+            HeldGrants.Clear();
         }
     }
 }

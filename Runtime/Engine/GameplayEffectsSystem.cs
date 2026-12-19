@@ -502,6 +502,8 @@ namespace Jbltx.Ugas.Runtime
 
             var granted = effect.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
+            // §9.8 rule 1: its grants after its modifiers and tags, before its execution on application.
+            Gate?.GrantForEffect(active, handle);
 
             if (active.IsPeriodic && effect.Period.ExecuteOnApplication)
             {
@@ -555,6 +557,7 @@ namespace Jbltx.Ugas.Runtime
             if (idx < 0) return false;
             var active = _active[idx];
             _active.RemoveAt(idx);
+            Gate?.DropEffectGrants(active);
             Return(active);
             return true;
         }
@@ -620,6 +623,7 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var a = cleared[i];
                     Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
+                    Gate?.ReleaseEffectGrants(a);
                     var granted = a.Definition.GrantedTags;
                     for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
                     var cues = a.Definition.GameplayCues;
@@ -705,7 +709,7 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null)
+            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
@@ -724,7 +728,7 @@ namespace Jbltx.Ugas.Runtime
                 // Infinite instance uses, instead of a NaN or negative scale.
                 double resolved = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
                 a.Duration = IsValidDuration(resolved) ? resolved : 0.0;
-                FinishRestore(a);
+                FinishRestore(a, grantHandles);
             }
             finally { EndOp(); }
         }
@@ -854,13 +858,16 @@ namespace Jbltx.Ugas.Runtime
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
         }
 
-        private void FinishRestore(ActiveGameplayEffect a)
+        private void FinishRestore(ActiveGameplayEffect a, IReadOnlyList<AbilitySpecHandle> grantHandles)
         {
+            int h = a.Handle;
             a.ActivationOrder = World.NextActivationOrder();
             _active.Add(a);
             _restoredHandles.Add(a.Handle);
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
+            // §14.4 step 3: a restored running instance holds its grants again, each under its saved handle.
+            Gate?.GrantForEffect(a, h, grantHandles);
             _runtime.RecalculateAttributes();
         }
 
@@ -984,6 +991,8 @@ namespace Jbltx.Ugas.Runtime
 
             var endedDef = active.Definition;
             int endedHandle = active.Handle;
+            // §9.8 rule 4: its grants' attempts are cancelled and its grants removed before its modifiers and tags.
+            Gate?.ReleaseEffectGrants(active);
             var granted = endedDef.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
 
@@ -1043,6 +1052,8 @@ namespace Jbltx.Ugas.Runtime
             Emit(EffectEventKind.Applied, def, next.Handle, at);
             var granted = def.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
+            // §9.8 rule 2: a waiting instance makes its grants when it starts, after its predecessor's are gone.
+            Gate?.GrantForEffect(next, handle);
             if (next.IsPeriodic && def.Period.ExecuteOnApplication)
             {
                 // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.

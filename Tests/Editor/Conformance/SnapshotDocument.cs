@@ -88,6 +88,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     foreach (var kv in r.SetByCaller) sbc[kv.Key] = (double)kv.Value;
                     d["SetByCallerMagnitudes"] = sbc;
                 }
+                // §9.8 / §14.3: the handles of the grants a running instance holds.
+                if (r.GrantHandles != null && r.GrantHandles.Count > 0)
+                {
+                    var held = new List<object>();
+                    foreach (var h in r.GrantHandles) held.Add(h.Value.ToString(CultureInfo.InvariantCulture));
+                    d["GrantHandles"] = held;
+                }
                 // CapturedAttributes are not written: the runtime keeps the captured magnitudes, not the attribute
                 // values they were read from (§14.3), so it has nothing to write in the document's shape.
                 records.Add(d);
@@ -181,6 +188,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     var values = new Dictionary<string, float>();
                     foreach (var kv in (Dictionary<string, object>)sb) values[kv.Key] = (float)Scenario.Num(kv.Value);
                     record.SetByCaller = values;
+                }
+                if (r.TryGetValue("GrantHandles", out var gh) && gh is List<object> held)
+                {
+                    record.GrantHandles = new List<AbilitySpecHandle>();
+                    foreach (var h in held) record.GrantHandles.Add(GrantHandle(h));
                 }
                 snap.ActiveEffects.Add(record);
             }
