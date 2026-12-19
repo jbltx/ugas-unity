@@ -1988,6 +1988,9 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 _effects.ClearForRestore();
+                // Leave the regions the snapshot does not list before the handle sequence is reset, so their
+                // generated effects (kept by ClearForRestore) do not raise it (§14.4 step 4).
+                DropUnlistedRegionMemberships(snapshot);
                 // The restored state owns its saved handles (§14.4 step 2): retained instances step off them.
                 _effects.BeginRestoreHandles(new HashSet<int>(effectHandles), lastEffect);
 
@@ -2094,12 +2097,18 @@ namespace Jbltx.Ugas.Runtime
         // §14.4 step 4: the GC is a member of the regions the snapshot lists and of no other. A region it is
         // listed in takes the restored instances it names as the instances it applied, and its GrantedTags effect is
         // generated again; no region is evaluated and nothing else is applied.
-        private void RestoreRegionMemberships(GCSnapshot snapshot)
+        private void DropUnlistedRegionMemberships(GCSnapshot snapshot)
         {
             var listed = new HashSet<SpatialRegion>();
             foreach (var m in snapshot.Regions) listed.Add(m.Region);
             foreach (var region in new List<SpatialRegion>(RegionMemberships))
                 if (!listed.Contains(region)) region.DropMemberForRestore(this);
+        }
+
+        private void RestoreRegionMemberships(GCSnapshot snapshot)
+        {
+            // A region dropped before the handle reset may have been re-entered by a restore-time callback.
+            DropUnlistedRegionMemberships(snapshot);
             foreach (var m in snapshot.Regions)
             {
                 var serials = new List<long>();

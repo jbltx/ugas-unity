@@ -188,6 +188,27 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(region.Occupants, Has.No.Member(gc), "the restore replaced the membership (§14.4)");
         }
 
+        // The omitted region's generated effect is gone before the handle sequence resets, so the next application
+        // takes the handle a fresh controller restoring the same snapshot would (§14.4).
+        [Test]
+        public void Restore_WithoutATagsOnlyMembership_NextHandleMatchesAFreshController()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var before = gc.CaptureSnapshot();
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition>(), "Zone.Mud"), Vector3.zero);
+            world.Tick();
+            Assert.That(ActiveNames(gc), Is.EqualTo(new[] { "GE_Generated_RegionGrantedTags" }));
+
+            gc.RestoreSnapshot(before);
+            var fresh = Actor("B", new Vector3(50, 0, 0));
+            fresh.RestoreSnapshot(before);
+
+            var fx = Effect("GE_Buff", DurationPolicy.Infinite);
+            Assert.That(gc.ApplyEffect(fx).Handle, Is.EqualTo(fresh.ApplyEffect(fx).Handle));
+        }
+
         // A region's instance is the region's the moment it is inserted, queued or merged: an effect-event handler
         // that saves during the application's flush already lists it in the membership (§14.2, §17.4).
         [TestCase(ExecutionPolicy.RunInParallel, EffectEventKind.Applied)]
