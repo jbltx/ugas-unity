@@ -30,12 +30,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             public Unmappable(string message) : base(message) { }
         }
 
-        public static Dictionary<string, object> Write(UgasController gc, GCSnapshot snap)
+        /// <param name="idOf">The scenario id of a controller, in a scenario with several (README "World saves");
+        /// null for one controller, which is <see cref="Owner"/>.</param>
+        public static Dictionary<string, object> Write(UgasController gc, GCSnapshot snap, Func<UgasController, string> idOf = null)
         {
             var doc = new Dictionary<string, object>
             {
                 ["Version"] = DocumentVersion,
-                ["OwnerActorID"] = Owner,
+                ["OwnerActorID"] = idOf?.Invoke(gc) ?? Owner,
             };
 
             // One entry per registered set, in the order the runtime captured them.
@@ -71,8 +73,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     ["DurationPolicy"] = r.HasDuration ? "HasDuration" : "Infinite",
                     ["Level"] = Math.Max(1, r.Level),
                 };
-                if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = Owner;
-                else if (r.Source is UgasController other) d["InstigatorGC"] = other.name;
+                if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
+                else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 if (r.HasDuration) d["RemainingDuration"] = r.RemainingDuration;
                 if (r.Effect.IsPeriodic)
                     d["PeriodicState"] = new Dictionary<string, object>
@@ -315,7 +317,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 return;
             }
             string[] fields = { "EffectClass", "DurationPolicy", "Level", "InstigatorGC", "SourceAbility", "RemainingDuration",
-                "PeriodicState", "ExecutionPolicyState", "CapturedAttributes", "SetByCallerMagnitudes", "Stream", "GrantHandles" };
+                "PeriodicState", "ExecutionPolicyState", "CapturedAttributes", "SetByCallerMagnitudes", "Stream", "GrantHandles", "SourceLastValues" };
             for (int i = 0; i < want.Count; i++)
             {
                 var w = new Dictionary<string, object>((Dictionary<string, object>)want[i]);
@@ -334,6 +336,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         if (hasW) StreamCheck(wv, gv, $"{where} effects[{i}].Stream", failures);
                         continue;
                     }
+                    // SourceLastValues left out asserts nothing (core README `saved`).
+                    if (f == "SourceLastValues" && !hasW) continue;
                     if (!hasW && !hasG) continue;
                     bool differs = hasW != hasG;
                     if (!differs && f == "GrantHandles")

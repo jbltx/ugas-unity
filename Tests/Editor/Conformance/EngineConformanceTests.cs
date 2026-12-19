@@ -36,6 +36,46 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E59-a-record-without-the-kept-source-value-is-refused"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the load is not refused for a missing one, and a refusal carries no §14.4.1 reason",
             ["E60-a-loaded-record-reads-the-kept-source-value"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): a loaded record reads the live source, not the kept value",
             ["E61-an-advance-refuses-a-record-without-the-kept-source-value"] = "the runtime has no offline advance (§14.5) and no SourceLastValues (§14.3.2): no advance outcome is observed",
+
+            // Random streams of several controllers and of activations, world saves (draft.24)
+            ["E62-an-activation-seeds-its-effects"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
+            ["E63-an-activation-without-a-seed-takes-one-from-its-controller"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
+            ["E64-an-effect-on-another-controller-takes-its-seed-from-the-activation"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
+            ["E65-a-load-ends-the-ability-and-keeps-the-streams-of-its-effects"] = "a save holds no ability in progress (§14.2): the runtime's restore leaves the ability active, and it has no effect streams (§9.5)",
+            ["E66-a-region-effect-takes-its-seed-from-the-controller-it-lands-on"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
+            ["E67-an-attempt-whose-commit-fails-draws-nothing"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
+            ["E69-a-saved-state-with-a-cycle-is-refused"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the document is loaded",
+            ["E70-a-world-save-lists-every-instance-with-its-anchor-and-the-clock"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E71-a-restored-membership-holds-its-tag-and-the-exit-removes-its-instance"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E72-a-region-effect-that-expired-inside-stays-expired-after-a-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E73-a-failed-region-application-is-not-retried-by-a-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E74-a-region-effect-still-reads-its-target-after-a-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E75-a-world-load-ranks-the-instances-of-all-controllers-by-activation-order"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E76-source-and-target-captures-of-one-name-are-saved-apart"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E78-a-world-save-holds-each-controllers-streams-and-a-load-continues-them"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E79-an-instance-loaded-without-a-stream-has-the-stream-of-its-seed"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E80-a-world-load-puts-a-played-world-back-at-its-save"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E81-a-load-creates-what-the-save-lists-and-nothing-else"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E82-an-entry-without-a-position-restores-an-instance-with-no-anchor"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E83-an-advance-removes-the-copies-of-every-snapshot"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E84-records-that-start-in-the-gap-rank-across-controllers-as-live"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E85-the-list-of-a-world-save-is-one-list-in-activation-order"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E86-a-region-effect-that-expires-in-the-gap-leaves-its-membership"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E87-an-instance-listed-twice-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E88-a-snapshot-of-another-owner-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E89-a-running-record-without-activation-order-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E90-an-activation-order-used-twice-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E91-a-negative-time-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E92-a-world-save-of-another-version-is-refused"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E93-a-scene-the-data-does-not-have-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E94-an-entry-that-names-no-placement-and-no-controller-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E95-a-controller-the-data-does-not-have-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E96-a-region-that-is-not-of-the-scene-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E97-a-cycle-across-two-controllers-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E98-the-copies-of-a-world-save-are-checked-once-the-world-is-restored"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E99-an-advance-of-a-world-save-checks-each-instance-against-its-configuration"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
+            ["E101-a-restored-record-is-linked-to-the-instigator-that-exists"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the saved record does not keep the value it reads of its instigator",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);
@@ -60,20 +100,31 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var failures = new List<string>();
             var notes = new List<string>();
             List<object> landing;
-            using (var world = WorldBuilder.Build(s, CorpusPaths.EnginePackRoot))
+            try
             {
-                landing = ScenarioDriver.Run(s, world, StepMode.Landing);
-                Observed[id] = landing;
-                foreach (var mode in new[] { StepMode.Fixed, StepMode.Jump })
+                using (var world = WorldBuilder.Build(s, CorpusPaths.EnginePackRoot))
                 {
-                    var other = ScenarioDriver.Run(s, world, mode);
-                    for (int i = 0; i < s.Expect.Count; i++)
+                    landing = ScenarioDriver.Run(s, world, StepMode.Landing);
+                    Observed[id] = landing;
+                    foreach (var mode in new[] { StepMode.Fixed, StepMode.Jump })
                     {
-                        string diff = ObservationCompare.Diff(landing[i], other[i]);
-                        if (diff != null) failures.Add($"expect[{i}] {mode} run differs from Landing{diff}");
+                        var other = ScenarioDriver.Run(s, world, mode);
+                        for (int i = 0; i < s.Expect.Count; i++)
+                        {
+                            string diff = ObservationCompare.Diff(landing[i], other[i]);
+                            if (diff != null) failures.Add($"expect[{i}] {mode} run differs from Landing{diff}");
+                        }
                     }
+                    foreach (var u in world.Unsupported) notes.Add($"not expressible in this runtime: {u}");
                 }
-                foreach (var u in world.Unsupported) notes.Add($"not expressible in this runtime: {u}");
+            }
+            catch (Exception e) when (KnownFailures.TryGetValue(id, out var thrown))
+            {
+                // The driver cannot run a scenario that needs a missing feature to the end (e.g. a world load that
+                // creates a controller a later entry names). The runner still reads one observation per expectation.
+                Observed[id] = new List<object>(new object[s.Expect.Count]);
+                Assert.Ignore($"Known failure: {thrown}\n{e.Message}");
+                return;
             }
 
             for (int i = 0; i < s.Expect.Count; i++)

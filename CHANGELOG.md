@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.23 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.24 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ExecutionClass). Controller destruction (§4.3), offline advance (§14.5), saved streams (§14.3.6), per-instance effect
   streams (§9.5) and SourceLastValues (§14.3.2) are not in the runtime yet: series D, `S54`–`S76` and `E53`–`E61` are
   listed in `KnownFailures`.
+- Conformance driver (draft.24): a `save` with `controller` captures that controller alone and its `restore`
+  goes back to it. World saves (§14.6) are not in the runtime: in a scene scenario a `save`, `restore`, `load` or
+  `advance` is not made, and the scenarios that need one are listed in `KnownFailures`.
 
 ### Added
 
