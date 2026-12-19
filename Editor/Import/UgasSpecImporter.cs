@@ -19,11 +19,11 @@ namespace Jbltx.Ugas.Editor
     /// the <c>Assets ▸ UGAS ▸ Import Spec Pack…</c> menu which does the copy for a whole folder.</para>
     /// <para>A file may hold several entities as <c>---</c>-separated YAML documents (as some genre
     /// pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</para>
-    /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping) is
+    /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping / curve) is
     /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 7, ext: "ugasentity")]
+    [ScriptedImporter(version: 8, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -113,6 +113,7 @@ namespace Jbltx.Ugas.Editor
                 return entities;
             }
 
+            var curveDocs = new List<(CurveDefinition curve, int doc)>();
             for (int i = 0; i < documents.Count; i++)
             {
                 if (documents[i] is YamlMapping mapping &&
@@ -122,10 +123,18 @@ namespace Jbltx.Ugas.Editor
                     foreach (var e in inputErrors) errors.Add($"UGAS import: document {i + 1} in '{fileName}': {e}");
                     continue;
                 }
+                SpecEntityMapper.ResetNumberErrors();
                 var built = documents[i] is YamlMapping root ? Build(root, pack) : null;
+                var numberErrors = SpecEntityMapper.TakeNumberErrors();
                 if (built == null)
                 {
                     errors.Add($"UGAS import: could not determine entity kind of document {i + 1} in '{fileName}'.");
+                    continue;
+                }
+                if (numberErrors.Count > 0)
+                {
+                    foreach (var e in numberErrors) errors.Add($"UGAS import: document {i + 1} in '{fileName}': {e}.");
+                    Object.DestroyImmediate(built);
                     continue;
                 }
                 if (built is GameplayEffectDefinition effect && SpecEntityMapper.ValidateEffect(effect) is string invalid)
@@ -135,7 +144,15 @@ namespace Jbltx.Ugas.Editor
                     continue;
                 }
                 entities.Add(built);
+                if (built is CurveDefinition curve) curveDocs.Add((curve, i + 1));
             }
+            // §9.4.2: refusals are judged on the whole file (a repeated Name refuses every curve of that name, valid
+            // or not), with the same rules as UgasController.RegisterCurves. A refused curve is reported but kept, so
+            // registering the data set still refuses its name rather than accepting a surviving namesake.
+            var refusals = CurveDefinition.RefusalReasons(curveDocs.ConvertAll(d => d.curve));
+            for (int k = 0; k < curveDocs.Count; k++)
+                if (refusals[k] != null)
+                    errors.Add($"UGAS import: document {curveDocs[k].doc} in '{fileName}': {refusals[k]}.");
             return entities;
         }
 
@@ -148,6 +165,7 @@ namespace Jbltx.Ugas.Editor
             SpecEntityKind.GameplayTagRegistry => BuildTagRegistry(root),
             SpecEntityKind.GameplayController => BuildController(root),
             SpecEntityKind.InputMapping => BuildInputMapping(root, pack),
+            SpecEntityKind.Curve => BuildCurve(root),
             _ => null
         };
 
@@ -196,6 +214,14 @@ namespace Jbltx.Ugas.Editor
             var so = ScriptableObject.CreateInstance<InputMappingDefinition>();
             SpecEntityMapper.PopulateInputMapping(so, root, pack);
             so.name = NameOrDefault(so.ActionSet, "InputMapping");
+            return so;
+        }
+
+        private static Object BuildCurve(YamlMapping root)
+        {
+            var so = ScriptableObject.CreateInstance<CurveDefinition>();
+            SpecEntityMapper.PopulateCurve(so, root);
+            so.name = NameOrDefault(so.CurveName, "Curve");
             return so;
         }
 

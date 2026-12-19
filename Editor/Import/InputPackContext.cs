@@ -147,6 +147,12 @@ namespace Jbltx.Ugas.Editor
         /// </summary>
         public static string ParseModifier(YamlMapping m, out InputModifierDefinition def)
         {
+            try { return ParseModifierUnchecked(m, out def); }
+            catch (BadNumberException e) { def = default; return e.Message; }
+        }
+
+        private static string ParseModifierUnchecked(YamlMapping m, out InputModifierDefinition def)
+        {
             def = new InputModifierDefinition
             {
                 Name = Str(m.Get("Name")),
@@ -175,47 +181,47 @@ namespace Jbltx.Ugas.Editor
             {
                 foreach (var k in p.Keys)
                     if (Array.IndexOf(ParamFields, k) < 0) return $"unknown Params field '{k}' (§11.6)";
-                if (p.Has("InnerThreshold")) def.InnerThreshold = F(p.Get("InnerThreshold"));
-                if (p.Has("OuterThreshold")) def.OuterThreshold = F(p.Get("OuterThreshold"));
-                if (p.Has("DeadZoneShape"))
+                if (Given(p, "InnerThreshold")) def.InnerThreshold = F(p, "InnerThreshold");
+                if (Given(p, "OuterThreshold")) def.OuterThreshold = F(p, "OuterThreshold");
+                if (Given(p, "DeadZoneShape"))
                 {
                     string s = Str(p.Get("DeadZoneShape"));
                     if (!Enum.TryParse(s, false, out DeadZoneShape shape) || !Enum.IsDefined(typeof(DeadZoneShape), shape))
                         return $"unknown DeadZoneShape '{s}' (§11.6)";
                     def.DeadZoneShape = shape;
                 }
-                if (p.Has("Multiplier")) def.Multiplier = F(p.Get("Multiplier"));
+                if (Given(p, "Multiplier")) def.Multiplier = F(p, "Multiplier");
                 def.MultiplierX = def.MultiplierY = def.Multiplier; // spec main §11.6 Parameter Defaults
-                if (p.Has("MultiplierX")) { def.MultiplierX = F(p.Get("MultiplierX")); def.PerAxisMultiplier = true; }
-                if (p.Has("MultiplierY")) { def.MultiplierY = F(p.Get("MultiplierY")); def.PerAxisMultiplier = true; }
-                if (p.Has("CurveType"))
+                if (Given(p, "MultiplierX")) { def.MultiplierX = F(p, "MultiplierX"); def.PerAxisMultiplier = true; }
+                if (Given(p, "MultiplierY")) { def.MultiplierY = F(p, "MultiplierY"); def.PerAxisMultiplier = true; }
+                if (Given(p, "CurveType"))
                 {
                     string s = Str(p.Get("CurveType"));
                     if (!Enum.TryParse(s, false, out ResponseCurveType curve) || !Enum.IsDefined(typeof(ResponseCurveType), curve))
                         return $"unknown CurveType '{s}' (§11.6)";
                     def.CurveType = curve;
                 }
-                if (p.Has("Exponent")) def.Exponent = F(p.Get("Exponent"));
+                if (Given(p, "Exponent")) def.Exponent = F(p, "Exponent");
                 if (p.Get("CurvePoints") is YamlSequence pts)
                 {
                     def.CurvePoints = new List<Vector2>();
                     foreach (var item in pts.Items)
                     {
                         if (!(item is YamlMapping pm)) return "each CurvePoints entry must be an {In, Out} mapping (§11.6)";
-                        def.CurvePoints.Add(new Vector2(F(pm.Get("In")), F(pm.Get("Out"))));
+                        def.CurvePoints.Add(new Vector2(F(pm, "In"), F(pm, "Out")));
                     }
                     def.CurvePoints.Sort((a, b) => a.x.CompareTo(b.x));
                 }
                 def.InvertX = YamlParser.AsBool(p.Get("InvertX"), false);
                 def.InvertY = YamlParser.AsBool(p.Get("InvertY"), false);
-                if (p.Has("ScaleX")) def.ScaleX = F(p.Get("ScaleX"));
-                if (p.Has("ScaleY")) def.ScaleY = F(p.Get("ScaleY"));
-                if (p.Has("ScaleZ")) def.ScaleZ = F(p.Get("ScaleZ"));
+                if (Given(p, "ScaleX")) def.ScaleX = F(p, "ScaleX");
+                if (Given(p, "ScaleY")) def.ScaleY = F(p, "ScaleY");
+                if (Given(p, "ScaleZ")) def.ScaleZ = F(p, "ScaleZ");
                 def.SwizzleOrder = Str(p.Get("SwizzleOrder")) ?? "XYZ";
-                if (p.Has("MaxRadius")) def.MaxRadius = F(p.Get("MaxRadius"));
-                if (p.Has("PressThreshold")) def.PressThreshold = F(p.Get("PressThreshold"));
-                if (p.Has("Min")) def.Min = F(p.Get("Min"));
-                if (p.Has("Max")) def.Max = F(p.Get("Max"));
+                if (Given(p, "MaxRadius")) def.MaxRadius = F(p, "MaxRadius");
+                if (Given(p, "PressThreshold")) def.PressThreshold = F(p, "PressThreshold");
+                if (Given(p, "Min")) def.Min = F(p, "Min");
+                if (Given(p, "Max")) def.Max = F(p, "Max");
                 def.CalculatorClass = Str(p.Get("CalculatorClass"));
             }
             if (t == InputModifierType.Custom && string.IsNullOrEmpty(def.CalculatorClass))
@@ -232,6 +238,21 @@ namespace Jbltx.Ugas.Editor
 
         private static string Str(YamlNode n) => YamlParser.AsString(n);
 
-        private static float F(YamlNode n) => YamlParser.AsFloat(n, 0f);
+        // A Params number that is not a number (a word, a quoted string, .nan) is an error, never a silent 0.
+        // Infinities are allowed: Min and Max default to them (§11.6).
+        private sealed class BadNumberException : Exception
+        {
+            public BadNumberException(string message) : base(message) { }
+        }
+
+        // A Params field set to null, ~ or empty is omitted and keeps its default, as elsewhere in the importer.
+        private static bool Given(YamlMapping m, string key) => !YamlParser.IsAbsent(m.Get(key));
+
+        private static float F(YamlMapping m, string key)
+        {
+            var n = m.Get(key);
+            if (YamlParser.TryParseNumber(n, out double v) && !double.IsNaN(v)) return (float)v;
+            throw new BadNumberException($"Params field '{key}' is {(n is YamlScalar s ? $"'{s.Raw}'" : "not a scalar")}; it must be a number (§11.6)");
+        }
     }
 }

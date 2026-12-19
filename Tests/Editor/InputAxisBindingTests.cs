@@ -166,6 +166,37 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(mods[2].PressThreshold, Is.EqualTo(0.5f), "schema default");
         }
 
+        [TestCase("null")]
+        [TestCase("~")]
+        [TestCase("")]
+        public void NullModifierParam_IsOmitted_AndKeepsItsDefault(string empty)
+        {
+            string mods = $"Name: M\nType: DeadZone\nParams:\n  InnerThreshold: {empty}\n  OuterThreshold: {empty}\n  MultiplierX: {empty}\n";
+            var pack = InputPackContext.FromFiles(new[] { ("input_modifiers.yaml", mods) });
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Look\n    Inputs:\n" +
+                          "      - Device: Gamepad\n        Input: Gamepad.RightStick\n    Modifiers:\n      - M\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
+            _spawned.AddRange(built);
+            Assert.That(errors, Is.Empty);
+            var m = ((InputMappingDefinition)built.Single()).Bindings[0].Modifiers.Single();
+            Assert.That(m.InnerThreshold, Is.EqualTo(0f));
+            Assert.That(m.OuterThreshold, Is.EqualTo(1f), "schema default");
+            Assert.That(m.PerAxisMultiplier, Is.False);
+        }
+
+        [Test]
+        public void NullCurvePointIn_IsRefused_BecauseItIsRequired()
+        {
+            var pack = InputPackContext.FromFiles(new[] { ("input_modifiers.yaml",
+                "Name: M\nType: ResponseCurve\nParams:\n  CurveType: Custom\n  CurvePoints:\n    - {In: null, Out: 1}\n") });
+            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Fire\n    Inputs:\n" +
+                          "      - Device: Mouse\n        Input: Mouse.LeftButton\n    Modifiers:\n      - M\n";
+            var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
+            _spawned.AddRange(built);
+            Assert.That(built, Is.Empty);
+            Assert.That(errors.Single(), Does.Contain("'In'"));
+        }
+
         // §11.5, a single entry of 'Inputs': declared ValueType (null = not in the pack) x input class -> kind or error.
         [TestCase(null, "Keyboard", "Key.W", BindingKind.Simple, null)]
         [TestCase(null, "Mouse", "Mouse.Axis.X", BindingKind.Simple, null)]

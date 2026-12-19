@@ -28,7 +28,7 @@ namespace Jbltx.Ugas.Definitions
         public string DataTag;
 
         [Header("ScalableFloat curve (optional, §9.4.2)")]
-        [Tooltip("Named curve-table reference; a ScalableFloat's Value is scaled by curve(CurveInput). The curve data is an engine seam registered via UgasController.RegisterCurve. Empty = flat Value.")]
+        [Tooltip("Named curve-table reference; a ScalableFloat's Value is scaled by curve(CurveInput). The curve is registered via UgasController.RegisterCurves (or RegisterCurve); an unresolved curve fails the application. Empty = flat Value.")]
         public string Curve;
         [Tooltip("The curve's x-axis input: an attribute name (e.g. Level) read from the target, or empty to use the applied ability/effect level.")]
         public string CurveInput;

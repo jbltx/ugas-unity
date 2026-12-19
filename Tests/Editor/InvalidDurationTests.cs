@@ -120,7 +120,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var built = UgasSpecImporter.BuildAll(yaml, "bad.ugasentity", out var errors);
             Assert.That(built, Is.Empty);
             Assert.That(errors.Count, Is.EqualTo(1));
-            StringAssert.Contains("finite and greater than zero", errors[0]);
+            StringAssert.Contains("finite", errors[0]); // a non-number is reported as such, others by ValidateEffect
         }
 
         [Test]

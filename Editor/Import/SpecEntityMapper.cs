@@ -26,6 +26,9 @@ namespace Jbltx.Ugas.Editor
             if (root.Has("DurationPolicy")) return SpecEntityKind.GameplayEffect;
             if (root.Has("OwnerActor") || root.Has("AttributeSets")) return SpecEntityKind.GameplayController;
             if (root.Has("Attributes")) return SpecEntityKind.AttributeSet;
+            // Any Points key (null, scalar, mapping, empty) marks a curve: only curves carry top-level Points, and a
+            // malformed one must still reach the whole-file refusal so a valid namesake is refused too (§9.4.2).
+            if (root.Has("Name") && root.Has("Points")) return SpecEntityKind.Curve;
             if (root.Has("Tags") && root.Get("Tags") is YamlSequence) return SpecEntityKind.GameplayTagRegistry;
             if (root.Has("Name") && (root.Has("Cost") || root.Has("Cooldown") || root.Has("Tasks") ||
                                      root.Get("Tags") is YamlMapping))
@@ -59,7 +62,7 @@ namespace Jbltx.Ugas.Editor
             var a = new AttributeDefinition
             {
                 Name = Str(m.Get("Name")),
-                DefaultBaseValue = F(m.Get("DefaultBaseValue")),
+                DefaultBaseValue = F(m, "DefaultBaseValue"),
                 Category = ParseCategory(Str(m.Get("Category"))),
                 Replication = ParseReplication(Str(m.Get("ReplicationMode"))),
                 Min = AttributeBound.Off,
@@ -99,7 +102,7 @@ namespace Jbltx.Ugas.Editor
             var period = default(PeriodDefinition);
             if (m.Get("Period") is YamlMapping pm)
             {
-                period.Period = YamlParser.AsDouble(pm.Get("Period"));
+                period.Period = D(pm, "Period");
                 period.ExecuteOnApplication = B(pm.Get("ExecuteOnApplication"));
             }
 
@@ -126,12 +129,12 @@ namespace Jbltx.Ugas.Editor
                 ParseDuration(Str(m.Get("DurationPolicy"))),
                 duration, period,
                 ParseExecution(Str(m.Get("ExecutionPolicy"))),
-                I(m.Get("Priority")),
+                I(m, "Priority"),
                 mods,
                 StrList(m.Get("GrantedTags")),
                 StrList(m.Get("ApplicationRequiredTags")),
                 StrList(m.Get("GameplayCues")));
-            so.SetMaxInstances(I(m.Get("MaxInstances")));
+            so.SetMaxInstances(I(m, "MaxInstances"));
             so.SetApplicationBlockedTags(StrList(m.Get("ApplicationBlockedTags")));
 
             // §9.1 Metadata (draft.16): presentation only, imported like an ability's.
@@ -161,14 +164,16 @@ namespace Jbltx.Ugas.Editor
 
         /// <summary>
         /// Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose
-        /// Duration is a static ScalableFloat needs a finite Value greater than zero (an evaluated Duration is
-        /// checked when the effect is applied instead).
+        /// Duration is a flat ScalableFloat (no Curve) needs a finite Value greater than zero. A curve-backed or
+        /// otherwise evaluated Duration resolves at apply time (Value × Curve(x) can be positive even when Value
+        /// is not), so it is checked by the runtime on the resolved Duration instead.
         /// </summary>
         public static string ValidateEffect(GameplayEffectDefinition effect)
         {
             if (effect.DurationPolicy != DurationPolicy.HasDuration) return null;
             var d = effect.Duration;
             if (d.Type != MagnitudeType.ScalableFloat) return null;
+            if (!string.IsNullOrEmpty(d.Curve)) return null;
             if (d.Value > 0f && !float.IsInfinity(d.Value)) return null;
             return $"effect '{effect.EffectName}' is HasDuration but its Duration Value is {d.Value.ToString(CultureInfo.InvariantCulture)}; "
                 + "it must be finite and greater than zero (SPEC §9.1).";
@@ -176,19 +181,42 @@ namespace Jbltx.Ugas.Editor
 
         private static MagnitudeDefinition MapMagnitude(YamlMapping m)
         {
+            // §9.4.2: a ScalableFloat with only a Curve is Curve(x); the runtime computes Value × Curve(x).
+            string curve = Str(m.Get("Curve"));
             return new MagnitudeDefinition
             {
                 Type = ParseMagnitudeType(Str(m.Get("Type"))),
-                Value = F(m.Get("Value")),
+                Value = F(m, "Value", string.IsNullOrEmpty(curve) ? 0f : 1f),
+                Curve = curve,
+                CurveInput = Str(m.Get("CurveInput")),
                 BackingAttribute = Str(m.Get("BackingAttribute")),
                 Source = ParseSource(Str(m.Get("Source"))),
-                Coefficient = F(m.Get("Coefficient"), 1f),
-                PreMultiplyAdditive = F(m.Get("PreMultiplyAdditive")),
-                PostMultiplyAdditive = F(m.Get("PostMultiplyAdditive")),
+                Coefficient = F(m, "Coefficient", 1f),
+                PreMultiplyAdditive = F(m, "PreMultiplyAdditive"),
+                PostMultiplyAdditive = F(m, "PostMultiplyAdditive"),
                 Snapshot = B(m.Get("Snapshot")),
                 CalculatorClass = Str(m.Get("CalculatorClass")),
                 DataTag = Str(m.Get("DataTag"))
             };
+        }
+
+        // ---- Curve (§9.4.2) ----
+
+        public static void PopulateCurve(CurveDefinition so, YamlMapping m)
+        {
+            var points = new List<CurvePoint>();
+            if (m.Get("Points") is YamlSequence seq)
+                foreach (var item in seq.Items)
+                    points.Add(item is YamlMapping pm
+                        ? new CurvePoint(PointValue(pm.Get("In")), PointValue(pm.Get("Out")))
+                        : new CurvePoint(float.NaN, float.NaN)); // a non-mapping point is refused, not skipped
+            string display = null, desc = null;
+            if (m.Get("Metadata") is YamlMapping meta)
+            {
+                display = Str(meta.Get("DisplayName"));
+                desc = Str(meta.Get("Description"));
+            }
+            so.Populate(Str(m.Get("Name")), points, display, desc);
         }
 
         // ---- Gameplay ability ----
@@ -226,8 +254,8 @@ namespace Jbltx.Ugas.Editor
                         var task = new AbilityTaskDefinition
                         {
                             Type = Str(tm.Get("Type")),
-                            TickInterval = F(tm.Get("TickInterval")),
-                            Priority = I(tm.Get("Priority")),
+                            TickInterval = F(tm, "TickInterval"),
+                            Priority = I(tm, "Priority"),
                             Params = new List<TaskParam>()
                         };
                         if (tm.Get("Params") is YamlMapping pm)
@@ -255,7 +283,7 @@ namespace Jbltx.Ugas.Editor
             }
 
             so.Populate(Str(m.Get("Name")), tagSet, tasks, Str(m.Get("Cost")), Str(m.Get("Cooldown")), display, desc);
-            so.SetMaxRange(F(m.Get("MaxRange")));
+            so.SetMaxRange(F(m, "MaxRange"));
         }
 
         // ---- Gameplay tag registry ----
@@ -300,9 +328,9 @@ namespace Jbltx.Ugas.Editor
                     var b = new InputBinding
                     {
                         Action = Str(bm.Get("Action")),
-                        Priority = I(bm.Get("Priority")),
+                        Priority = I(bm, "Priority"),
                         Rebindable = B(bm.Get("bIsRebindable"), true),
-                        HoldThreshold = F(bm.Get("HoldThreshold")),
+                        HoldThreshold = F(bm, "HoldThreshold"),
                         RequiredTags = bm.Get("Tags") is YamlMapping tm ? StrList(tm.Get("RequiredTags")) : new List<string>()
                     };
                     if (bm.Get("CompositeInputs") is YamlMapping cm)
@@ -595,7 +623,7 @@ namespace Jbltx.Ugas.Editor
                                     {
                                         SetName = setName,
                                         AttributeName = Str(am.Get("Name")),
-                                        BaseValue = F(am.Get("BaseValue"))
+                                        BaseValue = F(am, "BaseValue")
                                     });
                                 }
                             }
@@ -620,7 +648,7 @@ namespace Jbltx.Ugas.Editor
                     if (!(item is YamlMapping em)) continue;
                     string effectClass = Str(em.Get("EffectClass"));
                     if (string.IsNullOrEmpty(effectClass)) continue;
-                    startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em.Get("Level"), 1)) });
+                    startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em, "Level", 1)) });
                 }
             }
             so.SetActiveEffects(startup);
@@ -629,8 +657,59 @@ namespace Jbltx.Ugas.Editor
         // ---- Scalar helpers ----
 
         private static string Str(YamlNode n) => YamlParser.AsString(n);
-        private static float F(YamlNode n, float fb = 0f) => YamlParser.AsFloat(n, fb);
-        private static int I(YamlNode n, int fb = 0) => YamlParser.AsInt(n, fb);
+        // Numeric fields are read strictly: an omitted (or null) field takes its schema default, and any other value
+        // that is not a finite number (a word, a quoted string, .nan, .inf) is recorded as an import error instead
+        // of silently becoming a default. UgasSpecImporter.Build collects them with TakeNumberErrors.
+        [ThreadStatic] private static List<string> _numberErrors;
+
+        /// <summary>Clears the numeric field errors recorded on this thread.</summary>
+        public static void ResetNumberErrors() => _numberErrors?.Clear();
+
+        /// <summary>Returns and clears the numeric field errors recorded on this thread since the last reset.</summary>
+        public static List<string> TakeNumberErrors()
+        {
+            var taken = _numberErrors ?? new List<string>();
+            _numberErrors = null;
+            return taken;
+        }
+
+        private static void NumberError(string key, YamlNode n, string what)
+            => (_numberErrors ??= new List<string>()).Add($"'{key}' is {DescribeNode(n)}; it must be {what}");
+
+        private static string DescribeNode(YamlNode n)
+            => n is YamlScalar s ? $"'{s.Raw}'" : n is YamlMapping ? "a mapping" : "a sequence";
+
+        private static double D(YamlMapping m, string key, double fb = 0.0)
+        {
+            var n = m.Get(key);
+            if (YamlParser.IsAbsent(n)) return fb;
+            if (YamlParser.TryParseNumber(n, out double v) && !double.IsNaN(v) && !double.IsInfinity(v)) return v;
+            NumberError(key, n, "a finite number");
+            return fb;
+        }
+
+        private static float F(YamlMapping m, string key, float fb = 0f)
+        {
+            var n = m.Get(key);
+            if (YamlParser.IsAbsent(n)) return fb;
+            if (YamlParser.TryParseNumber(n, out double v) && !double.IsNaN(v) && !double.IsInfinity((float)v)) return (float)v;
+            NumberError(key, n, "a finite number");
+            return fb;
+        }
+
+        private static int I(YamlMapping m, string key, int fb = 0)
+        {
+            var n = m.Get(key);
+            if (YamlParser.IsAbsent(n)) return fb;
+            if (YamlParser.TryParseNumber(n, out double v) && v == Math.Floor(v) && v >= int.MinValue && v <= int.MaxValue) return (int)v;
+            NumberError(key, n, "an integer");
+            return fb;
+        }
+
+        // §9.4.2: a curve point value that is absent or not a number reads as NaN, so the curve is refused (with
+        // its point named) by CurveDefinition.Validate like any other non-finite point, and is never imported as 0.
+        private static float PointValue(YamlNode n)
+            => YamlParser.TryParseNumber(n, out double v) ? (float)v : float.NaN;
         private static bool B(YamlNode n, bool fb = false) => YamlParser.AsBool(n, fb);
         private static List<string> StrList(YamlNode n) => YamlParser.AsStringList(n);
 

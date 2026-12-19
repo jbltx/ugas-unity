@@ -46,8 +46,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public readonly List<string> SceneIds = new List<string>();
         /// <summary>Scene part: GrantedAbilities of each placement's configuration, by InstanceId (granted by name after load).</summary>
         public readonly Dictionary<string, List<KeyValuePair<string, int>>> SceneAbilities = new Dictionary<string, List<KeyValuePair<string, int>>>();
-        /// <summary>`world.curves`: piecewise-linear curves, flat outside their points (§9.4.2).</summary>
-        public readonly Dictionary<string, Func<float, float>> Curves = new Dictionary<string, Func<float, float>>();
+        /// <summary>`world.curves` as written (§9.4.2): the data set each controller registers, which validates it.</summary>
+        public readonly List<CurveDefinition> Curves = new List<CurveDefinition>();
 
         public T New<T>() where T : ScriptableObject
         {
@@ -230,26 +230,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             };
         }
 
+        // As written, unsorted and with repeated names: the runtime's RegisterCurves refuses bad data (§9.4.2).
         private static void AddCurve(World world, Dictionary<string, object> c)
         {
-            var pts = new List<KeyValuePair<float, float>>();
+            var pts = new List<CurvePoint>();
             foreach (var o in (List<object>)c["Points"])
             {
                 var p = (Dictionary<string, object>)o;
-                pts.Add(new KeyValuePair<float, float>((float)Scenario.Num(p["In"]), (float)Scenario.Num(p["Out"])));
+                pts.Add(new CurvePoint((float)Scenario.Num(p["In"]), (float)Scenario.Num(p["Out"])));
             }
-            pts.Sort((a, b) => a.Key.CompareTo(b.Key));
-            world.Curves[(string)c["Name"]] = x =>
-            {
-                if (x <= pts[0].Key) return pts[0].Value;
-                for (int i = 1; i < pts.Count; i++)
-                    if (x <= pts[i].Key)
-                    {
-                        var a = pts[i - 1]; var b = pts[i];
-                        return a.Value + (b.Value - a.Value) * (x - a.Key) / (b.Key - a.Key);
-                    }
-                return pts[pts.Count - 1].Value;
-            };
+            var curve = world.New<CurveDefinition>();
+            curve.Populate((string)c["Name"], pts);
+            world.Curves.Add(curve);
         }
 
         private static GameplayEffectDefinition Effect(World world, Scenario s, string name) =>

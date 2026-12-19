@@ -296,7 +296,7 @@ namespace Jbltx.Ugas.Runtime
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
-            if (!HasSetByCallerKeys(effect, setByCaller))
+            if (!HasSetByCallerKeys(effect, setByCaller) || !CanResolveCurves(effect))
             {
                 Emit(EffectEventKind.Rejected, effect, 0, Now);
                 return null;
@@ -350,6 +350,9 @@ namespace Jbltx.Ugas.Runtime
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
+                        // §9.6: the instance takes this application's Level, which its curve magnitudes (and
+                        // later periodic executions) then read.
+                        existing.Level = level;
                         // §9.6: magnitudes are re-evaluated from the latest application. A value frozen when
                         // the previous source was destroyed belongs to that source, and a Snapshot is taken
                         // when an application is made, so every capture is taken again from this one.
@@ -404,6 +407,20 @@ namespace Jbltx.Ugas.Runtime
                 if (!HasSetByCallerKey(mods[i].Magnitude, setByCaller)) return false;
             }
             return effect.DurationPolicy != DurationPolicy.HasDuration || HasSetByCallerKey(effect.Duration, setByCaller);
+        }
+
+        // §9.4.2: a magnitude naming a curve the target cannot resolve fails the application (§9.1), with the
+        // same reach as HasSetByCallerKeys: every evaluated Modifier magnitude and a HasDuration Duration.
+        private bool CanResolveCurves(GameplayEffectDefinition effect)
+        {
+            if (!(_runtime is UgasController target)) return true;
+            var mods = effect.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                if (target.FindAttribute(mods[i].Attribute) == null) continue;
+                if (!target.CanResolveCurve(mods[i].Magnitude)) return false;
+            }
+            return effect.DurationPolicy != DurationPolicy.HasDuration || target.CanResolveCurve(effect.Duration);
         }
 
         private static bool HasSetByCallerKey(in MagnitudeDefinition magnitude, IReadOnlyDictionary<string, float> setByCaller) =>
