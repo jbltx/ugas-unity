@@ -1712,8 +1712,9 @@ namespace Jbltx.Ugas.Runtime
         private static int s_liveWaveAttributes;
         private static bool s_liveDraining;
 
-        // Subscribes to every source GC a live AttributeBased magnitude of an active, non-periodic effect
-        // reads from, and unsubscribes from the ones no effect reads any more. Every change of the active
+        // Subscribes to every source GC a live AttributeBased magnitude of a Current-Value modifier (any
+        // modifier of a non-periodic effect, or a periodic effect's Multiply) reads from, and unsubscribes
+        // from the ones no effect reads any more. Every change of the active
         // set ends in RecalculateAttributes, so this is the one place the subscriptions follow it.
         private void SyncLiveSources()
         {
@@ -1724,10 +1725,12 @@ namespace Jbltx.Ugas.Runtime
                 for (int e = 0; e < active.Count; e++)
                 {
                     var rec = active[e];
-                    if (rec.IsPeriodic || !(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
+                    if (!(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
+                    bool periodic = rec.IsPeriodic;
                     var mods = rec.Definition.Modifiers;
                     for (int m = 0; m < mods.Count; m++)
                     {
+                        if (!IsHeldAsCurrentValue(mods[m].Operation, periodic)) continue;
                         var mag = mods[m].Magnitude;
                         if (mag.Type == MagnitudeType.AttributeBased && mag.Source == MagnitudeSource.Source
                             && !rec.TryGetCaptured(m, out _) && !(rec.PendingCapture && mag.Snapshot))
@@ -1795,12 +1798,21 @@ namespace Jbltx.Ugas.Runtime
         private static readonly Stack<(UgasController, string)> s_cycleStack = new Stack<(UgasController, string)>();
         private static readonly HashSet<(UgasController, string)> s_cycleVisited = new HashSet<(UgasController, string)>();
 
+        // §9.2: "A durational effect that declares a Period (§9.3) is the exception to 'Base Value unchanged':
+        // its Add, AddPost and Override modifiers are not held as Current-Value modifiers. Each periodic
+        // execution writes them to the Base Value [...]. Its Multiply modifiers, if any, are never executed:
+        // they stay ordinary Current-Value modifiers for as long as the effect is active (§5.2)."
+        // §9.3 rule "Operations" says the same, and §9.4.2 makes a live magnitude on such a Multiply a
+        // dependency like any other. So a periodic effect holds only its Multiply modifiers.
+        internal static bool IsHeldAsCurrentValue(ModifierOp op, bool periodic) =>
+            !periodic || op == ModifierOp.Multiply;
+
         // §9.4.2: a magnitude is live (a dependency) when it is AttributeBased, not Snapshot, and held as a
         // Current-Value modifier: any modifier of a durational, non-periodic effect, or a Multiply of a periodic
         // one. The Add, AddPost and Override modifiers a periodic execution writes read their backing once.
         private static bool IsLiveCandidate(in ModifierDefinition mod, bool periodic) =>
             mod.Magnitude.Type == MagnitudeType.AttributeBased && !mod.Magnitude.Snapshot
-            && (!periodic || mod.Operation == ModifierOp.Multiply);
+            && IsHeldAsCurrentValue(mod.Operation, periodic);
 
         // A curve reads only x, the EffectSpec.Level fixed per application, so it adds no edge. A CustomCalculation
         // (MMC) may read any Attribute; those reads are opaque to the runtime, so it adds none either (the recompute
@@ -1946,10 +1958,12 @@ namespace Jbltx.Ugas.Runtime
             for (int e = 0; e < active.Count; e++)
             {
                 var rec = active[e];
-                if (rec.IsPeriodic || !ReferenceEquals(rec.Source, source)) continue;
+                if (!ReferenceEquals(rec.Source, source)) continue;
+                bool periodic = rec.IsPeriodic;
                 var mods = rec.Definition.Modifiers;
                 for (int m = 0; m < mods.Count; m++)
                 {
+                    if (!IsHeldAsCurrentValue(mods[m].Operation, periodic)) continue;
                     var mag = mods[m].Magnitude;
                     if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source
                         || rec.TryGetCaptured(m, out _)) continue;
@@ -2048,14 +2062,12 @@ namespace Jbltx.Ugas.Runtime
             for (int e = 0; e < active.Count; e++)
             {
                 var rec = active[e];
-                // §9.2/§9.3: a periodic effect's modifiers act only through its executions, which write
-                // the Base Value. They are never live Current-Value modifiers, or they would count twice.
-                if (rec.IsPeriodic) continue;
+                bool periodic = rec.IsPeriodic;
                 var mods = rec.Definition.Modifiers;
                 for (int m = 0; m < mods.Count; m++)
                 {
                     var mod = mods[m];
-                    if (mod.Attribute != attributeName) continue;
+                    if (mod.Attribute != attributeName || !IsHeldAsCurrentValue(mod.Operation, periodic)) continue;
                     // §9.4.2 / §14.3: a Snapshot magnitude a restore has yet to capture is not live; it
                     // contributes nothing until it is captured from the restored inputs.
                     if (rec.PendingCapture && mod.Magnitude.Type == MagnitudeType.AttributeBased

@@ -462,13 +462,16 @@ namespace Jbltx.Ugas.Runtime
 
         // §9.4.2: a Snapshot AttributeBased magnitude is evaluated once, when the application is made (also
         // when the instance then waits in a RunInSequence queue), and kept for the instance's lifetime.
-        // Periodic modifiers are evaluated at each execution, so Snapshot changes nothing on them.
+        // The Add/AddPost/Override modifiers a periodic execution writes are evaluated at each execution, so
+        // Snapshot changes nothing on them; a periodic Multiply is held as a Current-Value modifier (§9.2) and
+        // captures like any other.
         private void CaptureSnapshots(ActiveGameplayEffect a)
         {
-            if (a.IsPeriodic) return;
+            bool periodic = a.IsPeriodic;
             var mods = a.Definition.Modifiers;
             for (int i = 0; i < mods.Count; i++)
             {
+                if (!UgasController.IsHeldAsCurrentValue(mods[i].Operation, periodic)) continue;
                 var mag = mods[i].Magnitude;
                 if (mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot) continue;
                 a.Capture(i, mods.Count, _runtime.ResolveMagnitude(mag, a.Level, a.Source, a.SetByCaller));
