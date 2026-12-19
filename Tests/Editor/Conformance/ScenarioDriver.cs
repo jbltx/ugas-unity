@@ -174,14 +174,19 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             var target = entry.Target != null ? Of(entry.Target).Gc : null;
                             bool? ok = null;
                             AbilitySpecHandle grant = AbilitySpecHandle.Invalid;
-                            if (entry.Handle == null) ok = actor.Gc.TryActivateAbilityByName(entry.Activate, target);
+                            HashSet<GameplayAbility> wasActive = null;
+                            if (entry.Handle == null)
+                            {
+                                wasActive = ActiveGrants(actor.Gc, entry.Activate);
+                                ok = actor.Gc.TryActivateAbilityByName(entry.Activate, target);
+                            }
                             else if ((grant = GrantOf(s, entry, actor.Gc, granted)).IsValid)
                                 ok = actor.Gc.TryActivateAbility(grant, target);
                             else
                                 Note(world, $"`activate` {entry.Activate} by handle {MiniJson.Write(entry.Handle)} (no grant held by an effect instance, §9.8)");
                             if (ok == true)
                             {
-                                var started = grant.IsValid ? actor.Gc.GetAbility(grant) : FirstActive(actor.Gc, entry.Activate);
+                                var started = grant.IsValid ? actor.Gc.GetAbility(grant) : NewlyActive(actor.Gc, entry.Activate, wasActive);
                                 activated[entry.Index] = started;
                                 attempt[started] = entry.Index;
                             }
@@ -374,12 +379,26 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             return AbilitySpecHandle.Invalid;
         }
 
-        // The grant of the ability an activation by name started: the first, in grant order, that is active.
-        private static GameplayAbility FirstActive(UgasController gc, string ability)
+        private static HashSet<GameplayAbility> ActiveGrants(UgasController gc, string ability)
         {
+            var set = new HashSet<GameplayAbility>();
             foreach (var h in gc.GetAbilityHandles(ability))
-                if (gc.GetAbility(h) is GameplayAbility a && a.State == AbilityState.Active) return a;
-            return gc.GetAbility(ability);
+                if (gc.GetAbility(h) is GameplayAbility a && a.State == AbilityState.Active) set.Add(a);
+            return set;
+        }
+
+        // The grant of the ability an activation by name started: the first, in grant order, that is active now and
+        // was not before the call, so a second grant activated while the first runs is told apart from it.
+        private static GameplayAbility NewlyActive(UgasController gc, string ability, HashSet<GameplayAbility> wasActive)
+        {
+            GameplayAbility firstActive = null;
+            foreach (var h in gc.GetAbilityHandles(ability))
+            {
+                if (!(gc.GetAbility(h) is GameplayAbility a) || a.State != AbilityState.Active) continue;
+                if (!wasActive.Contains(a)) return a;
+                if (firstActive == null) firstActive = a;
+            }
+            return firstActive ?? gc.GetAbility(ability);
         }
 
         // What GetGrantedAbilities (§4.5) returns, in grant order. None is held by an effect instance, so none has

@@ -246,6 +246,32 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(next, Is.EqualTo(fresh.GrantAbility(def)), "as a fresh controller loading the save");
         }
 
+        // Review PR 100: a cancel callback of a grant the restore drops runs after the grants and the grant sequence
+        // are restored, so a grant it makes takes the next handle and later grants do not collide.
+        [Test]
+        public void Restore_CancelCallbackGrant_TakesHandleAboveRestoredSequence()
+        {
+            var def = Waiting("GA_Slash");
+            var gc = Gc();
+            gc.GrantAbility(def);
+            gc.GrantAbility(def);
+            var snapshot = gc.CaptureSnapshot();
+            gc.GrantAbility(Waiting("GA_Other")); // 3, dropped by the restore
+            Assert.That(gc.BeginActivation("A", "GA_Other"), Is.Not.Null);
+
+            AbilitySpecHandle fromCallback = AbilitySpecHandle.Invalid;
+            gc.OnActivationAttempt += (a, e) =>
+            {
+                if (e == ActivationEvent.Cancelled && a.Id == "A") fromCallback = gc.GrantAbility(def);
+            };
+            gc.RestoreSnapshot(snapshot);
+
+            Assert.That(fromCallback.Value, Is.EqualTo(3UL));
+            var next = gc.GrantAbility(def);
+            Assert.That(next.Value, Is.EqualTo(4UL));
+            Assert.That(gc.GrantedAbilities.Count, Is.EqualTo(4));
+        }
+
         [Test]
         public void Restore_RefusesRepeatedGrantHandleOrLowLastGrantHandle()
         {

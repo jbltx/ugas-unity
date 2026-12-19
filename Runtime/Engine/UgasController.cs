@@ -1610,34 +1610,33 @@ namespace Jbltx.Ugas.Runtime
                 if (here != null && SameAbility(here, g.Ability)) { keep.Add(here); TakeSavedGrant(here, g); }
             }
 
+            // One transaction: the cancel/end callbacks of the removed grants run only after every saved grant and the
+            // grant sequence are restored, so a grant made from a callback takes a handle above them.
             var gone = new List<GameplayAbility>();
             foreach (var a in _grants) if (!keep.Contains(a)) gone.Add(a);
-            if (gone.Count > 0)
+            BeginTx();
+            try
             {
-                BeginTx();
-                try
+                for (int i = 0; i < gone.Count; i++) RemoveGrant(gone[i]);
+                if (gone.Count > 0) RetireAttempts(a => gone.Contains(a.Ability));
+                for (int i = 0; i < gone.Count; i++) gone[i].Ungrant();
+
+                for (int i = 0; i < records.Count; i++)
                 {
-                    for (int i = 0; i < gone.Count; i++) RemoveGrant(gone[i]);
-                    RetireAttempts(a => gone.Contains(a.Ability));
-                    for (int i = 0; i < gone.Count; i++) gone[i].Ungrant();
+                    var g = records[i];
+                    if (g.Ability == null || !g.Handle.IsValid || _grantsByHandle.ContainsKey(g.Handle)) continue;
+                    GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, g.Handle);
                 }
-                finally { EndTx(); }
-            }
+                _lastGrantHandle = snapshot.LastGrantHandle != 0 ? snapshot.LastGrantHandle : greatest;
 
-            for (int i = 0; i < records.Count; i++)
-            {
-                var g = records[i];
-                if (g.Ability == null || !g.Handle.IsValid || _grantsByHandle.ContainsKey(g.Handle)) continue;
-                GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, g.Handle);
+                for (int i = 0; i < records.Count; i++)
+                {
+                    var g = records[i];
+                    if (g.Ability == null || g.Handle.IsValid) continue;
+                    GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, AbilitySpecHandle.Invalid);
+                }
             }
-            _lastGrantHandle = snapshot.LastGrantHandle != 0 ? snapshot.LastGrantHandle : greatest;
-
-            for (int i = 0; i < records.Count; i++)
-            {
-                var g = records[i];
-                if (g.Ability == null || g.Handle.IsValid) continue;
-                GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, AbilitySpecHandle.Invalid);
-            }
+            finally { EndTx(); }
         }
 
         public void RestoreSnapshot(GCSnapshot snapshot)
