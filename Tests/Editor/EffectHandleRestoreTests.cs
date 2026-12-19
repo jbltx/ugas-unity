@@ -292,12 +292,12 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Anthem@7" }));
         }
 
-        private GameplayEffectDefinition TimedCueEffect(string name, DurationPolicy policy, float duration, double period, bool onApplication = false)
+        private GameplayEffectDefinition TimedCueEffect(string name, DurationPolicy policy, float duration, double period, bool onApplication = false, ExecutionPolicy exec = ExecutionPolicy.RunInParallel)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
             e.Populate(name, policy, MagnitudeDefinition.Scalable(duration),
-                new PeriodDefinition { Period = period, ExecuteOnApplication = onApplication }, ExecutionPolicy.RunInParallel, 0, null,
+                new PeriodDefinition { Period = period, ExecuteOnApplication = onApplication }, exec, 0, null,
                 new List<string>(), null, new List<string> { "GameplayCue." + name });
             return e;
         }
@@ -406,6 +406,82 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(Assert.Throws<SnapshotRefusedException>(() => dst.RestoreSnapshot(snapshot)).Reason, Is.EqualTo("malformed"));
             foreach (var a in dst.Effects.ActiveEffects) Assert.That(a.Handle, Is.GreaterThan(0));
+        }
+
+        // Review PR 105 (round 5), finding 1: an application made after a restore from OnEffectExecuted may reuse
+        // the handle of a discarded instance whose Remove is still held; its Add comes after that Remove.
+        [Test]
+        public void ApplyAfterRestoreFromOnEffectExecuted_OnAReusedHandle_KeepsTheNewLoopLive()
+        {
+            var pulse = CueEffect("Pulse", ExecutionPolicy.RunInParallel, 1.0);
+            var glow = CueEffect("Glow", ExecutionPolicy.RunInParallel);
+            var gc = Gc();
+            gc.ApplyEffect(pulse); // 1
+            var snapshot = gc.CaptureSnapshot(); // LastEffectHandle 1
+            var live = TrackLoops(gc.Effects);
+            live.Add("GameplayCue.Pulse@1");
+            Assert.That(gc.ApplyEffect(glow).Handle, Is.EqualTo(2));
+            int reused = 0;
+            bool done = false;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (done) return;
+                done = true;
+                gc.RestoreSnapshot(snapshot); // discards Glow@2
+                reused = gc.ApplyEffect(glow).Handle;
+            };
+            gc.Tick(1.5f);
+            Assert.That(reused, Is.EqualTo(2));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Pulse@1", "GameplayCue.Glow@2" }));
+        }
+
+        // Review PR 105 (round 5), finding 2: a region-applied sequence successor moved by a restore from its
+        // execution on application starts its loop under its new handle, not the one it was promoted under.
+        [Test]
+        public void RestoreFromPromotedSuccessorExecution_StartsItsLoopUnderItsNewHandle()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var src = Gc();
+            src.ApplyEffect(burn);
+            src.ApplyEffect(burn);
+            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
+
+            var gc = Gc();
+            var song = TimedCueEffect("Song", DurationPolicy.HasDuration, 1f, 5.0, onApplication: true, exec: ExecutionPolicy.RunInSequence);
+            Assert.That(gc.ApplyEffect(song).Handle, Is.EqualTo(1));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(song), Vector3.zero);
+            world.Tick();
+            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.QueuedEffects[0].Handle, Is.EqualTo(2));
+
+            var live = TrackLoops(gc.Effects);
+            live.Add("GameplayCue.Song@1");
+            bool done = false;
+            gc.Effects.OnEffectExecuted += (e, l) => { if (e == song && !done) { done = true; gc.RestoreSnapshot(snapshot); } };
+            gc.Tick(1.5f);
+            Assert.That(done, Is.True);
+            int moved = -1;
+            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == song) moved = a.Handle;
+            Assert.That(moved, Is.EqualTo(3));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Song@3" }));
+        }
+
+        // Review PR 105 (round 5), finding 3: an instance moved by the public restore primitives and removed before
+        // StartRestoredCues still has its loop under the old handle ended.
+        [Test]
+        public void PublicRestoreActive_MovedInstanceRemovedBeforeStartRestoredCues_LeavesNoLoop()
+        {
+            var anthem = CueEffect("Anthem", ExecutionPolicy.RunInMerge);
+            var gc = Gc();
+            var live = TrackLoops(gc.Effects);
+            Assert.That(gc.ApplyEffect(anthem).Handle, Is.EqualTo(1));
+            gc.Effects.RestoreActive(anthem, 1, false, 0, double.PositiveInfinity, 0, 1, handle: 7);
+            Assert.That(gc.RemoveEffect(7), Is.True);
+            gc.Effects.StartRestoredCues();
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(live, Is.Empty);
         }
     }
 }

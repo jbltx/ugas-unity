@@ -47,25 +47,28 @@ namespace Jbltx.Ugas.Runtime
         // its handle, so the cues end under the old handle and start again under the new one (a waiting instance has none).
         // The moves of one restore are staged and run together in EndRestoreHandles: every old-handle Remove before any
         // new-handle Add, so instances that swap handles never start a cue on a handle whose loop is still live.
-        private readonly List<(ActiveGameplayEffect record, int from, long serial)> _cueMoves = new List<(ActiveGameplayEffect, int, long)>();
+        private readonly List<(ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues)> _cueMoves = new List<(ActiveGameplayEffect, int, long, IReadOnlyList<string>)>();
 
         private void StageCueMove(ActiveGameplayEffect a, int from)
         {
             if (from <= 0 || !a.CuesStarted) return; // loops not started yet start under the new handle
             for (int i = 0; i < _cueMoves.Count; i++) if (_cueMoves[i].record == a) return; // first (cue-holding) handle wins
-            _cueMoves.Add((a, from, a.Serial));
+            _cueMoves.Add((a, from, a.Serial, a.Definition.GameplayCues));
         }
 
         private void FlushCueMoves()
         {
-            var moves = new List<(ActiveGameplayEffect record, int from, long serial)>(_cueMoves);
+            var moves = new List<(ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues)>(_cueMoves);
             _cueMoves.Clear();
-            bool Running((ActiveGameplayEffect record, int from, long serial) m) =>
+            bool Running((ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues) m) =>
                 m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle > 0 && m.record.Handle != m.from;
+            // The old-handle loop ends whatever became of the instance since its move (it may have ended under its
+            // new handle, and its record been reused): only an instance back on its old handle keeps that loop.
+            // The cue tags are read from the staged definition, not the possibly reused record.
             foreach (var m in moves)
-                if (Running(m))
+                if (!(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == m.from))
                 {
-                    var cues = m.record.Definition.GameplayCues;
+                    var cues = m.cues;
                     for (int c = 0; c < cues.Count; c++) HoldCue(cues[c], CueNotifyType.Remove, m.from);
                 }
             foreach (var m in moves)
@@ -276,12 +279,49 @@ namespace Jbltx.Ugas.Runtime
             first?.Throw();
         }
 
-        private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
+        private void RaiseCue(string tag, CueNotifyType type, int handle)
+        {
+            if (type != CueNotifyType.Remove) { Raise(() => OnCue?.Invoke(tag, type, handle)); return; }
+            Action remove = null;
+            remove = () => { _heldRemoves.Remove(remove); OnCue?.Invoke(tag, type, handle); };
+            Raise(remove);
+            TrackHeldRemove(remove, handle);
+        }
+
+        // Loop Removes still waiting in the event buffer, with their handle. Handles are preserved and reused across
+        // restores (§14.4), so a loop Add on a handle with a held Remove is held behind it: delivered inline, the
+        // predecessor's Remove would stop the new loop.
+        private readonly Dictionary<Action, int> _heldRemoves = new Dictionary<Action, int>();
+
+        private void TrackHeldRemove(Action remove, int handle)
+        {
+            if (_eventBuffer.Count > 0 && _eventBuffer[_eventBuffer.Count - 1] == remove) _heldRemoves[remove] = handle;
+        }
+
+        private bool HasHeldRemove(int handle)
+        {
+            foreach (var h in _heldRemoves.Values) if (h == handle) return true;
+            return false;
+        }
+
+        // §12: starts one looping cue of a live instance: inline, or held behind a held Remove on the same handle.
+        private void StartLoopCue(string tag, ActiveGameplayEffect record, long serial, int handle)
+        {
+            if (HasHeldRemove(handle)) HoldCueWhileLive(tag, record, serial, handle);
+            else RaiseCue(tag, CueNotifyType.Add, handle);
+        }
 
         // Restore cues (§14.4, §12.4) wait behind the held teardown of the instances the restore replaced: a restore
         // run inside an open operation (e.g. from OnEffectExecuted during a Tick) buffers their Removes, and a
         // preserved handle means an inline Add would be stopped by its predecessor's Remove.
-        private void HoldCue(string tag, CueNotifyType type, int handle) => Hold(() => OnCue?.Invoke(tag, type, handle));
+        private void HoldCue(string tag, CueNotifyType type, int handle)
+        {
+            if (type != CueNotifyType.Remove) { Hold(() => OnCue?.Invoke(tag, type, handle)); return; }
+            Action remove = null;
+            remove = () => { _heldRemoves.Remove(remove); OnCue?.Invoke(tag, type, handle); };
+            Hold(remove);
+            TrackHeldRemove(remove, handle);
+        }
 
         // A held loop Add is delivered only if its instance still runs under that handle when the operation commits:
         // an instance that ended inline meanwhile (e.g. expired later in the same Tick) already raised its Remove.
@@ -341,6 +381,7 @@ namespace Jbltx.Ugas.Runtime
             finally
             {
                 _eventBuffer.Clear();
+                _heldRemoves.Clear();
                 _flushing = false;
             }
         }
@@ -378,7 +419,11 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Drops the events held since <paramref name="mark"/>: the batch's work there was rolled back.</summary>
         internal void DiscardHeldSince(int mark)
         {
-            if (_batchDepth > 0 && mark < _eventBuffer.Count) _eventBuffer.RemoveRange(mark, _eventBuffer.Count - mark);
+            if (_batchDepth > 0 && mark < _eventBuffer.Count)
+            {
+                for (int i = mark; i < _eventBuffer.Count; i++) _heldRemoves.Remove(_eventBuffer[i]);
+                _eventBuffer.RemoveRange(mark, _eventBuffer.Count - mark);
+            }
         }
 
         /// <summary>True when applying <paramref name="effect"/> now would hit its §9.6 MaxInstances cap.</summary>
@@ -705,7 +750,7 @@ namespace Jbltx.Ugas.Runtime
             // §12: a durational effect starts its looping cues on activation.
             var addCues = effect.GameplayCues;
             active.CuesStarted = true;
-            for (int i = 0; i < addCues.Count; i++) RaiseCue(addCues[i], CueNotifyType.Add, active.Handle);
+            for (int i = 0; i < addCues.Count; i++) StartLoopCue(addCues[i], active, instance, active.Handle);
 
             _runtime.RecalculateAttributes();
             return active;
@@ -1271,6 +1316,7 @@ namespace Jbltx.Ugas.Runtime
             next.ActivationOrder = World.NextActivationOrder();
             _active.Add(next);
             handle = next.Handle;
+            long serial = next.Serial;
             Emit(EffectEventKind.Applied, def, next.Handle, at);
             var granted = def.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
@@ -1287,15 +1333,20 @@ namespace Jbltx.Ugas.Runtime
             // §12: the promoted successor starts its looping cues, as a fresh activation does.
             if (startCues)
             {
-                // `handle` was read before the callbacks above: they may pool `next` and reuse it.
-                int h = handle;
-                next.CuesStarted = true;
-                var cues = def.GameplayCues;
-                for (int c = 0; c < cues.Count; c++)
+                // The successor is named by its serial: a callback above may have removed it (its record pooled and
+                // reused) or moved it to another handle (a restore); its loops start under its handle now.
+                bool Live() => next.Serial == serial && _active.Contains(next);
+                if (Live())
                 {
-                    // A callback may remove the successor; its Remove cues already fired.
-                    if (IndexOfHandle(h) < 0) break;
-                    RaiseCue(cues[c], CueNotifyType.Add, h);
+                    int h = next.Handle;
+                    next.CuesStarted = true;
+                    var cues = def.GameplayCues;
+                    for (int c = 0; c < cues.Count; c++)
+                    {
+                        // A cue callback may remove or move the successor; its Remove cues already fired.
+                        if (!Live() || next.Handle != h) break;
+                        StartLoopCue(cues[c], next, serial, h);
+                    }
                 }
             }
             return true;
