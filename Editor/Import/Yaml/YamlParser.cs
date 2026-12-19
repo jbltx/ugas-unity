@@ -634,24 +634,45 @@ namespace Jbltx.Ugas.Editor.Yaml
             return fallback;
         }
 
-        /// <summary>Whether a node is absent or the YAML null (an omitted field, which takes its schema default).</summary>
+        /// <summary>
+        /// Whether a node is absent or the YAML null (an omitted field, which takes its schema default). Unquoted
+        /// core-schema nulls count: empty, <c>~</c>, <c>null</c>, <c>Null</c>, <c>NULL</c>. A quoted scalar never does.
+        /// </summary>
         public static bool IsAbsent(YamlNode node)
-            => node == null || node is YamlScalar s && !s.WasQuoted && (s.Raw.Length == 0 || s.Raw == "null" || s.Raw == "~");
+        {
+            if (node == null) return true;
+            if (!(node is YamlScalar s) || s.WasQuoted) return false;
+            switch (s.Raw.Trim())
+            {
+                case "": case "~": case "null": case "Null": case "NULL": return true;
+                default: return false;
+            }
+        }
 
         /// <summary>
-        /// Strictly reads an unquoted numeric scalar, including the YAML forms <c>.nan</c>, <c>.inf</c>, <c>+.inf</c>
-        /// and <c>-.inf</c> (any case). False for a quoted or non-numeric scalar, a mapping or a sequence.
+        /// Strictly reads an unquoted numeric scalar, including the YAML core-schema spellings <c>.nan .NaN .NAN</c>
+        /// and <c>.inf .Inf .INF</c> with an optional sign. Other spellings (<c>.nAn</c>, <c>NaN</c>, <c>Infinity</c>)
+        /// are not numbers. False for a quoted or non-numeric scalar, a mapping or a sequence.
         /// </summary>
         public static bool TryParseNumber(YamlNode node, out double value)
         {
             value = double.NaN;
             if (!(node is YamlScalar s) || s.WasQuoted) return false;
             string r = s.Raw.Trim();
-            switch (r.ToLowerInvariant())
+            switch (r)
             {
-                case ".nan": value = double.NaN; return true;
-                case ".inf": case "+.inf": value = double.PositiveInfinity; return true;
-                case "-.inf": value = double.NegativeInfinity; return true;
+                case ".nan": case ".NaN": case ".NAN": value = double.NaN; return true;
+            }
+            string mag = r.Length > 0 && (r[0] == '+' || r[0] == '-') ? r.Substring(1) : r;
+            if (mag == ".inf" || mag == ".Inf" || mag == ".INF")
+            {
+                value = r[0] == '-' ? double.NegativeInfinity : double.PositiveInfinity;
+                return true;
+            }
+            // .NET also reads "NaN", "Infinity" and the culture's symbols, which are strings in YAML.
+            foreach (char c in r)
+            {
+                if (!(char.IsDigit(c) || c == '.' || c == '+' || c == '-' || c == 'e' || c == 'E')) { value = double.NaN; return false; }
             }
             return double.TryParse(r, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
         }
@@ -667,13 +688,19 @@ namespace Jbltx.Ugas.Editor.Yaml
             return fallback;
         }
 
-        /// <summary>Interprets a scalar node as a bool (<c>true</c>/<c>false</c>, case-insensitive).</summary>
+        /// <summary>
+        /// Interprets a scalar node as a bool: the core-schema spellings <c>true True TRUE</c> and
+        /// <c>false False FALSE</c>. Anything else returns <paramref name="fallback"/>.
+        /// </summary>
         public static bool AsBool(YamlNode node, bool fallback = false)
         {
             if (node is YamlScalar s)
             {
-                if (string.Equals(s.Raw, "true", StringComparison.OrdinalIgnoreCase)) return true;
-                if (string.Equals(s.Raw, "false", StringComparison.OrdinalIgnoreCase)) return false;
+                switch (s.Raw.Trim())
+                {
+                    case "true": case "True": case "TRUE": return true;
+                    case "false": case "False": case "FALSE": return false;
+                }
             }
             return fallback;
         }
