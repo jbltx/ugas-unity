@@ -541,6 +541,53 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Driver_HeldByEntry_SelectsTheNthGrantOfTheAbility()
+        {
+            var gc = Gc();
+            var bandage = Ability("Bandage");
+            var kit = gc.ApplyEffect(Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel,
+                Entry(bandage, 1), Entry(Ability("Splint")), Entry(bandage, 2)));
+            var s = new Conformance.Scenario();
+            s.Timeline.Add(new Conformance.TimelineEntry { Index = 0, Id = "k", Apply = "Kit" });
+            var applied = new Dictionary<int, int?> { [0] = kit.Handle };
+            var granted = new Dictionary<int, AbilitySpecHandle>();
+            AbilitySpecHandle Named(Dictionary<string, object> handle) => Conformance.ScenarioDriver.GrantOf(s,
+                new Conformance.TimelineEntry { Handle = handle }, "Bandage", gc, granted, applied);
+
+            Assert.That(Named(new Dictionary<string, object> { ["held_by"] = "k" }), Is.EqualTo(kit.GrantHandles[0]));
+            Assert.That(Named(new Dictionary<string, object> { ["held_by"] = "k", ["entry"] = 1.0 }), Is.EqualTo(kit.GrantHandles[2]));
+            Assert.That(Named(new Dictionary<string, object> { ["held_by"] = "k", ["entry"] = 2.0 }).IsValid, Is.False);
+        }
+
+        [Test]
+        public void Restore_MovingARegionGrant_RetransmissionKeepsTheRequestedHandle()
+        {
+            var src = Gc();
+            var saved = src.GrantAbility(Ability("Title"));
+            var snap = src.CaptureSnapshot();
+
+            var dst = Gc();
+            var world = new UgasSpatialWorld();
+            world.Register(dst);
+            var parry = Ability("Parry", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            Region(world, Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry)));
+            world.Tick();
+            var regionGrant = dst.GetGrantedAbilities()[0];
+            var attempt = dst.BeginActivation("A", regionGrant.Handle);
+            Assume.That(attempt.Phase, Is.Not.EqualTo(ActivationPhase.Ended));
+
+            dst.RestoreSnapshot(snap);
+            Assume.That(regionGrant.Handle, Is.Not.EqualTo(saved));
+
+            Assert.That(dst.BeginActivation("A", saved), Is.SameAs(attempt), "an identical retransmission is the same attempt");
+            var e = Assert.Throws<UgasActivationException>(() => dst.BeginActivation("A", regionGrant.Handle));
+            Assert.That(e.Error, Is.EqualTo(ActivationError.IdentityReused));
+        }
+
+        [Test]
         public void Restore_GrantMadeFromAnEffectGrantCancelCallback_Survives()
         {
             var src = Gc();

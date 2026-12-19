@@ -382,7 +382,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         // The grant an `activate` or `ungrant` handle names: the one a `grant` entry made, the grant of the ability that
         // the instance an `apply` entry made holds (`held_by`, §9.8), or the n-th grant of the ability in grant order.
-        private static AbilitySpecHandle GrantOf(Scenario s, TimelineEntry entry, string ability, UgasController gc,
+        internal static AbilitySpecHandle GrantOf(Scenario s, TimelineEntry entry, string ability, UgasController gc,
             Dictionary<int, AbilitySpecHandle> granted, Dictionary<int, int?> applied)
         {
             if (entry.Handle.TryGetValue("grant", out var id))
@@ -390,8 +390,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (entry.Handle.TryGetValue("held_by", out var by))
             {
                 if (!applied.TryGetValue(s.Entry((string)by).Index, out var effect) || !effect.HasValue) return AbilitySpecHandle.Invalid;
+                // `entry` counts the instance's grants of the ability from 0, in declaration order (default 0).
+                int skip = entry.Handle.TryGetValue("entry", out var nth) ? (int)Scenario.Num(nth) : 0;
                 foreach (var a in gc.GetGrantedAbilities())
-                    if (a.HeldByEffect == effect.Value && a.Definition.AbilityName == ability) return a.Handle;
+                    if (a.HeldByEffect == effect.Value && a.Definition.AbilityName == ability && skip-- == 0) return a.Handle;
                 return AbilitySpecHandle.Invalid;
             }
             if (entry.Handle.TryGetValue("position", out var pos))

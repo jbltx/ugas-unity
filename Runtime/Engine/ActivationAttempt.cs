@@ -70,6 +70,8 @@ namespace Jbltx.Ugas.Runtime
     public sealed class ActivationAttempt
     {
         private readonly Dictionary<string, float> _setByCaller;
+        // The handle the request named: payload identity, kept when a restore moves the grant to a new handle (Handle).
+        private readonly AbilitySpecHandle _requestedHandle;
 
         internal ActivationAttempt(string id, string abilityName, AbilitySpecHandle handle, bool byHandle, double timeoutMs,
             double deadline, int startOrder, IReadOnlyDictionary<string, float> setByCaller)
@@ -77,6 +79,7 @@ namespace Jbltx.Ugas.Runtime
             Id = id;
             AbilityName = abilityName;
             Handle = handle;
+            _requestedHandle = handle;
             RequestedByHandle = byHandle;
             TimeoutMs = timeoutMs;
             Deadline = deadline;
@@ -123,7 +126,7 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller)
         {
             if (byHandle != RequestedByHandle || TimeoutMs != timeoutMs) return false;
-            if (byHandle ? handle != Handle : !string.Equals(AbilityName, abilityName, StringComparison.Ordinal)) return false;
+            if (byHandle ? handle != _requestedHandle : !string.Equals(AbilityName, abilityName, StringComparison.Ordinal)) return false;
             int count = setByCaller?.Count ?? 0;
             if ((_setByCaller?.Count ?? 0) != count) return false;
             if (count == 0) return true;
