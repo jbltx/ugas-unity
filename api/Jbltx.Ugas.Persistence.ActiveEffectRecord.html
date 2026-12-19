@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Persistence_ActiveEffectRecord" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord" class="text-break">
     <span dir="auto">Struct ActiveEffectRecord</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L71"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -155,7 +155,7 @@ state — they are captured implicitly through the attribute base values.</p>
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.CapturedMagnitudes">
     <span dir="auto">CapturedMagnitudes</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L124"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L137"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Magnitudes captured at application, by modifier index (§9.4.2, §14.3 <code>CapturedAttributes</code>): a
@@ -190,7 +190,7 @@ This in-memory record stores the resolved magnitude, not the backing attribute's
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.Effect">
     <span dir="auto">Effect</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L86"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -220,7 +220,7 @@ This in-memory record stores the resolved magnitude, not the backing attribute's
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ExecutionCount" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.ExecutionCount">
     <span dir="auto">ExecutionCount</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L103"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total periodic executions fired so far (§14.3.3).</p>
@@ -251,7 +251,7 @@ This in-memory record stores the resolved magnitude, not the backing attribute's
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ExecutionPolicyState" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.ExecutionPolicyState">
     <span dir="auto">ExecutionPolicyState</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L130"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L143"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
@@ -283,7 +283,7 @@ queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instan
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_GrantHandles" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.GrantHandles">
     <span dir="auto">GrantHandles</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L137"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L150"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§9.8 / §14.3: the handles of the grants a running instance holds, one per granted entry of its effect's
@@ -314,9 +314,41 @@ The grants themselves are not in <a class="xref" href="Jbltx.Ugas.Persistence.GC
 
 
 
+  <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Handle" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.Handle">
+    <span dir="auto">Handle</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L84"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The instance's handle at capture (§9.9, §14.3); restore creates the instance under it again (§14.4 step 2).
+0 (older records) restores under a new handle above the sequence.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public int Handle</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.HasDuration">
     <span dir="auto">HasDuration</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L75"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L88"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -346,7 +378,7 @@ The grants themselves are not in <a class="xref" href="Jbltx.Ugas.Persistence.GC
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.InstanceCount">
     <span dir="auto">InstanceCount</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L109"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and
@@ -378,7 +410,7 @@ granted tags are present once regardless. A value below 1 restores as 1.</p>
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorId" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorId">
     <span dir="auto">InstigatorId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L110"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L123"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The effect's instigator id (§14.3.2 provenance) and its live source runtime, so a source-scaled
@@ -412,7 +444,7 @@ holds live definition references); disk serialization would resolve <a class="xr
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Level" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.Level">
     <span dir="auto">Level</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L87"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -442,7 +474,7 @@ holds live definition references); disk serialization would resolve <a class="xr
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_PeriodElapsed" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.PeriodElapsed">
     <span dir="auto">PeriodElapsed</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L87"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L100"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Tick time since the last periodic execution, or since application before the first (§14.3.3);
@@ -474,7 +506,7 @@ holds live definition references); disk serialization would resolve <a class="xr
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_RemainingDuration" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.RemainingDuration">
     <span dir="auto">RemainingDuration</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L81"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L94"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Tick time left at capture (§14.3.1), &gt; 0. Only meaningful when <a class="xref" href="Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration">HasDuration</a>.
@@ -506,7 +538,7 @@ Restore expires the instance this long after the restoring clock's current time.
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SetByCaller" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.SetByCaller">
     <span dir="auto">SetByCaller</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L115"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L128"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Per-application SetByCaller magnitudes (§9.4.2), so a durational SetByCaller effect resolves
@@ -538,7 +570,7 @@ to the same values after restore instead of falling back to the static magnitude
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Source" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.Source">
     <span dir="auto">Source</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L111"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L124"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -568,7 +600,7 @@ to the same values after restore instead of falling back to the static magnitude
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Stacks" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.Stacks">
     <span dir="auto">Stacks</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L102"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L115"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>v1 only: the old stack count. Migrated on restore into <a class="xref" href="Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount">InstanceCount</a>; modifiers then
@@ -601,7 +633,7 @@ count once, so a v1 snapshot with merged stacks restores to different (now corre
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L71" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L78" class="edit-link">Edit this page</a>
         </div>
 
 

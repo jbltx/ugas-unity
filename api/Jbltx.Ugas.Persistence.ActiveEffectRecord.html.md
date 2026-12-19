@@ -77,6 +77,19 @@ public List<AbilitySpecHandle> GrantHandles
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Handle"></a> Handle
+
+The instance's handle at capture (§9.9, §14.3); restore creates the instance under it again (§14.4 step 2).
+0 (older records) restores under a new handle above the sequence.
+
+```csharp
+public int Handle
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasDuration"></a> HasDuration
 
 ```csharp

@@ -61,6 +61,18 @@ public bool InWaitContinuation { get; }
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_LastHandle"></a> LastHandle
+
+The greatest effect handle this system has issued (§9.9, §14.2 <code>LastEffectHandle</code>); 0 before any.
+
+```csharp
+public int LastHandle { get; }
+```
+
+#### Property Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now"></a> Now
 
 The effects clock: the sum of every [Tick(float)](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_) delta, in tick-time units (§9.2).
@@ -228,7 +240,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -238,7 +250,7 @@ as <code class="paramref">timeToNextExecution</code>. Tags are re-granted, then 
 does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0)
 ```
 
 #### Parameters
@@ -267,14 +279,16 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 
 `grantHandles` [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\]\)
+`handle` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int\)
 
 Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
 has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
 grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
 
 ```csharp
-public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null)
+public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0)
 ```
 
 #### Parameters
@@ -292,6 +306,8 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 `setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
 `captured` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
+`handle` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 

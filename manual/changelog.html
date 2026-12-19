@@ -100,6 +100,12 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li>§14.2-§14.4: a restore keeps effect handles. Each record saves its <code>Handle</code> (new <code>ActiveEffectRecord.Handle</code>) and
+the restore makes the running and waiting instances under it again; new handles are issued above the save's
+<code>LastEffectHandle</code> (new <code>GCSnapshot.LastEffectHandle</code>; 0 means absent: the greatest saved handle), and handles
+issued after the capture may be issued again. A retained generated or region-applied instance on a saved handle
+moves to a new one (its region follows it). A repeated handle, or a <code>LastEffectHandle</code> below a handle, is refused
+(§14.4.1). A restore no longer emits <code>Removed</code> for the instances it replaces.</li>
 <li>§4.5/§8: grants have handles. <code>GrantAbility(definition, level, inputId)</code> now returns an <code>AbilitySpecHandle</code> (was
 the <code>GameplayAbility</code>; use <code>GetAbility(handle)</code>). Handles come from the controller's grant sequence, ascend in
 grant order and are never reissued, except that a restore puts the controller back on its save's timeline: handles
