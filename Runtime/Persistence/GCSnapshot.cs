@@ -123,6 +123,23 @@ namespace Jbltx.Ugas.Persistence
         public int InstigatorId;
         public IUgasRuntime Source;
 
+        /// <summary>
+        /// §14.3.2: the instance's instigator is another GC, whether or not it still exists. A restore binds
+        /// <see cref="Source"/> when that GC still exists, and otherwise restores the instance with no instigator,
+        /// reading every late <c>Source</c> read from <see cref="SourceLastValues"/>. False for a self-applied
+        /// instance and for one with no instigator (a region applied it, §17.4).
+        /// </summary>
+        public bool InstigatorIsOther;
+
+        /// <summary>
+        /// §14.3.2 <c>SourceLastValues</c>: for each Attribute the effect reads from its instigator by a late
+        /// <c>Source</c> read (a live <c>Source</c> magnitude, or one evaluated at a periodic execution, §9.4.2), its
+        /// value at the capture, or the kept value once the instigator no longer exists. Written when
+        /// <see cref="InstigatorIsOther"/> and the effect makes such a read; a restore refuses such a record that
+        /// lacks one (<c>content-mismatch</c>, §14.4.1). Null or empty: none.
+        /// </summary>
+        public IReadOnlyDictionary<string, float> SourceLastValues;
+
         /// <summary>Per-application SetByCaller magnitudes (§9.4.2), so a durational SetByCaller effect resolves
         /// to the same values after restore instead of falling back to the static magnitude.</summary>
         public IReadOnlyDictionary<string, float> SetByCaller;

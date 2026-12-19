@@ -1597,6 +1597,8 @@ namespace Jbltx.Ugas.Runtime
                     InstanceCount = ae.InstanceCount,
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
+                    InstigatorIsOther = CaptureProvenance(ae, out var aeLast),
+                    SourceLastValues = aeLast,
                     SetByCaller = ae.SetByCaller,
                     CapturedMagnitudes = (float[])ae.Captured?.Clone(),
                     ExecutionPolicyState = ae.Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence
@@ -1642,6 +1644,8 @@ namespace Jbltx.Ugas.Runtime
                     InstanceCount = 1,
                     InstigatorId = q.InstigatorId,
                     Source = q.Source,
+                    InstigatorIsOther = CaptureProvenance(q, out var qLast),
+                    SourceLastValues = qLast,
                     SetByCaller = q.SetByCaller,
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
                     ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = index },
@@ -1933,6 +1937,7 @@ namespace Jbltx.Ugas.Runtime
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
+            ValidateSourceLastValues(snapshot);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -1984,7 +1989,7 @@ namespace Jbltx.Ugas.Runtime
                     // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
                     int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                        instanceCount, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
+                        instanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
                 }
 
                 // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -1996,7 +2001,7 @@ namespace Jbltx.Ugas.Runtime
                             ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
                             : 0.0;
                         // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
-                        _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
+                        _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
                     }
                 // Retained instances taken off a saved handle take new ones above the restored sequence.
                 _effects.EndRestoreHandles();
@@ -2512,7 +2517,98 @@ namespace Jbltx.Ugas.Runtime
                     rec.Capture(m, mods.Count, ResolveMagnitude(mag, rec.Level, rec.Source, rec.SetByCaller));
                 }
             }
+            // §14.3.2: keep the values the instances read of the source, so a later capture still writes them.
+            for (int e = 0; e < active.Count; e++)
+                if (ReferenceEquals(active[e].Source, source)) active[e].KeptSourceValues = ReadLateSourceValues(active[e].Definition, source);
+            var queued = _effects.QueuedEffects;
+            for (int e = 0; e < queued.Count; e++)
+                if (ReferenceEquals(queued[e].Source, source)) queued[e].KeptSourceValues = ReadLateSourceValues(queued[e].Definition, source);
             _liveSources.Remove(source);
+        }
+
+        // ---- Kept source values (§14.3.2) ----
+
+        /// <summary>
+        /// §14.3.2: the Attributes <paramref name="effect"/> reads from its instigator by a late <c>Source</c> read
+        /// (§9.4.2): a live (non-Snapshot) <c>Source</c> magnitude on a modifier held as a Current-Value modifier, and
+        /// any <c>Source</c> magnitude of a modifier a periodic execution writes, evaluated at each execution.
+        /// </summary>
+        internal static List<string> LateSourceReads(GameplayEffectDefinition effect)
+        {
+            var reads = new List<string>();
+            if (effect == null) return reads;
+            bool periodic = effect.IsPeriodic;
+            var mods = effect.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source) continue;
+                if (IsHeldAsCurrentValue(mods[i].Operation, periodic) && mag.Snapshot) continue;
+                if (!string.IsNullOrEmpty(mag.BackingAttribute) && !reads.Contains(mag.BackingAttribute)) reads.Add(mag.BackingAttribute);
+            }
+            return reads;
+        }
+
+        // The current values of the late Source reads of `effect` on `source`; null when the effect makes none.
+        private static Dictionary<string, float> ReadLateSourceValues(GameplayEffectDefinition effect, IUgasRuntime source)
+        {
+            var reads = LateSourceReads(effect);
+            if (reads.Count == 0) return null;
+            var values = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
+            foreach (var attr in reads) values[attr] = source.GetCurrentValue(attr);
+            return values;
+        }
+
+        /// <summary>Whether this controller still exists: not destroyed (§4.3).</summary>
+        internal bool Exists => this != null && !_destroyed;
+
+        // §14.3.2 at capture: whether the instance's instigator is another GC, and the values it reads of it — live
+        // from an instigator that exists, kept otherwise.
+        private bool CaptureProvenance(ActiveGameplayEffect a, out IReadOnlyDictionary<string, float> lastValues)
+        {
+            lastValues = null;
+            if (a.Source is KeptSourceValues kept)
+            {
+                lastValues = Restrict(a.Definition, kept.Values);
+                return true;
+            }
+            if (!(a.Source is UgasController other) || ReferenceEquals(other, this)) return false;
+            if (other.Exists) lastValues = ReadLateSourceValues(a.Definition, other);
+            else lastValues = a.KeptSourceValues != null ? Restrict(a.Definition, a.KeptSourceValues) : null;
+            return true;
+        }
+
+        private static IReadOnlyDictionary<string, float> Restrict(GameplayEffectDefinition effect, IReadOnlyDictionary<string, float> values)
+        {
+            var reads = LateSourceReads(effect);
+            if (reads.Count == 0) return null;
+            var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
+            foreach (var attr in reads) if (values.TryGetValue(attr, out var v)) kept[attr] = v;
+            return kept;
+        }
+
+        // §14.4.1: a record whose instigator is another GC must keep every Attribute its effect reads by a late
+        // Source read, whether that GC still exists or not (content-mismatch). Checked before anything changes.
+        private static void ValidateSourceLastValues(GCSnapshot snapshot)
+        {
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Effect == null || !r.InstigatorIsOther) continue;
+                foreach (var attr in LateSourceReads(r.Effect))
+                    if (r.SourceLastValues == null || !r.SourceLastValues.ContainsKey(attr))
+                        throw new SnapshotRefusedException("content-mismatch",
+                            $"Snapshot record of '{r.Effect.EffectName}' has another GC as its instigator and no SourceLastValues entry for '{attr}', which its effect reads (§14.3.2, §14.4.1).");
+            }
+        }
+
+        // §14.3.2 at restore: an instigator that still exists is bound again and read live; one that no longer
+        // exists leaves the instance with no instigator, its late Source reads reading the kept values.
+        private static IUgasRuntime RestoredSource(in ActiveEffectRecord r)
+        {
+            if (!r.InstigatorIsOther) return r.Source;
+            if (r.Source is UgasController c && c.Exists) return c;
+            if (r.Source is KeptSourceValues) return r.Source;
+            return r.SourceLastValues != null && r.SourceLastValues.Count > 0 ? new KeptSourceValues(r.SourceLastValues) : null;
         }
 
         private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();

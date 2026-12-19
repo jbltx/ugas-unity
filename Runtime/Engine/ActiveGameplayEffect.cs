@@ -88,6 +88,12 @@ namespace Jbltx.Ugas.Runtime
         public float[] Captured;
 
         /// <summary>
+        /// §14.3.2: the values of the instigator's attributes this instance reads by a late <c>Source</c> read, kept
+        /// when that instigator (another GC) was destroyed, so a later capture can still write them. Null = none kept.
+        /// </summary>
+        internal IReadOnlyDictionary<string, float> KeptSourceValues;
+
+        /// <summary>
         /// Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
         /// when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
         /// </summary>
@@ -157,6 +163,7 @@ namespace Jbltx.Ugas.Runtime
             Source = null;
             SetByCaller = null;
             Captured = null;
+            KeptSourceValues = null;
             PendingCapture = false;
             RegionApplications = 0;
             HeldGrants.Clear();

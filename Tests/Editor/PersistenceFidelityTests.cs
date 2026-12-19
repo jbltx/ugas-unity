@@ -100,6 +100,67 @@ namespace Jbltx.Ugas.Tests.Editor
                 "source-scaled buff re-derives against the RESTORED instigator (source Might 100 → 150), not the restoring controller's Might 10 (which would give 60)");
         }
 
+        // ===================== §14.3.2 — SourceLastValues =====================
+        private GameplayEffectDefinition Anthem() =>
+            Effect("GE_Anthem", DurationPolicy.Infinite,
+                new ModifierDefinition
+                {
+                    Attribute = "Attack", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Charisma", Source = MagnitudeSource.Source, Coefficient = 2f },
+                });
+
+        [Test]
+        public void Snapshot_KeepsTheValueALiveSourceMagnitudeReadsOfAnotherInstigator()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            ally.ApplyEffect(Anthem(), 1, bard);
+
+            var record = ally.CaptureSnapshot().ActiveEffects[0];
+
+            Assert.That(record.InstigatorIsOther, Is.True, "the instigator is another GC (§14.3.2)");
+            Assert.That(record.SourceLastValues, Is.Not.Null, "a record of another instigator with a live Source read keeps its values");
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f), "the instigator's Charisma at the capture");
+        }
+
+        [Test]
+        public void Restore_ReadsTheKeptValue_WhenTheInstigatorNoLongerExists()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            ally.ApplyEffect(Anthem(), 1, bard);
+            var snap = ally.CaptureSnapshot();
+            Object.DestroyImmediate(bard.gameObject);
+
+            var restored = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            restored.RestoreSnapshot(snap);
+
+            Assert.That(restored.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f),
+                "50 + 2 x the kept Charisma 25, not the restoring controller's own Charisma 10");
+            var again = restored.CaptureSnapshot().ActiveEffects[0];
+            Assert.That(again.InstigatorIsOther, Is.True, "a later capture still marks the instigator as another GC");
+            Assert.That(again.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f), "and writes the same kept value again");
+        }
+
+        [Test]
+        public void Restore_RefusesARecordOfAnotherInstigatorWithoutItsKeptValue()
+        {
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var snap = new GCSnapshot { OwnerActorId = ally.name };
+            snap.Attributes.Add(new AttributeState { Set = "Ally", Name = "Attack", BaseValue = 50f });
+            snap.Attributes.Add(new AttributeState { Set = "Ally", Name = "Charisma", BaseValue = 10f });
+            snap.ActiveEffects.Add(new ActiveEffectRecord
+            {
+                Handle = 1, Effect = Anthem(), Level = 1, InstanceCount = 1, InstigatorIsOther = true,
+                SourceLastValues = new Dictionary<string, float> { ["Luck"] = 3f },
+            });
+
+            var refused = Assert.Throws<SnapshotRefusedException>(() => ally.RestoreSnapshot(snap));
+            Assert.That(refused.Reason, Is.EqualTo("content-mismatch"), "§14.4.1");
+            Assert.That(ally.GetCurrentValue("Attack"), Is.EqualTo(50f).Within(1e-4f), "a refused load changes nothing");
+            Assert.That(ally.Effects.ActiveEffects.Count, Is.EqualTo(0), "no instance was restored");
+        }
+
         // ===================== F-PROGRESS-2 — recalc resolves a later-ordered dependency =====================
         [Test]
         public void RecalculateAttributes_ResolvesLaterOrderedDependency_InOneRecalc()

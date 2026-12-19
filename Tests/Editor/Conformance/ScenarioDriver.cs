@@ -290,7 +290,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             // A refusal is an exception; a SnapshotRefusedException carries its §14.4.1 reason.
                             // Any throw is a refusal here, so one load never aborts the rest of the scenario.
                             var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
-                            try { gc.RestoreSnapshot(SnapshotDocument.Read(entry.Load, world, gc)); }
+                            try { gc.RestoreSnapshot(SnapshotDocument.Read(entry.Load, world, gc, id => live.Find(l => l.Id == id)?.Gc)); }
                             catch (SnapshotRefusedException e) { outcome["outcome"] = "refused"; outcome["reason"] = e.Reason; }
                             catch (Exception) { outcome["outcome"] = "refused"; }
                             for (int i = 0; i < s.Expect.Count; i++)

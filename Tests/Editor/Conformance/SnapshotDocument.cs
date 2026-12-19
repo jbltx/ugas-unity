@@ -66,8 +66,19 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     ["DurationPolicy"] = r.HasDuration ? "HasDuration" : "Infinite",
                     ["Level"] = Math.Max(1, r.Level),
                 };
-                if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
+                // §14.3.2: another GC is named while it exists; one that no longer exists is not named.
+                if (r.InstigatorIsOther)
+                {
+                    if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
+                }
+                else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
                 else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
+                if (r.SourceLastValues != null && r.SourceLastValues.Count > 0)
+                {
+                    var kept = new Dictionary<string, object>();
+                    foreach (var kv in r.SourceLastValues) kept[kv.Key] = (double)kv.Value;
+                    d["SourceLastValues"] = kept;
+                }
                 if (r.HasDuration) d["RemainingDuration"] = r.RemainingDuration;
                 if (r.Effect.IsPeriodic)
                     d["PeriodicState"] = new Dictionary<string, object>
@@ -127,7 +138,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static AbilitySpecHandle GrantHandle(object text) =>
             (AbilitySpecHandle)GrantHandleCtor.Invoke(new object[] { HandleNumber(text) });
 
-        public static GCSnapshot Read(Dictionary<string, object> doc, World world, UgasController gc)
+        /// <param name="controllerById">The live controller a document's <c>InstigatorGC</c> names, or null when it names
+        /// none (§14.3.2); null for a world of one controller.</param>
+        public static GCSnapshot Read(Dictionary<string, object> doc, World world, UgasController gc,
+            Func<string, UgasController> controllerById = null)
         {
             int version = (int)Scenario.Num(Required(doc, "Version", "the document"));
             var snap = new GCSnapshot
@@ -171,6 +185,19 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     InstanceCount = 1,
                     InstigatorId = instigator,
                 };
+                // §14.3.2: InstigatorGC names the owner (self-applied) or another GC, which is bound when it exists.
+                if (r.TryGetValue("InstigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != snap.OwnerActorId)
+                {
+                    record.InstigatorIsOther = true;
+                    var other = controllerById?.Invoke(instigatorGc);
+                    if (other != null && other != gc) record.Source = other;
+                }
+                if (r.TryGetValue("SourceLastValues", out var sl) && sl is Dictionary<string, object> lastValues && lastValues.Count > 0)
+                {
+                    var values = new Dictionary<string, float>();
+                    foreach (var kv in lastValues) values[kv.Key] = (float)Scenario.Num(kv.Value);
+                    record.SourceLastValues = values;
+                }
                 if (r.TryGetValue("PeriodicState", out var ps))
                 {
                     var p = (Dictionary<string, object>)ps;
