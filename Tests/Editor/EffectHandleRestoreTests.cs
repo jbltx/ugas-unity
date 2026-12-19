@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Spatial;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -289,6 +290,101 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
             Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(7));
             Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Anthem@7" }));
+        }
+
+        private GameplayEffectDefinition TimedCueEffect(string name, DurationPolicy policy, float duration, double period, bool onApplication = false)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, MagnitudeDefinition.Scalable(duration),
+                new PeriodDefinition { Period = period, ExecuteOnApplication = onApplication }, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string>(), null, new List<string> { "GameplayCue." + name });
+            return e;
+        }
+
+        private RegionDefinition RegionOf(GameplayEffectDefinition fx)
+        {
+            var so = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(so);
+            so.Populate("Zone", RegionShape.Sphere, 5f, new List<string>());
+            so.SetAppliedEffects(new List<GameplayEffectDefinition> { fx });
+            return so;
+        }
+
+        // Review PR 105 (round 4), finding 1: a restore from OnEffectExecuted moves a retained region instance whose
+        // execution the world already collected at this instant; it still runs before its expiry at the same instant.
+        [Test]
+        public void RestoreFromOnEffectExecuted_MovedRegionInstance_KeepsItsCollectedExecution()
+        {
+            var tick = CueEffect("Tick", ExecutionPolicy.RunInParallel, 1.0);
+            var src = Gc();
+            src.ApplyEffect(tick);
+            src.ApplyEffect(tick);
+            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
+
+            var gc = Gc();
+            gc.ApplyEffect(tick); // handle 1, executes first at t=1
+            var zap = TimedCueEffect("Zap", DurationPolicy.HasDuration, 1f, 1.0);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(zap), Vector3.zero);
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects[1].Definition, Is.EqualTo(zap));
+            Assert.That(gc.Effects.ActiveEffects[1].Handle, Is.EqualTo(2));
+
+            int zapRuns = 0;
+            bool done = false;
+            gc.Effects.OnEffectExecuted += (e, l) =>
+            {
+                if (e == zap) zapRuns++;
+                else if (!done) { done = true; gc.RestoreSnapshot(snapshot); }
+            };
+            gc.Tick(1.5f);
+            Assert.That(done, Is.True);
+            Assert.That(zapRuns, Is.EqualTo(1), "its final execution runs before it expires");
+        }
+
+        // Review PR 105 (round 4), finding 2: a restore from OnEffectExecuted during a long Tick holds the restored
+        // loop's Add until the Tick commits; an instance that expired by then gets no Add after its Remove.
+        [Test]
+        public void RestoreFromOnEffectExecuted_RestoredInstanceExpiringInTheSameTick_LeavesNoLoop()
+        {
+            var pulse = TimedCueEffect("Pulse", DurationPolicy.HasDuration, 2f, 1.0);
+            var gc = Gc();
+            gc.ApplyEffect(pulse);
+            var snapshot = gc.CaptureSnapshot();
+            var live = TrackLoops(gc.Effects);
+            live.Add("GameplayCue.Pulse@1");
+            bool done = false;
+            gc.Effects.OnEffectExecuted += (e, l) => { if (!done) { done = true; gc.RestoreSnapshot(snapshot); } };
+            gc.Tick(4f);
+            Assert.That(done, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(live, Is.Empty, "no orphaned loop");
+        }
+
+        // Review PR 105 (round 4), finding 3: a restore from the execution on application of a region instance moves
+        // it before its loops start; they start once, under the new handle.
+        [Test]
+        public void RestoreFromExecutionOnApplication_MovedRegionInstance_StartsItsLoopOnce()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var src = Gc();
+            src.ApplyEffect(burn);
+            var snapshot = src.CaptureSnapshot(); // saves handle 1
+
+            var gc = Gc();
+            var aura = TimedCueEffect("Aura", DurationPolicy.Infinite, 0f, 1.0, onApplication: true);
+            var cues = new List<string>();
+            gc.Effects.OnCue += (tag, type, handle) => { if (tag == "GameplayCue.Aura" && type != Jbltx.Ugas.Cues.CueNotifyType.Execute) cues.Add(type + "@" + handle); };
+            bool done = false;
+            gc.Effects.OnEffectExecuted += (e, l) => { if (e == aura && !done) { done = true; gc.RestoreSnapshot(snapshot); } };
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(aura), Vector3.zero);
+            world.Tick();
+            Assert.That(done, Is.True);
+            Assert.That(cues, Is.EqualTo(new[] { "Add@2" }));
         }
 
         // Review PR 105 (round 3), finding 3: a retained instance's high handle counts toward the room a restore needs.

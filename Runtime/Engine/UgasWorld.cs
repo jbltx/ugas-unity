@@ -30,13 +30,14 @@ namespace Jbltx.Ugas.Runtime
         {
             public readonly long Order;
             public readonly GameplayEffectsSystem System;
-            public readonly int Handle;
+            // The instance's Serial: unlike its handle, a restore during the instant does not change it.
+            public readonly long Serial;
 
-            public DueEvent(long order, GameplayEffectsSystem system, int handle)
+            public DueEvent(long order, GameplayEffectsSystem system, long serial)
             {
                 Order = order;
                 System = system;
-                Handle = handle;
+                Serial = serial;
             }
         }
 
@@ -382,7 +383,7 @@ namespace Jbltx.Ugas.Runtime
                 due.Sort(ByOrder);
                 for (int k = 0; k < due.Count; k++)
                 {
-                    try { if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Handle, t, target); }
+                    try { if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Serial, t, target); }
                     catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
                 }
@@ -392,7 +393,7 @@ namespace Jbltx.Ugas.Runtime
                 due.Sort(ByOrder);
                 for (int k = 0; k < due.Count; k++)
                 {
-                    try { if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Handle, t, target); }
+                    try { if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Serial, t, target); }
                     catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
                 }

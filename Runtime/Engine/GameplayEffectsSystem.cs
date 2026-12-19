@@ -51,7 +51,7 @@ namespace Jbltx.Ugas.Runtime
 
         private void StageCueMove(ActiveGameplayEffect a, int from)
         {
-            if (from <= 0) return;
+            if (from <= 0 || !a.CuesStarted) return; // loops not started yet start under the new handle
             for (int i = 0; i < _cueMoves.Count; i++) if (_cueMoves[i].record == a) return; // first (cue-holding) handle wins
             _cueMoves.Add((a, from, a.Serial));
         }
@@ -76,7 +76,7 @@ namespace Jbltx.Ugas.Runtime
                     for (int c = 0; c < cues.Count; c++)
                     {
                         if (c > 0 && !(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == to)) break;
-                        HoldCue(cues[c], CueNotifyType.Add, to);
+                        HoldCueWhileLive(cues[c], m.record, m.serial, to);
                     }
                 }
         }
@@ -282,6 +282,15 @@ namespace Jbltx.Ugas.Runtime
         // run inside an open operation (e.g. from OnEffectExecuted during a Tick) buffers their Removes, and a
         // preserved handle means an inline Add would be stopped by its predecessor's Remove.
         private void HoldCue(string tag, CueNotifyType type, int handle) => Hold(() => OnCue?.Invoke(tag, type, handle));
+
+        // A held loop Add is delivered only if its instance still runs under that handle when the operation commits:
+        // an instance that ended inline meanwhile (e.g. expired later in the same Tick) already raised its Remove.
+        private void HoldCueWhileLive(string tag, ActiveGameplayEffect record, long serial, int handle) =>
+            Hold(() =>
+            {
+                if (record.Serial == serial && record.Handle == handle && _active.Contains(record))
+                    OnCue?.Invoke(tag, CueNotifyType.Add, handle);
+            });
 
         /// <summary>
         /// True while an effects operation (an application, removal, Tick or CloseInstant, including the event
@@ -695,6 +704,7 @@ namespace Jbltx.Ugas.Runtime
 
             // §12: a durational effect starts its looping cues on activation.
             var addCues = effect.GameplayCues;
+            active.CuesStarted = true;
             for (int i = 0; i < addCues.Count; i++) RaiseCue(addCues[i], CueNotifyType.Add, active.Handle);
 
             _runtime.RecalculateAttributes();
@@ -871,12 +881,13 @@ namespace Jbltx.Ugas.Runtime
                 bool Live() => live.Serial == serial && _active.Contains(live);
                 if (!Live()) continue;
                 int handle = live.Handle;
+                live.CuesStarted = true;
                 var cues = live.Definition.GameplayCues;
                 for (int c = 0; c < cues.Count; c++)
                 {
                     // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
                     if (c > 0 && (!Live() || live.Handle != handle)) break;
-                    HoldCue(cues[c], CueNotifyType.Add, handle);
+                    HoldCueWhileLive(cues[c], live, serial, handle);
                 }
             }
         }
@@ -1126,19 +1137,27 @@ namespace Jbltx.Ugas.Runtime
         internal void CollectDueExecutions(double t, double target, List<UgasWorld.DueEvent> due)
         {
             for (int i = 0; i < _active.Count; i++)
-                if (ExecutionDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Handle));
+                if (ExecutionDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Serial));
         }
 
         internal void CollectDueExpiries(double t, double target, List<UgasWorld.DueEvent> due)
         {
             for (int i = 0; i < _active.Count; i++)
-                if (ExpiryDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Handle));
+                if (ExpiryDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Serial));
         }
 
-        internal void RunExecution(int handle, double t, double target)
+        // Collected events name their instance by Serial: a restore run from an earlier event of the instant may move
+        // a retained instance to another handle (§14.4 step 2) and put a restored one under its old handle.
+        private int IndexOfSerial(long serial)
+        {
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Serial == serial) return i;
+            return -1;
+        }
+
+        internal void RunExecution(long serial, double t, double target)
         {
             // A subscriber or execution may have removed it since it was collected.
-            int idx = IndexOfHandle(handle);
+            int idx = IndexOfSerial(serial);
             if (idx < 0) return;
             var active = _active[idx];
             double dueAt = active.NextExecutionAt;
@@ -1151,9 +1170,9 @@ namespace Jbltx.Ugas.Runtime
             AfterEvent();
         }
 
-        internal void RunExpiry(int handle, double t, double target)
+        internal void RunExpiry(long serial, double t, double target)
         {
-            int idx = IndexOfHandle(handle);
+            int idx = IndexOfSerial(serial);
             if (idx < 0) return;
             var active = _active[idx];
             if (!ExpiryDue(active, t, target)) return;
@@ -1270,6 +1289,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 // `handle` was read before the callbacks above: they may pool `next` and reuse it.
                 int h = handle;
+                next.CuesStarted = true;
                 var cues = def.GameplayCues;
                 for (int c = 0; c < cues.Count; c++)
                 {
