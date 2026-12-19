@@ -410,13 +410,33 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void LiveCycle_IsReported_AndStops()
         {
+            // §9.1 test 4 rejects an application that closes a cycle, so this safety net is reached only by a
+            // cycle the check cannot see: here an attribute set registered after the effects were applied.
+            var a = new GameObject("gc").AddComponent<UgasController>();
+            _spawned.Add(a.gameObject);
+            var b = Controller(1f, 0f);
+            var echo = Effect("Charisma", FromCharisma(MagnitudeSource.Source));
+            Assert.That(a.ApplyEffect(echo, 1, b, null), Is.Not.Null, "a does not register Charisma yet: the modifier is skipped");
+            Assert.That(b.ApplyEffect(echo, 1, a, null), Is.Not.Null);
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Charisma", DefaultBaseValue = 1f, Category = AttributeCategory.Statistic },
+            });
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("form a cycle"));
+            a.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            Assert.That(float.IsNaN(a.GetCurrentValue("Charisma")), Is.False);
+        }
+
+        [Test]
+        public void LiveCycle_ClosedByAnApplication_IsRejected()
+        {
             var a = Controller(1f, 0f);
             var b = Controller(1f, 0f);
             var echo = Effect("Charisma", FromCharisma(MagnitudeSource.Source));
-            a.ApplyEffect(echo, 1, b, null);
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("form a cycle"));
-            b.ApplyEffect(echo, 1, a, null);
-            Assert.That(float.IsNaN(a.GetCurrentValue("Charisma")), Is.False);
+            Assert.That(a.ApplyEffect(echo, 1, b, null), Is.Not.Null);
+            Assert.That(b.ApplyEffect(echo, 1, a, null), Is.Null, "§9.1 test 4");
         }
 
         private sealed class CountingMMC : IMagnitudeCalculation

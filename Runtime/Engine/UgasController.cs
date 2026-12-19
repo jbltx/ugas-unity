@@ -1497,11 +1497,9 @@ namespace Jbltx.Ugas.Runtime
                     // resolve (never registered, or refused by RegisterCurves) fails the application before any
                     // value is read (CanResolveCurves), so it never falls back to the flat Value; 0 is never used.
                     if (string.IsNullOrEmpty(magnitude.Curve)) return magnitude.Value;
-                    if (!TryGetCurve(magnitude.Curve, out var curve)) return 0f;
-                    float input = string.IsNullOrEmpty(magnitude.CurveInput)
-                        ? level
-                        : (FindAttribute(magnitude.CurveInput)?.CurrentValue ?? level);
-                    return magnitude.Value * curve(input);
+                    if (!IsLevelCurveInput(magnitude.CurveInput) || !TryGetCurve(magnitude.Curve, out var curve)) return 0f;
+                    // §9.4.2 / §9.9: x is always the EffectSpec.Level, never an Attribute that happens to be named Level.
+                    return magnitude.Value * curve(level);
                 }
 
                 case MagnitudeType.AttributeBased:
@@ -1589,9 +1587,16 @@ namespace Jbltx.Ugas.Runtime
             return _curves != null && _curves.TryGetValue(name, out curve) && curve != null;
         }
 
-        /// <summary>§9.4.2: false when <paramref name="magnitude"/> names a curve this controller cannot resolve.</summary>
+        /// <summary>
+        /// §9.4.2: false when <paramref name="magnitude"/> names a curve this controller cannot resolve. A CurveInput
+        /// other than Level (the only input §9.4.2 defines) is unresolved too, so the application fails.
+        /// </summary>
         internal bool CanResolveCurve(in MagnitudeDefinition magnitude) =>
-            magnitude.Type != MagnitudeType.ScalableFloat || string.IsNullOrEmpty(magnitude.Curve) || TryGetCurve(magnitude.Curve, out _);
+            magnitude.Type != MagnitudeType.ScalableFloat || string.IsNullOrEmpty(magnitude.Curve)
+            || (IsLevelCurveInput(magnitude.CurveInput) && TryGetCurve(magnitude.Curve, out _));
+
+        /// <summary>§9.4.2: <c>Level</c> (the default when empty) is the only curve input the spec defines.</summary>
+        internal static bool IsLevelCurveInput(string curveInput) => string.IsNullOrEmpty(curveInput) || curveInput == "Level";
 
         /// <summary>
         /// Registers a Modifier Magnitude Calculator (MMC) by name (SPEC §9.4.2 CustomCalculation): a
@@ -1707,8 +1712,9 @@ namespace Jbltx.Ugas.Runtime
         private static int s_liveWaveAttributes;
         private static bool s_liveDraining;
 
-        // Subscribes to every source GC a live AttributeBased magnitude of an active, non-periodic effect
-        // reads from, and unsubscribes from the ones no effect reads any more. Every change of the active
+        // Subscribes to every source GC a live AttributeBased magnitude of a Current-Value modifier (any
+        // modifier of a non-periodic effect, or a periodic effect's Multiply) reads from, and unsubscribes
+        // from the ones no effect reads any more. Every change of the active
         // set ends in RecalculateAttributes, so this is the one place the subscriptions follow it.
         private void SyncLiveSources()
         {
@@ -1719,10 +1725,12 @@ namespace Jbltx.Ugas.Runtime
                 for (int e = 0; e < active.Count; e++)
                 {
                     var rec = active[e];
-                    if (rec.IsPeriodic || !(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
+                    if (!(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
+                    bool periodic = rec.IsPeriodic;
                     var mods = rec.Definition.Modifiers;
                     for (int m = 0; m < mods.Count; m++)
                     {
+                        if (!IsHeldAsCurrentValue(mods[m].Operation, periodic)) continue;
                         var mag = mods[m].Magnitude;
                         if (mag.Type == MagnitudeType.AttributeBased && mag.Source == MagnitudeSource.Source
                             && !rec.TryGetCaptured(m, out _) && !(rec.PendingCapture && mag.Snapshot))
@@ -1775,6 +1783,152 @@ namespace Jbltx.Ugas.Runtime
                     + "propagation stopped and the values of the last pass are kept.", cycle);
         }
 
+        // ---- Dependency-cycle check at application (§9.1 test 4, §9.4.2) ----
+
+        // A live dependency: the modified Attribute of one GC reads the backing Attribute of another (or the same).
+        private readonly struct DependencyEdge
+        {
+            public readonly UgasController From, To;
+            public readonly string FromAttribute, ToAttribute;
+            public DependencyEdge(UgasController from, string fromAttribute, UgasController to, string toAttribute)
+            { From = from; FromAttribute = fromAttribute; To = to; ToAttribute = toAttribute; }
+        }
+
+        private static readonly List<DependencyEdge> s_cycleAdded = new List<DependencyEdge>();
+        private static readonly Stack<(UgasController, string)> s_cycleStack = new Stack<(UgasController, string)>();
+        private static readonly HashSet<(UgasController, string)> s_cycleVisited = new HashSet<(UgasController, string)>();
+
+        // §9.2: "A durational effect that declares a Period (§9.3) is the exception to 'Base Value unchanged':
+        // its Add, AddPost and Override modifiers are not held as Current-Value modifiers. Each periodic
+        // execution writes them to the Base Value [...]. Its Multiply modifiers, if any, are never executed:
+        // they stay ordinary Current-Value modifiers for as long as the effect is active (§5.2)."
+        // §9.3 rule "Operations" says the same, and §9.4.2 makes a live magnitude on such a Multiply a
+        // dependency like any other. So a periodic effect holds only its Multiply modifiers.
+        internal static bool IsHeldAsCurrentValue(ModifierOp op, bool periodic) =>
+            !periodic || op == ModifierOp.Multiply;
+
+        // §9.4.2: a magnitude is live (a dependency) when it is AttributeBased, not Snapshot, and held as a
+        // Current-Value modifier: any modifier of a durational, non-periodic effect, or a Multiply of a periodic
+        // one. The Add, AddPost and Override modifiers a periodic execution writes read their backing once.
+        private static bool IsLiveCandidate(in ModifierDefinition mod, bool periodic) =>
+            mod.Magnitude.Type == MagnitudeType.AttributeBased && !mod.Magnitude.Snapshot
+            && IsHeldAsCurrentValue(mod.Operation, periodic);
+
+        // A curve reads only x, the EffectSpec.Level fixed per application, so it adds no edge. A CustomCalculation
+        // (MMC) may read any Attribute; those reads are opaque to the runtime, so it adds none either (the recompute
+        // pass cap still bounds it).
+
+        // The GC a live magnitude held by `owner` reads: the instigator for Source (the target without one),
+        // otherwise `owner`. Null when the value is frozen (a destroyed source) or cannot be followed.
+        private static UgasController LiveBackingController(in MagnitudeDefinition mag, IUgasRuntime source, UgasController owner)
+        {
+            if (mag.Source != MagnitudeSource.Source || source == null) return owner;
+            if (!(source is UgasController src) || src._destroyed || src._liveReleased) return null;
+            return src;
+        }
+
+        /// <summary>
+        /// §9.1 test 4 / §9.4.2: true when applying <paramref name="effect"/> from <paramref name="source"/> to this
+        /// controller would close a dependency cycle through the live magnitudes and attribute-referenced bounds
+        /// that stand already, on this and every GC they link to (queued RunInSequence instances included). For
+        /// a RunInMerge re-application, <paramref name="replacing"/> is the instance it would merge into: its
+        /// current dependencies are replaced by those it would have after the merge.
+        /// </summary>
+        internal bool WouldCloseDependencyCycle(GameplayEffectDefinition effect, IUgasRuntime source, ActiveGameplayEffect replacing)
+        {
+            if (effect == null || effect.DurationPolicy == DurationPolicy.Instant) return false;
+            var added = s_cycleAdded;
+            added.Clear();
+            try
+            {
+                bool periodic = effect.IsPeriodic;
+                var mods = effect.Modifiers;
+                for (int m = 0; m < mods.Count; m++)
+                {
+                    var mod = mods[m];
+                    if (FindAttribute(mod.Attribute) == null) continue;
+                    if (!IsLiveCandidate(mod, periodic)) continue;
+                    var to = LiveBackingController(mod.Magnitude, source, this);
+                    if (to != null) added.Add(new DependencyEdge(this, mod.Attribute, to, mod.Magnitude.BackingAttribute));
+                }
+                for (int i = 0; i < added.Count; i++)
+                    if (Reaches(added[i].To, added[i].ToAttribute, this, added[i].FromAttribute, replacing)) return true;
+                return false;
+            }
+            finally { added.Clear(); }
+        }
+
+        // Depth-first search along live dependencies (and the candidate edges in s_cycleAdded) from one
+        // Attribute to another. A cycle by itself (start == goal) is found at once.
+        private static bool Reaches(UgasController start, string startAttribute, UgasController goal, string goalAttribute,
+            ActiveGameplayEffect replacing)
+        {
+            var stack = s_cycleStack;
+            var visited = s_cycleVisited;
+            stack.Clear();
+            visited.Clear();
+            try
+            {
+                stack.Push((start, startAttribute));
+                visited.Add((start, startAttribute));
+                while (stack.Count > 0)
+                {
+                    var (c, a) = stack.Pop();
+                    if (c == goal && a == goalAttribute) return true;
+
+                    void Follow(UgasController to, string toAttribute)
+                    {
+                        if (to != null && !string.IsNullOrEmpty(toAttribute) && visited.Add((to, toAttribute)))
+                            stack.Push((to, toAttribute));
+                    }
+
+                    var added = s_cycleAdded;
+                    for (int i = 0; i < added.Count; i++)
+                        if (added[i].From == c && added[i].FromAttribute == a) Follow(added[i].To, added[i].ToAttribute);
+
+                    // An Attribute the GC does not register is never modified (§9.1: the Modifier is skipped).
+                    var attr = c.FindAttribute(a);
+                    if (attr == null) continue;
+                    // §5.4: an attribute-referenced bound reads another Attribute of the same GC.
+                    var def = attr.Definition;
+                    if (def.Min.Enabled && def.Min.IsReference) Follow(c, def.Min.AttributeReference);
+                    if (def.Max.Enabled && def.Max.IsReference) Follow(c, def.Max.AttributeReference);
+
+                    if (c._destroyed || c._effects == null) continue;
+                    FollowRecords(c, a, c._effects.ActiveEffects, replacing, Follow);
+                    // §9.4.2: a queued instance's live magnitudes stand from the moment it is queued.
+                    FollowRecords(c, a, c._effects.QueuedEffects, replacing, Follow);
+                }
+                return false;
+            }
+            finally
+            {
+                stack.Clear();
+                visited.Clear();
+            }
+        }
+
+        private static void FollowRecords(UgasController owner, string attribute, IReadOnlyList<ActiveGameplayEffect> records,
+            ActiveGameplayEffect replacing, Action<UgasController, string> follow)
+        {
+            for (int e = 0; e < records.Count; e++)
+            {
+                var rec = records[e];
+                if (rec == replacing || rec.Definition == null) continue;
+                bool periodic = rec.IsPeriodic;
+                var mods = rec.Definition.Modifiers;
+                for (int m = 0; m < mods.Count; m++)
+                {
+                    var mod = mods[m];
+                    if (mod.Attribute != attribute) continue;
+                    if (!IsLiveCandidate(mod, periodic)) continue;
+                    // A value frozen when its source was destroyed is no longer a dependency.
+                    if (rec.TryGetCaptured(m, out _)) continue;
+                    follow(LiveBackingController(mod.Magnitude, rec.Source, owner), mod.Magnitude.BackingAttribute);
+                }
+            }
+        }
+
         private int AttributeCount()
         {
             int count = 0;
@@ -1804,10 +1958,12 @@ namespace Jbltx.Ugas.Runtime
             for (int e = 0; e < active.Count; e++)
             {
                 var rec = active[e];
-                if (rec.IsPeriodic || !ReferenceEquals(rec.Source, source)) continue;
+                if (!ReferenceEquals(rec.Source, source)) continue;
+                bool periodic = rec.IsPeriodic;
                 var mods = rec.Definition.Modifiers;
                 for (int m = 0; m < mods.Count; m++)
                 {
+                    if (!IsHeldAsCurrentValue(mods[m].Operation, periodic)) continue;
                     var mag = mods[m].Magnitude;
                     if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source
                         || rec.TryGetCaptured(m, out _)) continue;
@@ -1906,14 +2062,12 @@ namespace Jbltx.Ugas.Runtime
             for (int e = 0; e < active.Count; e++)
             {
                 var rec = active[e];
-                // §9.2/§9.3: a periodic effect's modifiers act only through its executions, which write
-                // the Base Value. They are never live Current-Value modifiers, or they would count twice.
-                if (rec.IsPeriodic) continue;
+                bool periodic = rec.IsPeriodic;
                 var mods = rec.Definition.Modifiers;
                 for (int m = 0; m < mods.Count; m++)
                 {
                     var mod = mods[m];
-                    if (mod.Attribute != attributeName) continue;
+                    if (mod.Attribute != attributeName || !IsHeldAsCurrentValue(mod.Operation, periodic)) continue;
                     // §9.4.2 / §14.3: a Snapshot magnitude a restore has yet to capture is not live; it
                     // contributes nothing until it is captured from the restored inputs.
                     if (rec.PendingCapture && mod.Magnitude.Type == MagnitudeType.AttributeBased

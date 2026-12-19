@@ -22,8 +22,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            ["E15-application-that-closes-a-cycle-fails"] = "§9.4.2: no cycle check; an application whose AttributeBased magnitudes close a dependency cycle must be rejected, it is applied",
-            ["E16-merge-that-closes-a-cycle-fails"] = "§9.4.2: no cycle check; a merge that closes a dependency cycle must be rejected, it merges",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

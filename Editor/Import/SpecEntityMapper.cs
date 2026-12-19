@@ -170,6 +170,12 @@ namespace Jbltx.Ugas.Editor
         /// </summary>
         public static string ValidateEffect(GameplayEffectDefinition effect)
         {
+            // §9.4.2: Level is the only CurveInput the specification defines (schema enum [Level]).
+            if (!IsLevelCurveInput(effect.Duration.CurveInput))
+                return BadCurveInput(effect, effect.Duration.CurveInput);
+            foreach (var mod in effect.Modifiers)
+                if (!IsLevelCurveInput(mod.Magnitude.CurveInput))
+                    return BadCurveInput(effect, mod.Magnitude.CurveInput);
             if (effect.DurationPolicy != DurationPolicy.HasDuration) return null;
             var d = effect.Duration;
             if (d.Type != MagnitudeType.ScalableFloat) return null;
@@ -178,6 +184,11 @@ namespace Jbltx.Ugas.Editor
             return $"effect '{effect.EffectName}' is HasDuration but its Duration Value is {d.Value.ToString(CultureInfo.InvariantCulture)}; "
                 + "it must be finite and greater than zero (SPEC §9.1).";
         }
+
+        private static bool IsLevelCurveInput(string curveInput) => string.IsNullOrEmpty(curveInput) || curveInput == "Level";
+
+        private static string BadCurveInput(GameplayEffectDefinition effect, string curveInput) =>
+            $"effect '{effect.EffectName}' has CurveInput '{curveInput}'; Level is the only curve input (SPEC §9.4.2).";
 
         private static MagnitudeDefinition MapMagnitude(YamlMapping m)
         {

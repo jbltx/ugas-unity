@@ -326,7 +326,18 @@ namespace Jbltx.Ugas.Runtime
             // Execution policy (§9.6) governs how re-applying an already-active effect combines.
             var existing = FindActive(effect);
 
-            // §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
+            // §9.1 test 4 / §9.4.2: an application whose live magnitudes would close a dependency cycle fails and
+            // changes nothing. A RunInMerge re-application is checked against the dependencies the instance would
+            // have after the merge, and a failed merge leaves the instance exactly as it was. A RunInSequence
+            // instance is checked when it is queued, so nothing fails when it starts running.
+            var merging = existing != null && effect.ExecutionPolicy == ExecutionPolicy.RunInMerge ? existing : null;
+            if (_runtime is UgasController target && target.WouldCloseDependencyCycle(effect, source, merging))
+            {
+                Emit(EffectEventKind.Rejected, effect, 0, Now);
+                return null;
+            }
+
+            // §9.1 test 5 / §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
             // nothing (§9.1). RunInMerge never holds more than one instance, so the cap does not apply.
             if (effect.MaxInstances > 0 && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge
                 && CountInstances(effect) >= effect.MaxInstances)
@@ -451,13 +462,16 @@ namespace Jbltx.Ugas.Runtime
 
         // §9.4.2: a Snapshot AttributeBased magnitude is evaluated once, when the application is made (also
         // when the instance then waits in a RunInSequence queue), and kept for the instance's lifetime.
-        // Periodic modifiers are evaluated at each execution, so Snapshot changes nothing on them.
+        // The Add/AddPost/Override modifiers a periodic execution writes are evaluated at each execution, so
+        // Snapshot changes nothing on them; a periodic Multiply is held as a Current-Value modifier (§9.2) and
+        // captures like any other.
         private void CaptureSnapshots(ActiveGameplayEffect a)
         {
-            if (a.IsPeriodic) return;
+            bool periodic = a.IsPeriodic;
             var mods = a.Definition.Modifiers;
             for (int i = 0; i < mods.Count; i++)
             {
+                if (!UgasController.IsHeldAsCurrentValue(mods[i].Operation, periodic)) continue;
                 var mag = mods[i].Magnitude;
                 if (mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot) continue;
                 a.Capture(i, mods.Count, _runtime.ResolveMagnitude(mag, a.Level, a.Source, a.SetByCaller));
@@ -491,6 +505,9 @@ namespace Jbltx.Ugas.Runtime
 
             if (active.IsPeriodic && effect.Period.ExecuteOnApplication)
             {
+                // §9.2/§9.3: the instance is active at t0, so its held Multiply modifiers are in the Current
+                // Values the execution on application reads.
+                _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, effect, active.Handle, Now);
                 Execute(effect, level, source, setByCaller);
                 active.ExecutionCount++;
@@ -1028,6 +1045,8 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             if (next.IsPeriodic && def.Period.ExecuteOnApplication)
             {
+                // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.
+                _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, def, next.Handle, at);
                 Execute(def, next.Level, next.Source);
                 next.ExecutionCount++;
