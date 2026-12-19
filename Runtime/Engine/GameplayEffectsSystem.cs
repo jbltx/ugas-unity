@@ -124,6 +124,13 @@ namespace Jbltx.Ugas.Runtime
             else notification();
         }
 
+        // Holds a notification until the current operation commits (inline when none is open).
+        internal void Hold(Action notification)
+        {
+            if (_opDepth > 0 || _flushing) _eventBuffer.Add(notification);
+            else notification();
+        }
+
         private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
 
         /// <summary>
@@ -720,7 +727,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured)) return;
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles)) return;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
@@ -746,12 +753,14 @@ namespace Jbltx.Ugas.Runtime
         // Returns true when the record was absorbed this way.
         private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
             int level, int instanceCount, IUgasRuntime source, int instigatorId,
-            IReadOnlyDictionary<string, float> setByCaller, float[] captured)
+            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles)
         {
             if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
                 return false;
             var retained = FindActive(effect);
             if (retained == null) return false;
+            // The retained instance is the running one the record describes: it holds the record's grants (§14.4 step 3).
+            Gate?.TakeSavedEffectGrants(retained, grantHandles);
             if (effect.ExecutionPolicy == ExecutionPolicy.RunInMerge)
             {
                 retained.InstanceCount += instanceCount < 1 ? 1 : instanceCount;

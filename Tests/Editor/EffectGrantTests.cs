@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Spatial;
@@ -415,6 +416,136 @@ namespace Jbltx.Ugas.Tests.Editor
             var e = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snap));
             Assert.That(e.Reason, Is.EqualTo("malformed"));
             Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1), "a refused load changes nothing");
+        }
+    
+
+        private GameplayEffectDefinition RefusingRelic(out GameplayAbilityDefinition known)
+        {
+            var ward = Effect("Ward", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInParallel);
+            var broken = Ability("Broken");
+            broken.BindEffects(ward, null);
+            known = Ability("Known");
+            var relic = Effect("Relic", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(broken), Entry(known));
+            relic.Populate("Relic", DurationPolicy.Infinite, MagnitudeDefinition.Scalable(0f), default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), new List<string> { "Status.Relic" }, null, new List<string> { "Cue.Relic" });
+            return relic;
+        }
+
+        [Test]
+        public void RefusalCallback_ThatRemovesTheEffect_LeavesNoStrayLoopingCue()
+        {
+            var gc = Gc();
+            var relic = RefusingRelic(out _);
+            var cues = new List<CueNotifyType>();
+            gc.OnGameplayCue += e => cues.Add(e.Type);
+            gc.OnGrantRefused += (ability, reason) =>
+            {
+                foreach (var a in gc.Effects.ActiveEffects)
+                    if (a.Definition == relic) { gc.RemoveEffect(a.Handle); break; }
+            };
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            gc.ApplyEffect(relic);
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(cues, Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove }), "the looping cue is stopped last");
+        }
+
+        [Test]
+        public void ThrowingRefusalCallback_RunsAfterTheApplicationSettles()
+        {
+            var gc = Gc();
+            var relic = RefusingRelic(out _);
+            var cues = new List<CueNotifyType>();
+            gc.OnGameplayCue += e => cues.Add(e.Type);
+            bool sawCue = false;
+            gc.OnGrantRefused += (ability, reason) => { sawCue = cues.Count == 1; throw new System.InvalidOperationException("boom"); };
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            Assert.Throws<System.InvalidOperationException>(() => gc.ApplyEffect(relic));
+
+            Assert.That(sawCue, Is.True, "the report comes after the application's cues");
+            Assert.That(cues, Is.EqualTo(new[] { CueNotifyType.Add }));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Restore_IntoARegionMergeInstance_RetainedGrantTakesTheSavedHandle()
+        {
+            var parry = Ability("Parry");
+            var stance = Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInMerge, Entry(parry));
+            var src = Gc();
+            src.ApplyEffect(stance);
+            var saved = src.GetGrantedAbilities()[0].Handle;
+            var snap = src.CaptureSnapshot();
+
+            var dst = Gc();
+            var world = new UgasSpatialWorld();
+            world.Register(dst);
+            Region(world, stance);
+            world.Tick();
+
+            dst.RestoreSnapshot(snap);
+
+            var grant = dst.GetAbility(saved);
+            Assert.That(grant?.Definition, Is.SameAs(parry), "the saved handle names the merged instance's grant");
+            Assert.That(dst.GetGrantedAbilities().Count, Is.EqualTo(1));
+            Assert.That(dst.Effects.ActiveEffects[0].GrantHandles, Is.EqualTo(new[] { saved }));
+        }
+
+        [Test]
+        public void Restore_MovingARegionGrant_MovesItsAttemptToo()
+        {
+            var src = Gc();
+            var saved = src.GrantAbility(Ability("Title"));
+            var snap = src.CaptureSnapshot();
+
+            var dst = Gc();
+            var world = new UgasSpatialWorld();
+            world.Register(dst);
+            var parry = Ability("Parry", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            Region(world, Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry)));
+            world.Tick();
+            var regionGrant = dst.GetGrantedAbilities()[0];
+            Assert.That(regionGrant.Handle, Is.EqualTo(saved));
+            var attempt = dst.BeginActivation("A", regionGrant.Handle);
+            Assume.That(attempt.Phase, Is.Not.EqualTo(ActivationPhase.Ended));
+
+            dst.RestoreSnapshot(snap);
+
+            Assert.That(regionGrant.Handle, Is.Not.EqualTo(saved));
+            Assert.That(attempt.Handle, Is.EqualTo(regionGrant.Handle), "the attempt follows its grant");
+        }
+
+        [Test]
+        public void Restore_GrantMadeFromAnEffectGrantCancelCallback_Survives()
+        {
+            var src = Gc();
+            var snap = src.CaptureSnapshot();
+
+            var dst = Gc();
+            var strike = Ability("Strike", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            dst.ApplyEffect(Effect("Sword", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(strike)));
+            dst.BeginActivation("A", dst.GetGrantedAbilities()[0].Handle);
+            var kick = Ability("Kick");
+            bool granted = false;
+            dst.OnActivationAttempt += (attempt, e) =>
+            {
+                if (granted || (e != ActivationEvent.Cancelled && e != ActivationEvent.Ended)) return;
+                granted = true;
+                dst.GrantAbility(kick);
+            };
+
+            dst.RestoreSnapshot(snap);
+
+            Assert.That(granted, Is.True);
+            Assert.That(dst.GetAbility("Kick"), Is.Not.Null, "the restore does not delete a grant its callbacks made");
         }
     }
 }

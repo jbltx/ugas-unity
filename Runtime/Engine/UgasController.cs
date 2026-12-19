@@ -383,7 +383,46 @@ namespace Jbltx.Ugas.Runtime
                 instance.HeldGrants.Add(grant);
             }
             if (refused == null) return;
-            foreach (var (name, why) in refused) OnGrantRefused?.Invoke(name, why);
+            // §9.8 rule 1: notifications are dispatched after the whole application. The report joins the effects
+            // system's held events, so a subscriber that throws or removes the instance runs only once the
+            // application (execution on application, cues) has settled.
+            foreach (var (name, why) in refused) _effects.Hold(() => OnGrantRefused?.Invoke(name, why));
+        }
+
+        // §14.4 step 3: a retained instance a restored record folds into (§9.6, §17.4) holds the record's grants, so
+        // its grants take the record's saved handles, in entry order.
+        internal void TakeSavedEffectGrants(ActiveGameplayEffect instance, IReadOnlyList<AbilitySpecHandle> saved)
+        {
+            if (saved == null) return;
+            for (int k = 0; k < saved.Count && k < instance.HeldGrants.Count; k++)
+            {
+                var to = saved[k];
+                if (!to.IsValid || _grantsByHandle.ContainsKey(to)) continue;
+                if (!_grantsByHandle.TryGetValue(instance.HeldGrants[k], out var a)) continue;
+                _grantsByHandle.Remove(a.Handle);
+                _grants.Remove(a);
+                Rehandle(a, to);
+            }
+        }
+
+        // Puts a detached grant back under `to`: in grant order, in its holder's grants, and in every attempt of it
+        // still in progress, so the attempt follows its grant (§8.8.1) and no attempt names a handle another grant owns.
+        private void Rehandle(GameplayAbility a, AbilitySpecHandle to)
+        {
+            var old = a.Handle;
+            a.Handle = to;
+            int at = _grants.Count;
+            while (at > 0 && _grants[at - 1].Handle.CompareTo(to) > 0) at--;
+            _grants.Insert(at, a);
+            _grantsByHandle.Add(to, a);
+            foreach (var ae in _effects.ActiveEffects)
+                if (ae.Handle == a.HeldByEffect)
+                {
+                    int j = ae.HeldGrants.IndexOf(old);
+                    if (j >= 0) ae.HeldGrants[j] = to;
+                }
+            foreach (var attempt in _attemptsInStartOrder)
+                if (attempt.Ability == a && attempt.Handle == old) attempt.Handle = to;
         }
 
         // §9.8 rule 4: an instance that ends cancels the attempts of its grants and retires their pending attempts,
@@ -1785,22 +1824,7 @@ namespace Jbltx.Ugas.Runtime
                 // A grant kept across the restore (one a runtime-generated instance holds, §9.7) keeps its handle
                 // live: the sequence never falls below it, so no later grant can take it.
                 foreach (var a in _grants) if (a.Handle.Value > _lastGrantHandle) _lastGrantHandle = a.Handle.Value;
-                foreach (var a in moved)
-                {
-                    var old = a.Handle;
-                    var fresh = new AbilitySpecHandle(++_lastGrantHandle);
-                    a.Handle = fresh;
-                    int at = _grants.Count;
-                    while (at > 0 && _grants[at - 1].Handle.CompareTo(fresh) > 0) at--;
-                    _grants.Insert(at, a);
-                    _grantsByHandle.Add(fresh, a);
-                    foreach (var ae in _effects.ActiveEffects)
-                        if (ae.Handle == a.HeldByEffect)
-                        {
-                            int j = ae.HeldGrants.IndexOf(old);
-                            if (j >= 0) ae.HeldGrants[j] = fresh;
-                        }
-                }
+                foreach (var a in moved) Rehandle(a, new AbilitySpecHandle(++_lastGrantHandle));
 
                 for (int i = 0; i < records.Count; i++)
                 {
@@ -1825,66 +1849,74 @@ namespace Jbltx.Ugas.Runtime
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
             // re-applying them. Generated effects are kept: they are regenerated from config, not saved (step 4).
-            _effects.ClearForRestore();
-
-            // 1. Base values (raw — recomputed at step 4; §14.4 step 1).
-            for (int i = 0; i < snapshot.Attributes.Count; i++)
+            // One transaction across the whole restore: the cancel/end callbacks of everything it removes (effect
+            // grants included), its refusal reports and the requests they make run only once the restored state and
+            // grant sequence are in place, so a grant made from one takes a handle above them.
+            BeginTx();
+            try
             {
-                var a = snapshot.Attributes[i];
-                var attr = FindAttribute(a.Name);
-                if (attr != null) attr.BaseValue = a.BaseValue;
-            }
+                _effects.ClearForRestore();
 
-            // 3 (made first). Restore the grants no instance holds (§14.4 step 3): one grant per record, each under its
-            // saved handle; the grant sequence goes back to the save's LastGrantHandle. They are made before the
-            // effects, so the restored instances' grants (§9.8), under their saved handles, find those handles free.
-            RestoreGrants(snapshot);
-
-            // 2. Re-apply active effects with resumed timers (§14.4 step 2), in record (application) order,
-            // on this controller's own clock: each expires RemainingDuration from now and next executes
-            // Period − PeriodElapsed from now (§14.3.1, §14.3.3). Instigator/source are rebound so
-            // source-scaled magnitudes (§9.4.2) re-derive against the original instigator (§14.3.2).
-            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
-            {
-                var r = snapshot.ActiveEffects[i];
-                if (r.Effect == null) continue;
-                // Waiting RunInSequence instances are re-queued after every running instance, below.
-                if (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0) continue;
-                double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
-                double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
-                double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
-                if (snapshot.Version == 1)
+                // 1. Base values (raw — recomputed at step 4; §14.4 step 1).
+                for (int i = 0; i < snapshot.Attributes.Count; i++)
                 {
-                    // v1 stored floats: widen them the way every float timing input is widened.
-                    remaining = r.HasDuration ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : -1.0;
-                    if (period > 0) toNextExecution = period - GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
+                    var a = snapshot.Attributes[i];
+                    var attr = FindAttribute(a.Name);
+                    if (attr != null) attr.BaseValue = a.BaseValue;
                 }
-                // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
-                int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
-                _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                    instanceCount, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles);
-            }
 
-            // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
-            foreach (var queue in queues)
-                for (int k = 1; k < queue.Count; k++)
+                // 3 (made first). Restore the grants no instance holds (§14.4 step 3): one grant per record, each under its
+                // saved handle; the grant sequence goes back to the save's LastGrantHandle. They are made before the
+                // effects, so the restored instances' grants (§9.8), under their saved handles, find those handles free.
+                RestoreGrants(snapshot);
+
+                // 2. Re-apply active effects with resumed timers (§14.4 step 2), in record (application) order,
+                // on this controller's own clock: each expires RemainingDuration from now and next executes
+                // Period − PeriodElapsed from now (§14.3.1, §14.3.3). Instigator/source are rebound so
+                // source-scaled magnitudes (§9.4.2) re-derive against the original instigator (§14.3.2).
+                for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
                 {
-                    var r = queue[k];
-                    double duration = r.HasDuration
-                        ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
-                        : 0.0;
-                    _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes);
+                    var r = snapshot.ActiveEffects[i];
+                    if (r.Effect == null) continue;
+                    // Waiting RunInSequence instances are re-queued after every running instance, below.
+                    if (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0) continue;
+                    double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
+                    double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
+                    double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
+                    if (snapshot.Version == 1)
+                    {
+                        // v1 stored floats: widen them the way every float timing input is widened.
+                        remaining = r.HasDuration ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : -1.0;
+                        if (period > 0) toNextExecution = period - GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
+                    }
+                    // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
+                    int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
+                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
+                        instanceCount, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles);
                 }
-            // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
-            // its successors were queued, so nothing promoted them: give each such queue its head now.
-            _effects.PromoteHeadlessQueues();
 
-            // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
-            // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.
-            for (int i = 0; i < snapshot.OwnedTags.Count; i++) _ownedTags.AddTag(snapshot.OwnedTags[i]);
+                // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
+                foreach (var queue in queues)
+                    for (int k = 1; k < queue.Count; k++)
+                    {
+                        var r = queue[k];
+                        double duration = r.HasDuration
+                            ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
+                            : 0.0;
+                        _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes);
+                    }
+                // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
+                // its successors were queued, so nothing promoted them: give each such queue its head now.
+                _effects.PromoteHeadlessQueues();
 
-            // 4. Recompute derived state (§14.4 step 4).
-            RecalculateAttributes();
+                // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
+                // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.
+                for (int i = 0; i < snapshot.OwnedTags.Count; i++) _ownedTags.AddTag(snapshot.OwnedTags[i]);
+
+                // 4. Recompute derived state (§14.4 step 4).
+                RecalculateAttributes();
+            }
+            finally { EndTx(); }
 
             // Restore is done: start the looping cues of the restored effects (§14.4, §12.4).
             _effects.StartRestoredCues();
