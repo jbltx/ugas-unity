@@ -709,5 +709,95 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(auraHandle, Is.EqualTo(2));
             Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Aura@2" }));
         }
-    }
+    
+        // Review PR 105 (round 8), finding 1: the promotion of a parked successor waits until the restore has given
+        // it its new handle, so its Applied event carries that handle, not the temporary one.
+        [Test]
+        public void Restore_PromotedParkedSuccessor_ReportsItsNewHandle()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var src = Gc();
+            src.ApplyEffect(burn);
+            src.ApplyEffect(burn);
+            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
+
+            var gc = Gc();
+            var song = TimedCueEffect("Song", DurationPolicy.HasDuration, 10f, 5.0, onApplication: false, exec: ExecutionPolicy.RunInSequence);
+            Assert.That(gc.ApplyEffect(song).Handle, Is.EqualTo(1));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(song), Vector3.zero);
+            world.Tick();
+            Assert.That(gc.Effects.QueuedEffects[0].Handle, Is.EqualTo(2));
+
+            var applied = new List<int>();
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Applied && e.EffectName == "Song") applied.Add(e.Handle); };
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(applied, Is.EqualTo(new[] { 3 }));
+            Assert.That(gc.RemoveEffect(applied[0]), Is.True);
+        }
+
+        // Review PR 105 (round 8), finding 2: a parked successor whose head a restore-time callback removes is not
+        // promoted under its temporary handle; no loop ever starts on a negative handle, and none is left behind.
+        [Test]
+        public void Restore_RemovingAParkedHeadFromACallback_StartsNoLoopOnATemporaryHandle()
+        {
+            var buff = MmcBuff();
+            var src = GcWithHealth();
+            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            src.ApplyEffect(buff);
+            src.ApplyEffect(buff);
+            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
+
+            var song = CueEffect("Song", ExecutionPolicy.RunInSequence);
+            var gc = GcWithHealth();
+            var mmc = new CallbackMMC();
+            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(song), Vector3.zero);
+            world.AddRegion(RegionOf(song), new Vector3(1f, 0f, 0f));
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(1));
+            var live = TrackLoops(gc.Effects);
+            live.Add("GameplayCue.Song@" + gc.Effects.ActiveEffects[0].Handle);
+            var negative = new List<int>();
+            gc.Effects.OnCue += (tag, type, handle) => { if (type == Jbltx.Ugas.Cues.CueNotifyType.Add && handle < 0) negative.Add(handle); };
+            bool removed = false;
+            mmc.OnCalculate = () =>
+            {
+                if (removed) return;
+                foreach (var a in gc.Effects.ActiveEffects)
+                    if (a.Definition == song) { removed = gc.RemoveEffect(a.Handle); break; }
+            };
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(removed, Is.True);
+            Assert.That(negative, Is.Empty);
+            var handles = new List<int>();
+            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == song) handles.Add(a.Handle);
+            Assert.That(handles.Count, Is.EqualTo(1));
+            Assert.That(handles[0], Is.GreaterThan(2));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Song@" + handles[0] }));
+            gc.RemoveEffect(handles[0]);
+            Assert.That(live, Is.Empty);
+        }
+
+        // Review PR 105 (round 8), finding 3: once the sequence reaches int.MaxValue, an application is refused and
+        // changes nothing, instead of wrapping to a negative handle.
+        [Test]
+        public void Apply_AtTheLastHandle_IsRefused()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var snapshot = Gc().CaptureSnapshot();
+            snapshot.LastEffectHandle = int.MaxValue - 1;
+            var gc = Gc();
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(gc.ApplyEffect(burn).Handle, Is.EqualTo(int.MaxValue));
+            Assert.Throws<UgasException>(() => gc.ApplyEffect(burn));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1), "a refused application changes nothing");
+            Assert.That(gc.Effects.LastHandle, Is.EqualTo(int.MaxValue));
+            Assert.That(gc.CaptureSnapshot().LastEffectHandle, Is.EqualTo(int.MaxValue));
+        }
+}
 }

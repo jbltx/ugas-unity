@@ -1994,11 +1994,13 @@ namespace Jbltx.Ugas.Runtime
                         // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
                         _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
                     }
-                // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
-                // its successors were queued, so nothing promoted them: give each such queue its head now.
-                _effects.PromoteHeadlessQueues();
                 // Retained instances taken off a saved handle take new ones above the restored sequence.
                 _effects.EndRestoreHandles();
+                // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
+                // its successors were queued, or while its successor was off its saved handle, so nothing promoted
+                // them: give each such queue its head now, once every handle is final, so no event or cue sees a
+                // temporary handle.
+                _effects.PromoteHeadlessQueues();
 
                 // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
                 // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.
