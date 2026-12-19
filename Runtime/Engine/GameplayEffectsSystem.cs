@@ -131,6 +131,35 @@ namespace Jbltx.Ugas.Runtime
             else notification();
         }
 
+        // Notifications that wait only for the effect mutation that raised them (a tag change, §9.8 rules 1 and 4).
+        // While the world advances the clock they run once that mutation settles, before time moves on, so a
+        // handler sees (and applies at) the instant it happened whatever the tick size (§9.3); otherwise they
+        // join the operation's held events.
+        private readonly List<Action> _settleBuffer = new List<Action>();
+
+        internal void HoldUntilSettled(Action notification)
+        {
+            if (World.Advancing && _opDepth > 0 && _batchDepth == 0 && !_flushing) _settleBuffer.Add(notification);
+            else Hold(notification);
+        }
+
+        // Runs the notifications held until the last mutation settled (handlers may add more; they run too).
+        internal void FlushSettled()
+        {
+            if (_settleBuffer.Count == 0) return;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            try
+            {
+                for (int i = 0; i < _settleBuffer.Count; i++)
+                {
+                    try { _settleBuffer[i](); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+            }
+            finally { _settleBuffer.Clear(); }
+            first?.Throw();
+        }
+
         private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
 
         /// <summary>

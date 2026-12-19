@@ -700,5 +700,86 @@ namespace Jbltx.Ugas.Tests.Editor
             var snap = gc.CaptureSnapshot();
             Assert.DoesNotThrow(() => Gc().RestoreSnapshot(snap));
         }
+
+        [Test]
+        public void TagRemovalHandler_DuringTick_AppliesAtTheExpiryInstant_WhateverTheTickSize()
+        {
+            var gc = Gc();
+            var first = Effect("First", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInParallel);
+            var follow = Effect("Follow", DurationPolicy.HasDuration, 1f, ExecutionPolicy.RunInParallel);
+            gc.RecalculateAttributes(); // initializes the controller
+            bool done = false;
+            gc.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (present || done || gc.OwnedTags.HasTag("Status.First")) return;
+                done = true;
+                gc.ApplyEffect(follow);
+            };
+            gc.ApplyEffect(first);
+
+            gc.Effects.Tick(5f);
+
+            Assert.That(done, Is.True);
+            Assert.That(gc.OwnedTags.HasTag("Status.Follow"), Is.False, "applied at 2, the follow-up expired at 3");
+        }
+
+        [Test]
+        public void CancelCallbackDuringRemoval_KeepsEqualPriorityOverrideOrder()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Stats", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Strength", DefaultBaseValue = 10f } });
+            var gc = Gc();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            var strike = Ability("Strike", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            GameplayEffectDefinition Override(string name, float value, params EffectAbilityGrant[] grants)
+            {
+                var e = Effect(name, DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, grants);
+                e.Populate(name, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                    new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Strength", Operation = ModifierOp.Override, Magnitude = MagnitudeDefinition.Scalable(value) } },
+                    new List<string> { "Status." + name }, null, null);
+                return e;
+            }
+            var older = gc.ApplyEffect(Override("Older", 20f, Entry(strike)));
+            gc.ApplyEffect(Override("Newer", 30f));
+            gc.RecalculateAttributes();
+            Assume.That(gc.GetCurrentValue("Strength"), Is.EqualTo(30f).Within(1e-4f));
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle);
+            float seen = float.NaN;
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (e != ActivationEvent.Cancelled && e != ActivationEvent.Ended) return;
+                gc.RecalculateAttributes();
+                seen = gc.GetCurrentValue("Strength");
+            };
+
+            gc.RemoveEffect(older.Handle);
+
+            Assert.That(seen, Is.EqualTo(30f).Within(1e-4f), "the ending instance keeps its place in application order");
+            Assert.That(gc.GetCurrentValue("Strength"), Is.EqualTo(30f).Within(1e-4f));
+        }
+
+        [Test]
+        public void Driver_HeldBy_MatchesTheControllerAsWellAsTheHandle()
+        {
+            const string json = @"{""id"":""held-by-two-controllers"",""duration"":3,
+""world"":{""controllers"":[{""id"":""a"",""attributes"":[{""Name"":""Mana"",""BaseValue"":1}]},{""id"":""b"",""attributes"":[{""Name"":""Mana"",""BaseValue"":1}]}],
+""effects"":[{""Name"":""Rage"",""DurationPolicy"":""Infinite"",""GrantedAbilities"":[{""AbilityClass"":""Roar""}]}]},
+""timeline"":[{""at"":0,""apply"":""Rage"",""target"":""a"",""id"":""ra""},{""at"":1,""apply"":""Rage"",""target"":""b"",""id"":""rb""}],
+""expect"":[{""check"":""grants"",""at"":2,""controller"":""b"",""grants"":[{""ability"":""Roar"",""level"":1,""held_by"":""rb""}]}]}";
+            string path = System.IO.Path.Combine(Application.temporaryCachePath, "held-by-two-controllers.json");
+            System.IO.File.WriteAllText(path, json);
+            var s = Conformance.Scenario.LoadFile(path);
+            List<object> observed;
+            using (var world = Conformance.WorldBuilder.Build(s))
+                observed = Conformance.ScenarioDriver.Run(s, world, Conformance.StepMode.Landing);
+
+            var grants = (List<object>)((Dictionary<string, object>)observed[0])["grants"];
+            Assert.That(grants.Count, Is.EqualTo(1));
+            Assert.That(((Dictionary<string, object>)grants[0])["held_by"], Is.EqualTo("rb"));
+        }
     }
 }

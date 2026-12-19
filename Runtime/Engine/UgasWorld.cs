@@ -56,6 +56,7 @@ namespace Jbltx.Ugas.Runtime
         private double _clockComp;
         // True while a positive-delta Tick is advancing the clock; a nested positive-delta Tick throws.
         private bool _advancing;
+        internal bool Advancing => _advancing;
         private long _nextActivation = 1;
         private long _nextWaitOrder = 1;
         private int _lastFrame = -1;
@@ -374,14 +375,28 @@ namespace Jbltx.Ugas.Runtime
                 due.Clear();
                 for (int i = 0; i < _members.Count; i++) if (!_members[i].Departed) _members[i].CollectDueExecutions(t, target, due);
                 due.Sort(ByOrder);
-                for (int k = 0; k < due.Count; k++) if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Handle, t, target);
+                for (int k = 0; k < due.Count; k++)
+                {
+                    if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Handle, t, target);
+                    FlushSettled();
+                }
 
                 due.Clear();
                 for (int i = 0; i < _members.Count; i++) if (!_members[i].Departed) _members[i].CollectDueExpiries(t, target, due);
                 due.Sort(ByOrder);
-                for (int k = 0; k < due.Count; k++) if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Handle, t, target);
+                for (int k = 0; k < due.Count; k++)
+                {
+                    if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Handle, t, target);
+                    FlushSettled();
+                }
             }
             finally { due.Clear(); _scratchPool.Push(due); }
+        }
+
+        // Runs every member's notifications held until the mutation just processed settled (see HoldUntilSettled).
+        private void FlushSettled()
+        {
+            for (int i = 0; i < _members.Count; i++) _members[i].FlushSettled();
         }
 
         private void RunDueWaits(double t, double target)
@@ -394,6 +409,7 @@ namespace Jbltx.Ugas.Runtime
                     if (!_members[i].Departed && _members[i].FirstDueWait(t, target, out long order) && order < firstOrder) { first = _members[i]; firstOrder = order; }
                 if (first == null) return;
                 first.RunFirstDueWait(t, target);
+                FlushSettled();
             }
         }
     }

@@ -87,8 +87,9 @@ namespace Jbltx.Ugas.Runtime
                 : new GameplayTagRegistryRuntime();
             _ownedTags = new GameplayTagContainer(_tagRegistry);
             // Tag changes join the transaction's held notifications, and otherwise the effect events of the
-            // operation that made them: a handler runs after the whole application or removal (§9.8 rules 1 and 4).
-            _ownedTags.Dispatch = c => { if (HoldNotifications) _deferred.Add(c); else _effects.Hold(c); };
+            // operation that made them: a handler runs after the whole application or removal (§9.8 rules 1 and 4),
+            // and during a Tick before the clock moves on.
+            _ownedTags.Dispatch = c => { if (HoldNotifications) _deferred.Add(c); else _effects.HoldUntilSettled(c); };
             _effects = new GameplayEffectsSystem(this);
             _effects.OnCue += (tag, type, handle) =>
             {
@@ -2502,16 +2503,23 @@ namespace Jbltx.Ugas.Runtime
         // Fills _modBuffer with resolved modifiers for one attribute; returns the count.
         private int GatherModifiers(string attributeName)
         {
-            int count = GatherModifiers(attributeName, _effects.ActiveEffects, 0);
-            // §9.8 rule 4: an ending instance's modifiers go after its grants.
-            return GatherModifiers(attributeName, _effects.EndingEffects, count);
+            // §9.8 rule 4: an ending instance's modifiers go after its grants. It keeps its place in application
+            // order among the active instances, so equal-priority Override precedence does not change meanwhile.
+            var active = _effects.ActiveEffects;
+            var ending = _effects.EndingEffects;
+            int count = 0, a = 0, n = 0;
+            while (a < active.Count || n < ending.Count)
+            {
+                var rec = n < ending.Count && (a >= active.Count || ending[n].ActivationOrder < active[a].ActivationOrder)
+                    ? ending[n++] : active[a++];
+                count = GatherModifiers(attributeName, rec, count);
+            }
+            return count;
         }
 
-        private int GatherModifiers(string attributeName, IReadOnlyList<ActiveGameplayEffect> active, int count)
+        private int GatherModifiers(string attributeName, ActiveGameplayEffect rec, int count)
         {
-            for (int e = 0; e < active.Count; e++)
             {
-                var rec = active[e];
                 bool periodic = rec.IsPeriodic;
                 var mods = rec.Definition.Modifiers;
                 for (int m = 0; m < mods.Count; m++)

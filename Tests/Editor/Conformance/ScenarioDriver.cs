@@ -116,10 +116,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
                 var handles = new Dictionary<int, int?>();
                 // `held_by` names the timeline entry whose application made the instance that holds a grant (§9.8).
-                HeldBy = effect =>
+                // Effect handles are controller-local: the entry must also have applied to the observed controller.
+                var appliedTo = new Dictionary<int, UgasController>();
+                HeldBy = (gc, effect) =>
                 {
                     foreach (var e in s.Timeline)
-                        if (e.Id != null && e.Apply != null && handles.TryGetValue(e.Index, out var h) && h == effect) return e.Id;
+                        if (e.Id != null && e.Apply != null && handles.TryGetValue(e.Index, out var h) && h == effect
+                            && appliedTo.TryGetValue(e.Index, out var on) && on == gc) return e.Id;
                     return null;
                 };
                 var saves = new Dictionary<string, GCSnapshot>();
@@ -215,6 +218,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 ? actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level, source)
                                 : actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level);
                             handles[entry.Index] = instance != null ? instance.Handle : (int?)null;
+                            appliedTo[entry.Index] = actor.Gc;
                             RecordOutcome(s, observations, entry, actor.Events, first);
                         }
                         Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
@@ -428,7 +432,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         }
 
         // The `apply` entry whose instance has this effect handle, or null (set per scenario run).
-        [ThreadStatic] private static Func<int, string> HeldBy;
+        [ThreadStatic] private static Func<UgasController, int, string> HeldBy;
 
         // What GetGrantedAbilities (§4.5) returns, in grant order. A grant an instance holds has `held_by`: the entry
         // that applied the instance, or null for an instance no entry applied (a startup effect).
@@ -439,7 +443,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 var d = new Dictionary<string, object> { ["ability"] = a.Definition.AbilityName, ["level"] = a.Level };
                 if (!string.IsNullOrEmpty(a.InputID)) d["input"] = a.InputID;
-                if (a.HeldByEffect != 0) d["held_by"] = HeldBy?.Invoke(a.HeldByEffect);
+                if (a.HeldByEffect != 0) d["held_by"] = HeldBy?.Invoke(gc, a.HeldByEffect);
                 list.Add(d);
             }
             return new Dictionary<string, object> { ["grants"] = list };
