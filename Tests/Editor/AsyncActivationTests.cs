@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // exercises the obsolete by-name UngrantAbility overload
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Cues;
@@ -245,9 +246,9 @@ namespace Jbltx.Ugas.Tests.Editor
         public void SyncActivation_IsRefusedWhilePending_AndStillWorksOtherwise()
         {
             _gc.BeginActivation("A", "Spell");
-            Assert.That(_gc.TryActivateAbility("Spell"), Is.False);
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.False);
             _gc.CancelActivation("A");
-            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
             Assert.That(Mana, Is.EqualTo(90f));
             Assert.That(_gc.ActivationAttempts.Count, Is.EqualTo(1));
         }
@@ -441,7 +442,7 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var spell = _gc.GetAbility("Spell");
             _gc.Effects.OnEffectExecuted += (fx, _) => { if (fx.EffectName == "Spell.Cost") _gc.UngrantAbility("Spell"); };
-            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
             Assert.That(spell.State, Is.EqualTo(AbilityState.NotGranted));
             Assert.That(_gc.GetAbility("Spell"), Is.Null);
             Assert.That(HoldsOwnedTag, Is.False);
@@ -542,11 +543,11 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             _gc.UngrantAbility("Spell");
             _gc.GrantAbility(Ability("Spell", 10, null, new List<string> { "Ability.Other" }));
-            var other = _gc.GrantAbility(Ability("Other", 0, new List<string> { "Ability.Other" }));
+            var other = _gc.GetAbility(_gc.GrantAbility(Ability("Other", 0, new List<string> { "Ability.Other" })));
             bool? activated = null;
             _gc.OwnedTags.OnTagChanged += (t, present) =>
             {
-                if (present && t == _gc.TagRegistry.Find("Cooldown.Spell")) activated = _gc.TryActivateAbility("Other");
+                if (present && t == _gc.TagRegistry.Find("Cooldown.Spell")) activated = _gc.TryActivateAbilityByName("Other");
             };
             _gc.BeginActivation("A", "Spell");
             Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Accepted));
@@ -588,7 +589,7 @@ namespace Jbltx.Ugas.Tests.Editor
             {
                 if (!present && t == _gc.TagRegistry.Find("Active.Spell")) _gc.UngrantAbility("Spell");
             };
-            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
             spell.EndAbility();
             Assert.That(spell.State, Is.EqualTo(AbilityState.NotGranted));
             Assert.That(_gc.GetAbility("Spell"), Is.Null);
@@ -609,7 +610,7 @@ namespace Jbltx.Ugas.Tests.Editor
             {
                 if (e.Kind == EffectEventKind.Applied && e.EffectName == "Spell.Cooldown") _gc.RemoveEffect(e.Handle);
             };
-            Assert.That(_gc.TryActivateAbility("Spell"), Is.True);
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
             Assert.That(cues, Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove }));
             Assert.That(OnCooldown, Is.False);
         }
@@ -664,7 +665,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Commit_ExecutionLifecycleRequests_SurviveRollback()
         {
-            var other = _gc.GrantAbility(Ability("Other", 0));
+            var other = _gc.GetAbility(_gc.GrantAbility(Ability("Other", 0)));
             var def = _gc.GetAbility("Spell").Definition;
             def.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
             _gc.RegisterExecution("Cancel", new CancelCalc());
@@ -839,8 +840,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Commit_SynchronousActivationFromExecution_Throws_AndLeavesOtherGranted()
         {
-            var other = _gc.GrantAbility(Ability("Other", 0));
-            ArmRollback(gc => gc.TryActivateAbility("Other"), rethrow: true);
+            var other = _gc.GetAbility(_gc.GrantAbility(Ability("Other", 0)));
+            ArmRollback(gc => gc.TryActivateAbilityByName("Other"), rethrow: true);
             _gc.BeginActivation("A", "Spell");
             Assert.Throws<System.InvalidOperationException>(() => _gc.ResolveActivation("A", true));
             Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
@@ -907,7 +908,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("AbilityCancel", false)]
         public void Commit_EveryMutatingEntryPoint_IsGated(string entry, bool throws)
         {
-            var other = _gc.GrantAbility(Ability("Other", 0));
+            var other = _gc.GetAbility(_gc.GrantAbility(Ability("Other", 0)));
             var buff = Make<GameplayEffectDefinition>();
             buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
                 null, new List<string> { "State.Buffed" }, null, null);
@@ -916,7 +917,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var otherDef = Ability("Third", 0);
             System.Action<UgasController> run = entry switch
             {
-                "TryActivateAbility" => gc => gc.TryActivateAbility("Other"),
+                "TryActivateAbility" => gc => gc.TryActivateAbilityByName("Other"),
                 "BeginActivation" => gc => gc.BeginActivation("C", "Other"),
                 "GrantAbility" => gc => gc.GrantAbility(otherDef),
                 "AbilityTryActivate" => gc => other.TryActivate(gc),

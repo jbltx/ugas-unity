@@ -20,6 +20,12 @@ namespace Jbltx.Ugas.Runtime
         public AbilityState State { get; private set; } = AbilityState.NotGranted;
         public int Level { get; private set; } = 1;
 
+        /// <summary>The grant this instance is (§4.5, §8.1): set by the controller when it grants it; invalid until then.</summary>
+        public AbilitySpecHandle Handle { get; internal set; }
+
+        /// <summary>The Input Action this grant is bound to (§4.6 <c>InputID</c>, §11.9), or null.</summary>
+        public string InputID { get; internal set; }
+
         protected IUgasRuntime Runtime { get; private set; }
 
         // Activation-tag handles, resolved once when granted.

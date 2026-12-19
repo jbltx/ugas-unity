@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Input;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// Grants and their handles (§4.5, §8): each grant has its own handle from the controller's grant sequence,
+    /// two grants of one ability are two grants, activation by name stops at the first grant that activates,
+    /// activation by input attempts every bound grant (§11.9), and ungranting cancels the grant's attempt (§8.6).
+    /// </summary>
+    [TestFixture]
+    public class GrantHandleTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private UgasController Gc()
+        {
+            var go = new GameObject("Grants");
+            _spawned.Add(go);
+            return go.AddComponent<UgasController>();
+        }
+
+        // Stays Active for 10 s, so a second activation of the same grant fails check 2.
+        private GameplayAbilityDefinition Waiting(string name)
+        {
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            }, null, null);
+            return so;
+        }
+
+        [Test]
+        public void GrantingTwice_MakesTwoGrantsWithAscendingHandles()
+        {
+            var gc = Gc();
+            var def = Waiting("GA_Slash");
+            var a = gc.GrantAbility(def);
+            var b = gc.GrantAbility(def);
+
+            Assert.That(a.IsValid && b.IsValid, Is.True);
+            Assert.That(b.Value, Is.GreaterThan(a.Value));
+            Assert.That(gc.GrantedAbilities.Count, Is.EqualTo(2));
+            Assert.That(gc.GetAbility(a), Is.Not.SameAs(gc.GetAbility(b)));
+            Assert.That(gc.GetAbility(a).Handle, Is.EqualTo(a));
+
+            Assert.That(gc.TryActivateAbility(b), Is.True);
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Active));
+            Assert.That(gc.GetAbility(a).State, Is.EqualTo(AbilityState.Granted), "activation state is per grant");
+            Assert.That(gc.TryActivateAbility(b), Is.False, "Single: the grant is already active");
+            Assert.That(gc.TryActivateAbility(a), Is.True);
+        }
+
+        [Test]
+        public void Handles_AreNeverReissued()
+        {
+            var gc = Gc();
+            var def = Waiting("GA_Slash");
+            var a = gc.GrantAbility(def);
+            Assert.That(gc.RemoveAbility(a), Is.True);
+            var b = gc.GrantAbility(def);
+
+            Assert.That(b, Is.Not.EqualTo(a));
+            Assert.That(b.Value, Is.GreaterThan(a.Value));
+            Assert.That(gc.GetAbility(a), Is.Null);
+            Assert.That(gc.TryActivateAbility(a), Is.False, "a stale handle fails the Granted check");
+            Assert.That(gc.RemoveAbility(a), Is.False);
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [Test]
+        public void ActivateByName_TriesGrantsInHandleOrder_AndStopsAtFirstSuccess()
+        {
+            var gc = Gc();
+            var def = Waiting("GA_Slash");
+            var a = gc.GrantAbility(def);
+            var b = gc.GrantAbility(def);
+
+            Assert.That(gc.TryActivateAbilityByName("GA_Slash"), Is.True);
+            Assert.That(gc.GetAbility(a).State, Is.EqualTo(AbilityState.Active), "lowest handle first");
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Granted), "stops at the first success");
+
+            Assert.That(gc.TryActivateAbilityByName("GA_Slash"), Is.True, "the first grant fails, the second activates");
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Active));
+
+            Assert.That(gc.TryActivateAbilityByName("GA_Slash"), Is.False, "every grant failed");
+            Assert.That(gc.TryActivateAbilityByName("GA_Missing"), Is.False, "no grant: fails the Granted check");
+        }
+
+        [Test]
+        public void ActivateByInputID_AttemptsEveryBoundGrant_InHandleOrder()
+        {
+            var gc = Gc();
+            var slash = Waiting("GA_Slash");
+            var a = gc.GrantAbility(slash, 1, "Attack");
+            var other = gc.GrantAbility(Waiting("GA_Kick"), 1, "Kick");
+            var b = gc.GrantAbility(slash, 1, "Attack");
+
+            Assert.That(gc.TryActivateAbilitiesByInputID("Attack"), Is.True);
+            Assert.That(gc.GetAbility(a).State, Is.EqualTo(AbilityState.Active));
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Active), "does not stop at the first success");
+            Assert.That(gc.GetAbility(other).State, Is.EqualTo(AbilityState.Granted), "not bound to the action");
+        }
+
+        [Test]
+        public void ActivateByInputID_EarlierFailureDoesNotStopLaterGrants()
+        {
+            var gc = Gc();
+            var slash = Waiting("GA_Slash");
+            var a = gc.GrantAbility(slash, 1, "Attack");
+            var b = gc.GrantAbility(slash, 1, "Attack");
+            Assert.That(gc.TryActivateAbility(a), Is.True);
+
+            Assert.That(gc.TryActivateAbilitiesByInputID("Attack"), Is.True);
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Active));
+            Assert.That(gc.TryActivateAbilitiesByInputID("Attack"), Is.False, "every bound grant failed");
+            Assert.That(gc.TryActivateAbilitiesByInputID("Unbound"), Is.False);
+        }
+
+        [Test]
+        public void Router_SendInput_TriggersEveryGrantBoundByInputID()
+        {
+            var gc = Gc();
+            var slash = Waiting("GA_Slash");
+            var a = gc.GrantAbility(slash, 1, "Attack");
+            var b = gc.GrantAbility(slash, 1, "Attack");
+            var set = ScriptableObject.CreateInstance<ActionSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Combat", new List<string> { "Attack" }, 0, null, null, false);
+            var router = new UgasInputRouter(gc);
+            router.RegisterActionSet(set);
+
+            Assert.That(router.SendInput("Attack"), Is.True);
+            Assert.That(gc.GetAbility(a).State, Is.EqualTo(AbilityState.Active));
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Active));
+        }
+
+        [Test]
+        public void Ungrant_CancelsTheGrantsActiveAttempt_AndLeavesOtherGrants()
+        {
+            var gc = Gc();
+            var def = Waiting("GA_Slash");
+            var a = gc.GrantAbility(def);
+            var b = gc.GrantAbility(def);
+            Assert.That(gc.TryActivateAbility(a), Is.True);
+            Assert.That(gc.TryActivateAbility(b), Is.True);
+            var grantA = gc.GetAbility(a);
+
+            Assert.That(gc.RemoveAbility(a), Is.True);
+            Assert.That(grantA.State, Is.EqualTo(AbilityState.NotGranted));
+            Assert.That(grantA.RunningTasks.Count, Is.EqualTo(0), "its waiting task was cancelled");
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Active), "the other grant runs on");
+            Assert.That(gc.GrantedAbilities, Is.EqualTo(new[] { gc.GetAbility(b) }));
+        }
+
+        [Test]
+        public void Ungrant_CancelsAPendingAttemptOnThatGrant()
+        {
+            var gc = Gc();
+            double now = 0;
+            gc.MonotonicClock = () => now;
+            var def = Waiting("GA_Slash");
+            var a = gc.GrantAbility(def);
+            var b = gc.GrantAbility(def);
+
+            var first = gc.BeginActivation("1", a);
+            var second = gc.BeginActivation("2", "GA_Slash");
+            Assert.That(first.Handle, Is.EqualTo(a));
+            Assert.That(second.Handle, Is.EqualTo(b), "by name: the first grant is pending, so the second takes it");
+
+            gc.RemoveAbility(a);
+            Assert.That(first.Outcome, Is.EqualTo(ActivationOutcome.Cancelled));
+            Assert.That(second.Phase, Is.EqualTo(ActivationPhase.Pending));
+            Assert.That(gc.ResolveActivation("2", true), Is.EqualTo(ActivationOutcome.Accepted));
+            Assert.That(gc.GetAbility(b).State, Is.EqualTo(AbilityState.Active));
+        }
+
+        [Test]
+        public void StartupGrants_GetHandlesInDeclarationOrder_WithTheirInputID()
+        {
+            var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
+            _spawned.Add(config);
+            config.Populate(null, null, ControllerReplication.Mixed, "Test");
+            var slash = Waiting("GA_Slash");
+            var kick = Waiting("GA_Kick");
+            config.SetGrantedAbilities(new List<GrantedAbilityConfig>
+            {
+                new GrantedAbilityConfig { Ability = kick, Level = 1, InputID = "Kick" },
+                new GrantedAbilityConfig { Ability = slash, Level = 1, InputID = "Attack" },
+                new GrantedAbilityConfig { Ability = slash, Level = 2, InputID = "Attack" },
+            });
+            var gc = Gc();
+            gc.Bootstrap(config);
+
+            var grants = gc.GrantedAbilities;
+            Assert.That(grants.Count, Is.EqualTo(3));
+            Assert.That(grants[0].Definition, Is.SameAs(kick));
+            Assert.That(grants[1].Level, Is.EqualTo(1));
+            Assert.That(grants[2].Level, Is.EqualTo(2));
+            Assert.That(grants[0].Handle.Value < grants[1].Handle.Value && grants[1].Handle.Value < grants[2].Handle.Value, Is.True);
+            Assert.That(grants[1].InputID, Is.EqualTo("Attack"));
+            Assert.That(gc.TryActivateAbilitiesByInputID("Attack"), Is.True);
+            Assert.That(grants[1].State == AbilityState.Active && grants[2].State == AbilityState.Active, Is.True);
+        }
+    }
+}

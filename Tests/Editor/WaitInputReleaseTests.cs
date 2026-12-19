@@ -82,7 +82,7 @@ namespace Jbltx.Ugas.Tests.Editor
             owner.RegisterEffect(AdsEffect());
             owner.GrantAbility(AimAbility());
 
-            Assert.That(owner.TryActivateAbility("GA_Aim"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_Aim"), Is.True);
 
             owner.Tick(0.1f); // task0 applies ADS → WaitInputRelease now gates the sequence
             Assert.That(owner.OwnedTags.HasTag("State.Aiming"), Is.True, "ADS held while the input is held");

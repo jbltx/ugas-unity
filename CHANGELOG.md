@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- §4.5/§8: grants have handles. `GrantAbility(definition, level, inputId)` now returns an `AbilitySpecHandle` (was
+  the `GameplayAbility`; use `GetAbility(handle)`). Handles come from the controller's grant sequence, ascend in
+  grant order and are never reissued. Granting the same ability twice makes two independent grants (it used to
+  replace the first).
+- `UngrantAbility(string)` ungrants every grant of that ability, in handle order. It and `TryActivateAbility(string)`
+  are now obsolete: use `RemoveAbility(handle)` and `TryActivateAbilityByName`.
+- `ActivationAttempt` exposes the grant it is for as `Handle`.
+- `UgasInputRouter.SendInput` attempts every grant whose `InputID` names the action, in handle order, whether or not
+  an earlier one activated (§11.9), before any `BindAction` binding.
+
 ### Changed
 
 - Pinned to UGAS spec 1.0.0-draft.23 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
@@ -32,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `TryActivateAbility(handle, target)`, `BeginActivation(attemptId, handle, ...)`, `RemoveAbility(handle)` (cancels
+  the grant's pending or active attempt, §8.6 case 5), `GetAbility(handle)`, `GetAbilityHandles(name)`,
+  `GrantedAbilities` / `GetGrantedAbilities()`, `GameplayAbility.Handle` / `InputID`, `TryActivateAbilitiesByInputID`, and
+  `GameplayControllerConfig.SetGrantedAbilities`. Startup grants get handles in declaration order with their `InputID`.
+- §8.3 activation by name (`TryActivateAbilityByName(name, target)`, `BeginActivation(id, name)`) attempts the ability's grants in
+  ascending handle order and stops at the first that activates; with no grant it fails the Granted check once.
 - §11.5: axis bindings. `BindingKind.Axis` reads `Inputs` as independent X/Y/Z components, or one 2D input
   (`Gamepad.LeftStick`, `Mouse.Axis`) as a vector through the new `IInputSource.GetVector`. The importer picks
   chord or axis from the Action's `ValueType` in the pack, or from the inputs when the pack does not declare it.
