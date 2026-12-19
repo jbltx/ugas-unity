@@ -195,14 +195,15 @@ namespace Jbltx.Ugas.Tests.Editor
                     removedOther = gc.RemoveEffect(handleA);
             };
             Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
-            Assert.That(removedOther, Is.False); // A was already detached by the clear
-            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(2));
-            Assert.That(gc.OwnedTags.GetTagCount("State.A"), Is.EqualTo(1));
+            // The callback runs once the restore is done, and the saved handle names the restored A (§14.4 step 2).
+            Assert.That(removedOther, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.OwnedTags.GetTagCount("State.A"), Is.EqualTo(0));
             Assert.That(gc.OwnedTags.GetTagCount("State.B"), Is.EqualTo(1));
         }
 
         [Test]
-        public void Restore_StartsLoopingCuesOfRestoredEffects_UnderTheirNewHandles()
+        public void Restore_StartsLoopingCuesOfRestoredEffects_UnderTheirSavedHandles()
         {
             var a = Cued("A", "GameplayCue.A");
             var gc = NewController();
@@ -216,7 +217,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
             int newHandle = gc.Effects.ActiveEffects[0].Handle;
-            Assert.That(newHandle, Is.Not.EqualTo(oldHandle));
+            Assert.That(newHandle, Is.EqualTo(oldHandle), "a restore keeps the saved handle (§14.4 step 2)");
             Assert.That(events, Is.EqualTo(new[] { "Remove:" + oldHandle, "Add:" + newHandle }));
         }
 

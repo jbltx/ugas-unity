@@ -26,7 +26,140 @@ namespace Jbltx.Ugas.Runtime
         private readonly Stack<ActiveGameplayEffect> _pool = new Stack<ActiveGameplayEffect>();
         // RunInSequence: instances queued behind the active one, promoted to active on its expiry.
         private readonly List<ActiveGameplayEffect> _pending = new List<ActiveGameplayEffect>();
-        private int _nextHandle = 1;
+        // Held as a long so the sequence can reach int.MaxValue without wrapping; NextHandle refuses past it.
+        private long _nextHandle = 1;
+
+        /// <summary>The greatest effect handle this system has issued (§9.9, §14.2 <c>LastEffectHandle</c>); 0 before any.</summary>
+        public int LastHandle => (int)(_nextHandle - 1);
+
+        // §9.9: handles are positive ints and never wrap. Checked before an application changes anything.
+        private void EnsureHandleLeft()
+        {
+            if (_nextHandle > int.MaxValue) throw new UgasException("No effect handle is left: the handle sequence is at int.MaxValue (§9.9).");
+        }
+
+        private int NextHandle()
+        {
+            EnsureHandleLeft();
+            return (int)_nextHandle++;
+        }
+
+        // The last ActiveGameplayEffect.Serial issued; serials are never reused.
+        private long _lastSerial;
+
+        /// <summary>The handle of the live (running or waiting) instance with this serial, or 0 when it has ended.</summary>
+        internal int HandleOfInstance(long serial)
+        {
+            if (serial == 0) return 0;
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Serial == serial) return _active[i].Handle;
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Serial == serial) return _pending[i].Handle;
+            return 0;
+        }
+
+        // §14.4 step 2 / §12: a running instance moved to another handle keeps its looping cues, but a cue is named by
+        // its handle, so the cues end under the old handle and start again under the new one (a waiting instance has none).
+        // The moves of one restore are staged and run together in EndRestoreHandles: every old-handle Remove before any
+        // new-handle Add, so instances that swap handles never start a cue on a handle whose loop is still live.
+        private readonly List<(ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues)> _cueMoves = new List<(ActiveGameplayEffect, int, long, IReadOnlyList<string>)>();
+
+        private void StageCueMove(ActiveGameplayEffect a, int from)
+        {
+            if (from <= 0 || !a.CuesStarted) return; // loops not started yet start under the new handle
+            // First (cue-holding) handle wins; a staged move of an ended instance whose record was reused is not this one.
+            for (int i = 0; i < _cueMoves.Count; i++) if (_cueMoves[i].record == a && _cueMoves[i].serial == a.Serial) return;
+            _cueMoves.Add((a, from, a.Serial, a.Definition.GameplayCues));
+        }
+
+        private void FlushCueMoves()
+        {
+            var moves = new List<(ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues)>(_cueMoves);
+            _cueMoves.Clear();
+            bool Running((ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues) m) =>
+                m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle > 0 && m.record.Handle != m.from;
+            // The old-handle loop ends whatever became of the instance since its move (it may have ended under its
+            // new handle, and its record been reused): only an instance back on its old handle keeps that loop.
+            // The cue tags are read from the staged definition, not the possibly reused record.
+            foreach (var m in moves)
+                if (!(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == m.from))
+                {
+                    var cues = m.cues;
+                    for (int c = 0; c < cues.Count; c++) HoldCue(cues[c], CueNotifyType.Remove, m.from);
+                }
+            foreach (var m in moves)
+                if (Running(m))
+                {
+                    var cues = m.record.Definition.GameplayCues;
+                    int to = m.record.Handle;
+                    for (int c = 0; c < cues.Count; c++)
+                    {
+                        if (c > 0 && !(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == to)) break;
+                        HoldCueWhileLive(cues[c], m.record, m.serial, to);
+                    }
+                }
+        }
+
+        // Retained instances moved off a saved handle by BeginRestoreHandles, with their old handle; they take
+        // new handles in EndRestoreHandles.
+        private readonly List<(ActiveGameplayEffect record, int from)> _movedOnRestore = new List<(ActiveGameplayEffect, int)>();
+
+        /// <summary>
+        /// Starts the handle part of a restore (SPEC §14.4 step 2), after <see cref="ClearForRestore"/>. The restored
+        /// state owns its saved handles: a retained instance (runtime-generated, §9.7, or region-applied, §17.4) on one
+        /// of them is taken off it until <see cref="EndRestoreHandles"/>. The handle sequence goes to
+        /// <paramref name="last"/>, also when that is lower than the last handle issued here (handles issued after the
+        /// capture belong to the replaced state and may be issued again), but never below a retained instance's handle.
+        /// </summary>
+        internal void BeginRestoreHandles(ICollection<int> saved, int last)
+        {
+            _movedOnRestore.Clear();
+            _cueMoves.Clear();
+            int temp = 0;
+            void Take(ActiveGameplayEffect a)
+            {
+                if (saved.Contains(a.Handle))
+                {
+                    _movedOnRestore.Add((a, a.Handle));
+                    a.Handle = --temp; // never a valid handle, so no restored record or lookup meets it
+                    Gate?.MoveEffectGrants(a, a.Handle);
+                }
+                else if (a.Handle > last) last = a.Handle;
+            }
+            for (int i = 0; i < _active.Count; i++) Take(_active[i]);
+            for (int i = 0; i < _pending.Count; i++) Take(_pending[i]);
+            _nextHandle = (long)last + 1;
+        }
+
+        // §14.4 step 2: a retained instance a saved record folds into (RunInMerge) is that record's instance, so it
+        // takes the record's saved handle; its handle holders follow it.
+        private void AdoptSavedHandle(ActiveGameplayEffect a, int handle)
+        {
+            if (handle <= 0 || a.Handle == handle) return;
+            int from = a.Handle;
+            int moved = _movedOnRestore.FindIndex(m => m.record == a);
+            if (moved >= 0) { from = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
+            a.Handle = handle;
+            Gate?.MoveEffectGrants(a, handle);
+            StageCueMove(a, from);
+        }
+
+        /// <summary>
+        /// Ends the handle part of a restore (SPEC §14.4 step 2): the instances taken off a saved handle take new
+        /// handles above the restored sequence, and their grants and handle holders follow them.
+        /// </summary>
+        internal void EndRestoreHandles()
+        {
+            var moved = new List<(ActiveGameplayEffect record, int from)>(_movedOnRestore);
+            _movedOnRestore.Clear();
+            foreach (var (a, from) in moved)
+            {
+                if (a.Handle >= 0) continue; // removed during the restore: its record is gone or reused
+                int to = NextHandle();
+                a.Handle = to;
+                Gate?.MoveEffectGrants(a, to);
+                StageCueMove(a, from);
+            }
+            FlushCueMoves();
+        }
 
         // Every float timing input (durations, tick deltas, v1 snapshot accumulators) widens through
         // this one conversion, so the same float always maps to the same double: a Tick of exactly a
@@ -160,7 +293,58 @@ namespace Jbltx.Ugas.Runtime
             first?.Throw();
         }
 
-        private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
+        private void RaiseCue(string tag, CueNotifyType type, int handle)
+        {
+            if (type != CueNotifyType.Remove) { Raise(() => OnCue?.Invoke(tag, type, handle)); return; }
+            Action remove = null;
+            remove = () => { _heldRemoves.Remove(remove); OnCue?.Invoke(tag, type, handle); };
+            Raise(remove);
+            TrackHeldRemove(remove, handle);
+        }
+
+        // Loop Removes still waiting in the event buffer, with their handle. Handles are preserved and reused across
+        // restores (§14.4), so a loop Add on a handle with a held Remove is held behind it: delivered inline, the
+        // predecessor's Remove would stop the new loop.
+        private readonly Dictionary<Action, int> _heldRemoves = new Dictionary<Action, int>();
+
+        private void TrackHeldRemove(Action remove, int handle)
+        {
+            if (_eventBuffer.Count > 0 && _eventBuffer[_eventBuffer.Count - 1] == remove) _heldRemoves[remove] = handle;
+        }
+
+        private bool HasHeldRemove(int handle)
+        {
+            foreach (var h in _heldRemoves.Values) if (h == handle) return true;
+            return false;
+        }
+
+        // §12: starts one looping cue of a live instance: inline, or held behind a held Remove on the same handle.
+        private void StartLoopCue(string tag, ActiveGameplayEffect record, long serial, int handle)
+        {
+            if (HasHeldRemove(handle)) HoldCueWhileLive(tag, record, serial, handle);
+            else RaiseCue(tag, CueNotifyType.Add, handle);
+        }
+
+        // Restore cues (§14.4, §12.4) wait behind the held teardown of the instances the restore replaced: a restore
+        // run inside an open operation (e.g. from OnEffectExecuted during a Tick) buffers their Removes, and a
+        // preserved handle means an inline Add would be stopped by its predecessor's Remove.
+        private void HoldCue(string tag, CueNotifyType type, int handle)
+        {
+            if (type != CueNotifyType.Remove) { Hold(() => OnCue?.Invoke(tag, type, handle)); return; }
+            Action remove = null;
+            remove = () => { _heldRemoves.Remove(remove); OnCue?.Invoke(tag, type, handle); };
+            Hold(remove);
+            TrackHeldRemove(remove, handle);
+        }
+
+        // A held loop Add is delivered only if its instance still runs under that handle when the operation commits:
+        // an instance that ended inline meanwhile (e.g. expired later in the same Tick) already raised its Remove.
+        private void HoldCueWhileLive(string tag, ActiveGameplayEffect record, long serial, int handle) =>
+            Hold(() =>
+            {
+                if (record.Serial == serial && record.Handle == handle && _active.Contains(record))
+                    OnCue?.Invoke(tag, CueNotifyType.Add, handle);
+            });
 
         /// <summary>
         /// True while an effects operation (an application, removal, Tick or CloseInstant, including the event
@@ -211,6 +395,7 @@ namespace Jbltx.Ugas.Runtime
             finally
             {
                 _eventBuffer.Clear();
+                _heldRemoves.Clear();
                 _flushing = false;
             }
         }
@@ -248,7 +433,11 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Drops the events held since <paramref name="mark"/>: the batch's work there was rolled back.</summary>
         internal void DiscardHeldSince(int mark)
         {
-            if (_batchDepth > 0 && mark < _eventBuffer.Count) _eventBuffer.RemoveRange(mark, _eventBuffer.Count - mark);
+            if (_batchDepth > 0 && mark < _eventBuffer.Count)
+            {
+                for (int i = mark; i < _eventBuffer.Count; i++) _heldRemoves.Remove(_eventBuffer[i]);
+                _eventBuffer.RemoveRange(mark, _eventBuffer.Count - mark);
+            }
         }
 
         /// <summary>True when applying <paramref name="effect"/> now would hit its §9.6 MaxInstances cap.</summary>
@@ -283,6 +472,17 @@ namespace Jbltx.Ugas.Runtime
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
         internal UgasController Gate => _runtime as UgasController;
 
+        // A restored record's saved handle (§14.4 step 2): never one a live instance holds, and the sequence moves past
+        // it so no later application is issued it again (§9.9). Checked before anything changes.
+        private void ClaimRestoredHandle(int handle)
+        {
+            if (handle < 0) throw new ArgumentOutOfRangeException(nameof(handle), "An effect handle is a positive integer.");
+            if (handle == 0) return;
+            if (IsLive(handle)) throw new ArgumentException($"Effect handle {handle} is already held by a live instance.", nameof(handle));
+            if (handle == int.MaxValue) throw new ArgumentOutOfRangeException(nameof(handle), "No effect handle is left above it.");
+            if (handle >= _nextHandle) _nextHandle = (long)handle + 1;
+        }
+
         private bool IsLive(int handle)
         {
             for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return true;
@@ -302,25 +502,25 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller = null)
             => ApplyEffect(effect, level, instigatorId, source, setByCaller, out _);
 
-        // As ApplyEffect, but `handle` is the committed instance's handle (0 for none): a new or queued
-        // instance's own handle, or for a RunInMerge the existing instance it folded into. It is assigned as
+        // As ApplyEffect, but `instance` is the committed instance's Serial (0 for none): a new or queued
+        // instance's own, or for a RunInMerge the existing instance it folded into. It is assigned as
         // soon as the instance is inserted (or merged), before any tag, cue, attribute or effect-event callback
         // runs, so a caller that must track the instance still gets it when one of those callbacks throws.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, out int handle, bool regionApplication = false)
+            IReadOnlyDictionary<string, float> setByCaller, out long instance, bool regionApplication = false)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
-            handle = 0;
+            instance = 0;
             BeginOp();
             try
             {
-                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref handle, regionApplication);
+                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplication);
                 AfterEvent();
             }
             finally { EndOp(); }
             // A subscriber may have removed the instance during the flush; its pooled record may now be another effect's.
-            if (result != null && (result.Handle != handle || (!_active.Contains(result) && !_pending.Contains(result)))) return null;
+            if (result != null && (result.Serial != instance || (!_active.Contains(result) && !_pending.Contains(result)))) return null;
             return result;
         }
 
@@ -334,7 +534,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
-            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref int handle, bool regionApplication)
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref long instance, bool regionApplication)
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
@@ -397,7 +597,7 @@ namespace Jbltx.Ugas.Runtime
                         // once (no stacks, only InstanceCount); it ends at the later of its current end and
                         // this application's end; its period schedule is kept, so a merge neither restarts the
                         // period nor fires ExecuteOnApplication again. The existing handle is the result.
-                        handle = existing.Handle;
+                        instance = existing.Serial;
                         existing.InstanceCount++;
                         if (regionApplication) existing.RegionApplications++;
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
@@ -431,7 +631,7 @@ namespace Jbltx.Ugas.Runtime
             // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
-                        handle = queued.Handle;
+                        instance = queued.Serial;
                         if (regionApplication) queued.RegionApplications++;
                         Emit(EffectEventKind.Queued, effect, queued.Handle, Now);
                         return queued;
@@ -440,7 +640,7 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
 
-            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref handle, regionApplication);
+            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref instance, regionApplication);
         }
 
         private ActiveGameplayEffect FindActive(GameplayEffectDefinition effect)
@@ -488,10 +688,12 @@ namespace Jbltx.Ugas.Runtime
         // Builds a pooled record without adding it to the active set. `duration` is the already-resolved
         // Duration of a HasDuration effect (ignored otherwise).
         private ActiveGameplayEffect NewRecord(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, double duration, bool capture = true)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, bool capture = true, int handle = 0)
         {
+            if (handle <= 0) EnsureHandleLeft();
             var a = Rent();
-            a.Handle = _nextHandle++;
+            // A restored record takes its saved handle (§14.4 step 2); anything else takes the next one (§9.9).
+            a.Handle = handle > 0 ? handle : NextHandle();
             a.Definition = effect;
             a.Level = level;
             a.InstigatorId = instigatorId;
@@ -533,14 +735,15 @@ namespace Jbltx.Ugas.Runtime
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
         private ActiveGameplayEffect ActivateNew(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, double duration, ref int handle, bool regionApplication = false)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, ref long instance, bool regionApplication = false)
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Now);
             active.ActivationOrder = World.NextActivationOrder();
             _active.Add(active);
-            // Report the handle now: the tag, execution and cue callbacks below may throw or pool the record.
-            handle = active.Handle;
+            // Report the instance now: the tag, execution and cue callbacks below may throw or pool the record.
+            instance = active.Serial;
+            int handle = active.Handle;
             if (regionApplication) active.RegionApplications++;
             Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
@@ -560,8 +763,17 @@ namespace Jbltx.Ugas.Runtime
             }
 
             // §12: a durational effect starts its looping cues on activation.
+            // A cue callback may remove the instance or move it (a restore, which then starts its loops under the
+            // new handle): stop at that point, as PromoteNext does.
             var addCues = effect.GameplayCues;
-            for (int i = 0; i < addCues.Count; i++) RaiseCue(addCues[i], CueNotifyType.Add, active.Handle);
+            active.CuesStarted = true;
+            long serial = instance;
+            int cueHandle = active.Handle; // a callback above may already have moved it; its loops start here
+            for (int i = 0; i < addCues.Count; i++)
+            {
+                if (active.Serial != serial || !_active.Contains(active) || active.Handle != cueHandle) break;
+                StartLoopCue(addCues[i], active, serial, cueHandle);
+            }
 
             _runtime.RecalculateAttributes();
             return active;
@@ -606,12 +818,21 @@ namespace Jbltx.Ugas.Runtime
             return true;
         }
 
+        // The handle an instance is known by: while a restore holds it off a saved handle (BeginRestoreHandles), the
+        // one it was applied under, not the temporary one.
+        private int PublicHandle(ActiveGameplayEffect a)
+        {
+            if (a.Handle >= 0) return a.Handle;
+            int moved = _movedOnRestore.FindIndex(m => m.record == a);
+            return moved >= 0 ? _movedOnRestore[moved].from : a.Handle;
+        }
+
         private bool RemoveEffectCore(int handle)
         {
             int idx = _active.FindIndex(a => a.Handle == handle);
             if (idx >= 0)
             {
-                Emit(EffectEventKind.Removed, _active[idx].Definition, handle, Now);
+                Emit(EffectEventKind.Removed, _active[idx].Definition, PublicHandle(_active[idx]), Now);
                 RemoveAt(idx, Now);
                 return true;
             }
@@ -620,8 +841,11 @@ namespace Jbltx.Ugas.Runtime
             int p = _pending.FindIndex(a => a.Handle == handle);
             if (p >= 0)
             {
-                Emit(EffectEventKind.Removed, _pending[p].Definition, handle, Now);
-                Return(_pending[p]);
+                var queued = _pending[p];
+                Emit(EffectEventKind.Removed, queued.Definition, PublicHandle(queued), Now);
+                int moved = _movedOnRestore.FindIndex(m => m.record == queued);
+                if (moved >= 0) _movedOnRestore.RemoveAt(moved);
+                Return(queued);
                 _pending.RemoveAt(p);
                 return true;
             }
@@ -655,19 +879,15 @@ namespace Jbltx.Ugas.Runtime
                     cleared.Add(_active[i]);
                     _active.RemoveAt(i);
                 }
-                _restoredHandles.Clear();
+                _restoredSerials.Clear();
                 _uncapturedRestores.Clear();
 
-                for (int p = pending.Count - 1; p >= 0; p--)
-                {
-                    Emit(EffectEventKind.Removed, pending[p].Definition, pending[p].Handle, Now);
-                    Return(pending[p]);
-                }
+                // §14.4: a restore emits no effect event, so the replaced instances end without `removed`.
+                for (int p = pending.Count - 1; p >= 0; p--) Return(pending[p]);
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
                 for (int i = 0; i < cleared.Count; i++)
                 {
                     var a = cleared[i];
-                    Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
                     // A throwing cancel callback must not leave the rest uncleared: the first failure is rethrown last.
                     try { Gate?.ReleaseEffectGrants(a); }
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
@@ -682,11 +902,12 @@ namespace Jbltx.Ugas.Runtime
             finally { EndOp(); }
         }
 
-        // Handles of the instances RestoreActive created since ClearForRestore, in restore order.
-        private readonly List<int> _restoredHandles = new List<int>();
+        // Serials of the instances restored (or promoted by a restore) since ClearForRestore, in restore order. A
+        // Serial, not a handle: a retained instance's handle changes while a restore holds it off a saved one.
+        private readonly List<long> _restoredSerials = new List<long>();
 
-        // Handles of the restored instances whose snapshot carried no captured magnitudes (§14.3).
-        private readonly List<int> _uncapturedRestores = new List<int>();
+        // Serials of the restored instances whose snapshot carried no captured magnitudes (§14.3).
+        private readonly List<long> _uncapturedRestores = new List<long>();
 
         // §9.4.2 / §14.3: an older snapshot without captured magnitudes takes its Snapshot captures once the
         // restore has recomputed every Current Value. Until then those modifiers contribute nothing, so the
@@ -699,7 +920,7 @@ namespace Jbltx.Ugas.Runtime
             var records = new List<ActiveGameplayEffect>(_uncapturedRestores.Count);
             for (int i = 0; i < _uncapturedRestores.Count; i++)
             {
-                var a = FindByHandle(_uncapturedRestores[i]);
+                var a = FindBySerial(_uncapturedRestores[i]);
                 if (a == null || !a.PendingCapture) continue;
                 CaptureSnapshots(a);
                 records.Add(a);
@@ -709,10 +930,10 @@ namespace Jbltx.Ugas.Runtime
             if (records.Count > 0) _runtime.RecalculateAttributes();
         }
 
-        private ActiveGameplayEffect FindByHandle(int handle)
+        private ActiveGameplayEffect FindBySerial(long serial)
         {
-            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return _active[i];
-            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Handle == handle) return _pending[i];
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Serial == serial) return _active[i];
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Serial == serial) return _pending[i];
             return null;
         }
 
@@ -726,22 +947,28 @@ namespace Jbltx.Ugas.Runtime
         {
             Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
             CaptureUncapturedRestores();
-            var handles = new List<int>(_restoredHandles);
-            _restoredHandles.Clear();
-            for (int i = 0; i < handles.Count; i++)
-            {
-                ActiveGameplayEffect live = null;
+            // Loops of instances that took a saved handle through the public primitives (a RunInMerge record folded
+            // into a retained instance) move here; the controller's restore has already moved its own.
+            FlushCueMoves();
+            // Each restored instance is named by its Serial, taken before any cue callback runs: a callback may
+            // remove an instance and put another (e.g. from a nested restore) under the same handle.
+            var restored = new List<(ActiveGameplayEffect record, long serial)>(_restoredSerials.Count);
+            foreach (long s in _restoredSerials)
                 for (int j = 0; j < _active.Count; j++)
-                    if (_active[j].Handle == handles[i]) { live = _active[j]; break; }
-                if (live == null) continue;
-                var definition = live.Definition;
+                    if (_active[j].Serial == s) { restored.Add((_active[j], s)); break; }
+            _restoredSerials.Clear();
+            foreach (var (live, serial) in restored)
+            {
+                bool Live() => live.Serial == serial && _active.Contains(live);
+                if (!Live()) continue;
                 int handle = live.Handle;
-                var cues = definition.GameplayCues;
+                live.CuesStarted = true;
+                var cues = live.Definition.GameplayCues;
                 for (int c = 0; c < cues.Count; c++)
                 {
                     // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
-                    if (c > 0 && IndexOfHandle(handle) < 0) break;
-                    RaiseCue(cues[c], CueNotifyType.Add, handle);
+                    if (c > 0 && (!Live() || live.Handle != handle)) break;
+                    HoldCueWhileLive(cues[c], live, serial, handle);
                 }
             }
         }
@@ -757,15 +984,16 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null)
+            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
+            ClaimRestoredHandle(handle);
             BeginOp();
             try
             {
-                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles)) return;
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle)) return;
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
                 a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
@@ -790,7 +1018,7 @@ namespace Jbltx.Ugas.Runtime
         // Returns true when the record was absorbed this way.
         private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
             int level, int instanceCount, IUgasRuntime source, int instigatorId,
-            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles)
+            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles, int handle)
         {
             if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
                 return false;
@@ -798,7 +1026,9 @@ namespace Jbltx.Ugas.Runtime
             if (retained == null) return false;
             if (effect.ExecutionPolicy == ExecutionPolicy.RunInMerge)
             {
-                // The retained instance is the running one the record describes: it holds the record's grants (§14.4 step 3).
+                // The retained instance is the running one the record describes: it takes the record's handle (§14.4
+                // step 2) and holds the record's grants (§14.4 step 3).
+                AdoptSavedHandle(retained, handle);
                 Gate?.TakeSavedEffectGrants(retained, grantHandles);
                 retained.InstanceCount += instanceCount < 1 ? 1 : instanceCount;
                 if (retained.HasDuration && hasDuration)
@@ -811,7 +1041,7 @@ namespace Jbltx.Ugas.Runtime
             // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
             // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
-                hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false);
+                hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false, handle: handle);
             RestoreCaptured(queued, captured);
             // Ahead of the records' own waiting instances, which RestoreQueued appends afterwards.
             _pending.Add(queued);
@@ -825,11 +1055,12 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null)
+            float[] captured = null, int handle = 0)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
-            var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false);
+            ClaimRestoredHandle(handle);
+            var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false, handle: handle);
             RestoreCaptured(a, captured);
             _pending.Add(a);
         }
@@ -881,10 +1112,11 @@ namespace Jbltx.Ugas.Runtime
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
             int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller,
-            float[] captured)
+            float[] captured, int handle)
         {
+            if (handle <= 0) EnsureHandleLeft();
             var a = Rent();
-            a.Handle = _nextHandle++;
+            a.Handle = handle > 0 ? handle : NextHandle();
             a.Definition = effect;
             a.Level = level;
             a.HasDuration = hasDuration;
@@ -904,7 +1136,7 @@ namespace Jbltx.Ugas.Runtime
         // attributes and effects have produced their Current Values.
         private void RestoreCaptured(ActiveGameplayEffect a, float[] captured)
         {
-            if (captured == null) { a.PendingCapture = true; _uncapturedRestores.Add(a.Handle); return; }
+            if (captured == null) { a.PendingCapture = true; _uncapturedRestores.Add(a.Serial); return; }
             int count = a.Definition.Modifiers.Count;
             for (int i = 0; i < count && i < captured.Length; i++)
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
@@ -915,7 +1147,7 @@ namespace Jbltx.Ugas.Runtime
             int h = a.Handle;
             a.ActivationOrder = World.NextActivationOrder();
             _active.Add(a);
-            _restoredHandles.Add(a.Handle);
+            _restoredSerials.Add(a.Serial);
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             // §14.4 step 3: a restored running instance holds its grants again, each under its saved handle.
@@ -987,19 +1219,27 @@ namespace Jbltx.Ugas.Runtime
         internal void CollectDueExecutions(double t, double target, List<UgasWorld.DueEvent> due)
         {
             for (int i = 0; i < _active.Count; i++)
-                if (ExecutionDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Handle));
+                if (ExecutionDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Serial));
         }
 
         internal void CollectDueExpiries(double t, double target, List<UgasWorld.DueEvent> due)
         {
             for (int i = 0; i < _active.Count; i++)
-                if (ExpiryDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Handle));
+                if (ExpiryDue(_active[i], t, target)) due.Add(new UgasWorld.DueEvent(_active[i].ActivationOrder, this, _active[i].Serial));
         }
 
-        internal void RunExecution(int handle, double t, double target)
+        // Collected events name their instance by Serial: a restore run from an earlier event of the instant may move
+        // a retained instance to another handle (§14.4 step 2) and put a restored one under its old handle.
+        private int IndexOfSerial(long serial)
+        {
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Serial == serial) return i;
+            return -1;
+        }
+
+        internal void RunExecution(long serial, double t, double target)
         {
             // A subscriber or execution may have removed it since it was collected.
-            int idx = IndexOfHandle(handle);
+            int idx = IndexOfSerial(serial);
             if (idx < 0) return;
             var active = _active[idx];
             double dueAt = active.NextExecutionAt;
@@ -1012,9 +1252,9 @@ namespace Jbltx.Ugas.Runtime
             AfterEvent();
         }
 
-        internal void RunExpiry(int handle, double t, double target)
+        internal void RunExpiry(long serial, double t, double target)
         {
-            int idx = IndexOfHandle(handle);
+            int idx = IndexOfSerial(serial);
             if (idx < 0) return;
             var active = _active[idx];
             if (!ExpiryDue(active, t, target)) return;
@@ -1054,8 +1294,15 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
 
             // §12: stop the effect's looping cues as it ends (handle captured before the record is pooled).
+            // An instance a restore holds off its saved handle (BeginRestoreHandles) ends its loops under that handle.
+            int cueHandle = endedHandle;
+            if (endedHandle < 0)
+            {
+                int moved = _movedOnRestore.FindIndex(m => m.record == active);
+                if (moved >= 0) { cueHandle = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
+            }
             var removeCues = endedDef.GameplayCues;
-            for (int i = 0; i < removeCues.Count; i++) RaiseCue(removeCues[i], CueNotifyType.Remove, endedHandle);
+            for (int i = 0; i < removeCues.Count; i++) RaiseCue(removeCues[i], CueNotifyType.Remove, cueHandle);
 
             Return(active);
 
@@ -1068,7 +1315,9 @@ namespace Jbltx.Ugas.Runtime
                 _runtime.RecalculateAttributes();
                 try { AfterEvent(); }
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-                if (FindActive(endedDef) == null) PromoteNext(endedDef, at);
+                // A successor a restore holds off its saved handle (BeginRestoreHandles) waits for its new handle:
+                // the restore promotes it after EndRestoreHandles (PromoteHeadlessQueues).
+                if (FindActive(endedDef) == null && !NextIsParked(endedDef)) PromoteNext(endedDef, at);
                 _runtime.RecalculateAttributes();
                 if (first != null)
                 {
@@ -1100,6 +1349,12 @@ namespace Jbltx.Ugas.Runtime
         // Moves the first queued instance of a RunInSequence definition to active, starting at `at`.
         private bool PromoteNext(GameplayEffectDefinition def, double at) => PromoteNext(def, at, true, out _);
 
+        private bool NextIsParked(GameplayEffectDefinition def)
+        {
+            int p = _pending.FindIndex(e => e.Definition == def);
+            return p >= 0 && _pending[p].Handle < 0;
+        }
+
         // `startCues` is false during a restore, where StartRestoredCues starts them with the other restored effects.
         private bool PromoteNext(GameplayEffectDefinition def, double at, bool startCues, out int handle)
         {
@@ -1113,6 +1368,7 @@ namespace Jbltx.Ugas.Runtime
             next.ActivationOrder = World.NextActivationOrder();
             _active.Add(next);
             handle = next.Handle;
+            long serial = next.Serial;
             Emit(EffectEventKind.Applied, def, next.Handle, at);
             var granted = def.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
@@ -1129,14 +1385,20 @@ namespace Jbltx.Ugas.Runtime
             // §12: the promoted successor starts its looping cues, as a fresh activation does.
             if (startCues)
             {
-                // `handle` was read before the callbacks above: they may pool `next` and reuse it.
-                int h = handle;
-                var cues = def.GameplayCues;
-                for (int c = 0; c < cues.Count; c++)
+                // The successor is named by its serial: a callback above may have removed it (its record pooled and
+                // reused) or moved it to another handle (a restore); its loops start under its handle now.
+                bool Live() => next.Serial == serial && _active.Contains(next);
+                if (Live())
                 {
-                    // A callback may remove the successor; its Remove cues already fired.
-                    if (IndexOfHandle(h) < 0) break;
-                    RaiseCue(cues[c], CueNotifyType.Add, h);
+                    int h = next.Handle;
+                    next.CuesStarted = true;
+                    var cues = def.GameplayCues;
+                    for (int c = 0; c < cues.Count; c++)
+                    {
+                        // A cue callback may remove or move the successor; its Remove cues already fired.
+                        if (!Live() || next.Handle != h) break;
+                        StartLoopCue(cues[c], next, serial, h);
+                    }
                 }
             }
             return true;
@@ -1160,9 +1422,11 @@ namespace Jbltx.Ugas.Runtime
                     for (int i = 0; i < _active.Count; i++)
                         if (_active[i].Definition == def) { running = true; break; }
                     if (running) continue;
-                    if (!PromoteNext(def, Now, false, out int handle)) continue;
+                    var next = _pending[p];
+                    long serial = next.Serial;
+                    if (!PromoteNext(def, Now, false, out _)) continue;
                     // Its looping cues start with the other restored effects in StartRestoredCues.
-                    _restoredHandles.Add(handle);
+                    _restoredSerials.Add(serial);
                     // As after a normal promotion, refresh current values before anything else reads them.
                     _runtime.RecalculateAttributes();
                     p = -1; // callbacks may reshape the lists
@@ -1224,6 +1488,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var e = _pool.Count > 0 ? _pool.Pop() : new ActiveGameplayEffect();
             e.Reset();
+            e.Serial = ++_lastSerial;
             return e;
         }
 

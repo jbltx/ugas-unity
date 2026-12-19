@@ -48,6 +48,13 @@ namespace Jbltx.Ugas.Persistence
         public ulong LastGrantHandle;
 
         /// <summary>
+        /// The greatest effect handle the controller had issued at capture (§14.2). 0 means absent: a restore then
+        /// takes the greatest saved record <see cref="ActiveEffectRecord.Handle"/>. After a restore the controller
+        /// issues effect handles above it (§14.4 step 2).
+        /// </summary>
+        public int LastEffectHandle;
+
+        /// <summary>
         /// Tags owned by the controller that are NOT contributed by an active effect's <c>GrantedTags</c>
         /// (SPEC §14.2 / §7): loose/directly-granted tags — lifecycle (<c>State.Alive</c>), class, faction,
         /// quest flags, etc. Effect-granted tags are re-derived on restore from the re-applied effects, so
@@ -70,6 +77,12 @@ namespace Jbltx.Ugas.Persistence
     /// </summary>
     public struct ActiveEffectRecord
     {
+        /// <summary>
+        /// The instance's handle at capture (§9.9, §14.3); restore creates the instance under it again (§14.4 step 2).
+        /// 0 (older records) restores under a new handle above the sequence.
+        /// </summary>
+        public int Handle;
+
         public GameplayEffectDefinition Effect;
         public int Level;
         public bool HasDuration;

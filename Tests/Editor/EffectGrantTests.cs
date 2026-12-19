@@ -617,6 +617,48 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(dst.GetAbility("Kick"), Is.Not.Null, "the restore does not delete a grant its callbacks made");
         }
 
+        // Review PR 105 (round 9), finding 1: a restore started from a cancel callback of an instance's teardown is
+        // refused before it changes anything, so no instance reuses the ending one's handle before its cues stop.
+        [Test]
+        public void Restore_FromACancelCallbackDuringRemoval_IsRefused()
+        {
+            var gc = Gc();
+            var snap = gc.CaptureSnapshot(); // empty, LastEffectHandle 0
+            var strike = Ability("Strike", new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            });
+            var sword = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(sword);
+            sword.Populate("Sword", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string>(), null, new List<string> { "GameplayCue.Sword" });
+            sword.SetGrantedAbilities(new List<EffectAbilityGrant> { Entry(strike) });
+            var live = new HashSet<string>();
+            gc.Effects.OnCue += (tag, type, handle) =>
+            {
+                if (type == CueNotifyType.Add) live.Add(tag + "@" + handle);
+                else if (type == CueNotifyType.Remove) live.Remove(tag + "@" + handle);
+            };
+            Assert.That(gc.ApplyEffect(sword).Handle, Is.EqualTo(1));
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle);
+            bool tried = false;
+            UgasException refused = null;
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (tried || (e != ActivationEvent.Cancelled && e != ActivationEvent.Ended)) return;
+                tried = true;
+                try { gc.RestoreSnapshot(snap); gc.ApplyEffect(sword); }
+                catch (UgasException x) { refused = x; }
+            };
+
+            gc.RemoveEffect(1);
+
+            Assert.That(tried, Is.True);
+            Assert.That(refused, Is.Not.Null, "a restore during an instance's teardown is refused");
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(live, Is.Empty);
+        }
+
         [Test]
         public void CancelCallbackDuringRemoval_StillReadsTheInstancesModifiers()
         {

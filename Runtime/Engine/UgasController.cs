@@ -408,6 +408,13 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        // §14.4 step 2: a retained instance moved to a new effect handle keeps its grants; they name their holder again.
+        internal void MoveEffectGrants(ActiveGameplayEffect instance, int to)
+        {
+            foreach (var h in instance.HeldGrants)
+                if (_grantsByHandle.TryGetValue(h, out var a)) a.HeldByEffect = to;
+        }
+
         // Puts a detached grant back under `to`: in grant order, in its holder's grants, and in every attempt of it
         // still in progress, so the attempt follows its grant (§8.8.1) and no attempt names a handle another grant owns.
         private void Rehandle(GameplayAbility a, AbilitySpecHandle to)
@@ -1304,19 +1311,19 @@ namespace Jbltx.Ugas.Runtime
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
             => ApplyEffect(effect, level, source, setByCaller, out _);
 
-        // As ApplyEffect, but `handle` gets the committed instance's handle (0 for none) even when an
+        // As ApplyEffect, but `instance` gets the committed instance's Serial (0 for none) even when an
         // OnEffectEvent subscriber throws while the application's events are delivered.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out int handle, bool regionApplication = false)
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, bool regionApplication = false)
         {
-            handle = 0;
+            instance = 0;
             EnsureInitialized();
             if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out handle, regionApplication);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplication);
         }
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag
@@ -1580,6 +1587,7 @@ namespace Jbltx.Ugas.Runtime
                 _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
+                    Handle = ae.Handle,
                     Effect = ae.Definition,
                     Level = ae.Level,
                     HasDuration = ae.HasDuration,
@@ -1624,6 +1632,7 @@ namespace Jbltx.Ugas.Runtime
                             (heldOnLoad ??= new List<AbilitySpecHandle>()).Add(new AbilitySpecHandle(++nextGrant));
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
+                    Handle = q.Handle,
                     Effect = q.Definition,
                     Level = q.Level,
                     HasDuration = q.HasDuration,
@@ -1644,6 +1653,7 @@ namespace Jbltx.Ugas.Runtime
             foreach (var ability in _grants)
                 if (ability.HeldByEffect == 0) snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
             snapshot.LastGrantHandle = nextGrant;
+            snapshot.LastEffectHandle = _effects.LastHandle;
 
             // Directly-granted (loose) tags: owned explicit tags NOT contributed by an active effect's
             // GrantedTags (§14.2 / §7) — lifecycle, class, faction, quest flags. Effect-granted tags are
@@ -1667,7 +1677,8 @@ namespace Jbltx.Ugas.Runtime
         // §14.3.4: a record carries an ExecutionPolicyState if and only if its effect is RunInSequence, and
         // within one effect the QueueIndex values are exactly 0 .. n−1. Returns each queue sorted by
         // QueueIndex. Throws before anything is changed, so an invalid snapshot leaves the controller as it was.
-        private static List<List<ActiveEffectRecord>> ValidateQueues(GCSnapshot snapshot)
+        // Each queued record carries the handle PlanEffectHandles gave it (`handles`, by record index).
+        private static List<List<ActiveEffectRecord>> ValidateQueues(GCSnapshot snapshot, int[] handles)
         {
             var byEffect = new Dictionary<GameplayEffectDefinition, List<ActiveEffectRecord>>();
             var order = new List<GameplayEffectDefinition>();
@@ -1691,6 +1702,7 @@ namespace Jbltx.Ugas.Runtime
                     byEffect[r.Effect] = list;
                     order.Add(r.Effect);
                 }
+                r.Handle = handles[i];
                 list.Add(r);
             }
 
@@ -1771,6 +1783,65 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        // §14.4.1: an effect handle used twice, or a LastEffectHandle below a record's Handle, refuses the load (malformed).
+        private static void ValidateEffectHandles(GCSnapshot snapshot)
+        {
+            var seen = new HashSet<int>();
+            int greatest = 0;
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Handle < 0)
+                    throw new SnapshotRefusedException("malformed", $"Snapshot effect handle {r.Handle} is not a positive integer (§14.4.1).");
+                if (r.Handle == 0) continue;
+                if (!seen.Add(r.Handle))
+                    throw new SnapshotRefusedException("malformed", $"Snapshot effect handle {r.Handle} is used twice (§14.4.1).");
+                if (r.Handle > greatest) greatest = r.Handle;
+            }
+            if (snapshot.LastEffectHandle < 0 || (snapshot.LastEffectHandle != 0 && snapshot.LastEffectHandle < greatest))
+                throw new SnapshotRefusedException("malformed", $"Snapshot LastEffectHandle {snapshot.LastEffectHandle} is below its effect handle {greatest} (§14.4.1).");
+        }
+
+        // A restore issues handles above the saved sequences: to records without a saved handle and to live instances
+        // and grants it moves off a saved handle. A sequence with no room left for them would wrap to invalid handles,
+        // so the load is refused (malformed) before anything changes.
+        private void ValidateHandleCapacity(GCSnapshot snapshot)
+        {
+            long effects = snapshot.LastEffectHandle;
+            int unhandled = 0;
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Handle > effects) effects = r.Handle;
+                if (r.Handle == 0) unhandled++;
+            }
+            // A retained instance above the saved sequence raises it (BeginRestoreHandles), so its handle counts too.
+            foreach (var a in _effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
+            foreach (var a in _effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
+            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count >= int.MaxValue)
+                throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
+
+            ulong grants = snapshot.LastGrantHandle;
+            foreach (var g in snapshot.GrantedAbilities) if (g.Handle.Value > grants) grants = g.Handle.Value;
+            foreach (var r in snapshot.ActiveEffects)
+                if (r.GrantHandles != null) foreach (var h in r.GrantHandles) if (h.Value > grants) grants = h.Value;
+            ulong room = (ulong)snapshot.GrantedAbilities.Count + (ulong)_grants.Count + 1;
+            if (grants > ulong.MaxValue - room)
+                throw new SnapshotRefusedException("malformed", $"Snapshot grant handles reach {grants}; no grant handle is left above them (§14.4.1).");
+        }
+
+        // §14.4 step 2: the handle each record restores under. A record keeps its saved Handle; one without (older
+        // snapshots) takes the next above the sequence. Returns the sequence after them: LastEffectHandle (absent: the
+        // greatest saved handle), moved past the handles given to records without one.
+        private static int[] PlanEffectHandles(GCSnapshot snapshot, out int last)
+        {
+            var handles = new int[snapshot.ActiveEffects.Count];
+            last = snapshot.LastEffectHandle;
+            if (last == 0)
+                foreach (var r in snapshot.ActiveEffects) if (r.Handle > last) last = r.Handle;
+            for (int i = 0; i < handles.Length; i++)
+                handles[i] = snapshot.ActiveEffects[i].Handle > 0 ? snapshot.ActiveEffects[i].Handle : ++last;
+            return handles;
+        }
+
         // §14.4 step 3. A restore replaces the grants (§14.4): each saved grant takes its Handle again. A live grant
         // is kept only when it already has a saved grant's handle and ability; every other live grant belongs to the
         // replaced state and goes, so no live grant holds a saved handle. The grant sequence is then set to
@@ -1839,15 +1910,29 @@ namespace Jbltx.Ugas.Runtime
             finally { EndTx(); }
         }
 
+        // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
+        private bool _restoring;
+
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
             ThrowIfCommitting(nameof(RestoreSnapshot));
             if (snapshot == null) return;
+            // A restore started from a callback of another (e.g. a magnitude calculation it runs) would discard the
+            // outer restore's handle bookkeeping, so it is refused before anything changes.
+            if (_restoring)
+                throw new UgasException("RestoreSnapshot cannot run while another restore on this controller is in progress.");
+            // A restore started from a callback of an instance's teardown (e.g. a cancel callback of its grants) would
+            // reuse its handle before its cues stop, so it is refused too.
+            if (_effects != null && _effects.EndingEffects.Count > 0)
+                throw new UgasException("RestoreSnapshot cannot run while an effect on this controller is being removed.");
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
-            var queues = ValidateQueues(snapshot);
+            var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
+            var queues = ValidateQueues(snapshot, effectHandles);
             ValidateGrantHandles(snapshot);
+            ValidateEffectHandles(snapshot);
+            ValidateHandleCapacity(snapshot);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -1856,10 +1941,13 @@ namespace Jbltx.Ugas.Runtime
             // grants included), its refusal reports and the requests they make run only once the restored state and
             // grant sequence are in place, so a grant made from one takes a handle above them.
             bool restored = false;
+            _restoring = true;
             BeginTx();
             try
             {
                 _effects.ClearForRestore();
+                // The restored state owns its saved handles (§14.4 step 2): retained instances step off them.
+                _effects.BeginRestoreHandles(new HashSet<int>(effectHandles), lastEffect);
 
                 // 1. Base values (raw — recomputed at step 4; §14.4 step 1).
                 for (int i = 0; i < snapshot.Attributes.Count; i++)
@@ -1896,7 +1984,7 @@ namespace Jbltx.Ugas.Runtime
                     // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
                     int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                        instanceCount, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles);
+                        instanceCount, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
                 }
 
                 // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -1907,10 +1995,15 @@ namespace Jbltx.Ugas.Runtime
                         double duration = r.HasDuration
                             ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
                             : 0.0;
-                        _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes);
+                        // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
+                        _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
                     }
+                // Retained instances taken off a saved handle take new ones above the restored sequence.
+                _effects.EndRestoreHandles();
                 // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
-                // its successors were queued, so nothing promoted them: give each such queue its head now.
+                // its successors were queued, or while its successor was off its saved handle, so nothing promoted
+                // them: give each such queue its head now, once every handle is final, so no event or cue sees a
+                // temporary handle.
                 _effects.PromoteHeadlessQueues();
 
                 // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
@@ -1923,6 +2016,9 @@ namespace Jbltx.Ugas.Runtime
             }
             finally
             {
+                // A failed restore still gives every retained instance a valid handle again (no-op once done).
+                _effects.EndRestoreHandles();
+                _restoring = false;
                 // Restore is done: start the looping cues of the restored effects (§14.4, §12.4), even when a
                 // deferred callback drained by EndTx throws, so the restored effects never stay cue-less.
                 try { EndTx(); }

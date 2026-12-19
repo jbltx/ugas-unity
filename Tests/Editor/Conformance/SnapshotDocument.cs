@@ -55,20 +55,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             doc["AttributeSets"] = sets;
 
-            // The runtime's records carry no handle: pair them with the live instances they were captured from
-            // (running then waiting, generated effects left out, as CaptureSnapshot orders them).
-            var handles = new List<int>();
-            foreach (var a in gc.Effects.ActiveEffects) if (!a.Definition.IsGenerated) handles.Add(a.Handle);
-            foreach (var q in gc.Effects.QueuedEffects) if (!q.Definition.IsGenerated) handles.Add(q.Handle);
-            bool paired = handles.Count == snap.ActiveEffects.Count;
-
             var records = new List<object>();
             for (int i = 0; i < snap.ActiveEffects.Count; i++)
             {
                 var r = snap.ActiveEffects[i];
                 var d = new Dictionary<string, object>
                 {
-                    ["Handle"] = (paired ? handles[i] : i + 1).ToString(CultureInfo.InvariantCulture),
+                    ["Handle"] = r.Handle.ToString(CultureInfo.InvariantCulture),
                     ["EffectClass"] = r.Effect.EffectName,
                     ["DurationPolicy"] = r.HasDuration ? "HasDuration" : "Infinite",
                     ["Level"] = Math.Max(1, r.Level),
@@ -119,6 +112,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 grants.Add(gd);
             }
             doc["GrantedAbilities"] = grants;
+            if (snap.LastEffectHandle != 0) doc["LastEffectHandle"] = snap.LastEffectHandle.ToString(CultureInfo.InvariantCulture);
             if (snap.LastGrantHandle != 0) doc["LastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
             return doc;
         }
@@ -169,6 +163,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 if (effect == null) throw new Unmappable($"no effect named '{name}'");
                 var record = new ActiveEffectRecord
                 {
+                    Handle = (int)HandleNumber(Required(r, "Handle", $"record '{name}'")),
                     Effect = effect,
                     Level = (int)Scenario.Num(Required(r, "Level", $"record '{name}'")),
                     HasDuration = (string)Required(r, "DurationPolicy", $"record '{name}'") == "HasDuration",
@@ -213,6 +208,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 });
             }
             if (doc.TryGetValue("LastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
+            if (doc.TryGetValue("LastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);
             return snap;
         }
 
