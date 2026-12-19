@@ -104,8 +104,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             using (var world = WorldBuilder.Build(s))
             {
                 observed = ScenarioDriver.Run(s, world, StepMode.Landing);
-                Observed[id] = observed;
                 noWorldSaves = world.Unsupported.Contains(ScenarioDriver.WorldSavesUnsupported);
+                // Left out of the export, so the round-trip runner reports it as unobserved, never as a pass.
+                if (!noWorldSaves) Observed[id] = observed;
             }
             // The driver skipped the inserted saves and restores, so nothing was round-tripped: never a pass.
             if (noWorldSaves) Assert.Ignore($"Round trip not exercised, unsupported: {ScenarioDriver.WorldSavesUnsupported}");
