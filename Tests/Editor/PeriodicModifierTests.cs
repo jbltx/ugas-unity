@@ -137,6 +137,51 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(target.GetCurrentValue("Health"), Is.EqualTo(150f).Within(1e-4f), "Snapshot: captured at application");
         }
 
+        // Power 0.5, held Multiply Power +1 -> 1.0; the periodic Health Add reads Power x 10 (live, target).
+        private GameplayEffectDefinition PoweredRegen(ExecutionPolicy policy)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("Regen", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1f),
+                new PeriodDefinition { Period = 1.0, ExecuteOnApplication = true }, policy, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Power", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(1f) },
+                    new ModifierDefinition
+                    {
+                        Attribute = "Health", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition
+                        {
+                            Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Target, Coefficient = 10f,
+                        },
+                    },
+                }, null, null, null);
+            return e;
+        }
+
+        [Test]
+        public void ExecuteOnApplication_ReadsHeldMultiply_OnActivation()
+        {
+            var gc = Owner(0f);
+            gc.ApplyEffect(PoweredRegen(ExecutionPolicy.RunInParallel));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(10f).Within(1e-4f), "the execution on application sees Power 1.0");
+            gc.Tick(1f); gc.Effects.CloseInstant();
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(20f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ExecuteOnApplication_ReadsHeldMultiply_OnSequencePromotion()
+        {
+            var gc = Owner(0f);
+            var regen = PoweredRegen(ExecutionPolicy.RunInSequence);
+            gc.ApplyEffect(regen);
+            gc.ApplyEffect(regen);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(10f).Within(1e-4f));
+            // t=1: the first instance executes then expires; the queued one is promoted and executes on application.
+            gc.Tick(1f); gc.Effects.CloseInstant();
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(30f).Within(1e-4f), "the promoted instance sees Power 1.0");
+        }
+
         [Test]
         public void NonPeriodicAdd_IsLive_AndReverts()
         {

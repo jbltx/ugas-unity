@@ -505,6 +505,9 @@ namespace Jbltx.Ugas.Runtime
 
             if (active.IsPeriodic && effect.Period.ExecuteOnApplication)
             {
+                // §9.2/§9.3: the instance is active at t0, so its held Multiply modifiers are in the Current
+                // Values the execution on application reads.
+                _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, effect, active.Handle, Now);
                 Execute(effect, level, source, setByCaller);
                 active.ExecutionCount++;
@@ -1042,6 +1045,8 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             if (next.IsPeriodic && def.Period.ExecuteOnApplication)
             {
+                // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.
+                _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, def, next.Handle, at);
                 Execute(def, next.Level, next.Source);
                 next.ExecutionCount++;
