@@ -117,7 +117,7 @@ an earlier one activated (§11.9), before any <code>BindAction</code> binding.</
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
-<li>Pinned to UGAS spec 1.0.0-draft.23 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
+<li>Pinned to UGAS spec 1.0.0-draft.24 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
 (<code>GameplayControllerConfig.StartupEffects</code> / <code>SetStartupEffects</code>; serialized data migrates). The importer reads
 <code>StartupEffects</code> and no saved state from a <code>gameplay_controller</code> (<code>CurrentValue</code>, grant <code>Handle</code>, <code>bIsActive</code>,
 <code>ActiveActionSets</code>). A scene placement's <code>StartupEffects</code> entries carry a <code>Level</code> (<code>ScenePlacement.StartupEffectLevels</code>).</li>
@@ -137,6 +137,9 @@ compares <code>grants</code>. Pack and inline configurations now make their <cod
 ExecutionClass). Controller destruction (§4.3), offline advance (§14.5), saved streams (§14.3.6), per-instance effect
 streams (§9.5) and SourceLastValues (§14.3.2) are not in the runtime yet: series D, <code>S54</code>–<code>S76</code> and <code>E53</code>–<code>E61</code> are
 listed in <code>KnownFailures</code>.</li>
+<li>Conformance driver (draft.24): a <code>save</code> with <code>controller</code> captures that controller alone and its <code>restore</code>
+goes back to it. World saves (§14.6) are not in the runtime: in a scene scenario a <code>save</code>, <code>restore</code>, <code>load</code> or
+<code>advance</code> is not made, and the scenarios that need one are listed in <code>KnownFailures</code>.</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
