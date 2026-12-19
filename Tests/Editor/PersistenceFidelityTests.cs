@@ -270,5 +270,37 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(fresh.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f), "50 + 2 x the kept Charisma 25");
         }
-    }
+    
+        // A RunInSequence instance queued through the Effects API (no recalculation follows) still keeps its
+        // destroyed source's values, so a later capture loads.
+        [Test]
+        public void Capture_AfterAQueuedInstanceSourceIsDestroyed_KeepsItsValues()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var bard2 = Controller(Set("Bard", Stat("Charisma", 30f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Verse", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInSequence, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition
+                    {
+                        Attribute = "Attack", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Charisma", Source = MagnitudeSource.Source, Coefficient = 1f },
+                    },
+                }, null, null, null);
+            ally.Effects.ApplyEffect(e, 1, -1, bard);
+            ally.Effects.ApplyEffect(e, 1, -1, bard2);
+            Assert.That(ally.Effects.QueuedEffects.Count, Is.EqualTo(1));
+            Kill(bard2);
+
+            var snap = ally.CaptureSnapshot();
+            var queued = snap.ActiveEffects.Find(r => r.Effect == e && r.ExecutionPolicyState?.QueueIndex == 1);
+            Assert.That(queued.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
+            Assert.That(queued.SourceLastValues["Charisma"], Is.EqualTo(30f).Within(1e-4f));
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+        }
+}
 }

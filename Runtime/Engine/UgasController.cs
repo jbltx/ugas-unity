@@ -1326,12 +1326,17 @@ namespace Jbltx.Ugas.Runtime
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            // §14.3.2: a source this instance reads late is told when it is destroyed, also when no recalculation
-            // follows the application (e.g. a periodic effect with only Add modifiers); SyncLiveSources prunes it later.
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied);
+        }
+
+        // §14.3.2: a source an application reads late is told when it is destroyed, also when no recalculation
+        // follows the application (e.g. a queued RunInSequence instance, or a periodic effect with only Add
+        // modifiers); SyncLiveSources prunes it later. Called by GameplayEffectsSystem for every application API.
+        internal void TrackLateSource(GameplayEffectDefinition effect, IUgasRuntime source)
+        {
             if (!_destroyed && source is UgasController src && src != this && !src._liveReleased && HasLateSourceReads(effect)
                 && _lateSources.Add(src))
                 src._lateReaders.Add(this);
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied);
         }
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag

@@ -800,5 +800,55 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(a.Occupants, Has.No.Member(gc));
             Assert.That(b.Occupants, Has.No.Member(gc));
         }
-    }
+    
+        // A document's region memberships are read back: the restored instance stays the region's and leaves on exit.
+        [Test]
+        public void SnapshotDocument_RoundTripsRegionMemberships()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }, "Zone.Mud"), Vector3.zero);
+            world.Tick();
+            var doc = Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot());
+
+            using (var defs = new Conformance.World())
+            {
+                defs.Effects[mud.EffectName] = mud;
+                var snap = Conformance.SnapshotDocument.Read(doc, defs, gc, null, n => n == "Mud" ? region : null);
+                Assert.That(snap.Regions.Count, Is.EqualTo(1), "the membership is read");
+                gc.RestoreSnapshot(snap);
+            }
+
+            Assert.That(region.Occupants, Has.Member(gc));
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.True);
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0), "exit removes the restored region instance");
+        }
+
+        // A region's RunInMerge instance that another controller merged into names that controller as its instigator.
+        [Test]
+        public void SnapshotDocument_NamesTheInstigatorThatMergedIntoARegionInstance()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var other = Actor("B", new Vector3(50, 0, 0));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(mud);
+            mud.Populate("GE_Mud", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInMerge, 0, null, new List<string> { "State.Muddy" }, null, null);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+            world.Tick();
+            gc.ApplyEffect(mud, 1, other);
+
+            var snap = gc.CaptureSnapshot();
+            var record = snap.ActiveEffects.Find(r => r.Effect == mud);
+            Assert.That(record.InstigatorIsOther, Is.True, "precondition: the merge made B the instigator");
+            var doc = Conformance.SnapshotDocument.Write(gc, snap, c => c == gc ? "A" : "B");
+            var written = (Dictionary<string, object>)((List<object>)doc["ActiveEffects"]).Find(o => (string)((Dictionary<string, object>)o)["EffectClass"] == "GE_Mud");
+            Assert.That(written.TryGetValue("InstigatorGC", out var ig) ? ig : null, Is.EqualTo("B"));
+        }
+}
 }

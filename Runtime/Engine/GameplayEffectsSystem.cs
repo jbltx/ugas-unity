@@ -521,6 +521,7 @@ namespace Jbltx.Ugas.Runtime
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
             instance = 0;
+            if (effect.DurationPolicy != DurationPolicy.Instant) Gate?.TrackLateSource(effect, source);
             BeginOp();
             try
             {

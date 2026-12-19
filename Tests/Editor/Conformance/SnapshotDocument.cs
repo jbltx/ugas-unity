@@ -70,12 +70,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     ["DurationPolicy"] = r.HasDuration ? "HasDuration" : "Infinite",
                     ["Level"] = Math.Max(1, r.Level),
                 };
-                // §14.3.2: another GC is named while it exists; one that no longer exists is not named.
-                if (regionApplied.Contains(r.Handle)) { }
-                else if (r.InstigatorIsOther)
+                // §14.3.2: another GC is named while it exists; one that no longer exists is not named. A region's
+                // instance has no instigator unless another GC has since merged into it and is now its instigator.
+                if (r.InstigatorIsOther)
                 {
                     if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 }
+                else if (regionApplied.Contains(r.Handle)) { }
                 else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
                 else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 if (r.SourceLastValues != null && r.SourceLastValues.Count > 0)
@@ -157,8 +158,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         /// <param name="controllerById">The live controller a document's <c>InstigatorGC</c> names, or null when it names
         /// none (§14.3.2); null for a world of one controller.</param>
+        /// <param name="regionByName">The live region a document's <c>Regions</c> entry names (§17.4); a document with
+        /// memberships and no resolver is unmappable rather than read without them.</param>
         public static GCSnapshot Read(Dictionary<string, object> doc, World world, UgasController gc,
-            Func<string, UgasController> controllerById = null)
+            Func<string, UgasController> controllerById = null, Func<string, Jbltx.Ugas.Spatial.SpatialRegion> regionByName = null)
         {
             int version = (int)Scenario.Num(Required(doc, "Version", "the document"));
             var snap = new GCSnapshot
@@ -252,6 +255,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
                     Handle = g.TryGetValue("Handle", out var gh) ? GrantHandle(gh) : AbilitySpecHandle.Invalid,
                 });
+            }
+            // §14.2 region memberships, by region Name (§17.4).
+            if (doc.TryGetValue("Regions", out var rg) && rg is List<object> memberships && memberships.Count > 0)
+            {
+                if (regionByName == null) throw new Unmappable("the document lists region memberships and no region resolver was given");
+                foreach (var o in memberships)
+                {
+                    var m = (Dictionary<string, object>)o;
+                    string regionName = (string)Required(m, "Region", "a Regions entry");
+                    var region = regionByName(regionName) ?? throw new Unmappable($"no region named '{regionName}'");
+                    var applied = new List<int>();
+                    foreach (var h in List(Required(m, "AppliedEffects", $"region '{regionName}'"))) applied.Add((int)HandleNumber(h));
+                    snap.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
+                }
             }
             if (doc.TryGetValue("LastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
             if (doc.TryGetValue("LastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);
