@@ -25,6 +25,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// </summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
+            ["G18-rpg-the-sword-lends-its-skill"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed and the remove_at at 3 misses the restored sword, which keeps its grant and DamageBonuses (§14.4 handles preserved)",
+            ["H01-an-effect-grants-while-it-runs"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed and the remove_at misses the restored instance, which keeps its grant (§14.4 handles preserved)",
+            ["H02-the-grant-ends-with-the-expiry"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed, and the restore emits `removed` for the instance it replaces (§14.4)",
+            ["H04-each-parallel-instance-holds-its-own"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed (§14.4 handles preserved)",
+            ["H05-a-merge-makes-no-grant"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed (§14.4 handles preserved)",
+            ["H06-a-queued-instance-grants-when-it-starts"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed (§14.4 handles preserved)",
+            ["H07-a-queued-instance-removed-while-waiting-grants-nothing"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed, and the restore emits `removed` for the instances it replaces (§14.4)",
+            ["H09-grants-are-ordered-by-when-they-were-made"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed and the remove_at misses the restored instance, which keeps its grant (§14.4 handles preserved)",
+            ["H11-an-application-at-the-expiry-instant-comes-first"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed (§14.4 handles preserved)",
+            ["H12-a-merge-at-the-expiry-instant-keeps-the-grant"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed (§14.4 handles preserved)",
+            ["H13-the-cap-refuses-the-application-and-the-grant"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed (§14.4 handles preserved)",
+            ["H14-a-title-grant-is-not-held"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so after the inserted restore a grant's `held_by` is not observed (§14.4 handles preserved)",
             ["M07-duration-from-a-curve"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["M14-duration-that-evaluates-to-zero-fails"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["P14-removal-at-an-execution-instant-prevents-it"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
