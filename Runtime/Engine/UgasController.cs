@@ -1852,6 +1852,7 @@ namespace Jbltx.Ugas.Runtime
             // One transaction across the whole restore: the cancel/end callbacks of everything it removes (effect
             // grants included), its refusal reports and the requests they make run only once the restored state and
             // grant sequence are in place, so a grant made from one takes a handle above them.
+            bool restored = false;
             BeginTx();
             try
             {
@@ -1915,11 +1916,15 @@ namespace Jbltx.Ugas.Runtime
 
                 // 4. Recompute derived state (§14.4 step 4).
                 RecalculateAttributes();
+                restored = true;
             }
-            finally { EndTx(); }
-
-            // Restore is done: start the looping cues of the restored effects (§14.4, §12.4).
-            _effects.StartRestoredCues();
+            finally
+            {
+                // Restore is done: start the looping cues of the restored effects (§14.4, §12.4), even when a
+                // deferred callback drained by EndTx throws, so the restored effects never stay cue-less.
+                try { EndTx(); }
+                finally { if (restored) _effects.StartRestoredCues(); }
+            }
         }
 
         // ---- IUgasRuntime ----

@@ -470,6 +470,26 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ThrowingRefusalCallbackDuringRestore_StillStartsTheRestoredLoopingCues()
+        {
+            var gc = Gc();
+            var relic = RefusingRelic(out _);
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            gc.ApplyEffect(relic);
+            var snap = gc.CaptureSnapshot();
+
+            var dst = Gc();
+            var cues = new List<CueNotifyType>();
+            dst.OnGameplayCue += e => cues.Add(e.Type);
+            dst.OnGrantRefused += (ability, reason) => throw new System.InvalidOperationException("boom");
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            Assert.Throws<System.InvalidOperationException>(() => dst.RestoreSnapshot(snap));
+
+            Assert.That(dst.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(cues, Is.EqualTo(new[] { CueNotifyType.Add }), "the restored effect's looping cue starts");
+        }
+
+        [Test]
         public void Restore_IntoARegionMergeInstance_RetainedGrantTakesTheSavedHandle()
         {
             var parry = Ability("Parry");
