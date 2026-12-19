@@ -1813,6 +1813,9 @@ namespace Jbltx.Ugas.Runtime
                 if (r.Handle > effects) effects = r.Handle;
                 if (r.Handle == 0) unhandled++;
             }
+            // A retained instance above the saved sequence raises it (BeginRestoreHandles), so its handle counts too.
+            foreach (var a in _effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
+            foreach (var a in _effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
             if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count >= int.MaxValue)
                 throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
 

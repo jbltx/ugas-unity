@@ -66,7 +66,7 @@ namespace Jbltx.Ugas.Runtime
                 if (Running(m))
                 {
                     var cues = m.record.Definition.GameplayCues;
-                    for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, m.from);
+                    for (int c = 0; c < cues.Count; c++) HoldCue(cues[c], CueNotifyType.Remove, m.from);
                 }
             foreach (var m in moves)
                 if (Running(m))
@@ -76,7 +76,7 @@ namespace Jbltx.Ugas.Runtime
                     for (int c = 0; c < cues.Count; c++)
                     {
                         if (c > 0 && !(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == to)) break;
-                        RaiseCue(cues[c], CueNotifyType.Add, to);
+                        HoldCue(cues[c], CueNotifyType.Add, to);
                     }
                 }
         }
@@ -277,6 +277,11 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private void RaiseCue(string tag, CueNotifyType type, int handle) => Raise(() => OnCue?.Invoke(tag, type, handle));
+
+        // Restore cues (§14.4, §12.4) wait behind the held teardown of the instances the restore replaced: a restore
+        // run inside an open operation (e.g. from OnEffectExecuted during a Tick) buffers their Removes, and a
+        // preserved handle means an inline Add would be stopped by its predecessor's Remove.
+        private void HoldCue(string tag, CueNotifyType type, int handle) => Hold(() => OnCue?.Invoke(tag, type, handle));
 
         /// <summary>
         /// True while an effects operation (an application, removal, Tick or CloseInstant, including the event
@@ -851,6 +856,9 @@ namespace Jbltx.Ugas.Runtime
         {
             Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
             CaptureUncapturedRestores();
+            // Loops of instances that took a saved handle through the public primitives (a RunInMerge record folded
+            // into a retained instance) move here; the controller's restore has already moved its own.
+            FlushCueMoves();
             // Each restored instance is named by its Serial, taken before any cue callback runs: a callback may
             // remove an instance and put another (e.g. from a nested restore) under the same handle.
             var restored = new List<(ActiveGameplayEffect record, long serial)>(_restoredHandles.Count);
@@ -868,7 +876,7 @@ namespace Jbltx.Ugas.Runtime
                 {
                     // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
                     if (c > 0 && (!Live() || live.Handle != handle)) break;
-                    RaiseCue(cues[c], CueNotifyType.Add, handle);
+                    HoldCue(cues[c], CueNotifyType.Add, handle);
                 }
             }
         }
