@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Scene;
 using Jbltx.Ugas.Spatial;
@@ -126,6 +127,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 Live Observed(Dictionary<string, object> x) => Of(x.TryGetValue("controller", out var c) ? (string)c : null);
 
                 var handles = new Dictionary<int, int?>();
+                var saves = new Dictionary<string, GCSnapshot>();
                 var activated = new Dictionary<int, GameplayAbility>();
                 // The entry whose attempt each ability is running: `cancel_at` cancels that attempt only, so a cancel
                 // for an attempt that ended and was followed by another activation is a no-op.
@@ -139,7 +141,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     // and cancellations in timeline order (§9.3 rule 6).
                     foreach (var entry in s.Timeline)
                     {
-                        if (!Same(entry.At, t)) continue;
+                        if (!Same(entry.At, t) || entry.IsPersistence) continue;
                         Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
                         var actor = Of(entry.Actor);
                         if (entry.Move != null)
@@ -188,6 +190,43 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
                     // Every application and removal of this instant is made: let the runtime run what is due at it.
                     clock.CloseInstant();
+
+                    // A save, then a restore or a load, end their instant (§14.2; corpus "Order within one instant",
+                    // step 5): they run once everything due at it is processed, in timeline order.
+                    foreach (var entry in s.Timeline)
+                    {
+                        if (!Same(entry.At, t) || !entry.IsPersistence) continue;
+                        Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
+                        var gc = live[0].Gc;
+                        if (entry.Save != null)
+                        {
+                            var snap = gc.CaptureSnapshot();
+                            saves[entry.Save] = snap;
+                            var doc = SnapshotDocument.Write(gc, snap);
+                            for (int i = 0; i < s.Expect.Count; i++)
+                                if ((string)s.Expect[i]["check"] == "saved" && (string)s.Expect[i]["save"] == entry.Save)
+                                    observations[i] = new Dictionary<string, object> { ["document"] = doc };
+                        }
+                        else if (entry.Restore != null)
+                        {
+                            if (!saves.TryGetValue(entry.Restore, out var snap))
+                                throw new InvalidOperationException($"{s.Id}: restore of '{entry.Restore}', which no earlier save wrote");
+                            gc.RestoreSnapshot(snap);
+                        }
+                        else
+                        {
+                            // The runtime reports a refusal as an exception with no §14.4.1 reason, so none is observed.
+                            // Any throw is a refusal here, so one load never aborts the rest of the scenario.
+                            var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
+                            try { gc.RestoreSnapshot(SnapshotDocument.Read(entry.Load, world, gc)); }
+                            catch (Exception) { outcome["outcome"] = "refused"; }
+                            for (int i = 0; i < s.Expect.Count; i++)
+                                if ((string)s.Expect[i]["check"] == "load" && (string)s.Expect[i]["id"] == entry.Id)
+                                    observations[i] = outcome;
+                        }
+                        Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
+                    }
+
                     Observe(s, observations, x => (string)x["check"] == "state" && x.TryGetValue("at", out var at) && Same(Scenario.Num(at), t), Observed);
                     for (int i = 0; i < s.Expect.Count; i++)
                     {

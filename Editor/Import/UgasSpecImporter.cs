@@ -123,6 +123,13 @@ namespace Jbltx.Ugas.Editor
                     foreach (var e in inputErrors) errors.Add($"UGAS import: document {i + 1} in '{fileName}': {e}");
                     continue;
                 }
+                if (documents[i] is YamlMapping effectDoc &&
+                    SpecEntityMapper.Detect(effectDoc) == SpecEntityKind.GameplayEffect &&
+                    SpecEntityMapper.ValidateEffectDocument(effectDoc) is string refused)
+                {
+                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {refused}");
+                    continue;
+                }
                 SpecEntityMapper.ResetNumberErrors();
                 var built = documents[i] is YamlMapping root ? Build(root, pack) : null;
                 var numberErrors = SpecEntityMapper.TakeNumberErrors();

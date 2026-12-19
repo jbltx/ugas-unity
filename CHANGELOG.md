@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pinned to UGAS spec 1.0.0-draft.20. A controller's `ActiveEffects` are now `StartupEffects`
+  (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
+  `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
+  `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
+- The importer refuses an Instant effect that has `GrantedAbilities` (§9.8).
+- Conformance driver: scenario key `startup_effects`, placement `StartupEffects` objects, and core series S
+  (`save`, `restore` and `load` timeline entries, `saved` and `load` checks). An inline world's set is named
+  `attributes`. `sync.sh` also vendors `schemas/gc_snapshot.json`. New runtime gaps are listed in `KnownFailures`.
+
 ### Added
 
 - §11.5: axis bindings. `BindingKind.Axis` reads `Inputs` as independent X/Y/Z components, or one 2D input

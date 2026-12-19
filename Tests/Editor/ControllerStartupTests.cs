@@ -62,7 +62,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var config = New<GameplayControllerConfig>();
             config.Populate(ownedTags, null, ControllerReplication.Mixed, "Test");
             config.SetAttributeSets(new List<AttributeSetDefinition> { Set() });
-            config.SetActiveEffects(startup);
+            config.SetStartupEffects(startup);
             return config;
         }
 

@@ -131,6 +131,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Move = e.TryGetValue("move", out var mv) ? (string)mv : null,
                     To = e.TryGetValue("to", out var to) ? (List<object>)to : null,
                     Evaluate = e.TryGetValue("evaluate", out var ev) ? (string)ev : null,
+                    Save = e.TryGetValue("save", out var sv) ? (string)sv : null,
+                    Restore = e.TryGetValue("restore", out var rs) ? (string)rs : null,
+                    Load = e.TryGetValue("load", out var ld) ? (Dictionary<string, object>)ld : null,
                 });
             }
             foreach (var o in (List<object>)d["expect"]) s.Expect.Add((Dictionary<string, object>)o);
@@ -171,6 +174,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public List<object> To;
         /// <summary>Scene part: `evaluate: "regions"`, one §17.4 evaluation.</summary>
         public string Evaluate;
+
+        /// <summary>Series S: capture the controller as the snapshot of this name (§14.2).</summary>
+        public string Save;
+        /// <summary>Series S: restore the snapshot of this name in place (§14.4).</summary>
+        public string Restore;
+        /// <summary>Series S: load this GCSnapshot document in place (§14.4, §14.4.1).</summary>
+        public Dictionary<string, object> Load;
+
+        /// <summary>A save, a restore or a load: processed after everything else of its instant (step 5).</summary>
+        public bool IsPersistence => Save != null || Restore != null || Load != null;
 
         /// <summary>The controller this entry acts on (null with a single controller).</summary>
         public string Actor => Activate != null ? Controller : Move ?? Target;

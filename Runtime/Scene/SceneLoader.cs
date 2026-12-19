@@ -209,7 +209,7 @@ namespace Jbltx.Ugas.Scene
                     for (int t = 0; t < tags.Count; t++) gc.GrantTag(tags[t]);
 
                     var effects = p.StartupEffects;
-                    for (int e = 0; e < effects.Count; e++) gc.ApplyEffect(effects[e]);
+                    for (int e = 0; e < effects.Count; e++) gc.ApplyEffect(effects[e], p.StartupEffectLevel(e));
 
                     // §18.2 rule 2: only a placement with a Position is a spatial anchor.
                     if (p.HasPosition) world.Register(gc);

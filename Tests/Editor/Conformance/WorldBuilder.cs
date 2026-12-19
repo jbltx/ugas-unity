@@ -87,9 +87,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     string cname = (string)c["name"];
                     var config = InlineConfig(world, c, s.Id + "/" + cname);
                     var startup = new List<StartupEffectConfig>();
-                    foreach (var en in Strings(c, "active_effects"))
+                    foreach (var en in Strings(c, "startup_effects"))
                         startup.Add(new StartupEffectConfig { Effect = Effect(world, s, en), EffectClass = en, Level = 1 });
-                    config.SetActiveEffects(startup);
+                    config.SetStartupEffects(startup);
                     if (c.TryGetValue("team", out var team)) config.SetTeam((string)team);
                     configs[cname] = config;
                 }
@@ -140,7 +140,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 attrs.Add(def);
             }
             var set = world.New<AttributeSetDefinition>();
-            set.Populate("ConformanceSet", null, attrs);
+            set.Populate("attributes", null, attrs);
 
             var owned = new List<string>();
             if (c.TryGetValue("owned_tags", out var ot))
@@ -272,7 +272,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Team = p.TryGetValue("Team", out var team) ? (string)team : null,
                     StartupTags = Strings(p, "StartupTags"),
                 };
-                foreach (var en in Strings(p, "StartupEffects")) placement.StartupEffects.Add(Effect(world, s, en));
+                // Each entry is {EffectClass, Level?} (§18.2), applied at its Level (1 when absent).
+                if (p.TryGetValue("StartupEffects", out var startupEffects))
+                    foreach (var o2 in (List<object>)startupEffects)
+                    {
+                        var se = (Dictionary<string, object>)o2;
+                        placement.StartupEffects.Add(Effect(world, s, (string)se["EffectClass"]));
+                        placement.StartupEffectLevels.Add(se.TryGetValue("Level", out var lv) ? (int)Scenario.Num(lv) : 1);
+                    }
                 if (p.TryGetValue("AttributeOverrides", out var ov))
                     foreach (var kv in (Dictionary<string, object>)ov)
                         placement.AttributeOverrides.Add(new AttributeOverride { Attribute = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
@@ -452,16 +459,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     if (!controllers.TryGetValue(name, out var cm))
                         throw new InvalidOperationException($"{s.Id}: no controller '{name}' in pack '{pack}'");
                     var config = PackConfig(s, world, pack, new Dictionary<string, object>(), cm, sets);
-                    // ActiveEffects are effect names; bind them as the importer does, since SceneLoader bootstraps each
+                    // StartupEffects are effect names; bind them as the importer does, since SceneLoader bootstraps each
                     // placement before the driver could register the pack's effects on it.
                     var startup = new List<StartupEffectConfig>();
-                    foreach (var se in config.ActiveEffects)
+                    foreach (var se in config.StartupEffects)
                     {
                         var bound = se;
                         if (bound.Effect == null) bound.Effect = EffectOrNull(world, bound.EffectClass);
                         startup.Add(bound);
                     }
-                    config.SetActiveEffects(startup);
+                    config.SetStartupEffects(startup);
                     return configs[name] = config;
                 }
                 List<KeyValuePair<string, int>> AbilitiesOf(string name)
@@ -575,8 +582,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 config.SetStartingAttributeValues(values);
             }
 
-            // startup_effects: false is a configuration without ActiveEffects.
-            if (!startup) config.SetActiveEffects(null);
+            // startup_effects: false is a configuration without StartupEffects.
+            if (!startup) config.SetStartupEffects(null);
             return config;
         }
 

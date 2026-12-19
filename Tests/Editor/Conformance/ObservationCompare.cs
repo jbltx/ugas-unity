@@ -53,6 +53,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 case "affordable":
                     Exact(x["affordable"], o, "affordable", where, failures);
                     break;
+                case "saved":
+                    SnapshotDocument.Compare(x, o.TryGetValue("document", out var doc) ? doc as Dictionary<string, object> : null, where, failures);
+                    break;
+                case "load":
+                    Exact(x["outcome"], o, "outcome", where, failures);
+                    if (x.TryGetValue("reason", out var reason)) Exact(reason, o, "reason", where, failures);
+                    break;
                 case "events":
                 {
                     var expected = (List<object>)x["sequence"];
