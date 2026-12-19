@@ -763,6 +763,39 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void TagHandlerOnALaterMember_ApplyingToAnEarlierOne_SettlesAtTheSameInstant()
+        {
+            var a = Gc();
+            var b = Gc();
+            var world = new UgasWorld();
+            world.Add(a);
+            world.Add(b);
+            var first = Effect("First", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInParallel);
+            var mark = Effect("Mark", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var follow = Effect("Follow", DurationPolicy.HasDuration, 1f, ExecutionPolicy.RunInParallel);
+            a.RecalculateAttributes();
+            b.RecalculateAttributes();
+            b.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (!present && !b.OwnedTags.HasTag("Status.First") && !a.OwnedTags.HasTag("Status.Mark")) a.ApplyEffect(mark);
+            };
+            double seenAt = double.NaN;
+            a.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (!present || !double.IsNaN(seenAt) || !a.OwnedTags.HasTag("Status.Mark")) return;
+                seenAt = world.Now;
+                a.ApplyEffect(follow);
+            };
+            b.ApplyEffect(first);
+
+            world.Tick(5f);
+            world.CloseInstant();
+
+            Assert.That(seenAt, Is.EqualTo(2d), "the earlier member's handler runs at the instant it was raised");
+            Assert.That(a.OwnedTags.HasTag("Status.Follow"), Is.False, "applied at 2, the follow-up expired at 3");
+        }
+
+        [Test]
         public void Driver_HeldBy_MatchesTheControllerAsWellAsTheHandle()
         {
             const string json = @"{""id"":""held-by-two-controllers"",""duration"":3,

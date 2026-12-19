@@ -146,6 +146,8 @@ namespace Jbltx.Ugas.Runtime
         // Runs the notifications held until the last mutation settled (handlers may add more; they run too). Each
         // one is dequeued before it runs, so a drain re-entered from a handler never runs an entry twice. Every
         // entry runs even if one throws; the first failure is rethrown once the buffer is empty.
+        internal bool HasSettled => _settleBuffer.Count > 0;
+
         internal void FlushSettled()
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
