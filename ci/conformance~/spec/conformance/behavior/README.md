@@ -21,8 +21,15 @@ A series can be adopted alone, with one exception: the `R4` fixtures use the `pr
 model, so a runtime finishes series R only once it implements that model.
 `R4-authority-fallback` and `R4-late-nonpredictable` show the two fallbacks of §9.5 rule 4
 (prediction declined, prediction unwound) and that neither leaves a draw.
+`R4-invalid-seed-text` and `R4-invalid-seed-range` show §13.4: a seed that is not an unsigned
+64-bit integer declines prediction, whether or not the request draws.
 `R4-replay-restores-stream` and `R4-streams-per-seed-and-sub` show §9.5 rule 3: a predicted
 node draws from the stream of its Seed and Sub, and replay draws the same words again.
+`R7-*` show the derived seed of §9.5.1: two raw words, high then low, both counted as draws of
+the parent. `R8-*` use the `prediction` model too and show §9.5 rule 3 and §13.8.6: a periodic
+instance holds its own effect stream, State carries its position on the instance and carries no
+controller stream, installing State moves that stream to the authority's position and no other
+stream, and a stream State leaves out is not drawn.
 
 ## Fixture format
 
@@ -132,6 +139,7 @@ fields are allowed. A missing field that the fixture checks is a failure.
 | `next` | `kind` (`raw`), `minimum` (0), `maximum` (1) | Draw one value and append it to `output`. `raw` is the unsigned 32-bit word, `float` is `NextFloat()`, `int` is `NextInt(minimum, maximum)` with an exclusive maximum. The bounds are read only for `int`. |
 | `save` | `name` | Checkpoint the generator state and draw cursor under `name`. |
 | `restore` | `name` | Restore that checkpoint. `output` is an observation log and is not rewound. |
+| `derive` | none | Take a derived seed (§9.5.1): draw two raw words, `high` then `low`, and append `high × 2^32 + low` to `derived`. Both words count in `draws`; neither is appended to `output`. |
 | `observe` | none | No operation; lets a step assert the current observation. |
 
 | Observation | Type and order | Meaning |
@@ -140,6 +148,7 @@ fields are allowed. A missing field that the fixture checks is a failure.
 | `draws` | integer | Raw words consumed at the current cursor, including rejected integer candidates, excluding the two initialization steps. |
 | `state` | decimal string | The 64-bit generator state. |
 | `increment` | decimal string | The stream increment, `(sub << 1) \| 1`. |
+| `derived` | array of decimal strings, draw order | Every derived seed taken so far. `restore` does not truncate it. |
 
 Errors: `invalid integer range` (bounds outside −2^31 ≤ minimum < maximum ≤ 2^31; nothing is
 drawn), `unknown RNG checkpoint`, `RNG work budget exhausted` (the reference budget is 128
@@ -188,7 +197,10 @@ When one step ends several attempts, the order of their entries is defined:
 - An `advance` that reaches several deadlines delivers the timeouts in deadline order, and in
   start order for equal deadlines. The trace is then the same however the elapsed time was
   split into calls.
-- `granted: false` retires the attempts in the order they were started.
+- `granted: false` retires the attempts in the order they were started, which is attempt
+  order (§8.6), not the order they committed: `A4-ungrant-retires-in-start-order-not-commit-order`
+  commits B before A and still ends A first. The same order holds when a GC is destroyed
+  (§4.3 step 1).
 
 `max_requests` bounds the attempt IDs the GC knows. The model has no operation that retires
 an identity, so every `start` with a new ID counts for the rest of the fixture, whatever its
@@ -202,8 +214,9 @@ Errors: `request identity reused with different payload`, `request budget exhaus
 
 The owning client of one GC in one connection epoch. `initial`: `mana` (100), `max_millis`
 (250), `max_frames` (16), `max_actions` (8), `max_requests` (64), `epoch` (1), `owner`
-(`"player"`), `period_ms` (0, no periodic effect), `tick_mana` (0). The four limits must be
-positive. Fixture times are milliseconds. An adapter converts them to its runtime's unit; it
+(`"player"`), `period_ms` (0, no periodic effect), `tick_mana` (0), `tick_draws` (0 to 16,
+default 0; requires `period_ms`), `tick_seed` (decimal string, default `"42"`). The four limits
+must be positive. Fixture times are milliseconds. An adapter converts them to its runtime's unit; it
 does not need to run its runtime in milliseconds.
 
 A fixture `base` is the request's Base (§13.8.1) and the unit of `resolved_through`, `outcomes`
@@ -213,13 +226,16 @@ It is not reset by `reconnect`. `checkpoint_frame` is a value of that counter.
 
 `state` is the owning GC's gameplay state: `mana`, `cooldowns`, `tags`, `effects`, and, when
 `period_ms` is set, `period` with the periodic effect's `elapsed` milliseconds and tick
-`count`. `cooldowns` and `tags` are in application order: the authoritative entries first, in
+`count`. With `tick_draws` set, `period` also holds `stream`, the periodic instance's effect
+stream (§9.5 rule 3): `{state, increment, draws}` as in model `rng`, starting as the stream of
+(`tick_seed`, Sub 0) with no word drawn. An update's `state` may leave `stream` out (§13.8.6);
+it never holds a stream of the GC itself: State carries no controller stream. `cooldowns` and `tags` are in application order: the authoritative entries first, in
 the order the update supplied them, then one `Base:Sub` label per speculative node in replay
 order. A cancelled node adds its cooldown and no tag.
 
 | Operation | Arguments (default) | Meaning |
 |---|---|---|
-| `submit` | `base`, `nodes`, `predictable` (true), `local_failure` (false), `late_nonpredictable` (false), `seed` (`"42"`) | One independent input: a root (Sub 0, `parent: null`) and its same-frame dependents in increasing Sub order. Each node charges `cost` and grants a cooldown and a tag labelled `Base:Sub`. An optional `target` (a non-empty string) creates a presentation overlay only, never a mutation of another GC; `authority_only` suppresses even that. An optional `blocked_by` (labels, default none) makes the node ineligible while the shown state holds any of them in `tags`, `cooldowns` or `effects`. An optional `draws` (0 to 16, default 0) is the number of raw words the node draws each time it is applied, from the `ugas-pcg32-v1` stream of (`seed`, its Sub); `seed` is the Seed the server assigned to the Base, as unsigned decimal text. The client predicts when it can and submits to authority exactly once either way. `predictable: false` stands for any failed eligibility check; the other two flags make prediction fail after partial work, which is unwound. An adapter may realise `predictable: false` with any eligibility failure it has, for example a request with no seed, as long as it is part of the request's payload. Repeating a `base` with the same payload is a retransmission; a `base` at or below the watermark is retired and ignored. |
+| `submit` | `base`, `nodes`, `predictable` (true), `local_failure` (false), `late_nonpredictable` (false), `seed` (`"42"`) | One independent input: a root (Sub 0, `parent: null`) and its same-frame dependents in increasing Sub order. Each node charges `cost` and grants a cooldown and a tag labelled `Base:Sub`. An optional `target` (a non-empty string) creates a presentation overlay only, never a mutation of another GC; `authority_only` suppresses even that. An optional `blocked_by` (labels, default none) makes the node ineligible while the shown state holds any of them in `tags`, `cooldowns` or `effects`. An optional `draws` (0 to 16, default 0) is the number of raw words the node draws each time it is applied, from the `ugas-pcg32-v1` stream of (`seed`, its Sub); `seed` is the Seed the server assigned to the Base, as unsigned decimal text; any other string, or a value above 2^64−1, is an invalid seed (§13.4), and the request is then not predicted, exactly as with `predictable: false`, whatever its nodes draw. The client predicts when it can and submits to authority exactly once either way. `predictable: false` stands for a request the client declines to predict for a reason other than a §8.3 check it can run (no seed, a non-predictable dependency known before commit, an ability not marked for prediction); an invalid `seed` is the one such reason the model represents itself, traced `authority:B`; a failed activation check is modelled by `blocked_by` or `cost` and traced `ineligible:B:S`. The other two flags make prediction fail after partial work, which is unwound. An adapter may realise `predictable: false` with any such reason it has, as long as it is part of the request's payload. Repeating a `base` with the same payload is a retransmission; a `base` at or below the watermark is retired and ignored. |
 | `advance` | `milliseconds`, `frames` (1), `simulation_ms` (`milliseconds`) | Advance local monotonic time by `milliseconds` over `frames` simulated steps. `simulation_ms` is the game time those steps simulate; it differs from `milliseconds` under pause or time scale and does not affect the window. Both totals are split across the frames: step *i* ends at floor(total × *i* / frames) and the last step ends exactly at the total. With `frames: 0` only the clock moves and expiry is checked: nothing is simulated or recorded and per-frame action capacity is not reset; `simulation_ms` must then be absent or zero. |
 | `update` | `revision`, `state`, `outcomes`, `resolved_through` (0), `included` (none), `checkpoint_frame` (0), `complete_history` (true), `epoch` (current), `owner` (current) | An authoritative update. It is ignored without error when `epoch` or `owner` does not match or `revision` is not newer. That test comes first: an ignored update is not validated, so its content raises no error and forces no resynchronization. `outcomes` lists complete per-Base results (`accepted` has one boolean per node, in Sub order). `included` lists Bases that `state` already represents and that have no outcome in this update. A Base with an outcome in `outcomes` is incorporated without being listed. No node of an incorporated Base is replayed. `checkpoint_frame` is the client frame `state` represents: recorded steps at or before it are not replayed. `resolved_through` is the contiguous terminal watermark, counted in Bases. `complete_history: false` says the replay suffix is unavailable. |
 | `receipt` | `base` | The server received the request. It resolves nothing. |
@@ -302,11 +318,19 @@ Within one `update`, the replay entries appear in journal order, followed by `up
   duplicate, partial or dependency-violating outcomes, or a changed terminal outcome) fails
   with its error, applies nothing, and forces resynchronization.
 - Draws (§9.5): a node's stream is started again from (`seed`, Sub) each time the node is
-  applied, so a replay draws the same words again; it does not continue the stream. `rolls`
+  applied, so a replay draws the same words again; it does not continue the stream. The model
+  only makes draws at application, so its restart is the "run again from its start" case of
+  §9.5 rule 3. A `seed` that is not unsigned decimal text or is above 2^64−1 is a missing seed (§13.4): the request is not predicted, so no stream is created for it, even when none of its nodes draws. `rolls`
   holds only surviving speculation: each replay rebuilds it, expiry, resynchronization and
   `reconnect` empty it, an unwound prediction leaves nothing, and a Base that an update
-  incorporates has no entry. A cancelled node still draws. The model covers draws made when a
-  node is applied, not draws by a periodic effect after its activation.
+  incorporates has no entry. A cancelled node still draws. A node's `draws` are raw words of
+  its activation stream. With `tick_draws`, each execution of the periodic instance draws
+  `tick_draws` raw words from its own stream (§9.5 rule 3), at the position the shown state
+  holds: an update replaces that position with the authority's (§13.8.6), so a replayed
+  execution continues from it, and an execution with no `stream` in the shown state draws
+  nothing (the client does not run that holder's draws). The two streams never share a cursor.
+  The model has one periodic instance, no controller stream, no derived seed between a node and
+  an effect, and no activation stream in State.
 - A cancel record is kept until its request is at or below the watermark and an accepted
   update's `state` no longer lists the node's tag. `reconnect` frees all.
 
@@ -320,6 +344,16 @@ Errors: `request identity reused with different payload`, `invalid or exhausted 
 `epoch already retired`.
 
 ## Scope
+
+The random streams of §9.5 rule 3 are pinned here only as far as the models reach: derived-seed
+arithmetic (`R7`), and an instance stream that State carries, that does not share a cursor with
+an activation, and that is not drawn when State leaves it out (`R8`). Not pinned here: the
+applier drawing a seed before the §9.1 tests, queued and merged instances and Instant effects
+(the core format's work); a save that continues a stream (§14.3.6); the activation stream of an
+active attempt carried in State, since no model has an attempt that draws after it is
+incorporated; the authority producing State, since the models are client-side; a real
+Execution Calculation, its draw count and `Predictable = false` (an engine seam); offline
+advancement with draws (§14.5).
 
 Production adapters also need tests for their actual task capture/restore, multi-owner
 routing, per-byte snapshot limits, spatial inputs, later-frame dependencies, transport

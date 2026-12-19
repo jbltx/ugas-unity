@@ -53,6 +53,26 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 case "affordable":
                     Exact(x["affordable"], o, "affordable", where, failures);
                     break;
+                case "saved":
+                    SnapshotDocument.Compare(x, o.TryGetValue("document", out var doc) ? doc as Dictionary<string, object> : null, where, failures);
+                    break;
+                case "load":
+                    Exact(x["outcome"], o, "outcome", where, failures);
+                    if (x.TryGetValue("reason", out var reason)) Exact(reason, o, "reason", where, failures);
+                    break;
+                case "ungrant":
+                    Exact(x["removed"], o, "removed", where, failures);
+                    break;
+                case "grants":
+                {
+                    // Every grant in grant order; `input` and `held_by` must be there exactly when expected (a null
+                    // `held_by` is a grant held by an instance no entry applied, a missing one a grant no instance holds).
+                    var expected = (List<object>)x["grants"];
+                    var got = o.TryGetValue("grants", out var g) ? g as List<object> : null;
+                    if (got == null || !GrantsEqual(expected, got))
+                        failures.Add($"{where} grants: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
+                    break;
+                }
                 case "events":
                 {
                     var expected = (List<object>)x["sequence"];
@@ -62,6 +82,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     break;
                 }
             }
+        }
+
+        private static bool GrantsEqual(List<object> expected, List<object> got)
+        {
+            if (expected.Count != got.Count) return false;
+            for (int i = 0; i < expected.Count; i++)
+            {
+                var e = (Dictionary<string, object>)expected[i];
+                var g = (Dictionary<string, object>)got[i];
+                if (e.Count != g.Count) return false;
+                foreach (var kv in e)
+                    if (!g.TryGetValue(kv.Key, out var v) || !NumberEquals(kv.Value, v, 0)) return false;
+            }
+            return true;
         }
 
         private static bool SequenceEquals(List<object> expected, List<object> got)
@@ -95,7 +129,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         }
 
         /// <summary>Structural difference between two runs' observations, or null when they agree.</summary>
-        public static string Diff(object a, object b, string path = "")
+        public static string Diff(object a, object b, string path = "", ISet<string> exactKeys = null)
         {
             if (a is Dictionary<string, object> da && b is Dictionary<string, object> db)
             {
@@ -103,7 +137,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 keys.UnionWith(db.Keys);
                 foreach (var k in keys)
                 {
-                    string d = Diff(da.TryGetValue(k, out var va) ? va : null, db.TryGetValue(k, out var vb) ? vb : null, path + "." + k);
+                    string d = Diff(da.TryGetValue(k, out var va) ? va : null, db.TryGetValue(k, out var vb) ? vb : null, path + "." + k, exactKeys);
                     if (d != null) return d;
                 }
                 return null;
@@ -113,12 +147,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 if (la.Count != lb.Count) return $"{path}: {la.Count} vs {lb.Count} items ({MiniJson.Write(la)} vs {MiniJson.Write(lb)})";
                 for (int i = 0; i < la.Count; i++)
                 {
-                    string d = Diff(la[i], lb[i], $"{path}[{i}]");
+                    string d = Diff(la[i], lb[i], $"{path}[{i}]", exactKeys);
                     if (d != null) return d;
                 }
                 return null;
             }
-            return NumberEquals(a, b, Tolerance) ? null : $"{path}: {Show(a)} vs {Show(b)}";
+            // A field named in exactKeys (an integer) compares exactly; other numbers within the tolerance.
+            string key = path.Substring(path.LastIndexOf('.') + 1);
+            double tol = exactKeys != null && exactKeys.Contains(key) ? 0 : Tolerance;
+            return NumberEquals(a, b, tol) ? null : $"{path}: {Show(a)} vs {Show(b)}";
         }
 
         private static string Show(object v) => v == null ? "null" : MiniJson.Write(v);

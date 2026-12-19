@@ -16,6 +16,7 @@ A4-independent-requirements.json
 A4-pending-conflict.json
 A4-resource.json
 A4-sync-reject-at-start.json
+A4-ungrant-retires-in-start-order-not-commit-order.json
 A4-ungrant-retires-in-start-order.json
 A4-ungrant-retires-pending.json
 A4-ungrant.json
@@ -87,6 +88,8 @@ R2-shared-cursor-replay.json
 R3-child-stream.json
 R3-numeric-representation.json
 R4-authority-fallback.json
+R4-invalid-seed-range.json
+R4-invalid-seed-text.json
 R4-late-nonpredictable.json
 R4-replay-restores-stream.json
 R4-streams-per-seed-and-sub.json
@@ -97,3 +100,10 @@ R5-threshold-equality.json
 R6-default-stream-state.json
 R6-state-encoding.json
 R6-zero-seed-state.json
+R7-derived-seed.json
+R7-derived-stream.json
+R7-seeds-in-draw-order.json
+R8-a-withheld-stream-is-not-drawn.json
+R8-holders-do-not-share-a-cursor.json
+R8-state-names-no-controller-stream.json
+R8-update-rebases-a-stream.json

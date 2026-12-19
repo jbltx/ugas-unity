@@ -163,6 +163,17 @@ namespace Jbltx.Ugas.Editor
         }
 
         /// <summary>
+        /// Returns why an effect document is invalid before it is mapped, or null. §9.8 / schema (draft.20): an
+        /// Instant effect has no instance to hold a grant, so <c>GrantedAbilities</c> on it is refused.
+        /// </summary>
+        public static string ValidateEffectDocument(YamlMapping m)
+        {
+            if (Str(m.Get("DurationPolicy")) == "Instant" && m.Has("GrantedAbilities"))
+                return $"effect '{Str(m.Get("Name"))}' is Instant and has GrantedAbilities; an Instant effect cannot grant abilities (§9.8).";
+            return null;
+        }
+
+        /// <summary>
         /// Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose
         /// Duration is a flat ScalableFloat (no Curve) needs a finite Value greater than zero. A curve-backed or
         /// otherwise evaluated Duration resolves at apply time (Value × Curve(x) can be positive even when Value
@@ -650,9 +661,11 @@ namespace Jbltx.Ugas.Editor
                 ParseControllerReplication(Str(m.Get("ReplicationMode"))), display);
             so.SetTeam(Str(m.Get("Team"))); // §4.6 / §17.2: the team every GC created from this configuration is on
 
-            // §4.3 step 6: initial effects, by name; the runtime resolves them through RegisterEffect.
+            // §4.3 step 6 / §4.6: StartupEffects, by name and Level; the runtime resolves them through RegisterEffect.
+            // A controller definition is configuration only (draft.20): saved state such as CurrentValue, grant
+            // handles or active flags is not read from it.
             var startup = new List<StartupEffectConfig>();
-            if (m.Get("ActiveEffects") is YamlSequence active)
+            if (m.Get("StartupEffects") is YamlSequence active)
             {
                 foreach (var item in active.Items)
                 {
@@ -662,7 +675,7 @@ namespace Jbltx.Ugas.Editor
                     startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em, "Level", 1)) });
                 }
             }
-            so.SetActiveEffects(startup);
+            so.SetStartupEffects(startup);
         }
 
         // ---- Scalar helpers ----

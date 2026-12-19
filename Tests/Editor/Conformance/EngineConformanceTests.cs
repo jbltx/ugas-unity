@@ -22,6 +22,35 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
+            // Effect grants (draft.21): grant handles, InputID fan-out and RemoveAbility(handle) are PR #100
+            ["E37-a-granted-ability-acts-at-the-level-of-its-grant"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E38-removal-cancels-the-activation-before-the-effect-tags-leave"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E39-a-wait-due-at-the-expiry-completes-first"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E40-a-removal-at-the-instant-of-the-wait-cancels"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E41-an-activation-at-the-expiry-instant-commits-then-is-cancelled"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E42-a-trigger-attempts-its-grants-in-grant-order"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a `trigger` is not delivered: no InputID fan-out over grants (§11.9 rule 4)",
+            ["E43-an-ability-that-removes-its-own-effect-is-cancelled-at-that-task"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E44-a-trigger-attempts-the-grant-of-every-parallel-instance"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a `trigger` is not delivered: no InputID fan-out over grants (§11.9 rule 4)",
+            ["E45-the-next-instance-of-a-sequence-grants-anew"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E46-a-merge-keeps-the-activation"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E47-a-refused-grant-does-not-fail-the-effect"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a refused grant (§9.8 rule 7) is not reported",
+            ["E48-a-region-lends-an-ability-at-its-entrys-level"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted (a region's effect, §17.4)",
+            ["E49-activation-by-name-takes-the-first-grant-that-activates"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; one grant per ability name, so by-name activation has no second grant to try (§8.3)",
+            ["E50-a-grant-an-instance-holds-is-not-removed-by-handle"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; no grant handles, so `ungrant` names no grant and RemoveAbility is not called (§9.8 rule 5)",
+            ["E51-a-title-grant-made-first-is-attempted-first"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a `trigger` is not delivered: no InputID fan-out over grants (§11.9 rule 4)",
+            ["E52-activation-by-handle-runs-the-grant-it-names"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; no grant handles, so `activate` by handle {held_by} is not made (§4.5)",
+
+            // Controller destruction (draft.22)
+            ["E53-a-destroyed-controller-removes-its-queue-and-starts-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E54-a-live-source-keeps-its-value-after-the-attempts-are-cancelled"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E55-a-supplied-target-that-no-longer-exists"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E56-calls-on-a-destroyed-controller-change-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E57-a-destruction-does-not-reorder-the-others"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+
+            // Kept source values (draft.22)
+            ["E59-a-record-without-the-kept-source-value-is-refused"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the load is not refused for a missing one, and a refusal carries no §14.4.1 reason",
+            ["E60-a-loaded-record-reads-the-kept-source-value"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): a loaded record reads the live source, not the kept value",
+            ["E61-an-advance-refuses-a-record-without-the-kept-source-value"] = "the runtime has no offline advance (§14.5) and no SourceLastValues (§14.3.2): no advance outcome is observed",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

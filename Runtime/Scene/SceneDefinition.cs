@@ -47,6 +47,13 @@ namespace Jbltx.Ugas.Scene
         [Tooltip("Effects applied to the instance on spawn (§9).")]
         public List<GameplayEffectDefinition> StartupEffects = new List<GameplayEffectDefinition>();
 
+        [Tooltip("The Level of each StartupEffects entry, by index (§18.2, §9.9). A missing entry or one below 1 applies at Level 1.")]
+        public List<int> StartupEffectLevels = new List<int>();
+
+        /// <summary>The Level the startup effect at <paramref name="index"/> is applied at (§18.2): 1 when not set.</summary>
+        public int StartupEffectLevel(int index) =>
+            StartupEffectLevels != null && index < StartupEffectLevels.Count && StartupEffectLevels[index] >= 1 ? StartupEffectLevels[index] : 1;
+
         [Tooltip("Base-value overrides applied after the config defaults (§5).")]
         public List<AttributeOverride> AttributeOverrides = new List<AttributeOverride>();
 
