@@ -80,6 +80,7 @@ namespace Jbltx.Ugas.Definitions
         public void SetTagRegistry(GameplayTagRegistry registry) => _tagRegistry = registry;
         public void SetAttributeSets(List<AttributeSetDefinition> sets) => _attributeSets = sets ?? new List<AttributeSetDefinition>();
         public void SetStartupEffects(List<StartupEffectConfig> effects) => _startupEffects = effects ?? new List<StartupEffectConfig>();
+        public void SetGrantedAbilities(List<GrantedAbilityConfig> grants) => _grantedAbilities = grants ?? new List<GrantedAbilityConfig>();
         public void SetStartingAttributeValues(List<StartingAttribute> values) => _startingAttributeValues = values ?? new List<StartingAttribute>();
 
         /// <summary>Populates the asset (used by the editor importer).</summary>

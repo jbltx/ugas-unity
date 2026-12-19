@@ -22,23 +22,23 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            // Effect grants (draft.21): grant handles, InputID fan-out and RemoveAbility(handle) are PR #100
+            // Effect grants (draft.21, §9.8): grant handles, InputID fan-out and RemoveAbility(handle) are in; effects grant nothing yet
             ["E37-a-granted-ability-acts-at-the-level-of-its-grant"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E38-removal-cancels-the-activation-before-the-effect-tags-leave"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E39-a-wait-due-at-the-expiry-completes-first"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E40-a-removal-at-the-instant-of-the-wait-cancels"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E41-an-activation-at-the-expiry-instant-commits-then-is-cancelled"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
-            ["E42-a-trigger-attempts-its-grants-in-grant-order"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a `trigger` is not delivered: no InputID fan-out over grants (§11.9 rule 4)",
+            ["E42-a-trigger-attempts-its-grants-in-grant-order"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E43-an-ability-that-removes-its-own-effect-is-cancelled-at-that-task"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
-            ["E44-a-trigger-attempts-the-grant-of-every-parallel-instance"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a `trigger` is not delivered: no InputID fan-out over grants (§11.9 rule 4)",
+            ["E44-a-trigger-attempts-the-grant-of-every-parallel-instance"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E45-the-next-instance-of-a-sequence-grants-anew"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E46-a-merge-keeps-the-activation"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
             ["E47-a-refused-grant-does-not-fail-the-effect"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a refused grant (§9.8 rule 7) is not reported",
             ["E48-a-region-lends-an-ability-at-its-entrys-level"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted (a region's effect, §17.4)",
-            ["E49-activation-by-name-takes-the-first-grant-that-activates"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; one grant per ability name, so by-name activation has no second grant to try (§8.3)",
-            ["E50-a-grant-an-instance-holds-is-not-removed-by-handle"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; no grant handles, so `ungrant` names no grant and RemoveAbility is not called (§9.8 rule 5)",
-            ["E51-a-title-grant-made-first-is-attempted-first"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a `trigger` is not delivered: no InputID fan-out over grants (§11.9 rule 4)",
-            ["E52-activation-by-handle-runs-the-grant-it-names"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; no grant handles, so `activate` by handle {held_by} is not made (§4.5)",
+            ["E49-activation-by-name-takes-the-first-grant-that-activates"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E50-a-grant-an-instance-holds-is-not-removed-by-handle"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E51-a-title-grant-made-first-is-attempted-first"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
+            ["E52-activation-by-handle-runs-the-grant-it-names"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted",
 
             // Controller destruction (draft.22)
             ["E53-a-destroyed-controller-removes-its-queue-and-starts-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",

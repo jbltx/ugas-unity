@@ -36,7 +36,12 @@ namespace Jbltx.Ugas.Runtime
         [SerializeField] private bool _tickFromUpdate = true;
 
         private readonly Dictionary<string, RuntimeAttributeSet> _sets = new Dictionary<string, RuntimeAttributeSet>();
-        private readonly Dictionary<string, GameplayAbility> _abilities = new Dictionary<string, GameplayAbility>();
+        // Grants in ascending handle order (§4.5). Handles come from the grant sequence; a restored handle may be lower than the last one issued, so grants are inserted in handle order.
+        private readonly List<GameplayAbility> _grants = new List<GameplayAbility>();
+        private readonly Dictionary<AbilitySpecHandle, GameplayAbility> _grantsByHandle = new Dictionary<AbilitySpecHandle, GameplayAbility>();
+        // The grant sequence (§8.1). It only grows, so a handle is never reissued, except that a restore sets it back to the
+        // save's LastGrantHandle (§14.4 step 3): handles issued after that capture belong to the replaced state and may be issued again.
+        private ulong _lastGrantHandle;
         private readonly ChannelTable _channels = new ChannelTable();
 
         private GameplayTagRegistryRuntime _tagRegistry;
@@ -214,7 +219,7 @@ namespace Jbltx.Ugas.Runtime
 
             foreach (var grant in config.GrantedAbilities)
             {
-                if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level));
+                if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level), grant.InputID); // handles in declaration order
             }
 
             RecalculateAttributes();
@@ -281,32 +286,129 @@ namespace Jbltx.Ugas.Runtime
 
         // ---- Abilities ----
 
-        public GameplayAbility GrantAbility(GameplayAbilityDefinition ability, int level = 1)
+        /// <summary>
+        /// Grants <paramref name="ability"/> (§4.5) and returns the new grant's handle, the next in this controller's
+        /// grant sequence. Granting the same ability again makes a second, independent grant with its own handle and
+        /// activation state; cost and cooldown stay per ability definition, as they are effects (§8.5).
+        /// <paramref name="inputId"/> binds the grant to an Input Action (§4.6, §11.9).
+        /// </summary>
+        public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int level = 1, string inputId = null)
         {
+            if (ability == null) throw new ArgumentNullException(nameof(ability));
             EnsureInitialized();
             ThrowIfCommitting(nameof(GrantAbility));
+            return GrantAbilityCore(ability, level, inputId, AbilitySpecHandle.Invalid);
+        }
+
+        // Grants under `handle` when valid (restore, §14.4 step 3), else the next in the grant sequence. The sequence
+        // moves past a restored handle, so a later grant never takes it while it is live.
+        private AbilitySpecHandle GrantAbilityCore(GameplayAbilityDefinition ability, int level, string inputId, AbilitySpecHandle handle)
+        {
             var instance = new GameplayAbility(ability, level);
             instance.Grant(this);
             instance.Ended = OnAbilityEnded;
-            _abilities[ability.AbilityName] = instance;
-            return instance;
+            if (handle.IsValid) { if (handle.Value > _lastGrantHandle) _lastGrantHandle = handle.Value; }
+            else handle = new AbilitySpecHandle(++_lastGrantHandle);
+            instance.Handle = handle;
+            instance.InputID = string.IsNullOrEmpty(inputId) ? null : inputId;
+            int at = _grants.Count; // keep _grants in ascending handle order (a restored handle may be lower)
+            while (at > 0 && _grants[at - 1].Handle.CompareTo(handle) > 0) at--;
+            _grants.Insert(at, instance);
+            _grantsByHandle.Add(instance.Handle, instance);
+            return instance.Handle;
         }
 
-        public GameplayAbility GetAbility(string abilityName) =>
-            _abilities.TryGetValue(abilityName, out var a) ? a : null;
+        /// <summary>Every grant on this controller, in grant order (ascending handle, §8.1).</summary>
+        public IReadOnlyList<GameplayAbility> GrantedAbilities => _grants;
 
-        public bool TryActivateAbility(string abilityName) => TryActivateAbility(abilityName, null);
+        /// <summary>A copy of this controller's grants, in grant order (§4.5). Reading them changes nothing.</summary>
+        public List<GameplayAbility> GetGrantedAbilities() => new List<GameplayAbility>(_grants);
+
+        /// <summary>The grant with this handle, or null when it was never issued or has been ungranted.</summary>
+        public GameplayAbility GetAbility(AbilitySpecHandle handle) =>
+            _grantsByHandle.TryGetValue(handle, out var a) ? a : null;
+
+        /// <summary>The lowest-handle grant of the ability named <paramref name="abilityName"/>, or null.</summary>
+        public GameplayAbility GetAbility(string abilityName)
+        {
+            for (int i = 0; i < _grants.Count; i++)
+                if (string.Equals(_grants[i].Definition.AbilityName, abilityName, StringComparison.Ordinal)) return _grants[i];
+            return null;
+        }
+
+        /// <summary>The handles of every grant of the ability named <paramref name="abilityName"/>, ascending.</summary>
+        public List<AbilitySpecHandle> GetAbilityHandles(string abilityName)
+        {
+            var result = new List<AbilitySpecHandle>();
+            for (int i = 0; i < _grants.Count; i++)
+                if (string.Equals(_grants[i].Definition.AbilityName, abilityName, StringComparison.Ordinal)) result.Add(_grants[i].Handle);
+            return result;
+        }
 
         /// <summary>
-        /// Attempts to activate the ability granted under <paramref name="abilityName"/> (§4.5), carrying
-        /// <paramref name="target"/> as its target data: the target of the §8.3 range check (check 8) and the
-        /// supplied target of its tasks (§10.8 target selection rule 1). Null carries no target data.
+        /// Attempts to activate the grant <paramref name="handle"/> (§4.5), carrying <paramref name="target"/> as its
+        /// target data: the target of the §8.3 range check (check 8) and the supplied target of its tasks (§10.8
+        /// target selection rule 1). Null carries no target data. An unknown or ungranted handle fails the Granted check.
         /// </summary>
-        public bool TryActivateAbility(string abilityName, UgasController target)
+        public bool TryActivateAbility(AbilitySpecHandle handle, UgasController target = null)
         {
             EnsureInitialized();
             ThrowIfCommitting(nameof(TryActivateAbility));
-            if (!_abilities.TryGetValue(abilityName, out var ability)) return false;
+            return TryActivateGrant(GetAbility(handle), target);
+        }
+
+        /// <summary>Obsolete: use <see cref="TryActivateAbilityByName"/>.</summary>
+        [Obsolete("Use TryActivateAbilityByName (§8.3), or TryActivateAbility(handle) for one grant.")]
+        public bool TryActivateAbility(string abilityName) => TryActivateAbilityByName(abilityName, null);
+
+        /// <summary>Obsolete: use <see cref="TryActivateAbilityByName"/>.</summary>
+        [Obsolete("Use TryActivateAbilityByName (§8.3), or TryActivateAbility(handle, target) for one grant.")]
+        public bool TryActivateAbility(string abilityName, UgasController target) => TryActivateAbilityByName(abilityName, target);
+
+        /// <summary>
+        /// Activates by ability name (§8.3): attempts this controller's grants of that ability in ascending handle order and
+        /// stops at the first that activates. Returns true when one did. Each grant tried is a separate attempt that
+        /// fails on its own; with no grant of the ability, the call fails the Granted check once (§8.3 check 1).
+        /// <paramref name="target"/> is carried as in <see cref="TryActivateAbility(AbilitySpecHandle, UgasController)"/>.
+        /// </summary>
+        public bool TryActivateAbilityByName(string abilityName, UgasController target = null)
+        {
+            EnsureInitialized();
+            ThrowIfCommitting(nameof(TryActivateAbilityByName));
+            var handles = GetAbilityHandles(abilityName);
+            for (int i = 0; i < handles.Count; i++)
+            {
+                // An earlier attempt's callbacks may have ungranted a later grant: it is skipped, not activated.
+                var grant = GetAbility(handles[i]);
+                if (grant != null && TryActivateGrant(grant, target)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Activates by input (§11.9): attempts every grant whose InputID names <paramref name="inputId"/>, in ascending
+        /// handle order, whether or not an earlier one activated. Returns true when at least one activated.
+        /// </summary>
+        public bool TryActivateAbilitiesByInputID(string inputId, UgasController target = null)
+        {
+            EnsureInitialized();
+            ThrowIfCommitting(nameof(TryActivateAbilitiesByInputID));
+            if (string.IsNullOrEmpty(inputId)) return false;
+            var handles = new List<AbilitySpecHandle>();
+            for (int i = 0; i < _grants.Count; i++)
+                if (string.Equals(_grants[i].InputID, inputId, StringComparison.Ordinal)) handles.Add(_grants[i].Handle);
+            bool any = false;
+            for (int i = 0; i < handles.Count; i++)
+            {
+                var grant = GetAbility(handles[i]);
+                if (grant != null && TryActivateGrant(grant, target)) any = true;
+            }
+            return any;
+        }
+
+        private bool TryActivateGrant(GameplayAbility ability, UgasController target)
+        {
+            if (ability == null) return false;
 
             // §8.7: refuse activation while a currently-active ability blocks this ability's identity tags.
             if (IsBlockedByActiveAbility(ability)) return false;
@@ -397,8 +499,21 @@ namespace Jbltx.Ugas.Runtime
         /// <paramref name="setByCaller"/> is part of the payload and feeds the cost magnitudes (§9.4.2).
         /// </summary>
         /// <exception cref="UgasActivationException">Invalid timeout, identity reused, or request budget exhausted.</exception>
+        public ActivationAttempt BeginActivation(string attemptId, AbilitySpecHandle handle, double? timeoutMs = null,
+            IReadOnlyDictionary<string, float> setByCaller = null)
+            => BeginActivationCore(attemptId, true, GetAbility(handle)?.Definition.AbilityName, handle, timeoutMs, setByCaller);
+
+        /// <summary>
+        /// As <see cref="BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary{string, float})"/>, naming
+        /// the ability instead of a grant: the attempt goes to the first of its grants, in ascending handle order, that
+        /// passes the synchronous checks (<see cref="ActivationAttempt.Handle"/> tells which). It is Rejected when none does.
+        /// </summary>
         public ActivationAttempt BeginActivation(string attemptId, string abilityName, double? timeoutMs = null,
             IReadOnlyDictionary<string, float> setByCaller = null)
+            => BeginActivationCore(attemptId, false, abilityName, AbilitySpecHandle.Invalid, timeoutMs, setByCaller);
+
+        private ActivationAttempt BeginActivationCore(string attemptId, bool byHandle, string abilityName, AbilitySpecHandle handle,
+            double? timeoutMs, IReadOnlyDictionary<string, float> setByCaller)
         {
             EnsureInitialized();
             ThrowIfCommitting(nameof(BeginActivation));
@@ -408,28 +523,47 @@ namespace Jbltx.Ugas.Runtime
 
             if (_attempts.TryGetValue(attemptId, out var known))
             {
-                if (!known.SamePayload(abilityName, timeout, setByCaller))
+                if (!known.SamePayload(byHandle, abilityName, handle, timeout, setByCaller))
                     throw new UgasActivationException(ActivationError.IdentityReused);
                 return known; // retransmission: whatever became of the attempt
             }
             if (_attempts.Count >= MaxActivationRequests) throw new UgasActivationException(ActivationError.BudgetExhausted);
 
             double now = MonotonicMillis;
-            var attempt = new ActivationAttempt(attemptId, abilityName, timeout, now + timeout, _attemptsInStartOrder.Count, setByCaller);
+            var attempt = new ActivationAttempt(attemptId, abilityName, handle, byHandle, timeout, now + timeout,
+                _attemptsInStartOrder.Count, setByCaller);
             _attempts.Add(attemptId, attempt);
             _attemptsInStartOrder.Add(attempt);
+
+            List<GameplayAbility> candidates;
+            if (byHandle)
+            {
+                candidates = new List<GameplayAbility>(1);
+                var g = GetAbility(handle);
+                if (g != null) candidates.Add(g);
+            }
+            else
+            {
+                candidates = new List<GameplayAbility>();
+                for (int i = 0; i < _grants.Count; i++)
+                    if (string.Equals(_grants[i].Definition.AbilityName, abilityName, StringComparison.Ordinal)) candidates.Add(_grants[i]);
+            }
 
             // A transaction too: the Pending (or Rejected) notification goes through the same queue as every
             // later lifecycle event, so a subscriber that resolves or cancels at once cannot overtake it.
             BeginTx();
             try
             {
-                _abilities.TryGetValue(abilityName ?? "", out var ability);
-                bool admissible;
+                GameplayAbility ability = null;
                 try
                 {
-                    admissible = !_destroyed && ability != null && ability.State == AbilityState.Granted && !IsBlockedByActiveAbility(ability)
-                        && ability.MeetsActivationRequirements(this, attempt.SetByCaller);
+                    for (int i = 0; i < candidates.Count && ability == null && !_destroyed; i++)
+                    {
+                        var c = candidates[i];
+                        if (c.State == AbilityState.Granted && !IsBlockedByActiveAbility(c)
+                            && c.MeetsActivationRequirements(this, attempt.SetByCaller))
+                            ability = c;
+                    }
                 }
                 catch
                 {
@@ -437,12 +571,13 @@ namespace Jbltx.Ugas.Runtime
                     if (attempt.Phase == ActivationPhase.Pending) Terminalize(attempt, ActivationOutcome.Rejected);
                     throw;
                 }
-                if (!admissible)
+                if (ability == null)
                 {
                     Terminalize(attempt, ActivationOutcome.Rejected);
                     return attempt;
                 }
                 attempt.Ability = ability;
+                attempt.Handle = ability.Handle;
                 ability.EnterPendingConfirmation();
                 Notify(attempt, ActivationEvent.Pending);
                 return attempt;
@@ -655,7 +790,7 @@ namespace Jbltx.Ugas.Runtime
         private bool CanCommit(ActivationAttempt attempt)
         {
             var ability = attempt.Ability;
-            return ability != null && _abilities.TryGetValue(attempt.AbilityName, out var current) && current == ability
+            return ability != null && _grantsByHandle.TryGetValue(ability.Handle, out var current) && current == ability
                 && ability.State == AbilityState.PendingConfirmation
                 && !IsBlockedByActiveAbility(ability)
                 && ability.MeetsActivationRequirements(this, attempt.SetByCaller)
@@ -741,29 +876,51 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Ungrants an ability: retires its attempts in start order (pending ones are Cancelled, an active one
-        /// ends, keeping its cost and cooldown), then leaves it NotGranted. Returns false when it was not granted.
+        /// Ungrants the grant <paramref name="handle"/> (§8.6 case 5): retires its attempts in start order (pending ones
+        /// are Cancelled, an active one is cancelled, keeping its cost and cooldown), then removes it. Its handle is
+        /// never reissued, except after a restore of a save captured before it was issued (§14.4 step 3). Returns false
+        /// when no such grant exists.
         /// </summary>
-        public bool UngrantAbility(string abilityName)
+        public bool RemoveAbility(AbilitySpecHandle handle)
         {
             EnsureInitialized();
-            if (abilityName == null || !_abilities.TryGetValue(abilityName, out var ability)) return false;
+            if (!_grantsByHandle.TryGetValue(handle, out var ability)) return false;
             if (InTx)
             {
                 // Ungranting mid-commit would tear the ability out from under the commit: it runs once that settles.
-                DeferRequest(() => UngrantAbility(abilityName));
+                DeferRequest(() => RemoveAbility(handle));
                 return true;
             }
             BeginTx();
             try
             {
                 // Unavailable first: a retirement callback (held until the end anyway) cannot start a new attempt on it.
-                _abilities.Remove(abilityName);
+                RemoveGrant(ability);
                 RetireAttempts(a => a.Ability == ability);
                 ability.Ungrant();
             }
             finally { EndTx(); }
             return true;
+        }
+
+        /// <summary>
+        /// Ungrants every grant of the ability named <paramref name="abilityName"/>, in ascending handle order, as
+        /// <see cref="RemoveAbility"/> does each. Returns false when it had no grant.
+        /// </summary>
+        [Obsolete("Use RemoveAbility(handle) for each grant (§4.5).")]
+        public bool UngrantAbility(string abilityName)
+        {
+            EnsureInitialized();
+            if (abilityName == null) return false;
+            var handles = GetAbilityHandles(abilityName);
+            for (int i = 0; i < handles.Count; i++) RemoveAbility(handles[i]);
+            return handles.Count > 0;
+        }
+
+        private void RemoveGrant(GameplayAbility ability)
+        {
+            _grantsByHandle.Remove(ability.Handle);
+            _grants.Remove(ability);
         }
 
         /// <summary>Ungrants every ability, retiring all live attempts in the order they were started.</summary>
@@ -778,8 +935,9 @@ namespace Jbltx.Ugas.Runtime
             BeginTx();
             try
             {
-                var abilities = new List<GameplayAbility>(_abilities.Values);
-                _abilities.Clear(); // unavailable before any retirement
+                var abilities = new List<GameplayAbility>(_grants);
+                _grants.Clear(); // unavailable before any retirement
+                _grantsByHandle.Clear();
                 RetireAttempts(_ => true);
                 for (int i = 0; i < abilities.Count; i++) abilities[i].Ungrant();
             }
@@ -954,7 +1112,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var identity = ability.AbilityTags;
             if (identity.Count == 0) return false;
-            foreach (var other in _abilities.Values)
+            foreach (var other in _grants)
             {
                 if (other == ability || other.State != AbilityState.Active) continue;
                 if (TagsIntersect(other.BlockAbilitiesWithTags, identity)) return true;
@@ -967,7 +1125,7 @@ namespace Jbltx.Ugas.Runtime
         {
             if (activator.CancelAbilitiesWithTags.Count == 0) return;
             List<GameplayAbility> toCancel = null;
-            foreach (var other in _abilities.Values)
+            foreach (var other in _grants)
             {
                 if (other == activator || other.State != AbilityState.Active) continue;
                 if (TagsIntersect(activator.CancelAbilitiesWithTags, other.AbilityTags))
@@ -1233,7 +1391,7 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 ticking.Clear();
-                ticking.AddRange(_abilities.Values);
+                ticking.AddRange(_grants);
                 for (int i = 0; i < ticking.Count; i++) ticking[i].TickTasks(deltaSeconds);
             }
             finally { ticking.Clear(); _tickScratch = ticking; }
@@ -1330,8 +1488,9 @@ namespace Jbltx.Ugas.Runtime
                 });
             }
 
-            foreach (var ability in _abilities.Values)
-                snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level });
+            foreach (var ability in _grants)
+                snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
+            snapshot.LastGrantHandle = _lastGrantHandle;
 
             // Directly-granted (loose) tags: owned explicit tags NOT contributed by an active effect's
             // GrantedTags (§14.2 / §7) — lifecycle, class, faction, quest flags. Effect-granted tags are
@@ -1405,6 +1564,81 @@ namespace Jbltx.Ugas.Runtime
         /// owned tags are rederived. Restore onto a controller with the same attribute sets registered; its
         /// non-generated active and queued effects are replaced by the snapshot's.
         /// </summary>
+        private static bool SameAbility(GameplayAbility grant, GameplayAbilityDefinition ability) =>
+            string.Equals(grant.Definition.AbilityName, ability.AbilityName, StringComparison.Ordinal);
+
+        // A kept grant takes the saved level and input binding (§14.4 step 3, §14.2 SerializedAbilityGrant).
+        private static void TakeSavedGrant(GameplayAbility grant, AbilityGrant saved)
+        {
+            grant.Level = Mathf.Max(1, saved.Level);
+            grant.InputID = string.IsNullOrEmpty(saved.InputID) ? null : saved.InputID;
+        }
+
+        // §14.4.1: a grant handle used twice, or a LastGrantHandle below a grant handle, refuses the load.
+        private static void ValidateGrantHandles(GCSnapshot snapshot)
+        {
+            var seen = new HashSet<AbilitySpecHandle>();
+            ulong greatest = 0;
+            foreach (var g in snapshot.GrantedAbilities)
+            {
+                if (!g.Handle.IsValid) continue;
+                if (!seen.Add(g.Handle))
+                    throw new UgasException($"Snapshot grant handle {g.Handle.Value} is used twice (§14.4.1).");
+                if (g.Handle.Value > greatest) greatest = g.Handle.Value;
+            }
+            if (snapshot.LastGrantHandle != 0 && snapshot.LastGrantHandle < greatest)
+                throw new UgasException($"Snapshot LastGrantHandle {snapshot.LastGrantHandle} is below its grant handle {greatest} (§14.4.1).");
+        }
+
+        // §14.4 step 3. A restore replaces the grants (§14.4): each saved grant takes its Handle again. A live grant
+        // is kept only when it already has a saved grant's handle and ability; every other live grant belongs to the
+        // replaced state and goes, so no live grant holds a saved handle. The grant sequence is then set to
+        // LastGrantHandle (absent: the greatest saved handle), also when that is lower than the last handle issued
+        // here: handles issued after the capture may be issued again, as on a fresh controller loading the save.
+        // Older records without a handle are granted last, above it.
+        private void RestoreGrants(GCSnapshot snapshot)
+        {
+            var records = snapshot.GrantedAbilities;
+            var keep = new HashSet<GameplayAbility>();
+            ulong greatest = 0;
+            for (int i = 0; i < records.Count; i++)
+            {
+                var g = records[i];
+                if (g.Ability == null || !g.Handle.IsValid) continue;
+                if (g.Handle.Value > greatest) greatest = g.Handle.Value;
+                var here = GetAbility(g.Handle);
+                if (here != null && SameAbility(here, g.Ability)) { keep.Add(here); TakeSavedGrant(here, g); }
+            }
+
+            // One transaction: the cancel/end callbacks of the removed grants run only after every saved grant and the
+            // grant sequence are restored, so a grant made from a callback takes a handle above them.
+            var gone = new List<GameplayAbility>();
+            foreach (var a in _grants) if (!keep.Contains(a)) gone.Add(a);
+            BeginTx();
+            try
+            {
+                for (int i = 0; i < gone.Count; i++) RemoveGrant(gone[i]);
+                if (gone.Count > 0) RetireAttempts(a => gone.Contains(a.Ability));
+                for (int i = 0; i < gone.Count; i++) gone[i].Ungrant();
+
+                for (int i = 0; i < records.Count; i++)
+                {
+                    var g = records[i];
+                    if (g.Ability == null || !g.Handle.IsValid || _grantsByHandle.ContainsKey(g.Handle)) continue;
+                    GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, g.Handle);
+                }
+                _lastGrantHandle = snapshot.LastGrantHandle != 0 ? snapshot.LastGrantHandle : greatest;
+
+                for (int i = 0; i < records.Count; i++)
+                {
+                    var g = records[i];
+                    if (g.Ability == null || g.Handle.IsValid) continue;
+                    GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, AbilitySpecHandle.Invalid);
+                }
+            }
+            finally { EndTx(); }
+        }
+
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
             ThrowIfCommitting(nameof(RestoreSnapshot));
@@ -1413,6 +1647,7 @@ namespace Jbltx.Ugas.Runtime
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
             var queues = ValidateQueues(snapshot);
+            ValidateGrantHandles(snapshot);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -1466,12 +1701,9 @@ namespace Jbltx.Ugas.Runtime
             // its successors were queued, so nothing promoted them: give each such queue its head now.
             _effects.PromoteHeadlessQueues();
 
-            // 3. Re-grant abilities not already present (effect-granted ones come back via step 2).
-            for (int i = 0; i < snapshot.GrantedAbilities.Count; i++)
-            {
-                var g = snapshot.GrantedAbilities[i];
-                if (g.Ability != null && GetAbility(g.Ability.AbilityName) == null) GrantAbility(g.Ability, g.Level);
-            }
+            // 3. Restore the grants (§14.4 step 3): one grant per record, each under its saved handle; the grant
+            // sequence goes back to the save's LastGrantHandle.
+            RestoreGrants(snapshot);
 
             // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
             // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.

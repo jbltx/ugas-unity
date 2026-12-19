@@ -94,7 +94,7 @@ namespace Jbltx.Ugas.Tests.Editor
             owner.RegisterEffect(Effect("GE_AddMaterials", "Materials", 5f, DurationPolicy.Instant));
             owner.GrantAbility(AbilityWithTask("GA_Gather", "ApplyEffectToOwner", "GE_AddMaterials"));
 
-            Assert.That(owner.TryActivateAbility("GA_Gather"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_Gather"), Is.True);
             owner.Tick(0.016f); // runs the ability's tasks
             Assert.That(owner.GetBaseValue("Materials"), Is.EqualTo(5f).Within(1e-4f), "gather payload added materials");
         }
@@ -108,7 +108,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(owner.GetCurrentValue("MaxHealth"), Is.EqualTo(150f).Within(1e-4f), "buff active");
 
             owner.GrantAbility(AbilityWithTask("GA_Dispel", "RemoveEffectFromOwner", "GE_Buff"));
-            Assert.That(owner.TryActivateAbility("GA_Dispel"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_Dispel"), Is.True);
             owner.Tick(0.016f);
             Assert.That(owner.GetCurrentValue("MaxHealth"), Is.EqualTo(100f).Within(1e-4f), "dispel payload removed the buff");
         }
@@ -129,7 +129,7 @@ namespace Jbltx.Ugas.Tests.Editor
             }, null, null);
             owner.GrantAbility(so);
 
-            Assert.That(owner.TryActivateAbility("GA_TimedGather"), Is.True);
+            Assert.That(owner.TryActivateAbilityByName("GA_TimedGather"), Is.True);
             var ability = owner.GetAbility("GA_TimedGather");
 
             // Before the wait elapses, the payload must NOT have run (the F1 bug fired it on tick 1).
@@ -179,7 +179,7 @@ namespace Jbltx.Ugas.Tests.Editor
             }, null, null);
             attacker.GrantAbility(fire);
 
-            Assert.That(attacker.TryActivateAbility("GA_Fire"), Is.True);
+            Assert.That(attacker.TryActivateAbilityByName("GA_Fire"), Is.True);
             attacker.Tick(0.016f);
 
             Assert.That(enemy.GetCurrentValue("Health"), Is.EqualTo(80f).Within(1e-4f), "shot hit the nearest hostile");

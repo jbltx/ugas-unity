@@ -79,7 +79,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
             _spawned.Add(so);
             so.Populate(name, default, new List<AbilityTaskDefinition>(tasks), null, null);
-            return gc.GrantAbility(so);
+            return gc.GetAbility(gc.GrantAbility(so));
         }
 
         private static List<string> Record(UgasController gc)
@@ -128,7 +128,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var log = Record(gc);
             var ability = Grant(gc, "GA_Chain", Apply("GE_Buff"), Wait(0.3), Wait(0.7), Apply("GE_Hit"), Apply("GE_Mark"));
 
-            Assert.That(gc.TryActivateAbility("GA_Chain"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_Chain"), Is.True);
             Run(gc, 2.0, mode);
 
             CollectionAssert.AreEqual(new[]
@@ -150,7 +150,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 var log = Record(gc);
                 gc.ApplyEffect(gc.ResolveEffect("GE_Decay"));
                 var ability = Grant(gc, "GA", Wait(0.3), Apply("GE_Hit"), Wait(0.45), Apply("GE_Hit"));
-                gc.TryActivateAbility("GA");
+                gc.TryActivateAbilityByName("GA");
                 if (tenths) for (int i = 0; i < 10; i++) gc.Tick(0.1f);
                 else gc.Tick(1.0f);
                 gc.Effects.CloseInstant();
@@ -172,7 +172,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f, requires: "State.Buff");
             Grant(gc, "GA", Apply("GE_Buff"), Wait(2), Apply("GE_Hit"));
 
-            gc.TryActivateAbility("GA");
+            gc.TryActivateAbilityByName("GA");
             Run(gc, 3.0, mode);
 
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the wait completes before the buff's expiry at 2");
@@ -187,7 +187,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(gc.ResolveEffect("GE_Decay"));
             gc.Tick(0.5f);
             Grant(gc, "GA_Eat", Wait(1.5), Apply("GE_Eat"));
-            gc.TryActivateAbility("GA_Eat");
+            gc.TryActivateAbilityByName("GA_Eat");
 
             Run(gc, 1.5, mode);
 
@@ -202,7 +202,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Effect(gc, "GE_Done", DurationPolicy.Infinite, grants: "State.Done");
             Effect(gc, "GE_Probe", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
             Grant(gc, "GA", Wait(1), Apply("GE_Done"));
-            gc.TryActivateAbility("GA");
+            gc.TryActivateAbilityByName("GA");
 
             gc.Tick(1f);
             Assert.That(gc.OwnedTags.HasTag("State.Done"), Is.False, "the wait due at 1 is still pending");
@@ -218,7 +218,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = Owner();
             Effect(gc, "GE_Done", DurationPolicy.Infinite, grants: "State.Done");
             var ability = Grant(gc, "GA", Wait(1), Apply("GE_Done"));
-            gc.TryActivateAbility("GA");
+            gc.TryActivateAbilityByName("GA");
 
             gc.Tick(1f);
             ability.CancelAbility();
@@ -235,7 +235,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = Owner();
             Effect(gc, "GE_Decay", DurationPolicy.Infinite, period: 1, attribute: "Health", amount: -10f);
             Grant(gc, "GA", Apply("GE_Decay"), Wait(2), Remove("GE_Decay"));
-            gc.TryActivateAbility("GA");
+            gc.TryActivateAbilityByName("GA");
 
             Run(gc, 3.0, mode);
 
@@ -252,9 +252,9 @@ namespace Jbltx.Ugas.Tests.Editor
             Grant(gc, "GA_A", Wait(1), Apply("GE_A"));
             Grant(gc, "GA_B", Wait(0.6), Apply("GE_B"));
 
-            gc.TryActivateAbility("GA_A");
+            gc.TryActivateAbilityByName("GA_A");
             gc.Tick(0.4f);
-            gc.TryActivateAbility("GA_B"); // due at 0.4 + 0.6 = 1, but began waiting after A
+            gc.TryActivateAbilityByName("GA_B"); // due at 0.4 + 0.6 = 1, but began waiting after A
             Run(gc, 1.6, mode);
 
             CollectionAssert.AreEqual(new[] { "Applied GE_A @1", "Applied GE_B @1" }, log);
@@ -272,8 +272,8 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(gc.ResolveEffect("GE_Decay"));
             Grant(gc, "GA_Eat", TagAdded("State.Ready"), Apply("GE_Eat"));
             Grant(gc, "GA_Ready", Wait(2), Apply("GE_Ready"));
-            gc.TryActivateAbility("GA_Eat");
-            gc.TryActivateAbility("GA_Ready");
+            gc.TryActivateAbilityByName("GA_Eat");
+            gc.TryActivateAbilityByName("GA_Ready");
 
             Run(gc, 3.0, mode);
 
@@ -291,8 +291,8 @@ namespace Jbltx.Ugas.Tests.Editor
             var log = Record(gc);
             Grant(gc, "GA_P", TagAdded("State.Go"), Apply("GE_P"));
             Grant(gc, "GA_Q", TagAdded("State.Go"), Apply("GE_Q"));
-            gc.TryActivateAbility("GA_Q");
-            gc.TryActivateAbility("GA_P");
+            gc.TryActivateAbilityByName("GA_Q");
+            gc.TryActivateAbilityByName("GA_P");
 
             gc.ApplyEffect(gc.ResolveEffect("GE_Go"));
 
@@ -307,7 +307,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.GrantTag("State.Go");
             var ability = Grant(gc, "GA", TagAdded("State.Go"), Apply("GE_P"));
 
-            Assert.That(gc.TryActivateAbility("GA"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA"), Is.True);
 
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f));
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
@@ -322,7 +322,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var log = Record(gc);
             var ability = Grant(gc, "GA", Apply("GE_Stun"), TagRemoved("State.Stunned"), Apply("GE_P"));
 
-            gc.TryActivateAbility("GA");
+            gc.TryActivateAbilityByName("GA");
             Assert.That(ability.State, Is.EqualTo(AbilityState.Active));
             Run(gc, 2.0, mode);
 
@@ -339,9 +339,9 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(gc.ResolveEffect("GE_X"));
             var waiter = Grant(gc, "GA_W", TagRemoved("State.X"), Apply("GE_P"));
             Grant(gc, "GA_S", Remove("GE_X"), Apply("GE_X"));
-            gc.TryActivateAbility("GA_W");
+            gc.TryActivateAbilityByName("GA_W");
 
-            gc.TryActivateAbility("GA_S");
+            gc.TryActivateAbilityByName("GA_S");
 
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(1f), "the removal met the wait");
             Assert.That(waiter.State, Is.EqualTo(AbilityState.Granted));
@@ -359,10 +359,10 @@ namespace Jbltx.Ugas.Tests.Editor
             Grant(gc, "GA_A", TagRemoved("State.X"), Apply("GE_X"));
             Grant(gc, "GA_B", TagRemoved("State.X"), Apply("GE_P"));
             Grant(gc, "GA_R", Remove("GE_X"));
-            gc.TryActivateAbility("GA_A");
-            gc.TryActivateAbility("GA_B");
+            gc.TryActivateAbilityByName("GA_A");
+            gc.TryActivateAbilityByName("GA_B");
 
-            gc.TryActivateAbility("GA_R");
+            gc.TryActivateAbilityByName("GA_R");
 
             CollectionAssert.AreEqual(new[] { "Applied GE_X @0", "Removed GE_X @0", "Applied GE_X @0", "Applied GE_P @0" }, log);
         }
@@ -431,7 +431,7 @@ namespace Jbltx.Ugas.Tests.Editor
             waiter.Grant(gc);
             Assert.That(waiter.TryActivate(gc), Is.True);
 
-            Assert.Throws<InvalidOperationException>(() => gc.TryActivateAbility("GA_Go"));
+            Assert.Throws<InvalidOperationException>(() => gc.TryActivateAbilityByName("GA_Go"));
 
             var log = Record(gc);
             gc.ApplyEffect(gc.ResolveEffect("GE_P"));
@@ -472,7 +472,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var cost = Effect(gc, "GE_Cost", DurationPolicy.Infinite, grants: "State.Paid");
             Effect(gc, "GE_Mark", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
             Grant(gc, "GA_W", TagAdded("State.Paid"), Apply("GE_Mark"));
-            gc.TryActivateAbility("GA_W");
+            gc.TryActivateAbilityByName("GA_W");
 
             var aso = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
             _spawned.Add(aso);
@@ -505,7 +505,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(waiter.TryActivate(gc), Is.True);
             var go = Grant(gc, "GA_Go", Apply("GE_Go"));
 
-            Assert.Throws<InvalidOperationException>(() => gc.TryActivateAbility("GA_Go"));
+            Assert.Throws<InvalidOperationException>(() => gc.TryActivateAbilityByName("GA_Go"));
             Assert.That(go.State, Is.EqualTo(AbilityState.Granted), "the task completed and the ability ended");
         }
 
@@ -524,7 +524,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(x);
             var log = Record(gc);
             Grant(gc, "GA_W", TagRemoved("State.X"), Apply("GE_P"));
-            Assert.That(gc.TryActivateAbility("GA_W"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_W"), Is.True);
 
             Run(gc, 1.5, "One");
 
@@ -546,7 +546,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(x);
             gc.ApplyEffect(x);
             Grant(gc, "GA_A", TagRemoved("State.X"), TagAdded("State.X"), Apply("GE_P"));
-            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_A"), Is.True);
             var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
             _spawned.Add(so);
             so.Populate("GA_T", default, new List<AbilityTaskDefinition> { TagRemoved("State.X") }, null, null);
@@ -581,8 +581,8 @@ namespace Jbltx.Ugas.Tests.Editor
                 armed = false;
                 gc.Effects.CloseInstant();
             };
-            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
-            Assert.That(gc.TryActivateAbility("GA_B"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_A"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_B"), Is.True);
 
             Run(gc, 1.0, "One");
 
@@ -606,7 +606,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 try { gc.CaptureSnapshot(); }
                 catch (Exception ex) { caught = ex; }
             };
-            Assert.That(gc.TryActivateAbility("GA_A"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_A"), Is.True);
 
             Run(gc, 1.0, "One");
 
@@ -641,7 +641,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 try { gc.CaptureSnapshot(); }
                 catch (Exception ex) { caught = ex; }
             };
-            Assert.That(gc.TryActivateAbility("GA_W"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_W"), Is.True);
 
             Run(gc, 1.5, "One");
 
@@ -684,7 +684,7 @@ namespace Jbltx.Ugas.Tests.Editor
             so.Populate(name, new AbilityTagSet { CancelAbilitiesWithTags = cancels != null ? new List<string> { cancels } : null },
                 new List<AbilityTaskDefinition>(tasks), null, cooldown);
             if (cooldown != null) so.BindEffects(null, gc.ResolveEffect(cooldown));
-            return gc.GrantAbility(so);
+            return gc.GetAbility(gc.GrantAbility(so));
         }
 
         private GameplayAbility GrantTagged(UgasController gc, string name, string abilityTag, params AbilityTaskDefinition[] tasks)
@@ -692,7 +692,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
             _spawned.Add(so);
             so.Populate(name, new AbilityTagSet { AbilityTags = new List<string> { abilityTag } }, new List<AbilityTaskDefinition>(tasks), null, null);
-            return gc.GrantAbility(so);
+            return gc.GetAbility(gc.GrantAbility(so));
         }
 
         [Test]
@@ -703,9 +703,9 @@ namespace Jbltx.Ugas.Tests.Editor
             Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
             var light = GrantTagged(gc, "GA_Light", "Ability.Light", TagAdded("State.Go"), Apply("GE_P"));
             GrantCanceller(gc, "GA_Heavy", "Ability.Light", null, Apply("GE_Go"));
-            gc.TryActivateAbility("GA_Light");
+            gc.TryActivateAbilityByName("GA_Light");
 
-            Assert.That(gc.TryActivateAbility("GA_Heavy"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_Heavy"), Is.True);
 
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(0f), "light was cancelled before heavy granted State.Go");
             Assert.That(light.State, Is.EqualTo(AbilityState.Granted));
@@ -719,7 +719,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
             var light = GrantTagged(gc, "GA_Light", "Ability.Light", TagAdded("State.Go"), Apply("GE_P"));
             GrantCanceller(gc, "GA_Heavy", "Ability.Light", null, Apply("GE_Go"));
-            gc.TryActivateAbility("GA_Light");
+            gc.TryActivateAbilityByName("GA_Light");
 
             gc.BeginActivation("H", "GA_Heavy");
             Assert.That(gc.ResolveActivation("H", true), Is.EqualTo(ActivationOutcome.Accepted));
@@ -737,8 +737,8 @@ namespace Jbltx.Ugas.Tests.Editor
             Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f, requires: "State.Window");
             Grant(gc, "GA_A", TagAdded("State.Go"), Apply("GE_Window"), Remove("GE_Window"));
             Grant(gc, "GA_B", TagAdded("State.Window"), Apply("GE_Hit"));
-            gc.TryActivateAbility("GA_A");
-            gc.TryActivateAbility("GA_B");
+            gc.TryActivateAbilityByName("GA_A");
+            gc.TryActivateAbilityByName("GA_B");
 
             gc.ApplyEffect(gc.ResolveEffect("GE_Go"));
 
@@ -778,12 +778,12 @@ namespace Jbltx.Ugas.Tests.Editor
             Effect(gc, "GE_Buff", DurationPolicy.Infinite, attribute: "MaxHealth", amount: 50f);
             var ability = Grant(gc, "GA", Apply("GE_Hit"), Apply("GE_Buff"), Apply("GE_Hit"), Remove("GE_Buff"), Wait(0), Apply("GE_Hit"));
 
-            Assert.That(gc.TryActivateAbility("GA"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA"), Is.True);
 
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(3f));
             Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(100f));
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "ended before TryActivateAbility returned");
-            Assert.That(gc.TryActivateAbility("GA"), Is.True, "re-activatable at once");
+            Assert.That(gc.TryActivateAbilityByName("GA"), Is.True, "re-activatable at once");
             Assert.That(gc.GetBaseValue("Materials"), Is.EqualTo(6f));
         }
     }

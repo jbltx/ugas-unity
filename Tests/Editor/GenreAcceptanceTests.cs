@@ -288,7 +288,7 @@ namespace Jbltx.Ugas.Tests.Editor
             }, null, null);
 
             barbarian.GrantAbility(whirlwind);
-            Assert.That(barbarian.TryActivateAbility("GA_Whirlwind"), Is.True, "no cost/cooldown/requirement → activates");
+            Assert.That(barbarian.TryActivateAbilityByName("GA_Whirlwind"), Is.True, "no cost/cooldown/requirement → activates");
             barbarian.Tick(0.016f); // ticks the ability's tasks → the AoE fires
 
             Assert.That(goblinA.GetBaseValue("Health"), Is.EqualTo(82f).Within(1e-4f), "source-scaled by the attacker's WeaponDamage (18), not the goblin's own 5");

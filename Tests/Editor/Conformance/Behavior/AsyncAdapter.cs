@@ -106,7 +106,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 if (a.Phase == ActivationPhase.Active)
                 {
                     active.Add(a.Id);
-                    var ability = _gc.GetAbility(a.AbilityName);
+                    var ability = _gc.GetAbility(a.Handle);
                     if (ability != null && ability.HoldsActivationOwnedTags(_gc)) tags.Add(a.Id);
                 }
                 if (a.Outcome.HasValue) terminal[a.Id] = a.Outcome.Value.ToString();

@@ -118,7 +118,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var saves = new Dictionary<string, GCSnapshot>();
                 var activated = new Dictionary<int, GameplayAbility>();
                 // The grant each `grant` entry made, for its `ungrant_at` and for an `activate` whose handle names it.
-                var granted = new Dictionary<int, GameplayAbility>();
+                var granted = new Dictionary<int, AbilitySpecHandle>();
                 // The entry whose attempt each ability is running: `cancel_at` cancels that attempt only, so a cancel
                 // for an attempt that ended and was followed by another activation is a no-op.
                 var attempt = new Dictionary<GameplayAbility, int>();
@@ -152,17 +152,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                         else if (entry.Grant != null)
                         {
-                            // Title code's GrantAbility (§4.5). The runtime keeps no InputID on a grant it is given.
+                            // Title code's GrantAbility (§4.5), with the entry's InputID.
                             if (!world.Abilities.TryGetValue(entry.Grant, out var def))
                                 throw new InvalidOperationException($"{s.Id}: no ability named '{entry.Grant}'");
-                            granted[entry.Index] = actor.Gc.GrantAbility(def, entry.Level);
-                            if (entry.Input != null) Note(world, $"`grant` {entry.Grant} input {entry.Input} (no InputID on a title grant, §4.5)");
+                            granted[entry.Index] = actor.Gc.GrantAbility(def, entry.Level, entry.Input);
                         }
                         else if (entry.Trigger != null)
                         {
-                            // §11.9 rule 4 attempts every grant bound to the Action; the runtime binds an Action to one
-                            // ability name through an input router and keeps no InputID per grant, so nothing is attempted.
-                            Note(world, $"`trigger` {entry.Trigger} (no InputID fan-out over grants, §11.9 rule 4)");
+                            // §11.9 rule 4: every grant bound to the Action is attempted, in grant order.
+                            actor.Gc.TryActivateAbilitiesByInputID(entry.Trigger);
                         }
                         else if (entry.Ungrant != null)
                         {
@@ -175,14 +173,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             // The entry's `target` is the activation's target data (§4.5): §8.3 range, §10.8 rule 1.
                             var target = entry.Target != null ? Of(entry.Target).Gc : null;
                             bool? ok = null;
-                            if (entry.Handle == null) ok = actor.Gc.TryActivateAbility(entry.Activate, target);
-                            else if (GrantOf(s, entry, actor.Gc, granted) is GameplayAbility grant)
-                                ok = actor.Gc.GetAbility(entry.Activate) == grant && actor.Gc.TryActivateAbility(entry.Activate, target);
+                            AbilitySpecHandle grant = AbilitySpecHandle.Invalid;
+                            HashSet<GameplayAbility> wasActive = null;
+                            if (entry.Handle == null)
+                            {
+                                wasActive = ActiveGrants(actor.Gc, entry.Activate);
+                                ok = actor.Gc.TryActivateAbilityByName(entry.Activate, target);
+                            }
+                            else if ((grant = GrantOf(s, entry, actor.Gc, granted)).IsValid)
+                                ok = actor.Gc.TryActivateAbility(grant, target);
                             else
-                                Note(world, $"`activate` {entry.Activate} by handle {MiniJson.Write(entry.Handle)} (one grant per ability name, none held by an effect)");
+                                Note(world, $"`activate` {entry.Activate} by handle {MiniJson.Write(entry.Handle)} (no grant held by an effect instance, §9.8)");
                             if (ok == true)
                             {
-                                var started = actor.Gc.GetAbility(entry.Activate);
+                                var started = grant.IsValid ? actor.Gc.GetAbility(grant) : NewlyActive(actor.Gc, entry.Activate, wasActive);
                                 activated[entry.Index] = started;
                                 attempt[started] = entry.Index;
                             }
@@ -205,9 +209,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         if (entry.RemoveAt is double r && Same(r, t) && handles.TryGetValue(entry.Index, out var h) && h.HasValue)
                             Of(entry.Actor).Gc.RemoveEffect(h.Value);
                         // RemoveAbility on the grant the entry made; nothing happens when it is no longer held.
-                        if (entry.UngrantAt is double u && Same(u, t) && granted.TryGetValue(entry.Index, out var g)
-                            && Of(entry.Actor).Gc.GetAbility(entry.Grant) == g)
-                            Of(entry.Actor).Gc.UngrantAbility(entry.Grant);
+                        if (entry.UngrantAt is double u && Same(u, t) && granted.TryGetValue(entry.Index, out var g))
+                            Of(entry.Actor).Gc.RemoveAbility(g);
                         if (entry.CancelAt is double c && Same(c, t) && activated.TryGetValue(entry.Index, out var a)
                             && a.State == AbilityState.Active && attempt.TryGetValue(a, out var owner) && owner == entry.Index)
                             a.CancelAbility();
@@ -361,29 +364,54 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         // The checks observed at one moment (`at`, `before` or `after` an entry): `state` and `grants`.
         private static bool IsMoment(Dictionary<string, object> x) => (string)x["check"] == "state" || (string)x["check"] == "grants";
 
-        // The grant an `activate` handle names, when the runtime can tell it: the one a `grant` entry made, or the
-        // first (only) grant of the ability. A grant an effect instance holds (`held_by`) does not exist here.
-        private static GameplayAbility GrantOf(Scenario s, TimelineEntry entry, UgasController gc, Dictionary<int, GameplayAbility> granted)
+        // The grant an `activate` handle names: the one a `grant` entry made, or the n-th grant of the ability in
+        // grant order. A grant an effect instance holds (`held_by`) does not exist here: the runtime's effects make none.
+        private static AbilitySpecHandle GrantOf(Scenario s, TimelineEntry entry, UgasController gc, Dictionary<int, AbilitySpecHandle> granted)
         {
             if (entry.Handle.TryGetValue("grant", out var id))
-                return granted.TryGetValue(s.Entry((string)id).Index, out var g) ? g : null;
-            if (entry.Handle.TryGetValue("position", out var pos) && Scenario.Num(pos) == 0)
-                return gc.GetAbility(entry.Activate);
-            return null;
+                return granted.TryGetValue(s.Entry((string)id).Index, out var g) ? g : AbilitySpecHandle.Invalid;
+            if (entry.Handle.TryGetValue("position", out var pos))
+            {
+                var handles = gc.GetAbilityHandles(entry.Activate);
+                int n = (int)Scenario.Num(pos);
+                return n >= 0 && n < handles.Count ? handles[n] : AbilitySpecHandle.Invalid;
+            }
+            return AbilitySpecHandle.Invalid;
         }
 
-        private static readonly System.Reflection.FieldInfo AbilitiesField =
-            typeof(UgasController).GetField("_abilities", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        private static HashSet<GameplayAbility> ActiveGrants(UgasController gc, string ability)
+        {
+            var set = new HashSet<GameplayAbility>();
+            foreach (var h in gc.GetAbilityHandles(ability))
+                if (gc.GetAbility(h) is GameplayAbility a && a.State == AbilityState.Active) set.Add(a);
+            return set;
+        }
 
-        // What GetGrantedAbilities (§4.5) returns. The runtime has no such call and no grant handles yet: read its
-        // grants in the order it holds them. None is held by an effect instance, so none has `held_by`, and a grant
-        // keeps no InputID, so none has `input`.
+        // The grant of the ability an activation by name started: the first, in grant order, that is active now and
+        // was not before the call, so a second grant activated while the first runs is told apart from it.
+        private static GameplayAbility NewlyActive(UgasController gc, string ability, HashSet<GameplayAbility> wasActive)
+        {
+            GameplayAbility firstActive = null;
+            foreach (var h in gc.GetAbilityHandles(ability))
+            {
+                if (!(gc.GetAbility(h) is GameplayAbility a) || a.State != AbilityState.Active) continue;
+                if (!wasActive.Contains(a)) return a;
+                if (firstActive == null) firstActive = a;
+            }
+            return firstActive ?? gc.GetAbility(ability);
+        }
+
+        // What GetGrantedAbilities (§4.5) returns, in grant order. None is held by an effect instance, so none has
+        // `held_by`.
         private static Dictionary<string, object> ObserveGrants(UgasController gc)
         {
             var list = new List<object>();
-            if (AbilitiesField?.GetValue(gc) is Dictionary<string, GameplayAbility> abilities)
-                foreach (var a in abilities.Values)
-                    list.Add(new Dictionary<string, object> { ["ability"] = a.Definition.AbilityName, ["level"] = a.Level });
+            foreach (var a in gc.GetGrantedAbilities())
+            {
+                var d = new Dictionary<string, object> { ["ability"] = a.Definition.AbilityName, ["level"] = a.Level };
+                if (!string.IsNullOrEmpty(a.InputID)) d["input"] = a.InputID;
+                list.Add(d);
+            }
             return new Dictionary<string, object> { ["grants"] = list };
         }
 
