@@ -94,22 +94,35 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             doc["ActiveEffects"] = records;
 
-            // The runtime has no grant handles (§8.1): number the grants in order so the document validates.
+            // The grants no instance holds, in grant order, with the handles the runtime issued (§8.1, §14.2).
             var grants = new List<object>();
             for (int i = 0; i < snap.GrantedAbilities.Count; i++)
             {
                 var g = snap.GrantedAbilities[i];
                 if (g.Ability == null) continue;
-                grants.Add(new Dictionary<string, object>
+                var gd = new Dictionary<string, object>
                 {
                     ["AbilityClass"] = g.Ability.AbilityName,
                     ["Level"] = Math.Max(1, g.Level),
-                    ["Handle"] = (grants.Count + 1).ToString(CultureInfo.InvariantCulture),
-                });
+                    ["Handle"] = g.Handle.Value.ToString(CultureInfo.InvariantCulture),
+                };
+                if (!string.IsNullOrEmpty(g.InputID)) gd["InputID"] = g.InputID;
+                grants.Add(gd);
             }
             doc["GrantedAbilities"] = grants;
+            if (snap.LastGrantHandle != 0) doc["LastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
             return doc;
         }
+
+        // A document's grant handle (decimal text, §14.2) as the runtime's handle; its constructor is internal.
+        private static readonly ConstructorInfo GrantHandleCtor = typeof(AbilitySpecHandle).GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(ulong) }, null);
+
+        private static ulong HandleNumber(object text) =>
+            text is string str ? ulong.Parse(str, CultureInfo.InvariantCulture) : (ulong)Scenario.Num(text);
+
+        private static AbilitySpecHandle GrantHandle(object text) =>
+            (AbilitySpecHandle)GrantHandleCtor.Invoke(new object[] { HandleNumber(text) });
 
         public static GCSnapshot Read(Dictionary<string, object> doc, World world, UgasController gc)
         {
@@ -177,8 +190,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var g = (Dictionary<string, object>)o;
                 string name = (string)Required(g, "AbilityClass", "a grant");
                 if (!world.Abilities.TryGetValue(name, out var ability)) throw new Unmappable($"no ability named '{name}'");
-                snap.GrantedAbilities.Add(new AbilityGrant { Ability = ability, Level = (int)Scenario.Num(Required(g, "Level", $"grant '{name}'")) });
+                snap.GrantedAbilities.Add(new AbilityGrant
+                {
+                    Ability = ability,
+                    Level = (int)Scenario.Num(Required(g, "Level", $"grant '{name}'")),
+                    InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
+                    Handle = g.TryGetValue("Handle", out var gh) ? GrantHandle(gh) : AbilitySpecHandle.Invalid,
+                });
             }
+            if (doc.TryGetValue("LastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
             return snap;
         }
 
