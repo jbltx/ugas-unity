@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.21 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.23 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `S44`–`S53` and `E37`–`E52` are listed in `KnownFailures`.
 - `ci/conformance~/run.sh`: `UGAS_ROUNDTRIP=1` also runs the core round-trip pass (§14.1) through the new
   `RoundTrip` test category.
+- Conformance driver (draft.22, draft.23): `destroy` and `advance` timeline entries (with `by`, `as`, `timestamp`),
+  `world.seed`, and inline `Executions` with the conformance calculation `Roll` (one per effect, run as its
+  ExecutionClass). Controller destruction (§4.3), offline advance (§14.5), saved streams (§14.3.6), per-instance effect
+  streams (§9.5) and SourceLastValues (§14.3.2) are not in the runtime yet: series D, `S54`–`S76` and `E53`–`E61` are
+  listed in `KnownFailures`.
 
 ### Added
 

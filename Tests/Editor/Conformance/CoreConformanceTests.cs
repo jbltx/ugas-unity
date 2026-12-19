@@ -94,6 +94,43 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["H13-the-cap-refuses-the-application-and-the-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
             ["H14-a-title-grant-is-not-held"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
             ["H15-an-execution-on-application-grants-before-it-executes"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+
+            // RNG streams and execution results (series D, draft.23)
+            ["D01-an-instance-draws-from-its-own-stream"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+            ["D02-two-instances-do-not-share-a-cursor"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+            ["D03-a-failed-application-still-takes-its-seed"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+            ["D04-an-instant-effect-takes-a-seed-each-time"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+            ["D05-a-waiting-instance-keeps-its-seed"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+            ["D06-a-merge-keeps-the-first-stream"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+            ["D07-an-instant-execution-writes-modifiers-then-results"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+            ["D08-a-periodic-execution-writes-modifiers-then-results"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
+
+            // Offline advance (series S, draft.22)
+            ["S54-an-advance-by-zero-changes-nothing"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S55-an-advance-is-refused"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S56-an-advance-past-an-expiry-removes-the-copies"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S57-starts-at-one-instant-follow-their-predecessors"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S58-a-starter-executes-on-application"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S59-a-record-that-starts-and-expires-in-the-gap"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S60-executions-due-at-the-expiry-and-at-the-end-of-the-gap"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S61-an-infinite-periodic-effect-over-thirty-days"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S62-the-list-is-in-activation-order"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S63-a-starter-ranks-when-its-predecessor-did"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S64-the-advance-writes-the-clock-reading-it-is-given"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S65-an-advanced-save-goes-on-as-live-play"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S66-an-advance-writes-the-last-handles"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S67-an-advance-writes-no-last-grant-handle-of-0"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S68-the-advance-of-a-snapshot-of-another-controller"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S69-a-roll-continues-after-a-load"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+
+            // Saved streams (series S, draft.23)
+            ["S70-a-waiting-record-holds-its-seed"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
+            ["S71-a-written-snapshot-with-streams-loads"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
+            ["S72-a-record-without-its-stream-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
+            ["S73-a-stream-on-an-effect-that-does-not-draw-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
+            ["S74-an-unknown-profile-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
+            ["S75-a-stream-state-above-64-bits-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
+            ["S76-an-advance-leaves-every-stream-as-saved"] = "the runtime has no offline advance (§14.5), and its snapshot keeps no controller or effect Stream (§14.3.6)",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();

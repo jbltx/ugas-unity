@@ -39,6 +39,19 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E50-a-grant-an-instance-holds-is-not-removed-by-handle"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; no grant handles, so `ungrant` names no grant and RemoveAbility is not called (§9.8 rule 5)",
             ["E51-a-title-grant-made-first-is-attempted-first"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; a `trigger` is not delivered: no InputID fan-out over grants (§11.9 rule 4)",
             ["E52-activation-by-handle-runs-the-grant-it-names"] = "the runtime's effects make no grants (§9.8), so the ability an effect lends is never granted; no grant handles, so `activate` by handle {held_by} is not made (§4.5)",
+
+            // Controller destruction (draft.22)
+            ["E53-a-destroyed-controller-removes-its-queue-and-starts-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E54-a-live-source-keeps-its-value-after-the-attempts-are-cancelled"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E55-a-supplied-target-that-no-longer-exists"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E56-calls-on-a-destroyed-controller-change-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E57-a-destruction-does-not-reorder-the-others"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E58-an-effect-outlives-its-destroyed-instigator"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+
+            // Kept source values (draft.22)
+            ["E59-a-record-without-the-kept-source-value-is-refused"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the load is not refused for a missing one, and a refusal carries no §14.4.1 reason",
+            ["E60-a-loaded-record-reads-the-kept-source-value"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): a loaded record reads the live source, not the kept value",
+            ["E61-an-advance-refuses-a-record-without-the-kept-source-value"] = "the runtime has no offline advance (§14.5) and no SourceLastValues (§14.3.2): no advance outcome is observed",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

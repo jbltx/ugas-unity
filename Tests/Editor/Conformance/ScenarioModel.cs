@@ -140,6 +140,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Trigger = e.TryGetValue("trigger", out var tr) ? (string)tr : null,
                     Ungrant = e.TryGetValue("ungrant", out var ug) ? (string)ug : null,
                     Handle = e.TryGetValue("handle", out var hd) ? (Dictionary<string, object>)hd : null,
+                    Destroy = e.TryGetValue("destroy", out var ds) ? (string)ds : null,
+                    Advance = e.TryGetValue("advance", out var adv) ? adv : null,
+                    By = e.TryGetValue("by", out var by) ? Num(by) : (double?)null,
+                    As = e.TryGetValue("as", out var asName) ? (string)asName : null,
+                    Timestamp = e.TryGetValue("timestamp", out var ts) ? Num(ts) : (double?)null,
                 });
             }
             foreach (var o in (List<object>)d["expect"]) s.Expect.Add((Dictionary<string, object>)o);
@@ -201,10 +206,22 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>With `activate` or `ungrant`: one grant, as {held_by, entry?}, {grant} or {position}.</summary>
         public Dictionary<string, object> Handle;
 
-        /// <summary>A save, a restore or a load: processed after everything else of its instant (step 5).</summary>
-        public bool IsPersistence => Save != null || Restore != null || Load != null;
+        /// <summary>Engine part: the controller the title destroys at this time (§4.3).</summary>
+        public string Destroy;
+
+        /// <summary>Series S: the document to advance offline (§14.5): a save's or an earlier advance's name, or an inline GCSnapshot.</summary>
+        public object Advance;
+        /// <summary>With `advance`: the elapsed time.</summary>
+        public double? By;
+        /// <summary>With `advance`: the name of the advanced document.</summary>
+        public string As;
+        /// <summary>With `advance`: the clock reading written as CaptureTimestamp, or null to remove it.</summary>
+        public double? Timestamp;
+
+        /// <summary>A save, a restore, a load or an advance: processed after everything else of its instant (step 5).</summary>
+        public bool IsPersistence => Save != null || Restore != null || Load != null || Advance != null;
 
         /// <summary>The controller this entry acts on (null with a single controller).</summary>
-        public string Actor => Activate != null || Trigger != null || Ungrant != null ? Controller : Move ?? Target;
+        public string Actor => Activate != null || Trigger != null || Ungrant != null ? Controller : Move ?? Destroy ?? Target;
     }
 }

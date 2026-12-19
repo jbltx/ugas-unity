@@ -44,6 +44,17 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public readonly List<string> SceneIds = new List<string>();
         /// <summary>`world.curves` as written (§9.4.2): the data set each controller registers, which validates it.</summary>
         public readonly List<CurveDefinition> Curves = new List<CurveDefinition>();
+        /// <summary>`world.seed` (§9.5 rule 5): the Seed the controller is given, or null for the runtime's choice.</summary>
+        public ulong? Seed;
+        /// <summary>The `Roll` calculations of the effects' `Executions` (§9.5), by the ExecutionClass each effect names.</summary>
+        public readonly Dictionary<string, Jbltx.Ugas.Runtime.IExecutionCalculation> Executions = new Dictionary<string, Jbltx.Ugas.Runtime.IExecutionCalculation>();
+
+        /// <summary>Registers the scenario's execution calculations on a controller and gives it the scenario's Seed.</summary>
+        public void Prepare(Jbltx.Ugas.Runtime.UgasController gc)
+        {
+            foreach (var kv in Executions) gc.RegisterExecution(kv.Key, kv.Value);
+            if (Seed is ulong seed) gc.RandomSeed = seed;
+        }
 
         public T New<T>() where T : ScriptableObject
         {
@@ -69,6 +80,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static World BuildInline(Scenario s)
         {
             var world = new World();
+            if (s.World.TryGetValue("seed", out var seed))
+            {
+                world.Seed = ulong.Parse((string)seed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
+                // §9.5 rule 3: the Seed starts the controller stream (Sub 0), from which each instance's effect stream is
+                // derived. The runtime seeds a fresh (Seed, Sub) stream per execution instead.
+                world.Unsupported.Add("world.seed (controller and effect streams, §9.5): the runtime draws one stream per execution from RandomSeed");
+            }
             if (s.World.TryGetValue("curves", out var curves))
                 foreach (var o in (List<object>)curves) AddCurve(world, (Dictionary<string, object>)o);
             if (s.World.TryGetValue("scene", out var inlineScene))
@@ -247,6 +265,38 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static AttributeBound Bound(object v) =>
             v is string name ? AttributeBound.FromReference(name) : AttributeBound.FromLiteral((float)Scenario.Num(v));
 
+        // §9.5 Executions: the format's one calculation, `Roll`. The runtime runs one ExecutionClass per effect, so an
+        // effect with one Roll gets it; a list of several is dropped (and reported).
+        private static void AddExecutions(World world, GameplayEffectDefinition so, string name, List<object> execs)
+        {
+            if (execs.Count != 1)
+            {
+                world.Unsupported.Add($"{name}.Executions with {execs.Count} calculations (one ExecutionClass per effect, §9.5)");
+                return;
+            }
+            var roll = (Dictionary<string, object>)((Dictionary<string, object>)execs[0])["Roll"];
+            string cls = "Roll:" + name;
+            world.Executions[cls] = new RollExecution((string)roll["Attribute"], (long)Scenario.Num(roll["Min"]),
+                (long)Scenario.Num(roll["Max"]), Scenario.Num(roll["Scale"]));
+            so.SetExecutionClass(cls);
+        }
+
+        /// <summary>The corpus's `Roll` (§9.5): adds Scale × NextInt(Min, Max) from context.RNG to the Base Value of Attribute.</summary>
+        private sealed class RollExecution : Jbltx.Ugas.Runtime.IExecutionCalculation
+        {
+            private readonly string _attribute;
+            private readonly long _min, _max;
+            private readonly double _scale;
+
+            public RollExecution(string attribute, long min, long max, double scale)
+            {
+                _attribute = attribute; _min = min; _max = max; _scale = scale;
+            }
+
+            public void Execute(Jbltx.Ugas.Runtime.ExecutionContext context) =>
+                context.AddToTarget(_attribute, (float)(_scale * context.Rng.NextInt(_min, _max)));
+        }
+
         private static void AddInlineEffect(World world, Dictionary<string, object> e)
         {
             string name = (string)e["Name"];
@@ -295,6 +345,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (e.ContainsKey("GrantedAbilities")) world.Unsupported.Add($"{name}.GrantedAbilities (effect grants, §9.8)");
             if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
             so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
+            if (e.TryGetValue("Executions", out var execs)) AddExecutions(world, so, name, (List<object>)execs);
             world.Effects[name] = so;
         }
 

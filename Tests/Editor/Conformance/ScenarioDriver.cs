@@ -69,6 +69,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         gc.Effects.OnEffectEvent += e => l.Events.Add(e);
                         foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
                         gc.RegisterCurves(world.Curves);
+                        world.Prepare(gc);
                         gc.SpatialProvider = spatial;
                         live.Add(l);
                         byId[placement.InstanceId] = l;
@@ -96,6 +97,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     gc.Effects.OnEffectEvent += e => l.Events.Add(e);
                     foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
                     gc.RegisterCurves(world.Curves);
+                    world.Prepare(gc);
                     // A pack entry's `team` replaces the configuration's, as a scene placement's does (§17.2, §18.2).
                     gc.Bootstrap(spec.Config, spec.Team);
                     // The configuration's GrantedAbilities are the runtime's to make, at creation (§4.3 step 4).
@@ -141,6 +143,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         {
                             if (spatialWorld == null) throw new InvalidOperationException($"{s.Id}: `evaluate` needs a scene");
                             spatialWorld.Tick();
+                        }
+                        else if (entry.Destroy != null)
+                        {
+                            // §4.3 RequestDestroy: the runtime has no destruction call that leaves the controller's final
+                            // state readable and rejects later calls, so the controller is kept and nothing is done.
+                            Note(world, $"`destroy` {entry.Destroy} (no §4.3 destruction request)");
                         }
                         else if (entry.Grant != null)
                         {
@@ -226,9 +234,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                         else if (entry.Restore != null)
                         {
-                            if (!saves.TryGetValue(entry.Restore, out var snap))
+                            if (!saves.TryGetValue(entry.Restore, out var snap) && s.Timeline.Exists(a => a.Advance != null && a.As == entry.Restore))
+                            {
+                                Note(world, $"`restore` of {entry.Restore}, an advanced document (no §14.5 offline advance)");
+                                Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
+                                continue;
+                            }
+                            if (snap == null)
                                 throw new InvalidOperationException($"{s.Id}: restore of '{entry.Restore}', which no earlier save wrote");
                             gc.RestoreSnapshot(snap);
+                        }
+                        else if (entry.Advance != null)
+                        {
+                            // §14.5 offline advance: the runtime has none, so no document is made and the `advance`
+                            // and `missed` checks of the entry are left unobserved.
+                            Note(world, $"`advance` as {entry.As} (no §14.5 offline advance)");
                         }
                         else
                         {
