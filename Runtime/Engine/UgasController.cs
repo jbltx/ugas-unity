@@ -1497,12 +1497,9 @@ namespace Jbltx.Ugas.Runtime
                     // resolve (never registered, or refused by RegisterCurves) fails the application before any
                     // value is read (CanResolveCurves), so it never falls back to the flat Value; 0 is never used.
                     if (string.IsNullOrEmpty(magnitude.Curve)) return magnitude.Value;
-                    if (!TryGetCurve(magnitude.Curve, out var curve)) return 0f;
-                    // §9.4.2: CurveInput Level is the EffectSpec.Level, never an Attribute that happens to be named Level.
-                    float input = string.IsNullOrEmpty(magnitude.CurveInput) || magnitude.CurveInput == "Level"
-                        ? level
-                        : (FindAttribute(magnitude.CurveInput)?.CurrentValue ?? level);
-                    return magnitude.Value * curve(input);
+                    if (!IsLevelCurveInput(magnitude.CurveInput) || !TryGetCurve(magnitude.Curve, out var curve)) return 0f;
+                    // §9.4.2 / §9.9: x is always the EffectSpec.Level, never an Attribute that happens to be named Level.
+                    return magnitude.Value * curve(level);
                 }
 
                 case MagnitudeType.AttributeBased:
@@ -1590,9 +1587,16 @@ namespace Jbltx.Ugas.Runtime
             return _curves != null && _curves.TryGetValue(name, out curve) && curve != null;
         }
 
-        /// <summary>§9.4.2: false when <paramref name="magnitude"/> names a curve this controller cannot resolve.</summary>
+        /// <summary>
+        /// §9.4.2: false when <paramref name="magnitude"/> names a curve this controller cannot resolve. A CurveInput
+        /// other than Level (the only input §9.4.2 defines) is unresolved too, so the application fails.
+        /// </summary>
         internal bool CanResolveCurve(in MagnitudeDefinition magnitude) =>
-            magnitude.Type != MagnitudeType.ScalableFloat || string.IsNullOrEmpty(magnitude.Curve) || TryGetCurve(magnitude.Curve, out _);
+            magnitude.Type != MagnitudeType.ScalableFloat || string.IsNullOrEmpty(magnitude.Curve)
+            || (IsLevelCurveInput(magnitude.CurveInput) && TryGetCurve(magnitude.Curve, out _));
+
+        /// <summary>§9.4.2: <c>Level</c> (the default when empty) is the only curve input the spec defines.</summary>
+        internal static bool IsLevelCurveInput(string curveInput) => string.IsNullOrEmpty(curveInput) || curveInput == "Level";
 
         /// <summary>
         /// Registers a Modifier Magnitude Calculator (MMC) by name (SPEC §9.4.2 CustomCalculation): a
@@ -1798,18 +1802,9 @@ namespace Jbltx.Ugas.Runtime
             mod.Magnitude.Type == MagnitudeType.AttributeBased && !mod.Magnitude.Snapshot
             && (!periodic || mod.Operation == ModifierOp.Multiply);
 
-        // A ScalableFloat whose CurveInput names an Attribute (an extension: §9.4.2 defines only Level) reads
-        // that Attribute of the GC holding the modifier on every recompute (ResolveMagnitude), so as a
-        // Current-Value modifier it is a dependency like a live AttributeBased magnitude. Null otherwise.
-        // SetByCaller reads no Attribute. A CustomCalculation (MMC) may read any Attribute of source or target;
-        // those reads are opaque to the runtime, so it adds no edge (the recompute pass cap still bounds it).
-        private static string CurveInputDependency(in ModifierDefinition mod, bool periodic)
-        {
-            var mag = mod.Magnitude;
-            if (mag.Type != MagnitudeType.ScalableFloat || string.IsNullOrEmpty(mag.Curve)
-                || string.IsNullOrEmpty(mag.CurveInput) || mag.CurveInput == "Level") return null;
-            return !periodic || mod.Operation == ModifierOp.Multiply ? mag.CurveInput : null;
-        }
+        // A curve reads only x, the EffectSpec.Level fixed per application, so it adds no edge. A CustomCalculation
+        // (MMC) may read any Attribute; those reads are opaque to the runtime, so it adds none either (the recompute
+        // pass cap still bounds it).
 
         // The GC a live magnitude held by `owner` reads: the instigator for Source (the target without one),
         // otherwise `owner`. Null when the value is frozen (a destroyed source) or cannot be followed.
@@ -1840,8 +1835,6 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var mod = mods[m];
                     if (FindAttribute(mod.Attribute) == null) continue;
-                    var curveInput = CurveInputDependency(mod, periodic);
-                    if (curveInput != null) added.Add(new DependencyEdge(this, mod.Attribute, this, curveInput));
                     if (!IsLiveCandidate(mod, periodic)) continue;
                     var to = LiveBackingController(mod.Magnitude, source, this);
                     if (to != null) added.Add(new DependencyEdge(this, mod.Attribute, to, mod.Magnitude.BackingAttribute));
@@ -1916,8 +1909,6 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var mod = mods[m];
                     if (mod.Attribute != attribute) continue;
-                    var curveInput = CurveInputDependency(mod, periodic);
-                    if (curveInput != null) follow(owner, curveInput);
                     if (!IsLiveCandidate(mod, periodic)) continue;
                     // A value frozen when its source was destroyed is no longer a dependency.
                     if (rec.TryGetCaptured(m, out _)) continue;

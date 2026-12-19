@@ -320,6 +320,19 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(m.Value, Is.EqualTo(1f));
         }
     
+        [TestCase("Modifiers:\n  - Attribute: Health\n    Operation: Add\n    Magnitude:\n      Type: ScalableFloat\n      Curve: C\n      CurveInput: Strength\n")]
+        [TestCase("Duration:\n  Type: ScalableFloat\n  Curve: C\n  CurveInput: Strength\n")]
+        public void Importer_RejectsACurveInputOtherThanLevel(string body)
+        {
+            // §9.4.2: Level is the only curve input (schema enum [Level]).
+            string yaml = "Name: Hit\nDurationPolicy: HasDuration\n" + body;
+            var built = UgasSpecImporter.BuildAll(yaml, "effect.ugasentity", out var errors);
+            foreach (var o in built) _spawned.Add(o);
+            Assert.That(built, Is.Empty);
+            Assert.That(errors.Count, Is.EqualTo(1), string.Join("\n", errors));
+            Assert.That(errors[0], Does.Contain("CurveInput 'Strength'"));
+        }
+
         [Test]
         public void ValidateEffect_AcceptsCurveBackedDurationWithNonPositiveMultiplier()
         {

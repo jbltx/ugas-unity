@@ -121,21 +121,16 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void AttributeCurveInput_IsALiveDependency_ClosingACycleFails()
+        public void AttributeCurveInput_IsUnresolved_ApplicationFails()
         {
-            // A <- curve(B) stands; B <- A would close A -> B -> A.
+            // §9.4.2: Level is the only curve input; a programmatic CurveInput naming an Attribute is unresolved,
+            // like a missing curve (M11), so the application fails and leaves no edge behind.
             var gc = Controller(Attr("A", 1f), Attr("B", 2f));
             RegisterRamp(gc);
-            Assert.That(gc.ApplyEffect(Effect("Scaled", DurationPolicy.Infinite, CurveMod("A", "B"))), Is.Not.Null);
-            Assert.That(gc.ApplyEffect(Effect("Feedback", DurationPolicy.Infinite, Mod("B", "A", MagnitudeSource.Target))), Is.Null);
-            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
-
-            // The other order: B <- A stands; A <- curve(B) would close the same cycle.
-            var gc2 = Controller(Attr("A", 1f), Attr("B", 2f));
-            RegisterRamp(gc2);
-            Assert.That(gc2.ApplyEffect(Effect("Derive", DurationPolicy.Infinite, Mod("B", "A", MagnitudeSource.Target))), Is.Not.Null);
-            Assert.That(gc2.ApplyEffect(Effect("Scaled", DurationPolicy.Infinite, CurveMod("A", "B"))), Is.Null);
-            Assert.That(gc2.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.ApplyEffect(Effect("Scaled", DurationPolicy.Infinite, CurveMod("A", "B"))), Is.Null);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(gc.GetCurrentValue("A"), Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(gc.ApplyEffect(Effect("Derive", DurationPolicy.Infinite, Mod("B", "A", MagnitudeSource.Target))), Is.Not.Null);
         }
 
         [Test]
