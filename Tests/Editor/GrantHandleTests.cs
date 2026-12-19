@@ -155,6 +155,39 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Restore_OverExistingGrant_TakesSavedInputAndLevel()
+        {
+            var def = Waiting("GA_Slash");
+            var src = Gc();
+            src.GrantAbility(def, 4, "Attack");
+            var snapshot = src.CaptureSnapshot();
+
+            var dst = Gc();
+            var startup = dst.GrantAbility(def); // unbound, level 1
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.GrantedAbilities.Count, Is.EqualTo(1));
+            Assert.That(dst.GetAbility(startup).InputID, Is.EqualTo("Attack"));
+            Assert.That(dst.GetAbility(startup).Level, Is.EqualTo(4));
+            Assert.That(dst.TryActivateAbilitiesByInputID("Attack"), Is.True);
+        }
+
+        [Test]
+        public void Restore_OverSameHandle_ClearsInputTheSaveDidNotHave()
+        {
+            var def = Waiting("GA_Slash");
+            var src = Gc();
+            var h = src.GrantAbility(def);
+            var snapshot = src.CaptureSnapshot();
+            var dst = Gc();
+            Assert.That(dst.GrantAbility(def, 1, "Attack"), Is.EqualTo(h));
+
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.GetAbility(h).InputID, Is.Null);
+        }
+
+        [Test]
         public void Restore_OlderRecordsWithoutHandleOrInput_StillLoad()
         {
             var def = Waiting("GA_Slash");

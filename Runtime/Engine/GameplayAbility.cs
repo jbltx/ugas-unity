@@ -18,7 +18,7 @@ namespace Jbltx.Ugas.Runtime
     {
         public GameplayAbilityDefinition Definition { get; }
         public AbilityState State { get; private set; } = AbilityState.NotGranted;
-        public int Level { get; private set; } = 1;
+        public int Level { get; internal set; } = 1;
 
         /// <summary>The grant this instance is (§4.5, §8.1): set by the controller when it grants it; invalid until then.</summary>
         public AbilitySpecHandle Handle { get; internal set; }

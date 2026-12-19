@@ -1563,6 +1563,13 @@ namespace Jbltx.Ugas.Runtime
         private static bool SameAbility(GameplayAbility grant, GameplayAbilityDefinition ability) =>
             string.Equals(grant.Definition.AbilityName, ability.AbilityName, StringComparison.Ordinal);
 
+        // A claimed grant takes the saved level and input binding (§14.4 step 3, §14.2 SerializedAbilityGrant).
+        private static void TakeSavedGrant(GameplayAbility grant, AbilityGrant saved)
+        {
+            grant.Level = Mathf.Max(1, saved.Level);
+            grant.InputID = string.IsNullOrEmpty(saved.InputID) ? null : saved.InputID;
+        }
+
         private void RestoreGrants(List<AbilityGrant> records)
         {
             var claimed = new HashSet<AbilitySpecHandle>();
@@ -1572,7 +1579,7 @@ namespace Jbltx.Ugas.Runtime
                 var g = records[i];
                 if (g.Ability == null) continue;
                 var here = g.Handle.IsValid ? GetAbility(g.Handle) : null;
-                if (here != null && SameAbility(here, g.Ability) && claimed.Add(here.Handle)) continue;
+                if (here != null && SameAbility(here, g.Ability) && claimed.Add(here.Handle)) { TakeSavedGrant(here, g); continue; }
                 pending.Add(g);
             }
             for (int i = 0; i < pending.Count; i++)
@@ -1581,7 +1588,7 @@ namespace Jbltx.Ugas.Runtime
                 GameplayAbility match = null;
                 for (int k = 0; k < _grants.Count && match == null; k++)
                     if (SameAbility(_grants[k], g.Ability) && !claimed.Contains(_grants[k].Handle)) match = _grants[k];
-                if (match != null) { claimed.Add(match.Handle); continue; }
+                if (match != null) { claimed.Add(match.Handle); TakeSavedGrant(match, g); continue; }
                 var handle = g.Handle.IsValid && !_grantsByHandle.ContainsKey(g.Handle) ? g.Handle : AbilitySpecHandle.Invalid;
                 claimed.Add(GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, handle));
             }
