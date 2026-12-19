@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- §9.1 test 4 / §9.4.2: an application whose live `AttributeBased` magnitudes would close a dependency cycle now
+  fails and changes nothing (`MaxInstances` is now test 5). The check follows live magnitudes across controllers
+  and counts attribute-referenced bounds, the live `Multiply` modifiers of periodic effects and queued
+  `RunInSequence` instances from the moment they are queued; `Snapshot` magnitudes create no dependency. A
+  `RunInMerge` re-application is checked against the dependencies the instance would have after the merge, and a
+  failed merge leaves its end time, Level, context, source and captured values as they were. Conformance E15 and
+  E16 now pass.
+
 - §9.6: a `RunInMerge` merge takes the latest application's `Level`; its curve magnitudes and later periodic
   executions read the new Level (M09, M10).
 - §9.4.2: a magnitude naming a curve the controller cannot resolve fails the whole application (and makes a cost

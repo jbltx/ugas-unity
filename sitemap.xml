@@ -2,1105 +2,1105 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.AbilityState.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.AbilityTaskBase.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.AbilityTaskContext.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.AbilityTaskFactory.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.AbilityTaskState.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.IAbilityTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.NoOpTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.TargetSelection.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitDelayTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitInputReleaseTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitTagAddedTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitTagRemovedTask.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitTagTaskBase.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Cues.CueNotifyType.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Cues.GameplayCueEvent.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Cues.UgasCueManager.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Cues.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AbilityTagSet.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ActionSetDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AreaDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AreaShape.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AttributeBound.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AttributeCategory.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AttributeDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AttributeReplication.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.AttributeSetDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ControllerReplication.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.CurveDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.CurvePoint.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.DurationPolicy.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ExecutionPolicy.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GameplayTagRegistry.Entry.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GameplayTagRegistry.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.GrantedAbilityConfig.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.InputActionDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.InputTriggerBehavior.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.InputValueType.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.MagnitudeDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.MagnitudeSource.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.MagnitudeType.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.ModifierDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.PerceptionDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.PeriodDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.RegionDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.RegionShape.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.StartupEffectConfig.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.TaskParam.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Dots.AttributeAggregationSystem.AggregateJob.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Dots.AttributeAggregationSystem.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Dots.AttributeModifierElement.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Dots.AttributeValue.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Dots.DotsSpatialProvider.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Dots.UgasDotsConversion.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Dots.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.DeviceInputCatalogue.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.InputClass.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.InputPackContext.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.InputPackPostprocessor.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.SpecEntityKind.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.SpecEntityMapper.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.SpecPackImportMenu.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.UgasSpecImporter.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.Yaml.YamlMapping.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.Yaml.YamlNode.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.Yaml.YamlParseException.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.Yaml.YamlParser.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.Yaml.YamlScalar.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.Yaml.YamlSequence.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.Yaml.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.BindingKind.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.DeadZoneShape.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.DeviceInput.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.DictionaryInputSource.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.IInputMapper.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.IInputSource.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.IInputStateSource.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputBinding.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputBufferConfig.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputMappingDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputMappingResolver.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputModifierDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputModifierType.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.InputModifiers.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.ResponseCurveType.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.TriggerBehaviorState.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.UgasInputRemapper.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.UgasInputRouter.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.UgasInputSystem.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.UgasLocalPlayers.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Input.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Kernel.AttributeKernel.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Kernel.ModifierOp.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Kernel.ModifierSample.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Kernel.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Networking.INetworkReplication.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Networking.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.AbilityGrant.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.AttributeState.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.ExecutionPolicyState.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.GCSnapshot.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.IPredictedState-2.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionClient-2.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionError.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionEvent.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionEventKind.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionException.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionKey.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionLimits.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionNode-1.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionOutcome.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionRequest-1.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.PredictionUpdate-1.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.UgasRandom.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActivationAttempt.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActivationError.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActivationEvent.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActivationOutcome.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActivationPhase.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ChannelTable.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.EffectEvent.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.EffectEventKind.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ExecutionContext.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.GameplayAbility.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.IExecutionCalculation.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.IMagnitudeCalculation.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.IUgasRuntime.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.MagnitudeCalculationContext.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.RuntimeAttribute.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.RuntimeAttributeSet.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasActivationException.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasBackend.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasBackendKind.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasController.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasDependencyException.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasException.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasSpec.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.UgasWorld.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.AttributeOverride.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.LoadedScene.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.SceneDefinition.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.SceneLoader.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.ScenePlacement.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.SceneRegionPlacement.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.SceneSpawnPoint.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.Affiliation.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.DefaultTeamModel.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.GridSpatialProvider.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.ITeamModel.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.Perception.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.SimpleSpatialProvider.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.SpatialFilter.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.SpatialRegion.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.TeamRelation.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.UgasSpatialWorld.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Spatial.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Tags.GameplayTag.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Tags.GameplayTagContainer.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Tags.GameplayTagRegistryRuntime.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Tags.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/index.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/manual/architecture.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/manual/changelog.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/manual/getting-started.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.jbltx.com/ugas-unity/manual/timing-and-persistence.html</loc>
-    <lastmod>2026-12-19T12:14:42+00:00</lastmod>
+    <lastmod>2026-12-19T12:42:09+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>

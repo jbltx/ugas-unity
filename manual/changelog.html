@@ -115,31 +115,45 @@ All 15 vendored genre input mappings now import.</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
-<li>§9.6: a <code>RunInMerge</code> merge takes the latest application's <code>Level</code>; its curve magnitudes and later periodic
-executions read the new Level (M09, M10).</li>
-<li>§9.4.2: a magnitude naming a curve the controller cannot resolve fails the whole application (and makes a cost
-unaffordable, and an area application affect nothing) instead of falling back to the flat <code>Value</code> (M11).</li>
-<li>§9.4.2: curves are data. New <code>CurveDefinition</code> (the <code>curve</code> entity) and <code>UgasController.RegisterCurves</code>, which
+<li><p>§9.1 test 4 / §9.4.2: an application whose live <code>AttributeBased</code> magnitudes would close a dependency cycle now
+fails and changes nothing (<code>MaxInstances</code> is now test 5). The check follows live magnitudes across controllers
+and counts attribute-referenced bounds, the live <code>Multiply</code> modifiers of periodic effects and queued
+<code>RunInSequence</code> instances from the moment they are queued; <code>Snapshot</code> magnitudes create no dependency. A
+<code>RunInMerge</code> re-application is checked against the dependencies the instance would have after the merge, and a
+failed merge leaves its end time, Level, context, source and captured values as they were. Conformance E15 and
+E16 now pass.</p>
+</li>
+<li><p>§9.6: a <code>RunInMerge</code> merge takes the latest application's <code>Level</code>; its curve magnitudes and later periodic
+executions read the new Level (M09, M10).</p>
+</li>
+<li><p>§9.4.2: a magnitude naming a curve the controller cannot resolve fails the whole application (and makes a cost
+unaffordable, and an area application affect nothing) instead of falling back to the flat <code>Value</code> (M11).</p>
+</li>
+<li><p>§9.4.2: curves are data. New <code>CurveDefinition</code> (the <code>curve</code> entity) and <code>UgasController.RegisterCurves</code>, which
 registers a data set and refuses, with a warning, a curve with no points, non-finite values or points not in
 strictly ascending <code>In</code>, and every curve of a repeated <code>Name</code>; a refused name resolves nothing (M12). The
 importer reads <code>curve</code> entity files and a magnitude's <code>Curve</code> and <code>CurveInput</code> (<code>Value</code> defaults to 1 with a
 <code>Curve</code>). The importer judges a file's curves together with the same rules, reports every curve of a repeated
-<code>Name</code> (valid or not) and keeps refused curves, so registering the imported set still refuses their names.</li>
-<li>Import: numbers are read strictly. A curve point <code>In</code> or <code>Out</code> that is not a finite number (<code>.nan</code>, <code>.inf</code>,
+<code>Name</code> (valid or not) and keeps refused curves, so registering the imported set still refuses their names.</p>
+</li>
+<li><p>Import: numbers are read strictly. A curve point <code>In</code> or <code>Out</code> that is not a finite number (<code>.nan</code>, <code>.inf</code>,
 <code>-.inf</code>, a word, a quoted string) refuses the curve instead of reading as 0. Any other numeric field (magnitudes,
 durations, periods, priorities, attribute values, input modifier <code>Params</code>) that is present but not a number is
-an import error and the entity is not imported; omitted or <code>null</code> fields keep their schema defaults.</li>
-<li>Scene load (§17.4, §18.2, §18.3): <code>ScenePlacement.HasPosition</code> marks a non-spatial placement, which is not
+an import error and the entity is not imported; omitted or <code>null</code> fields keep their schema defaults.</p>
+</li>
+<li><p>Scene load (§17.4, §18.2, §18.3): <code>ScenePlacement.HasPosition</code> marks a non-spatial placement, which is not
 registered spatially. <code>SceneLoader.Load</code> takes an <code>onCreated</code> hook, called before a placement's startup state
 applies. Authoring errors (unknown controller, duplicate <code>InstanceId</code> including disabled placements, unresolved
 <code>StartupEffects</code> or region <code>AppliedEffects</code>, unregistered override, zero Box orientation) fail the load before
 anything is created. Regions are evaluated once at load. Region orientation is normalised. E17, E18, E20 and
-E21 now pass.</li>
-<li>§13.4: <code>PredictionClient.Cancel</code> now ends the local activation, not only its presentation. The cancelled
+E21 now pass.</p>
+</li>
+<li><p>§13.4: <code>PredictionClient.Cancel</code> now ends the local activation, not only its presentation. The cancelled
 nodes lose their owned tags at once and on every replay, keep their cost and cooldown, and stay hidden in
 later authoritative states until the request is past the watermark and a state no longer holds it active.
 <code>Reconnect</code> drops these records. <code>IPredictedState</code> gains <code>EndActivation</code> and <code>HoldsActivation</code> (default
-no-ops). Fixes behaviour scenarios N5-reconnect-clears-identities, N6-cancel-ends-local-activation and N6-cancel-wins.</li>
+no-ops). Fixes behaviour scenarios N5-reconnect-clears-identities, N6-cancel-ends-local-activation and N6-cancel-wins.</p>
+</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
