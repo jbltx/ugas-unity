@@ -295,12 +295,23 @@ namespace Jbltx.Ugas.Runtime
             if (ability == null) throw new ArgumentNullException(nameof(ability));
             EnsureInitialized();
             ThrowIfCommitting(nameof(GrantAbility));
+            return GrantAbilityCore(ability, level, inputId, AbilitySpecHandle.Invalid);
+        }
+
+        // Grants under `handle` when valid (restore, §14.4), else the next in the grant sequence. The sequence
+        // moves past a restored handle, so it is never reissued.
+        private AbilitySpecHandle GrantAbilityCore(GameplayAbilityDefinition ability, int level, string inputId, AbilitySpecHandle handle)
+        {
             var instance = new GameplayAbility(ability, level);
             instance.Grant(this);
             instance.Ended = OnAbilityEnded;
-            instance.Handle = new AbilitySpecHandle(++_lastGrantHandle);
+            if (handle.IsValid) { if (handle.Value > _lastGrantHandle) _lastGrantHandle = handle.Value; }
+            else handle = new AbilitySpecHandle(++_lastGrantHandle);
+            instance.Handle = handle;
             instance.InputID = string.IsNullOrEmpty(inputId) ? null : inputId;
-            _grants.Add(instance);
+            int at = _grants.Count; // keep _grants in ascending handle order (a restored handle may be lower)
+            while (at > 0 && _grants[at - 1].Handle.CompareTo(handle) > 0) at--;
+            _grants.Insert(at, instance);
             _grantsByHandle.Add(instance.Handle, instance);
             return instance.Handle;
         }
@@ -1475,7 +1486,7 @@ namespace Jbltx.Ugas.Runtime
             }
 
             foreach (var ability in _grants)
-                snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level });
+                snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
 
             // Directly-granted (loose) tags: owned explicit tags NOT contributed by an active effect's
             // GrantedTags (§14.2 / §7) — lifecycle, class, faction, quest flags. Effect-granted tags are
@@ -1549,6 +1560,33 @@ namespace Jbltx.Ugas.Runtime
         /// owned tags are rederived. Restore onto a controller with the same attribute sets registered; its
         /// non-generated active and queued effects are replaced by the snapshot's.
         /// </summary>
+        private static bool SameAbility(GameplayAbility grant, GameplayAbilityDefinition ability) =>
+            string.Equals(grant.Definition.AbilityName, ability.AbilityName, StringComparison.Ordinal);
+
+        private void RestoreGrants(List<AbilityGrant> records)
+        {
+            var claimed = new HashSet<AbilitySpecHandle>();
+            var pending = new List<AbilityGrant>();
+            for (int i = 0; i < records.Count; i++)
+            {
+                var g = records[i];
+                if (g.Ability == null) continue;
+                var here = g.Handle.IsValid ? GetAbility(g.Handle) : null;
+                if (here != null && SameAbility(here, g.Ability) && claimed.Add(here.Handle)) continue;
+                pending.Add(g);
+            }
+            for (int i = 0; i < pending.Count; i++)
+            {
+                var g = pending[i];
+                GameplayAbility match = null;
+                for (int k = 0; k < _grants.Count && match == null; k++)
+                    if (SameAbility(_grants[k], g.Ability) && !claimed.Contains(_grants[k].Handle)) match = _grants[k];
+                if (match != null) { claimed.Add(match.Handle); continue; }
+                var handle = g.Handle.IsValid && !_grantsByHandle.ContainsKey(g.Handle) ? g.Handle : AbilitySpecHandle.Invalid;
+                claimed.Add(GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, handle));
+            }
+        }
+
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
             ThrowIfCommitting(nameof(RestoreSnapshot));
@@ -1610,12 +1648,11 @@ namespace Jbltx.Ugas.Runtime
             // its successors were queued, so nothing promoted them: give each such queue its head now.
             _effects.PromoteHeadlessQueues();
 
-            // 3. Re-grant abilities not already present (effect-granted ones come back via step 2).
-            for (int i = 0; i < snapshot.GrantedAbilities.Count; i++)
-            {
-                var g = snapshot.GrantedAbilities[i];
-                if (g.Ability != null && GetAbility(g.Ability.AbilityName) == null) GrantAbility(g.Ability, g.Level);
-            }
+            // 3. Re-grant abilities (§14.4): one grant per record, so repeated grants of one ability keep their
+            // multiplicity. A record first claims a grant already here with its saved handle and ability, then
+            // any unclaimed grant of the same ability (e.g. a startup grant); otherwise it is granted anew,
+            // under its saved handle when that handle is free.
+            RestoreGrants(snapshot.GrantedAbilities);
 
             // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
             // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.

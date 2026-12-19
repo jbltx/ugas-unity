@@ -136,5 +136,11 @@ namespace Jbltx.Ugas.Persistence
     {
         public GameplayAbilityDefinition Ability;
         public int Level;
+
+        /// <summary>The Input Action the grant is bound to (§4.6, §11.9), or null. Older records leave it null.</summary>
+        public string InputID;
+
+        /// <summary>The grant's handle at capture (§8.1); restore keeps it when it is free. Older records leave it invalid.</summary>
+        public AbilitySpecHandle Handle;
     }
 }

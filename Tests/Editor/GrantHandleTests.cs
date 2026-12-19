@@ -117,6 +117,61 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Restore_KeepsEveryGrant_WithLevelsAndHandles()
+        {
+            var src = Gc();
+            var def = Waiting("GA_Slash");
+            var a = src.GrantAbility(def, 2);
+            var removed = src.GrantAbility(Waiting("GA_Kick"));
+            var b = src.GrantAbility(def, 5);
+            src.RemoveAbility(removed);
+            var snapshot = src.CaptureSnapshot();
+
+            var dst = Gc();
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.GrantedAbilities.Count, Is.EqualTo(2), "both grants of one ability come back");
+            Assert.That(dst.GetAbility(a).Level, Is.EqualTo(2));
+            Assert.That(dst.GetAbility(b).Level, Is.EqualTo(5));
+            Assert.That(dst.GrantAbility(def).Value, Is.GreaterThan(b.Value), "restored handles are never reissued");
+        }
+
+        [Test]
+        public void Restore_KeepsInputBindings()
+        {
+            var src = Gc();
+            var def = Waiting("GA_Slash");
+            src.GrantAbility(def, 1, "Attack");
+            src.GrantAbility(def, 1, "Attack");
+            var snapshot = src.CaptureSnapshot();
+
+            var dst = Gc();
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.TryActivateAbilitiesByInputID("Attack"), Is.True);
+            Assert.That(dst.GrantedAbilities[0].InputID, Is.EqualTo("Attack"));
+            Assert.That(dst.GrantedAbilities[0].State, Is.EqualTo(AbilityState.Active));
+            Assert.That(dst.GrantedAbilities[1].State, Is.EqualTo(AbilityState.Active));
+        }
+
+        [Test]
+        public void Restore_OlderRecordsWithoutHandleOrInput_StillLoad()
+        {
+            var def = Waiting("GA_Slash");
+            var snapshot = new Jbltx.Ugas.Persistence.GCSnapshot();
+            snapshot.GrantedAbilities.Add(new Jbltx.Ugas.Persistence.AbilityGrant { Ability = def, Level = 3 });
+            snapshot.GrantedAbilities.Add(new Jbltx.Ugas.Persistence.AbilityGrant { Ability = def, Level = 1 });
+
+            var dst = Gc();
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.GrantedAbilities.Count, Is.EqualTo(2));
+            Assert.That(dst.GrantedAbilities[0].Level, Is.EqualTo(3));
+            Assert.That(dst.GrantedAbilities[0].Handle.IsValid, Is.True);
+            Assert.That(dst.GrantedAbilities[0].InputID, Is.Null);
+        }
+
+        [Test]
         public void ActivateByInputID_EarlierFailureDoesNotStopLaterGrants()
         {
             var gc = Gc();
