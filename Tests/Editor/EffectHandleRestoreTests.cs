@@ -483,5 +483,122 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
             Assert.That(live, Is.Empty);
         }
+    
+
+        // Review PR 105 (round 6), finding 1: a region instance moved by a restore from its first loop's Add starts
+        // its other loops once, under the new handle (the move starts them; the activation stops).
+        [Test]
+        public void RestoreFromFirstLoopAdd_MovedRegionInstance_StartsEachLoopOnce()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var src = Gc();
+            src.ApplyEffect(burn);
+            var snapshot = src.CaptureSnapshot(); // saves handle 1
+
+            var aura = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(aura);
+            aura.Populate("Aura", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string>(), null, new List<string> { "GameplayCue.X", "GameplayCue.Y" });
+            var gc = Gc();
+            var adds = new List<string>();
+            bool done = false;
+            gc.Effects.OnCue += (tag, type, handle) =>
+            {
+                if (type != Jbltx.Ugas.Cues.CueNotifyType.Add) return;
+                adds.Add(tag + "@" + handle);
+                if (tag == "GameplayCue.X" && !done) { done = true; gc.RestoreSnapshot(snapshot); }
+            };
+            var live = TrackLoops(gc.Effects);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(aura), Vector3.zero);
+            world.Tick();
+            Assert.That(done, Is.True);
+            Assert.That(adds, Is.EquivalentTo(new[] { "GameplayCue.X@1", "GameplayCue.X@2", "GameplayCue.Y@2" }));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.X@2", "GameplayCue.Y@2" }));
+        }
+
+        // Review PR 105 (round 6), finding 2: a staged move whose instance ended does not hide the move of a new
+        // instance on its reused record.
+        [Test]
+        public void PublicRestoreActive_ReusedRecordMovedAgain_MovesItsLoop()
+        {
+            var anthem = CueEffect("Anthem", ExecutionPolicy.RunInMerge);
+            var gc = Gc();
+            var live = TrackLoops(gc.Effects);
+            Assert.That(gc.ApplyEffect(anthem).Handle, Is.EqualTo(1));
+            gc.Effects.RestoreActive(anthem, 1, false, 0, double.PositiveInfinity, 0, 1, handle: 7);
+            Assert.That(gc.RemoveEffect(7), Is.True);
+            Assert.That(gc.ApplyEffect(anthem).Handle, Is.EqualTo(8));
+            gc.Effects.RestoreActive(anthem, 1, false, 0, double.PositiveInfinity, 0, 1, handle: 9);
+            gc.Effects.StartRestoredCues();
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(9));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Anthem@9" }));
+            Assert.That(gc.RemoveEffect(9), Is.True);
+            Assert.That(live, Is.Empty);
+        }
+
+        private sealed class CallbackMMC : IMagnitudeCalculation
+        {
+            public System.Action OnCalculate;
+            public float Calculate(MagnitudeCalculationContext c) { OnCalculate?.Invoke(); return 1f; }
+        }
+
+        private UgasController GcWithHealth()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "MaxHealth", DefaultBaseValue = 100f, Category = AttributeCategory.Statistic },
+            });
+            var gc = Gc();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            return gc;
+        }
+
+        // An instance removed while a restore has it off its saved handle (here from a magnitude calculation the
+        // restore runs) ends its loop under the handle it started on, not the temporary one.
+        [Test]
+        public void Restore_RemovingAParkedRegionInstance_EndsItsLoop()
+        {
+            var buff = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(buff);
+            buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "MaxHealth", Operation = Jbltx.Ugas.Kernel.ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Cb", Value = 0f } },
+                }, null, null, null);
+            var src = GcWithHealth();
+            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            src.ApplyEffect(buff);
+            var snapshot = src.CaptureSnapshot(); // saves handle 1
+
+            var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
+            var gc = GcWithHealth();
+            var mmc = new CallbackMMC();
+            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            var live = TrackLoops(gc.Effects);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(aura), Vector3.zero);
+            world.Tick();
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Aura@1" }));
+            bool removed = false;
+            int parked = 0;
+            mmc.OnCalculate = () =>
+            {
+                if (removed) return;
+                foreach (var a in gc.Effects.ActiveEffects)
+                    if (a.Definition == aura) { parked = a.Handle; removed = gc.RemoveEffect(a.Handle); break; }
+            };
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(removed, Is.True);
+            Assert.That(parked, Is.LessThan(0), "removed while off its saved handle");
+            foreach (var a in gc.Effects.ActiveEffects) Assert.That(a.Definition, Is.Not.EqualTo(aura));
+            Assert.That(live, Is.Empty);
+        }
     }
 }

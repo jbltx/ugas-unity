@@ -52,7 +52,8 @@ namespace Jbltx.Ugas.Runtime
         private void StageCueMove(ActiveGameplayEffect a, int from)
         {
             if (from <= 0 || !a.CuesStarted) return; // loops not started yet start under the new handle
-            for (int i = 0; i < _cueMoves.Count; i++) if (_cueMoves[i].record == a) return; // first (cue-holding) handle wins
+            // First (cue-holding) handle wins; a staged move of an ended instance whose record was reused is not this one.
+            for (int i = 0; i < _cueMoves.Count; i++) if (_cueMoves[i].record == a && _cueMoves[i].serial == a.Serial) return;
             _cueMoves.Add((a, from, a.Serial, a.Definition.GameplayCues));
         }
 
@@ -748,9 +749,17 @@ namespace Jbltx.Ugas.Runtime
             }
 
             // §12: a durational effect starts its looping cues on activation.
+            // A cue callback may remove the instance or move it (a restore, which then starts its loops under the
+            // new handle): stop at that point, as PromoteNext does.
             var addCues = effect.GameplayCues;
             active.CuesStarted = true;
-            for (int i = 0; i < addCues.Count; i++) StartLoopCue(addCues[i], active, instance, active.Handle);
+            long serial = instance;
+            int cueHandle = active.Handle; // a callback above may already have moved it; its loops start here
+            for (int i = 0; i < addCues.Count; i++)
+            {
+                if (active.Serial != serial || !_active.Contains(active) || active.Handle != cueHandle) break;
+                StartLoopCue(addCues[i], active, serial, cueHandle);
+            }
 
             _runtime.RecalculateAttributes();
             return active;
@@ -1257,8 +1266,15 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
 
             // §12: stop the effect's looping cues as it ends (handle captured before the record is pooled).
+            // An instance a restore holds off its saved handle (BeginRestoreHandles) ends its loops under that handle.
+            int cueHandle = endedHandle;
+            if (endedHandle < 0)
+            {
+                int moved = _movedOnRestore.FindIndex(m => m.record == active);
+                if (moved >= 0) { cueHandle = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
+            }
             var removeCues = endedDef.GameplayCues;
-            for (int i = 0; i < removeCues.Count; i++) RaiseCue(removeCues[i], CueNotifyType.Remove, endedHandle);
+            for (int i = 0; i < removeCues.Count; i++) RaiseCue(removeCues[i], CueNotifyType.Remove, cueHandle);
 
             Return(active);
 
