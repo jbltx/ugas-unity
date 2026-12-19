@@ -781,5 +781,70 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(grants.Count, Is.EqualTo(1));
             Assert.That(((Dictionary<string, object>)grants[0])["held_by"], Is.EqualTo("rb"));
         }
+
+        [Test]
+        public void TagRemovalHandler_ExpiryPendingAtTickStart_AppliesAtTheExpiryInstant()
+        {
+            var gc = Gc();
+            var first = Effect("First", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInParallel);
+            var follow = Effect("Follow", DurationPolicy.HasDuration, 1f, ExecutionPolicy.RunInParallel);
+            gc.RecalculateAttributes();
+            bool done = false;
+            gc.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (present || done || gc.OwnedTags.HasTag("Status.First")) return;
+                done = true;
+                gc.ApplyEffect(follow);
+            };
+            gc.ApplyEffect(first);
+
+            gc.Effects.Tick(2f); // the expiry at 2 stays pending
+            gc.Effects.Tick(3f);
+
+            Assert.That(done, Is.True);
+            Assert.That(gc.OwnedTags.HasTag("Status.Follow"), Is.False, "same as Tick(5): applied at 2, expired at 3");
+        }
+
+        [Test]
+        public void TagRemovalHandler_CallingCloseInstant_RunsOncePerRemoval()
+        {
+            var gc = Gc();
+            var a = Effect("A", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInParallel);
+            var b = Effect("B", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInParallel);
+            gc.RecalculateAttributes();
+            var removed = new List<GameplayTag>();
+            gc.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (present) return;
+                removed.Add(tag);
+                gc.Effects.CloseInstant();
+            };
+            gc.ApplyEffect(a);
+            gc.ApplyEffect(b);
+
+            gc.Effects.Tick(5f);
+
+            Assert.That(removed.Count, Is.EqualTo(2), "each removal handled once");
+            Assert.That(removed[0], Is.Not.EqualTo(removed[1]));
+        }
+
+        [Test]
+        public void ThrowingRemoveCue_OnExpiry_StillDeliversTheTagRemoval()
+        {
+            var gc = Gc();
+            var e = Effect("Burn", DurationPolicy.HasDuration, 2f, ExecutionPolicy.RunInParallel);
+            e.Populate("Burn", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(2f), default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), new List<string> { "Status.Burn" }, null, new List<string> { "Cue.Burn" });
+            gc.RecalculateAttributes();
+            bool removed = false;
+            gc.OwnedTags.OnTagChanged += (tag, present) => { if (!present) removed = true; };
+            gc.Effects.OnCue += (tag, type, handle) => { if (type == CueNotifyType.Remove) throw new System.InvalidOperationException("cue"); };
+            gc.ApplyEffect(e);
+
+            var ex = Assert.Throws<System.InvalidOperationException>(() => gc.Effects.Tick(5f));
+
+            Assert.That(ex.Message, Is.EqualTo("cue"), "the original failure propagates");
+            Assert.That(removed, Is.True);
+        }
     }
 }

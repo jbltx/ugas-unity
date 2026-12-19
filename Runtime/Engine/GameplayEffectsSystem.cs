@@ -132,31 +132,29 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Notifications that wait only for the effect mutation that raised them (a tag change, §9.8 rules 1 and 4).
-        // While the world advances the clock they run once that mutation settles, before time moves on, so a
-        // handler sees (and applies at) the instant it happened whatever the tick size (§9.3); otherwise they
-        // join the operation's held events.
-        private readonly List<Action> _settleBuffer = new List<Action>();
+        // While the world processes an instant (UgasWorld.ProcessInstant, the only settle point) they run once each
+        // due wait, execution or expiry settles, before the instant goes on, so a handler sees (and applies at) the
+        // instant it happened whatever the tick size (§9.3); otherwise they join the operation's held events.
+        private readonly Queue<Action> _settleBuffer = new Queue<Action>();
 
         internal void HoldUntilSettled(Action notification)
         {
-            if (World.Advancing && _opDepth > 0 && _batchDepth == 0 && !_flushing) _settleBuffer.Add(notification);
+            if (World.ProcessingInstant && _opDepth > 0 && _batchDepth == 0 && !_flushing) _settleBuffer.Enqueue(notification);
             else Hold(notification);
         }
 
-        // Runs the notifications held until the last mutation settled (handlers may add more; they run too).
+        // Runs the notifications held until the last mutation settled (handlers may add more; they run too). Each
+        // one is dequeued before it runs, so a drain re-entered from a handler never runs an entry twice. Every
+        // entry runs even if one throws; the first failure is rethrown once the buffer is empty.
         internal void FlushSettled()
         {
-            if (_settleBuffer.Count == 0) return;
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
-            try
+            while (_settleBuffer.Count > 0)
             {
-                for (int i = 0; i < _settleBuffer.Count; i++)
-                {
-                    try { _settleBuffer[i](); }
-                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-                }
+                var notification = _settleBuffer.Dequeue();
+                try { notification(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
-            finally { _settleBuffer.Clear(); }
             first?.Throw();
         }
 

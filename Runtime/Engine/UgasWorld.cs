@@ -57,6 +57,10 @@ namespace Jbltx.Ugas.Runtime
         // True while a positive-delta Tick is advancing the clock; a nested positive-delta Tick throws.
         private bool _advancing;
         internal bool Advancing => _advancing;
+
+        // Depth of ProcessInstant: while positive, tag-change notifications wait for their mutation to settle.
+        private int _instantDepth;
+        internal bool ProcessingInstant => _instantDepth > 0;
         private long _nextActivation = 1;
         private long _nextWaitOrder = 1;
         private int _lastFrame = -1;
@@ -368,16 +372,18 @@ namespace Jbltx.Ugas.Runtime
         // in activation order. Events that belong to `target` (within tolerance of it) are left pending.
         private void ProcessInstant(double t, double target)
         {
-            RunDueWaits(t, target);
+            _instantDepth++;
             var due = _scratchPool.Count > 0 ? _scratchPool.Pop() : new List<DueEvent>();
             try
             {
+                RunDueWaits(t, target);
                 due.Clear();
                 for (int i = 0; i < _members.Count; i++) if (!_members[i].Departed) _members[i].CollectDueExecutions(t, target, due);
                 due.Sort(ByOrder);
                 for (int k = 0; k < due.Count; k++)
                 {
-                    if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Handle, t, target);
+                    try { if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Handle, t, target); }
+                    catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
                 }
 
@@ -386,17 +392,32 @@ namespace Jbltx.Ugas.Runtime
                 due.Sort(ByOrder);
                 for (int k = 0; k < due.Count; k++)
                 {
-                    if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Handle, t, target);
+                    try { if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Handle, t, target); }
+                    catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
                 }
             }
-            finally { due.Clear(); _scratchPool.Push(due); }
+            finally { due.Clear(); _scratchPool.Push(due); _instantDepth--; }
         }
 
-        // Runs every member's notifications held until the mutation just processed settled (see HoldUntilSettled).
+        // The settle point: runs every member's notifications held until the mutation just processed settled (see
+        // HoldUntilSettled). Every member flushes even if one throws; the first failure is rethrown after.
         private void FlushSettled()
         {
-            for (int i = 0; i < _members.Count; i++) _members[i].FlushSettled();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            for (int i = 0; i < _members.Count; i++)
+            {
+                try { _members[i].FlushSettled(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
+        // The mutation threw: still deliver what it settled, but let the original failure propagate (the caller rethrows).
+        private void FlushSettledAfterFailure()
+        {
+            try { FlushSettled(); }
+            catch (Exception) { /* the mutation's own failure wins */ }
         }
 
         private void RunDueWaits(double t, double target)
@@ -408,7 +429,8 @@ namespace Jbltx.Ugas.Runtime
                 for (int i = 0; i < _members.Count; i++)
                     if (!_members[i].Departed && _members[i].FirstDueWait(t, target, out long order) && order < firstOrder) { first = _members[i]; firstOrder = order; }
                 if (first == null) return;
-                first.RunFirstDueWait(t, target);
+                try { first.RunFirstDueWait(t, target); }
+                catch { FlushSettledAfterFailure(); throw; }
                 FlushSettled();
             }
         }
