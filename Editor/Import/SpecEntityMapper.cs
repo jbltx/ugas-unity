@@ -26,7 +26,9 @@ namespace Jbltx.Ugas.Editor
             if (root.Has("DurationPolicy")) return SpecEntityKind.GameplayEffect;
             if (root.Has("OwnerActor") || root.Has("AttributeSets")) return SpecEntityKind.GameplayController;
             if (root.Has("Attributes")) return SpecEntityKind.AttributeSet;
-            if (root.Has("Name") && root.Get("Points") is YamlSequence) return SpecEntityKind.Curve;
+            // Any Points key (null, scalar, mapping, empty) marks a curve: only curves carry top-level Points, and a
+            // malformed one must still reach the whole-file refusal so a valid namesake is refused too (§9.4.2).
+            if (root.Has("Name") && root.Has("Points")) return SpecEntityKind.Curve;
             if (root.Has("Tags") && root.Get("Tags") is YamlSequence) return SpecEntityKind.GameplayTagRegistry;
             if (root.Has("Name") && (root.Has("Cost") || root.Has("Cooldown") || root.Has("Tasks") ||
                                      root.Get("Tags") is YamlMapping))
@@ -205,7 +207,9 @@ namespace Jbltx.Ugas.Editor
             var points = new List<CurvePoint>();
             if (m.Get("Points") is YamlSequence seq)
                 foreach (var item in seq.Items)
-                    if (item is YamlMapping pm) points.Add(new CurvePoint(PointValue(pm.Get("In")), PointValue(pm.Get("Out"))));
+                    points.Add(item is YamlMapping pm
+                        ? new CurvePoint(PointValue(pm.Get("In")), PointValue(pm.Get("Out")))
+                        : new CurvePoint(float.NaN, float.NaN)); // a non-mapping point is refused, not skipped
             string display = null, desc = null;
             if (m.Get("Metadata") is YamlMapping meta)
             {

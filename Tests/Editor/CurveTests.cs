@@ -289,6 +289,23 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(100f));
         }
 
+        [TestCase("Points: null\n")]
+        [TestCase("Points:\n")]
+        [TestCase("Points: 3\n")]
+        [TestCase("Points: { In: 1, Out: 2 }\n")]
+        [TestCase("Points: []\n")]
+        [TestCase("Points:\n  - 7\n")]
+        public void Importer_AMalformedCurveStillRefusesItsValidNamesake(string points)
+        {
+            string yaml = "Name: C\nPoints:\n  - { In: 1, Out: 2 }\n---\nName: C\n" + points;
+            var built = UgasSpecImporter.BuildAll(yaml, "curves.ugasentity", out var errors);
+            foreach (var o in built) _spawned.Add(o);
+            Assert.That(errors.Count, Is.EqualTo(2), string.Join("\n", errors));
+            Assert.That(errors[0], Does.Contain("document 1").And.Contain("repeated"));
+            Assert.That(errors[1], Does.Contain("document 2").And.Contain("curve 'C'"));
+            Assert.That(built.TrueForAll(o => o is CurveDefinition), Is.True);
+        }
+
         [Test]
         public void Importer_MapsAMagnitudeCurve_ValueDefaultsToOne()
         {
