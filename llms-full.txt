@@ -15722,7 +15722,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.24"
+public const string Version = "1.0.0-draft.25"
 ```
 
 #### Field Value
@@ -18733,7 +18733,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.24 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.25 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
@@ -18756,6 +18756,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Conformance driver (draft.24): a `save` with `controller` captures that controller alone and its `restore`
   goes back to it. World saves (§14.6) are not in the runtime: in a scene scenario a `save`, `restore`, `load` or
   `advance` is not made, and the scenarios that need one are listed in `KnownFailures`.
+- Conformance driver (draft.25): area applications (§17.3, `ApplyGameplayEffectInArea`), the new `Area` authoring
+  errors and scene unload (§18.3) are not in the runtime: `E102`–`E118` are listed in `KnownFailures`.
 
 ### Added
 
