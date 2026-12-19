@@ -150,7 +150,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = Controller("old");
             Grant(gc, "GA_Wait", Task("WaitDelay", "Duration", "2"));
             gc.World.Tick(0.5f);
-            Assert.That(gc.TryActivateAbility("GA_Wait"), Is.True);
+            Assert.That(gc.TryActivateAbilityByName("GA_Wait"), Is.True);
             Assert.Throws<InvalidOperationException>(() => new UgasWorld().Add(gc));
         }
 
@@ -305,8 +305,8 @@ namespace Jbltx.Ugas.Tests.Editor
             // A periodic execution due at the same instant comes after both waits.
             first.ApplyEffect(Effect("Tick", 5f, 1.0, "Health", MagnitudeDefinition.Scalable(1f)));
             // The later-created controller begins waiting first.
-            Assert.That(second.TryActivateAbility("GA_Wait"), Is.True);
-            Assert.That(first.TryActivateAbility("GA_Wait"), Is.True);
+            Assert.That(second.TryActivateAbilityByName("GA_Wait"), Is.True);
+            Assert.That(first.TryActivateAbilityByName("GA_Wait"), Is.True);
             Run(world, 2.0, mode);
             CollectionAssert.AreEqual(new[] { "second", "first", "execution" }, log);
         }

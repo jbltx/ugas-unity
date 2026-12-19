@@ -156,7 +156,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         {
                             // The entry's `target` is the activation's target data (§4.5): §8.3 range, §10.8 rule 1.
                             var target = entry.Target != null ? Of(entry.Target).Gc : null;
-                            bool ok = actor.Gc.TryActivateAbility(entry.Activate, target);
+                            bool ok = actor.Gc.TryActivateAbilityByName(entry.Activate, target);
                             if (ok)
                             {
                                 var started = actor.Gc.GetAbility(entry.Activate);

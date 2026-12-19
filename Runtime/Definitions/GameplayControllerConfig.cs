@@ -79,6 +79,7 @@ namespace Jbltx.Ugas.Definitions
 
         public void SetTagRegistry(GameplayTagRegistry registry) => _tagRegistry = registry;
         public void SetAttributeSets(List<AttributeSetDefinition> sets) => _attributeSets = sets ?? new List<AttributeSetDefinition>();
+        public void SetGrantedAbilities(List<GrantedAbilityConfig> grants) => _grantedAbilities = grants ?? new List<GrantedAbilityConfig>();
         public void SetActiveEffects(List<StartupEffectConfig> effects) => _activeEffects = effects ?? new List<StartupEffectConfig>();
         public void SetStartingAttributeValues(List<StartingAttribute> values) => _startingAttributeValues = values ?? new List<StartingAttribute>();
 
