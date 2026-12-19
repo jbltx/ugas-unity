@@ -227,6 +227,53 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
                 if (!same) failures.Add($"{where} grants: expected {MiniJson.Write(wantGrants)}, got {MiniJson.Write(gotGrants)}");
             }
+            if (x.TryGetValue("copies", out var cp))
+            {
+                // Whether the document holds CurrentValue copies (14.2, 14.5).
+                bool copies = false;
+                foreach (var s in (List<object>)doc["AttributeSets"])
+                    foreach (var a in (List<object>)((Dictionary<string, object>)s)["Attributes"])
+                        copies |= ((Dictionary<string, object>)a).ContainsKey("CurrentValue");
+                if (!(cp is bool wc) || wc != copies) failures.Add($"{where} copies: expected {MiniJson.Write(cp)}, got {copies}");
+            }
+            if (x.TryGetValue("activation_order", out var ao))
+            {
+                // Every running record carries an ActivationOrder, or none does (14.3.5).
+                bool any = false, all = true;
+                foreach (Dictionary<string, object> r in (List<object>)doc["ActiveEffects"])
+                {
+                    if (QueueIndex(r) != 0) continue;
+                    any = true;
+                    all &= r.ContainsKey("ActivationOrder");
+                }
+                bool given = any && all;
+                if (!(ao is bool wa) || wa != given) failures.Add($"{where} activation_order: expected {MiniJson.Write(ao)}, got {given}");
+            }
+            if (x.TryGetValue("last_handles", out var lh))
+            {
+                // LastEffectHandle and LastGrantHandle; null means absent (14.5).
+                var wantHandles = (Dictionary<string, object>)lh;
+                foreach (var (key, member) in new[] { ("effect", "LastEffectHandle"), ("grant", "LastGrantHandle") })
+                {
+                    if (!wantHandles.TryGetValue(key, out var wv)) continue;
+                    doc.TryGetValue(member, out var hv);
+                    bool ok = wv == null ? hv == null
+                        : hv != null && decimal.TryParse(Convert.ToString(hv, CultureInfo.InvariantCulture), NumberStyles.Any, CultureInfo.InvariantCulture, out var hd)
+                          && hd == Convert.ToDecimal(wv, CultureInfo.InvariantCulture);
+                    if (!ok) failures.Add($"{where} last_handles: expected {member} {MiniJson.Write(wv)}, got {(hv == null ? "none" : MiniJson.Write(hv))}");
+                }
+            }
+            if (x.TryGetValue("capture_timestamp", out var ct))
+            {
+                doc.TryGetValue("CaptureTimestamp", out var hc);
+                if ((ct == null) != (hc == null) || (ct != null && !ObservationCompare.NumberEquals(ct, hc, ObservationCompare.Tolerance)))
+                    failures.Add($"{where} capture_timestamp: expected {MiniJson.Write(ct)}, got {(hc == null ? "none" : MiniJson.Write(hc))}");
+            }
+            if (x.TryGetValue("stream", out var st))
+            {
+                doc.TryGetValue("Stream", out var hs);
+                StreamCheck(st, hs, $"{where} stream", failures);
+            }
             if (!x.TryGetValue("effects", out var e)) return;
             var want = (List<object>)e;
             var got = (List<object>)doc["ActiveEffects"];
@@ -236,7 +283,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 return;
             }
             string[] fields = { "EffectClass", "DurationPolicy", "Level", "InstigatorGC", "SourceAbility", "RemainingDuration",
-                "PeriodicState", "ExecutionPolicyState", "CapturedAttributes", "SetByCallerMagnitudes", "Stream" };
+                "PeriodicState", "ExecutionPolicyState", "CapturedAttributes", "SetByCallerMagnitudes", "Stream", "GrantHandles" };
             for (int i = 0; i < want.Count; i++)
             {
                 var w = new Dictionary<string, object>((Dictionary<string, object>)want[i]);
@@ -249,11 +296,45 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 foreach (var f in fields)
                 {
                     bool hasW = w.TryGetValue(f, out var wv), hasG = g.TryGetValue(f, out var gv);
+                    if (f == "Stream")
+                    {
+                        // Left out asserts nothing; null asserts the record has none.
+                        if (hasW) StreamCheck(wv, gv, $"{where} effects[{i}].Stream", failures);
+                        continue;
+                    }
                     if (!hasW && !hasG) continue;
-                    if (hasW != hasG || ObservationCompare.Diff(wv, gv) != null)
+                    bool differs = hasW != hasG;
+                    if (!differs && f == "GrantHandles")
+                        // A count: the handle numbers are the runtime's.
+                        differs = !(gv is List<object> held) || !ObservationCompare.NumberEquals(wv, held.Count, 0);
+                    else if (!differs)
+                        differs = ObservationCompare.Diff(wv, gv) != null;
+                    if (differs)
                         failures.Add($"{where} effects[{i}].{f}: expected {(hasW ? MiniJson.Write(wv) : "none")}, got {(hasG ? MiniJson.Write(gv) : "none")}");
                 }
             }
         }
+
+        // A Stream check: null asserts there is none; an object its State (decimal text) and Draws, exactly.
+        private static void StreamCheck(object want, object have, string where, List<string> failures)
+        {
+            if (want == null)
+            {
+                if (have != null) failures.Add($"{where}: expected none, got {MiniJson.Write(have)}");
+                return;
+            }
+            var w = (Dictionary<string, object>)want;
+            if (!(have is Dictionary<string, object> h)) { failures.Add($"{where}: missing, expected {MiniJson.Write(want)}"); return; }
+            h.TryGetValue("State", out var hs);
+            if (!Equals(hs as string, w["State"] as string))
+                failures.Add($"{where}.State: expected {MiniJson.Write(w["State"])}, got {(hs == null ? "none" : MiniJson.Write(hs))}");
+            h.TryGetValue("Draws", out var hd);
+            if (hd == null || !ObservationCompare.NumberEquals(w["Draws"], hd, 0))
+                failures.Add($"{where}.Draws: expected {MiniJson.Write(w["Draws"])}, got {(hd == null ? "none" : MiniJson.Write(hd))}");
+        }
+
+        private static double QueueIndex(Dictionary<string, object> record) =>
+            record.TryGetValue("ExecutionPolicyState", out var p) && p is Dictionary<string, object> d && d.TryGetValue("QueueIndex", out var q) && q != null
+                ? Convert.ToDouble(q, CultureInfo.InvariantCulture) : 0;
     }
 }
