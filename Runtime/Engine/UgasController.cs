@@ -1677,7 +1677,8 @@ namespace Jbltx.Ugas.Runtime
         // §14.3.4: a record carries an ExecutionPolicyState if and only if its effect is RunInSequence, and
         // within one effect the QueueIndex values are exactly 0 .. n−1. Returns each queue sorted by
         // QueueIndex. Throws before anything is changed, so an invalid snapshot leaves the controller as it was.
-        private static List<List<ActiveEffectRecord>> ValidateQueues(GCSnapshot snapshot)
+        // Each queued record carries the handle PlanEffectHandles gave it (`handles`, by record index).
+        private static List<List<ActiveEffectRecord>> ValidateQueues(GCSnapshot snapshot, int[] handles)
         {
             var byEffect = new Dictionary<GameplayEffectDefinition, List<ActiveEffectRecord>>();
             var order = new List<GameplayEffectDefinition>();
@@ -1701,6 +1702,7 @@ namespace Jbltx.Ugas.Runtime
                     byEffect[r.Effect] = list;
                     order.Add(r.Effect);
                 }
+                r.Handle = handles[i];
                 list.Add(r);
             }
 
@@ -1912,11 +1914,11 @@ namespace Jbltx.Ugas.Runtime
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
-            var queues = ValidateQueues(snapshot);
+            var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
+            var queues = ValidateQueues(snapshot, effectHandles);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
-            var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -1978,7 +1980,7 @@ namespace Jbltx.Ugas.Runtime
                         double duration = r.HasDuration
                             ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
                             : 0.0;
-                        // A record without a Handle (older snapshots) takes the next above the restored sequence.
+                        // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
                         _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
                     }
                 // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before

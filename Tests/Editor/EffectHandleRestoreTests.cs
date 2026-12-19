@@ -169,5 +169,71 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Assert.Throws<SnapshotRefusedException>(() => dst.RestoreSnapshot(grants)).Reason, Is.EqualTo("malformed"));
             Assert.That(dst.ApplyEffect(burn).Handle, Is.EqualTo(before + 1), "the sequence is untouched");
         }
+
+        // §14.4 step 2: queued records without a Handle (older snapshots) take the handles PlanEffectHandles reserved.
+        [Test]
+        public void Restore_LegacyQueuedRecords_TakeTheirPlannedHandles()
+        {
+            var song = Effect("Song", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInSequence);
+            var src = Gc();
+            for (int i = 0; i < 4; i++) src.ApplyEffect(song); // 1 running, 2-4 wait
+            var snapshot = src.CaptureSnapshot();
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                r.Handle = 0;
+                snapshot.ActiveEffects[i] = r;
+            }
+            snapshot.LastEffectHandle = 0;
+
+            var dst = Gc();
+            dst.RestoreSnapshot(snapshot);
+            Assert.That(dst.Effects.ActiveEffects[0].Handle, Is.EqualTo(1));
+            var queued = new List<int>();
+            foreach (var q in dst.Effects.QueuedEffects) queued.Add(q.Handle);
+            Assert.That(queued, Is.EqualTo(new[] { 2, 3, 4 }));
+            Assert.That(dst.ApplyEffect(song).Handle, Is.EqualTo(5));
+        }
+
+        // §12 / §14.4: an Add cue callback that restores another snapshot replaces the instance under the same
+        // handle; the outer restore stops starting the replaced instance's cues.
+        [Test]
+        public void RestoreFromACueCallback_ReplacingTheInstanceUnderItsHandle_LeaksNoCue()
+        {
+            var two = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(two);
+            two.Populate("Two", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string>(), null, new List<string> { "GameplayCue.X", "GameplayCue.Y" });
+            var one = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(one);
+            one.Populate("One", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string>(), null, new List<string> { "GameplayCue.Z" });
+            var a = Gc();
+            a.ApplyEffect(two);
+            var first = a.CaptureSnapshot();
+            var b = Gc();
+            b.ApplyEffect(one);
+            var second = b.CaptureSnapshot();
+
+            var gc = Gc();
+            var live = new HashSet<string>();
+            bool swapped = false;
+            gc.Effects.OnCue += (tag, type, handle) =>
+            {
+                string key = tag + "@" + handle;
+                if (type == Jbltx.Ugas.Cues.CueNotifyType.Add) live.Add(key);
+                else if (type == Jbltx.Ugas.Cues.CueNotifyType.Remove) live.Remove(key);
+                if (!swapped && tag == "GameplayCue.X" && type == Jbltx.Ugas.Cues.CueNotifyType.Add)
+                {
+                    swapped = true;
+                    gc.RestoreSnapshot(second); // One takes handle 1
+                }
+            };
+            gc.RestoreSnapshot(first);
+            Assert.That(swapped, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects[0].Definition, Is.EqualTo(one));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Z@1" }), "no cue of the replaced instance is left");
+        }
     }
 }

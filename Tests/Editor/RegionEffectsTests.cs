@@ -707,5 +707,42 @@ namespace Jbltx.Ugas.Tests.Editor
             while (gc.Effects.ActiveEffects.Count > 0) gc.RemoveEffect(gc.Effects.ActiveEffects[0].Handle);
             Assert.That(live, Is.Empty, "no looping cue is left behind");
         }
+
+        // §12 / §14.4 step 2: two retained instances that swap handles move their cues together, every old-handle
+        // Remove before any new-handle Add, so neither Add meets the other's live loop.
+        [Test]
+        public void RestoreSwappingRetainedHandles_SharedLoopingCue_StaysOnBothInstances()
+        {
+            GameplayEffectDefinition Glowing(string name)
+            {
+                var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+                _spawned.Add(e);
+                e.Populate(name, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInMerge, 0, null,
+                    new List<string>(), null, new List<string> { "GameplayCue.Glow" });
+                return e;
+            }
+            var a = Glowing("GE_A");
+            var b = Glowing("GE_B");
+            var src = Actor("Src", new Vector3(100, 0, 0));
+            src.ApplyEffect(b); // 1
+            src.ApplyEffect(a); // 2
+            var snapshot = src.CaptureSnapshot();
+
+            var gc = Actor("A", new Vector3(3, 0, 0));
+            var live = new HashSet<int>();
+            gc.Effects.OnCue += (tag, type, handle) =>
+            {
+                if (type == Jbltx.Ugas.Cues.CueNotifyType.Add) Assert.That(live.Add(handle), Is.True, $"Add({handle}) twice");
+                else if (type == Jbltx.Ugas.Cues.CueNotifyType.Remove) Assert.That(live.Remove(handle), Is.True, $"Remove({handle}) never added");
+            };
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(Region("RA", 5f, new List<GameplayEffectDefinition> { a }), Vector3.zero);
+            world.AddRegion(Region("RB", 5f, new List<GameplayEffectDefinition> { b }), new Vector3(6, 0, 0));
+            world.Tick(); // A on 1, B on 2
+
+            gc.RestoreSnapshot(snapshot); // A folds into 2, B into 1
+            Assert.That(live, Is.EquivalentTo(new[] { 1, 2 }), "each instance keeps its cue under its new handle");
+        }
     }
 }

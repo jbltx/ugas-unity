@@ -45,12 +45,40 @@ namespace Jbltx.Ugas.Runtime
 
         // §14.4 step 2 / §12: a running instance moved to another handle keeps its looping cues, but a cue is named by
         // its handle, so the cues end under the old handle and start again under the new one (a waiting instance has none).
-        private void MoveCues(ActiveGameplayEffect a, int from, int to)
+        // The moves of one restore are staged and run together in EndRestoreHandles: every old-handle Remove before any
+        // new-handle Add, so instances that swap handles never start a cue on a handle whose loop is still live.
+        private readonly List<(ActiveGameplayEffect record, int from, long serial)> _cueMoves = new List<(ActiveGameplayEffect, int, long)>();
+
+        private void StageCueMove(ActiveGameplayEffect a, int from)
         {
-            if (from == to || from <= 0 || !_active.Contains(a)) return;
-            var cues = a.Definition.GameplayCues;
-            for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, from);
-            for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Add, to);
+            if (from <= 0) return;
+            for (int i = 0; i < _cueMoves.Count; i++) if (_cueMoves[i].record == a) return; // first (cue-holding) handle wins
+            _cueMoves.Add((a, from, a.Serial));
+        }
+
+        private void FlushCueMoves()
+        {
+            var moves = new List<(ActiveGameplayEffect record, int from, long serial)>(_cueMoves);
+            _cueMoves.Clear();
+            bool Running((ActiveGameplayEffect record, int from, long serial) m) =>
+                m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle > 0 && m.record.Handle != m.from;
+            foreach (var m in moves)
+                if (Running(m))
+                {
+                    var cues = m.record.Definition.GameplayCues;
+                    for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, m.from);
+                }
+            foreach (var m in moves)
+                if (Running(m))
+                {
+                    var cues = m.record.Definition.GameplayCues;
+                    int to = m.record.Handle;
+                    for (int c = 0; c < cues.Count; c++)
+                    {
+                        if (c > 0 && !(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == to)) break;
+                        RaiseCue(cues[c], CueNotifyType.Add, to);
+                    }
+                }
         }
 
         // Retained instances moved off a saved handle by BeginRestoreHandles, with their old handle; they take
@@ -67,6 +95,7 @@ namespace Jbltx.Ugas.Runtime
         internal void BeginRestoreHandles(ICollection<int> saved, int last)
         {
             _movedOnRestore.Clear();
+            _cueMoves.Clear();
             int temp = 0;
             void Take(ActiveGameplayEffect a)
             {
@@ -93,7 +122,7 @@ namespace Jbltx.Ugas.Runtime
             if (moved >= 0) { from = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
             a.Handle = handle;
             Gate?.MoveEffectGrants(a, handle);
-            MoveCues(a, from, handle);
+            StageCueMove(a, from);
         }
 
         /// <summary>
@@ -110,8 +139,9 @@ namespace Jbltx.Ugas.Runtime
                 int to = _nextHandle++;
                 a.Handle = to;
                 Gate?.MoveEffectGrants(a, to);
-                MoveCues(a, from, to);
+                StageCueMove(a, from);
             }
+            FlushCueMoves();
         }
 
         // Every float timing input (durations, tick deltas, v1 snapshot accumulators) widens through
@@ -821,21 +851,23 @@ namespace Jbltx.Ugas.Runtime
         {
             Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
             CaptureUncapturedRestores();
-            var handles = new List<int>(_restoredHandles);
-            _restoredHandles.Clear();
-            for (int i = 0; i < handles.Count; i++)
-            {
-                ActiveGameplayEffect live = null;
+            // Each restored instance is named by its Serial, taken before any cue callback runs: a callback may
+            // remove an instance and put another (e.g. from a nested restore) under the same handle.
+            var restored = new List<(ActiveGameplayEffect record, long serial)>(_restoredHandles.Count);
+            foreach (int h in _restoredHandles)
                 for (int j = 0; j < _active.Count; j++)
-                    if (_active[j].Handle == handles[i]) { live = _active[j]; break; }
-                if (live == null) continue;
-                var definition = live.Definition;
+                    if (_active[j].Handle == h) { restored.Add((_active[j], _active[j].Serial)); break; }
+            _restoredHandles.Clear();
+            foreach (var (live, serial) in restored)
+            {
+                bool Live() => live.Serial == serial && _active.Contains(live);
+                if (!Live()) continue;
                 int handle = live.Handle;
-                var cues = definition.GameplayCues;
+                var cues = live.Definition.GameplayCues;
                 for (int c = 0; c < cues.Count; c++)
                 {
                     // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
-                    if (c > 0 && IndexOfHandle(handle) < 0) break;
+                    if (c > 0 && (!Live() || live.Handle != handle)) break;
                     RaiseCue(cues[c], CueNotifyType.Add, handle);
                 }
             }
