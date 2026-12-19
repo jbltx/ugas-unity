@@ -211,5 +211,64 @@ namespace Jbltx.Ugas.Tests.Editor
         private GameplayEffectDefinition CurvedBoon(string name) =>
             Effect(name, DurationPolicy.Instant,
                 new ModifierDefinition { Attribute = "Power", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.ScalableCurved(10f, "PowerCurve", null) });
+
+        // Edit Mode does not run OnDestroy on DestroyImmediate: run it as Play Mode would, then destroy.
+        private static void Kill(UgasController gc)
+        {
+            typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(gc, null);
+            Object.DestroyImmediate(gc.gameObject);
+        }
+
+        // A source that backs only a periodic Add still keeps its values when destroyed, so a later capture loads.
+        [Test]
+        public void Capture_AfterAPeriodicOnlySourceIsDestroyed_KeepsItsValues()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Chant", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition
+                    {
+                        Attribute = "Attack", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Charisma", Source = MagnitudeSource.Source, Coefficient = 1f },
+                    },
+                }, null, null, null);
+            ally.ApplyEffect(e, 1, bard);
+            Kill(bard);
+
+            var snap = ally.CaptureSnapshot();
+            var record = snap.ActiveEffects.Find(r => r.Effect == e);
+            Assert.That(record.InstigatorIsOther, Is.True);
+            Assert.That(record.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f));
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+        }
+
+        // A document record of a destroyed instigator names no InstigatorGC but keeps its SourceLastValues: read back,
+        // it still marks another GC, so the kept values are read.
+        [Test]
+        public void SnapshotDocument_RoundTripsKeptSourceValues_OfADestroyedInstigator()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var anthem = Anthem();
+            ally.ApplyEffect(anthem, 1, bard);
+            Kill(bard);
+            var doc = Conformance.SnapshotDocument.Write(ally, ally.CaptureSnapshot(), c => c == ally ? "ally" : "bard");
+
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            using (var world = new Conformance.World())
+            {
+                world.Effects[anthem.EffectName] = anthem;
+                fresh.RestoreSnapshot(Conformance.SnapshotDocument.Read(doc, world, fresh, _ => null));
+            }
+
+            Assert.That(fresh.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f), "50 + 2 x the kept Charisma 25");
+        }
     }
 }

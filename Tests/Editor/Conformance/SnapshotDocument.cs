@@ -214,6 +214,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     var values = new Dictionary<string, float>();
                     foreach (var kv in lastValues) values[kv.Key] = (float)Scenario.Num(kv.Value);
                     record.SourceLastValues = values;
+                    // An instigator that no longer exists is not named (Write): kept values still mark another GC.
+                    if (!r.ContainsKey("InstigatorGC")) record.InstigatorIsOther = true;
                 }
                 if (r.TryGetValue("PeriodicState", out var ps))
                 {

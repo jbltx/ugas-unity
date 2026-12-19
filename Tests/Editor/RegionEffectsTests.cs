@@ -533,7 +533,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.Effects.ActiveEffects, Is.Empty);
             Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
         }
-    
+
         [Test]
         public void Enter_AppliedHandlerThrows_InstanceStillTrackedAndRemovedOnExit()
         {
@@ -673,41 +673,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1), "exit removes nothing that is not the region's");
         }
 
-        [Test]
-        public void RestoreFromAnAppliedHandler_DuringEntry_ReplacesTheMembership()
-        {
-            var mud = Effect("GE_Mud", DurationPolicy.Infinite);
-            var burn = Effect("GE_Burn", DurationPolicy.Infinite);
-            var src = Actor("Src", new Vector3(100, 0, 0));
-            src.ApplyEffect(burn); // 1
-            var snapshot = src.CaptureSnapshot(); // a member of no region
-
-            var gc = Actor("A", Vector3.zero);
-            bool restored = false;
-            gc.Effects.OnEffectEvent += e =>
-            {
-                if (restored || e.Kind != EffectEventKind.Applied) return;
-                restored = true;
-                gc.RestoreSnapshot(snapshot); // replaces the region's instance and the membership (§14.4)
-            };
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
-            world.Tick();
-            Assert.That(restored, Is.True);
-            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(0));
-            Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1));
-            Assert.That(region.Occupants, Has.No.Member(gc));
-
-            world.Tick(); // still inside: the next evaluation is an ordinary entry
-            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(1));
-
-            gc.transform.position = new Vector3(20, 0, 0);
-            world.Tick();
-            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(0));
-            Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1));
-        }
-
         // §12: a looping cue is named by its instance's handle; a restore that moves the instance moves its cue.
         [TestCase(ExecutionPolicy.RunInParallel)]
         [TestCase(ExecutionPolicy.RunInMerge)]
@@ -784,6 +749,56 @@ namespace Jbltx.Ugas.Tests.Editor
 
             gc.RestoreSnapshot(snapshot); // A folds into 2, B into 1
             Assert.That(live, Is.EquivalentTo(new[] { 1, 2 }), "each instance keeps its cue under its new handle");
+        }
+
+        // A restore from a handler of a region entry would replace the membership mid-application: refused, and the
+        // entry completes with the region's tags.
+        [Test]
+        public void RestoreFromRegionEntryHandler_IsRefused_AndTheEntryKeepsItsTags()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }, "Zone.Mud"), Vector3.zero);
+            UgasException refused = null;
+            bool tried = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (tried || e.EffectName != "GE_Generated_RegionGrantedTags" || e.Kind != EffectEventKind.Applied) return;
+                tried = true;
+                try { gc.RestoreSnapshot(gc.CaptureSnapshot()); }
+                catch (UgasException x) { refused = x; }
+            };
+
+            world.Tick();
+
+            Assert.That(tried, Is.True);
+            Assert.That(refused, Is.Not.Null, "a restore during a region entry is refused");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.True, "the entry keeps the region's tags");
+            Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.True);
+        }
+
+        // Each listed membership regenerates its GrantedTags effect under a new handle: a sequence with no room for
+        // them is refused before anything changes (§14.4.1).
+        [Test]
+        public void Restore_RefusesMembershipsWhoseRegeneratedEffectsHaveNoHandleLeft()
+        {
+            var world = new UgasSpatialWorld();
+            var a = world.AddRegion(Region("A", 5f, new List<GameplayEffectDefinition>(), "Zone.A"), Vector3.zero);
+            var b = world.AddRegion(Region("B", 5f, new List<GameplayEffectDefinition>(), "Zone.B"), Vector3.zero);
+            var gc = Actor("G", new Vector3(50, 0, 0));
+            world.Register(gc);
+            var snap = gc.CaptureSnapshot();
+            snap.LastEffectHandle = int.MaxValue - 1;
+            snap.Regions.Add(new Jbltx.Ugas.Persistence.RegionMembership { Region = a, AppliedEffects = new List<int>() });
+            snap.Regions.Add(new Jbltx.Ugas.Persistence.RegionMembership { Region = b, AppliedEffects = new List<int>() });
+
+            var refused = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snap));
+            Assert.That(refused.Reason, Is.EqualTo("malformed"));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0), "a refused load changes nothing");
+            Assert.That(a.Occupants, Has.No.Member(gc));
+            Assert.That(b.Occupants, Has.No.Member(gc));
         }
     }
 }

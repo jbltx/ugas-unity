@@ -134,6 +134,14 @@ namespace Jbltx.Ugas.Spatial
         // §17.4 rule 1: AppliedEffects in listed order, then the generated GrantedTags effect.
         private void Enter(UgasController gc)
         {
+            // A restore from a handler of this entry would replace the membership mid-application (§14.4): refused.
+            gc.RegionTransitions++;
+            try { EnterCore(gc); }
+            finally { if ((object)gc != null) gc.RegionTransitions--; }
+        }
+
+        private void EnterCore(UgasController gc)
+        {
             var handles = new List<long>();
             _applied[gc] = handles;
             Join(gc);
@@ -206,6 +214,13 @@ namespace Jbltx.Ugas.Spatial
             _applied.Remove(gc);
             Part(gc);
             if (gc == null) return; // destroyed while inside: its effects went with it
+            gc.RegionTransitions++;
+            try { RemoveApplied(gc, handles, ref first); }
+            finally { if ((object)gc != null) gc.RegionTransitions--; }
+        }
+
+        private static void RemoveApplied(UgasController gc, List<long> handles, ref ExceptionDispatchInfo first)
+        {
             // Copy: a removal's event handler cannot add to this list (it is untracked now), but be safe.
             var toRemove = handles.ToArray();
             for (int i = 0; i < toRemove.Length; i++)

@@ -1326,6 +1326,11 @@ namespace Jbltx.Ugas.Runtime
                 _effects.NotifyRejected(effect);
                 return null;
             }
+            // §14.3.2: a source this instance reads late is told when it is destroyed, also when no recalculation
+            // follows the application (e.g. a periodic effect with only Add modifiers); SyncLiveSources prunes it later.
+            if (!_destroyed && source is UgasController src && src != this && !src._liveReleased && HasLateSourceReads(effect)
+                && _lateSources.Add(src))
+                src._lateReaders.Add(this);
             return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied);
         }
 
@@ -1838,7 +1843,8 @@ namespace Jbltx.Ugas.Runtime
             // A retained instance above the saved sequence raises it (BeginRestoreHandles), so its handle counts too.
             foreach (var a in _effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
             foreach (var a in _effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
-            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count >= int.MaxValue)
+            // Each listed membership may regenerate its region's GrantedTags effect (§14.4 step 4), under a new handle.
+            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count + snapshot.Regions.Count >= int.MaxValue)
                 throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
 
             ulong grants = snapshot.LastGrantHandle;
@@ -1932,6 +1938,9 @@ namespace Jbltx.Ugas.Runtime
             finally { EndTx(); }
         }
 
+        // The region entries and exits (§17.4) in progress on this controller; a restore is refused while any is.
+        internal int RegionTransitions;
+
         // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
         private bool _restoring;
 
@@ -1947,6 +1956,10 @@ namespace Jbltx.Ugas.Runtime
             // reuse its handle before its cues stop, so it is refused too.
             if (_effects != null && _effects.EndingEffects.Count > 0)
                 throw new UgasException("RestoreSnapshot cannot run while an effect on this controller is being removed.");
+            // A restore started from a handler of a region entry or exit would replace the membership the region
+            // is applying or removing, so it is refused too.
+            if (RegionTransitions > 0)
+                throw new UgasException("RestoreSnapshot cannot run while a region entry or exit on this controller is in progress.");
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
@@ -2305,6 +2318,12 @@ namespace Jbltx.Ugas.Runtime
         // Source controllers this controller is subscribed to, and a scratch set for the next subscription.
         private HashSet<UgasController> _liveSources = new HashSet<UgasController>();
         private HashSet<UgasController> _liveSourcesNext = new HashSet<UgasController>();
+        // §14.3.2: controllers holding an instance (active or queued) with a late Source read of this one, whatever
+        // its modifier operation, and the sources this controller holds such instances of. A destroyed source tells
+        // each of them, so they keep the values they read for a later capture.
+        private readonly HashSet<UgasController> _lateReaders = new HashSet<UgasController>();
+        private HashSet<UgasController> _lateSources = new HashSet<UgasController>();
+        private HashSet<UgasController> _lateSourcesNext = new HashSet<UgasController>();
         private readonly List<UgasController> _notifyScratch = new List<UgasController>();
 
         // Propagation of live changes across controllers (§9.4.2) runs as one worklist, not as nested
@@ -2356,6 +2375,27 @@ namespace Jbltx.Ugas.Runtime
             foreach (var src in _liveSourcesNext) src._liveDependents.Add(this);
             (_liveSources, _liveSourcesNext) = (_liveSourcesNext, _liveSources);
             _liveSourcesNext.Clear(); // drop references to former sources so they are not kept reachable
+
+            _lateSourcesNext.Clear();
+            if (!_destroyed)
+            {
+                AddLateSources(_effects.ActiveEffects);
+                AddLateSources(_effects.QueuedEffects);
+            }
+            foreach (var src in _lateSources) if (!_lateSourcesNext.Contains(src)) src._lateReaders.Remove(this);
+            foreach (var src in _lateSourcesNext) src._lateReaders.Add(this);
+            (_lateSources, _lateSourcesNext) = (_lateSourcesNext, _lateSources);
+            _lateSourcesNext.Clear();
+        }
+
+        private void AddLateSources(IReadOnlyList<ActiveGameplayEffect> instances)
+        {
+            for (int e = 0; e < instances.Count; e++)
+            {
+                var rec = instances[e];
+                if (!(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
+                if (!_lateSourcesNext.Contains(src) && HasLateSourceReads(rec.Definition)) _lateSourcesNext.Add(src);
+            }
         }
 
         // A Current Value of this controller changed: every controller whose live magnitudes read it recalculates.
@@ -2554,12 +2594,16 @@ namespace Jbltx.Ugas.Runtime
             _liveReleased = true;
             foreach (var src in _liveSources) src._liveDependents.Remove(this);
             _liveSources.Clear();
-            if (_liveDependents.Count == 0) return;
+            foreach (var src in _lateSources) src._lateReaders.Remove(this);
+            _lateSources.Clear();
+            if (_liveDependents.Count == 0 && _lateReaders.Count == 0) return;
             _notifyScratch.Clear();
             _notifyScratch.AddRange(_liveDependents);
+            foreach (var r in _lateReaders) if (!_liveDependents.Contains(r)) _notifyScratch.Add(r);
             for (int i = 0; i < _notifyScratch.Count; i++) _notifyScratch[i].FreezeLiveMagnitudesFrom(this);
             _notifyScratch.Clear();
             _liveDependents.Clear();
+            _lateReaders.Clear();
         }
 
         private void FreezeLiveMagnitudesFrom(UgasController source)
@@ -2588,6 +2632,7 @@ namespace Jbltx.Ugas.Runtime
             for (int e = 0; e < queued.Count; e++)
                 if (ReferenceEquals(queued[e].Source, source)) queued[e].KeptSourceValues = ReadLateSourceValues(queued[e].Definition, source);
             _liveSources.Remove(source);
+            _lateSources.Remove(source);
         }
 
         // ---- Kept source values (§14.3.2) ----
@@ -2611,6 +2656,22 @@ namespace Jbltx.Ugas.Runtime
                 if (!string.IsNullOrEmpty(mag.BackingAttribute) && !reads.Contains(mag.BackingAttribute)) reads.Add(mag.BackingAttribute);
             }
             return reads;
+        }
+
+        // Whether LateSourceReads(effect) is non-empty, without allocating.
+        private static bool HasLateSourceReads(GameplayEffectDefinition effect)
+        {
+            if (effect == null) return false;
+            bool periodic = effect.IsPeriodic;
+            var mods = effect.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source) continue;
+                if (IsHeldAsCurrentValue(mods[i].Operation, periodic) && mag.Snapshot) continue;
+                if (!string.IsNullOrEmpty(mag.BackingAttribute)) return true;
+            }
+            return false;
         }
 
         // The current values of the late Source reads of `effect` on `source`; null when the effect makes none.
