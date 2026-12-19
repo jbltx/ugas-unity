@@ -13,6 +13,11 @@ namespace Jbltx.Ugas.Runtime
         public int Handle;
         public GameplayEffectDefinition Definition;
 
+        // This instance's identity within its controller, issued when the record is taken from the pool and never
+        // reused (0 once it is pooled). Unlike Handle it does not change when a restore moves the instance to
+        // another handle (§14.4 step 2), so a holder that must find the instance later (a region) keeps this.
+        internal long Serial;
+
         /// <summary>
         /// When this instance became active, as a position in its <see cref="UgasWorld"/>'s activation order
         /// (§9.3 rule 4): at one instant the executions, then the expiries, of every controller in the world are
@@ -130,6 +135,7 @@ namespace Jbltx.Ugas.Runtime
         public void Reset()
         {
             Handle = 0;
+            Serial = 0;
             Definition = null;
             ActivationOrder = 0;
             Level = 1;

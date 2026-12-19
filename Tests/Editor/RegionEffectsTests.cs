@@ -579,5 +579,133 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.True, "the rest of the throwing region's entry still applies");
             Assert.That(gc.OwnedTags.HasTag("Zone.Ice"), Is.True, "later regions are still processed");
         }
-}
+
+        // A region tracks its instances by identity, not handle: a restore may move them to other handles (§14.4 step 2).
+        [Test]
+        public void RestoreSwappingRetainedHandles_EachRegionRemovesItsOwnInstance()
+        {
+            var a = Policy("GE_A", ExecutionPolicy.RunInMerge, 30f);
+            var b = Policy("GE_B", ExecutionPolicy.RunInMerge, 30f);
+            var src = Actor("Src", new Vector3(100, 0, 0));
+            src.ApplyEffect(b); // 1
+            src.ApplyEffect(a); // 2
+            var snapshot = src.CaptureSnapshot();
+
+            var gc = Actor("A", new Vector3(3, 0, 0));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(Region("RA", 5f, new List<GameplayEffectDefinition> { a }), Vector3.zero);
+            world.AddRegion(Region("RB", 5f, new List<GameplayEffectDefinition> { b }), new Vector3(6, 0, 0));
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects[0].Definition, Is.EqualTo(a));
+            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(1));
+
+            gc.RestoreSnapshot(snapshot); // A folds into 2, B into 1
+            Assert.That(Count(gc, "GE_A") + Count(gc, "GE_B"), Is.EqualTo(2));
+
+            gc.transform.position = new Vector3(-4, 0, 0); // leaves RB only
+            world.Tick();
+            Assert.That(Count(gc, "GE_B"), Is.EqualTo(0));
+            Assert.That(Count(gc, "GE_A"), Is.EqualTo(1));
+
+            gc.transform.position = new Vector3(-20, 0, 0);
+            world.Tick();
+            Assert.That(Count(gc, "GE_A"), Is.EqualTo(0), "RA removes its instance under the handle it holds now");
+        }
+
+        [Test]
+        public void ExitAfterTheRegionsInstanceEnded_LeavesAnInstanceReissuedItsHandle()
+        {
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite);
+            var burn = Effect("GE_Burn", DurationPolicy.Infinite);
+            var gc = Actor("A", Vector3.zero);
+            var empty = gc.CaptureSnapshot();
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+            world.Tick();
+            int regionHandle = gc.Effects.ActiveEffects[0].Handle;
+            gc.RemoveEffect(regionHandle); // the region's instance ends while the GC is inside
+
+            gc.RestoreSnapshot(empty); // back before the region's handle was issued
+            var own = gc.ApplyEffect(burn);
+            Assert.That(own.Handle, Is.EqualTo(regionHandle), "the restored sequence issues the handle again");
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick();
+            Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1), "exit removes nothing that is not the region's");
+        }
+
+        [Test]
+        public void RestoreFromAnAppliedHandler_DuringEntry_ExitStillRemovesTheRegionsInstance()
+        {
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite);
+            var burn = Effect("GE_Burn", DurationPolicy.Infinite);
+            var src = Actor("Src", new Vector3(100, 0, 0));
+            src.ApplyEffect(burn); // 1
+            var snapshot = src.CaptureSnapshot();
+
+            var gc = Actor("A", Vector3.zero);
+            bool restored = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (restored || e.Kind != EffectEventKind.Applied) return;
+                restored = true;
+                gc.RestoreSnapshot(snapshot); // moves the region's instance off handle 1
+            };
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+            world.Tick();
+            Assert.That(restored, Is.True);
+            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(1));
+            Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1));
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick();
+            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(0));
+            Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1));
+        }
+
+        // §12: a looping cue is named by its instance's handle; a restore that moves the instance moves its cue.
+        [TestCase(ExecutionPolicy.RunInParallel)]
+        [TestCase(ExecutionPolicy.RunInMerge)]
+        public void RestoreMovingARegionInstance_MovesItsLoopingCue(ExecutionPolicy policy)
+        {
+            var glow = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(glow);
+            glow.Populate("GE_Glow", DurationPolicy.Infinite, default, default, policy, 0, null,
+                new List<string>(), null, new List<string> { "GameplayCue.Glow" });
+            var burn = Effect("GE_Burn", DurationPolicy.Infinite);
+            var src = Actor("Src", new Vector3(100, 0, 0));
+            // RunInParallel: the record takes the region's handle, moving it up. RunInMerge: the region's instance
+            // folds the record in and takes its handle, 2.
+            src.ApplyEffect(policy == ExecutionPolicy.RunInMerge ? burn : glow);
+            src.ApplyEffect(policy == ExecutionPolicy.RunInMerge ? glow : burn);
+            var snapshot = src.CaptureSnapshot();
+
+            var gc = Actor("A", Vector3.zero);
+            var live = new HashSet<int>();
+            gc.Effects.OnCue += (tag, type, handle) =>
+            {
+                if (tag != "GameplayCue.Glow") return;
+                if (type == Jbltx.Ugas.Cues.CueNotifyType.Add) Assert.That(live.Add(handle), Is.True, $"Add({handle}) twice");
+                else if (type == Jbltx.Ugas.Cues.CueNotifyType.Remove) Assert.That(live.Remove(handle), Is.True, $"Remove({handle}) never added");
+            };
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(Region("Glow", 5f, new List<GameplayEffectDefinition> { glow }), Vector3.zero);
+            world.Tick();
+
+            gc.RestoreSnapshot(snapshot);
+            var handles = new HashSet<int>();
+            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == glow) handles.Add(a.Handle);
+            Assert.That(live, Is.EquivalentTo(handles), "each running Glow has its cue under its own handle");
+
+            gc.transform.position = new Vector3(20, 0, 0);
+            world.Tick();
+            while (gc.Effects.ActiveEffects.Count > 0) gc.RemoveEffect(gc.Effects.ActiveEffects[0].Handle);
+            Assert.That(live, Is.Empty, "no looping cue is left behind");
+        }
+    }
 }

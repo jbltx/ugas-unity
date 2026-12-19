@@ -1311,19 +1311,19 @@ namespace Jbltx.Ugas.Runtime
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
             => ApplyEffect(effect, level, source, setByCaller, out _);
 
-        // As ApplyEffect, but `handle` gets the committed instance's handle (0 for none) even when an
+        // As ApplyEffect, but `instance` gets the committed instance's Serial (0 for none) even when an
         // OnEffectEvent subscriber throws while the application's events are delivered.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out int handle, bool regionApplication = false)
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, bool regionApplication = false)
         {
-            handle = 0;
+            instance = 0;
             EnsureInitialized();
             if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out handle, regionApplication);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplication);
         }
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag
@@ -1799,6 +1799,30 @@ namespace Jbltx.Ugas.Runtime
                 throw new SnapshotRefusedException("malformed", $"Snapshot LastEffectHandle {snapshot.LastEffectHandle} is below its effect handle {greatest} (§14.4.1).");
         }
 
+        // A restore issues handles above the saved sequences: to records without a saved handle and to live instances
+        // and grants it moves off a saved handle. A sequence with no room left for them would wrap to invalid handles,
+        // so the load is refused (malformed) before anything changes.
+        private void ValidateHandleCapacity(GCSnapshot snapshot)
+        {
+            long effects = snapshot.LastEffectHandle;
+            int unhandled = 0;
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Handle > effects) effects = r.Handle;
+                if (r.Handle == 0) unhandled++;
+            }
+            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count >= int.MaxValue)
+                throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
+
+            ulong grants = snapshot.LastGrantHandle;
+            foreach (var g in snapshot.GrantedAbilities) if (g.Handle.Value > grants) grants = g.Handle.Value;
+            foreach (var r in snapshot.ActiveEffects)
+                if (r.GrantHandles != null) foreach (var h in r.GrantHandles) if (h.Value > grants) grants = h.Value;
+            ulong room = (ulong)snapshot.GrantedAbilities.Count + (ulong)_grants.Count + 1;
+            if (grants > ulong.MaxValue - room)
+                throw new SnapshotRefusedException("malformed", $"Snapshot grant handles reach {grants}; no grant handle is left above them (§14.4.1).");
+        }
+
         // §14.4 step 2: the handle each record restores under. A record keeps its saved Handle; one without (older
         // snapshots) takes the next above the sequence. Returns the sequence after them: LastEffectHandle (absent: the
         // greatest saved handle), moved past the handles given to records without one.
@@ -1891,6 +1915,7 @@ namespace Jbltx.Ugas.Runtime
             var queues = ValidateQueues(snapshot);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
+            ValidateHandleCapacity(snapshot);
             var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so

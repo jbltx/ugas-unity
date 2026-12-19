@@ -128,5 +128,46 @@ namespace Jbltx.Ugas.Tests.Editor
             low.LastEffectHandle = 1;
             Assert.That(Assert.Throws<SnapshotRefusedException>(() => Gc().RestoreSnapshot(low)).Reason, Is.EqualTo("malformed"));
         }
+
+        [Test]
+        public void RestoreActiveAndQueued_ExplicitHandle_AdvancesTheSequence_AndRefusesAHeldHandle()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var song = Effect("Song", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInSequence);
+            var gc = Gc();
+            int held = gc.ApplyEffect(burn).Handle; // 1
+
+            Assert.Throws<System.ArgumentException>(() => gc.Effects.RestoreActive(burn, 1, false, 0, 0, 0, 1, handle: held));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1), "a refused restore changes nothing");
+
+            gc.Effects.RestoreActive(burn, 1, false, 0, 0, 0, 1, handle: 7);
+            Assert.That(gc.ApplyEffect(burn).Handle, Is.EqualTo(8), "issued above an explicit restored handle (§9.9)");
+
+            gc.ApplyEffect(song); // 9, running
+            Assert.Throws<System.ArgumentException>(() => gc.Effects.RestoreQueued(song, 1, 5, handle: 7));
+            gc.Effects.RestoreQueued(song, 1, 5, handle: 20);
+            Assert.That(gc.ApplyEffect(burn).Handle, Is.EqualTo(21));
+        }
+
+        [Test]
+        public void Restore_RefusesHandleSequencesWithNoRoomLeft()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var src = Gc();
+            src.ApplyEffect(burn);
+            var dst = Gc();
+            int before = dst.ApplyEffect(burn).Handle;
+
+            var effects = src.CaptureSnapshot();
+            effects.LastEffectHandle = int.MaxValue;
+            Assert.That(Assert.Throws<SnapshotRefusedException>(() => dst.RestoreSnapshot(effects)).Reason, Is.EqualTo("malformed"));
+            Assert.That(dst.Effects.ActiveEffects.Count, Is.EqualTo(1), "a refused load changes nothing");
+            Assert.That(dst.Effects.ActiveEffects[0].Handle, Is.EqualTo(before));
+
+            var grants = src.CaptureSnapshot();
+            grants.LastGrantHandle = ulong.MaxValue;
+            Assert.That(Assert.Throws<SnapshotRefusedException>(() => dst.RestoreSnapshot(grants)).Reason, Is.EqualTo("malformed"));
+            Assert.That(dst.ApplyEffect(burn).Handle, Is.EqualTo(before + 1), "the sequence is untouched");
+        }
     }
 }

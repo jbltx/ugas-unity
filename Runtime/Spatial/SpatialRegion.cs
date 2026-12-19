@@ -39,10 +39,11 @@ namespace Jbltx.Ugas.Spatial
 
         private readonly RegionDefinition _definition;
         private readonly HashSet<UgasController> _occupants = new HashSet<UgasController>();
-        // The handles of the instances this region applied to each occupant, in application order.
-        private readonly Dictionary<UgasController, List<int>> _applied = new Dictionary<UgasController, List<int>>();
-        // One per tracked GC: follows a tracked instance a restore moves to a new handle (§14.4 step 2).
-        private readonly Dictionary<UgasController, Action<int, int>> _followers = new Dictionary<UgasController, Action<int, int>>();
+        // The instances this region applied to each occupant, in application order, by instance identity
+        // (ActiveGameplayEffect.Serial): a restore may move an instance to another handle and issue its old handle
+        // to another instance (§14.4 step 2), and an ended instance's identity is never reused, so exit removes
+        // exactly the instances still live, under whatever handle they hold then.
+        private readonly Dictionary<UgasController, List<long>> _applied = new Dictionary<UgasController, List<long>>();
         private GameplayEffectDefinition _grantedTagsEffect;
         // Set by Release. An effect-event handler may remove the region (or unload its scene) while
         // Enter/Exit is inside ApplyEffect/RemoveEffect; the in-progress loops check this and stop.
@@ -127,9 +128,8 @@ namespace Jbltx.Ugas.Spatial
         // §17.4 rule 1: AppliedEffects in listed order, then the generated GrantedTags effect.
         private void Enter(UgasController gc)
         {
-            var handles = new List<int>();
+            var handles = new List<long>();
             _applied[gc] = handles;
-            Follow(gc, handles);
             var effects = _definition.AppliedEffects;
             var generated = _grantedTagsEffect; // Release may destroy and null it mid-loop
             ExceptionDispatchInfo first = null;
@@ -152,55 +152,42 @@ namespace Jbltx.Ugas.Spatial
         // Returns false when the region was released (or the GC left) during the application: an effect-event
         // handler removed the region, unloaded its scene, or the GC exited. What this call applied after the
         // region's cleanup ran is removed here, and the caller stops applying the rest.
-        private bool Apply(UgasController gc, GameplayEffectDefinition effect, List<int> handles)
+        private bool Apply(UgasController gc, GameplayEffectDefinition effect, List<long> handles)
         {
             if (effect == null) return true;
-            // The handle is assigned before effect events are delivered, so an instance whose Applied handler
-            // throws is still tracked (and removed on exit) before the exception propagates.
+            // The instance is reported before effect events are delivered, so an instance whose Applied handler
+            // throws (or restores a snapshot that moves it to another handle) is still tracked and removed on exit.
             // An Instant effect has nothing to remove on exit; a failed application is not retried (§17.4 rule 3).
-            int handle = 0;
+            long instance = 0;
             ExceptionDispatchInfo thrown = null;
             // Region ownership is counted as the instance is inserted or merged (§17.4), before any effect-event
             // handler can run, so a snapshot taken from a handler already leaves the region's instance out.
-            try { gc.ApplyEffect(effect, 1, null, null, out handle, regionApplication: true); }
+            try { gc.ApplyEffect(effect, 1, null, null, out instance, regionApplication: true); }
             catch (Exception e) { thrown = ExceptionDispatchInfo.Capture(e); }
-            if (effect.DurationPolicy == DurationPolicy.Instant) handle = 0;
-            bool more = Track(gc, handle, handles);
+            if (effect.DurationPolicy == DurationPolicy.Instant) instance = 0;
+            bool more = Track(gc, instance, handles);
             thrown?.Throw();
             return more;
         }
 
-        private void Follow(UgasController gc, List<int> handles)
-        {
-            Unfollow(gc);
-            if (gc == null) return;
-            Action<int, int> moved = (from, to) =>
-            {
-                int i = handles.IndexOf(from);
-                if (i >= 0) handles[i] = to;
-            };
-            _followers[gc] = moved;
-            gc.Effects.HandleMoved += moved;
-        }
-
-        private void Unfollow(UgasController gc)
-        {
-            if (!_followers.TryGetValue(gc, out var moved)) return;
-            _followers.Remove(gc);
-            if (gc != null) gc.Effects.HandleMoved -= moved;
-        }
-
-        private bool Track(UgasController gc, int handle, List<int> handles)
+        private bool Track(UgasController gc, long instance, List<long> handles)
         {
             bool tracked = !_released && _applied.TryGetValue(gc, out var current) && ReferenceEquals(current, handles);
             if (!tracked)
             {
                 // Cleanup already ran for this list: undo this application and stop.
-                if (handle != 0 && gc != null) gc.RemoveEffect(handle);
+                if (instance != 0 && gc != null) RemoveInstance(gc, instance);
                 return false;
             }
-            if (handle != 0) handles.Add(handle);
+            if (instance != 0) handles.Add(instance);
             return true;
+        }
+
+        // Removes the instance if it is still live; one that already ended has nothing left to remove.
+        private static void RemoveInstance(UgasController gc, long instance)
+        {
+            int handle = gc.Effects.HandleOfInstance(instance);
+            if (handle > 0) gc.RemoveEffect(handle);
         }
 
         // Removes exactly the instances this region applied to gc, in application order. Every removal is
@@ -209,14 +196,13 @@ namespace Jbltx.Ugas.Spatial
         {
             if (!_applied.TryGetValue(gc, out var handles)) return;
             _applied.Remove(gc);
-            Unfollow(gc);
             if (gc == null) return; // destroyed while inside: its effects went with it
             // Copy: a removal's event handler cannot add to this list (it is untracked now), but be safe.
             var toRemove = handles.ToArray();
             for (int i = 0; i < toRemove.Length; i++)
             {
                 if (gc == null) return; // destroyed by a handler: its effects went with it
-                try { gc.RemoveEffect(toRemove[i]); }
+                try { RemoveInstance(gc, toRemove[i]); }
                 catch (Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
             }
         }
@@ -255,7 +241,6 @@ namespace Jbltx.Ugas.Spatial
             // A throwing handler does not stop the cleanup: every occupant is drained, then the first rethrown.
             ExceptionDispatchInfo first = null;
             for (int i = 0; i < inside.Count; i++) Leave(inside[i], ref first);
-            foreach (var gc in new List<UgasController>(_followers.Keys)) Unfollow(gc);
             _applied.Clear();
             if (_grantedTagsEffect != null)
             {
