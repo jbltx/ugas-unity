@@ -64,6 +64,36 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["S41-a-sequence-record-without-its-position-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; content-mismatch)",
             ["S42-two-records-of-a-merge-are-refused"] = "the load is accepted: the runtime does not check for two records of one merged instance (content-mismatch)",
             ["S43-a-magnitude-that-cannot-be-evaluated-is-refused"] = "the load is accepted: the runtime does not evaluate magnitudes before it changes state (value-mismatch)",
+            ["S44-a-pack-world-saves-the-attributes-it-keeps"] = "the runtime's snapshot keeps no InputID on a grant, so the saved GrantedAbilities has none (§14.2)",
+            ["S45-a-record-lists-the-grants-it-holds"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S46-a-restore-keeps-grant-order"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S47-a-waiting-record-holds-no-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S48-a-restored-grant-keeps-its-handle"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S49-a-grant-made-after-a-restore-comes-last"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); no grant handles, so no GrantHandles or LastGrantHandle in the snapshot (§14.2, §14.3)",
+            ["S50-a-waiting-record-with-grant-handles-is-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+            ["S51-grant-handles-that-disagree-with-the-effect-are-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+            ["S52-a-grant-handle-used-twice-is-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+            ["S53-a-last-grant-handle-below-a-grant-handle-is-refused"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); the load is not refused: the runtime's snapshot has no grant handles to check (§14.4.1)",
+
+            // Configuration and effect grants (series G, draft.21)
+            ["G17-rpg-the-configuration-grants-come-first"] = "one grant per ability name (a title grant of an ability the configuration grants replaces it) and no InputID on a grant (§8.1, §4.5)",
+            ["G18-rpg-the-sword-lends-its-skill"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by); one grant per ability name (§8.1)",
+
+            // Abilities granted by an effect (series H, draft.21)
+            ["H01-an-effect-grants-while-it-runs"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H02-the-grant-ends-with-the-expiry"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H03-the-level-is-the-entrys"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H04-each-parallel-instance-holds-its-own"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H05-a-merge-makes-no-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H06-a-queued-instance-grants-when-it-starts"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H07-a-queued-instance-removed-while-waiting-grants-nothing"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H09-grants-are-ordered-by-when-they-were-made"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H10-entries-are-granted-in-declaration-order"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H11-an-application-at-the-expiry-instant-comes-first"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H12-a-merge-at-the-expiry-instant-keeps-the-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H13-the-cap-refuses-the-application-and-the-grant"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H14-a-title-grant-is-not-held"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
+            ["H15-an-execution-on-application-grants-before-it-executes"] = "the runtime's effects make no grants (§9.8): an effect's GrantedAbilities is dropped, so no grant is held by an instance (held_by)",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();

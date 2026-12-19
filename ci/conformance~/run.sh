@@ -18,6 +18,10 @@
 #                      UGAS_SPEC_REPO's runner when set, else <corpus>/../../scripts when present, else the vendored
 #                      runner. Observations go to
 #                      UGAS_ENGINE_OUT (default: engine-observed.json next to observed.json)
+#   UGAS_ROUNDTRIP=1   also run the core corpus's round-trip pass (§14.1): the core runner writes the rewritten
+#                      scenarios (--round-trip-corpus) to UGAS_ROUNDTRIP_CORPUS (default: roundtrip-corpus next to
+#                      observed.json), Unity replays them (RoundTrip category) into UGAS_ROUNDTRIP_OUT (default:
+#                      roundtrip-observed.json next to observed.json), and the runner checks them with --round-trip
 #   UGAS_RUNNERS_ONLY=1 print the resolved runner paths and exit without running Unity
 #   UGAS_EVAL_RUNS     with UGAS_EVALS=1, replay an agent run (<dir>/<task id>/ugas/...) instead of the references
 set -uo pipefail
@@ -59,6 +63,28 @@ if [ "${UGAS_EVALS:-0}" = 1 ]; then
   categories="$categories;EngineEvals"
 fi
 
+python="${UGAS_PYTHON:-}"
+if [ -z "$python" ]; then
+  for venv in "$spec_repo" "$HOME/dev/ugas"; do
+    [ -x "$venv/.venv/bin/python" ] && { python="$venv/.venv/bin/python"; break; }
+  done
+  python="${python:-python3}"
+fi
+# Keep the runners from writing __pycache__ into the vendored spec.
+export PYTHONDONTWRITEBYTECODE=1
+
+if [ "${UGAS_ROUNDTRIP:-0}" = 1 ]; then
+  export UGAS_ROUNDTRIP_CORPUS="${UGAS_ROUNDTRIP_CORPUS:-$out_dir/roundtrip-corpus}"
+  export UGAS_ROUNDTRIP_OUT="${UGAS_ROUNDTRIP_OUT:-$out_dir/roundtrip-observed.json}"
+  rm -rf "$UGAS_ROUNDTRIP_CORPUS" "$UGAS_ROUNDTRIP_OUT"
+  if ! "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
+    --genres "$spec_root/genres" --round-trip-corpus "$UGAS_ROUNDTRIP_CORPUS"; then
+    echo "Could not write the round-trip corpus" >&2
+    exit 2
+  fi
+  categories="$categories;RoundTrip"
+fi
+
 cd "$repo"
 # The run's cleanup reverts and removes everything under ci/UnityProject, so refuse to start over local changes.
 if [ -n "$(git status --porcelain --untracked-files=all -- ci/UnityProject)" ]; then
@@ -82,15 +108,6 @@ tol=(--rel-tol 1e-06 --abs-tol 1e-06)
 case " $* " in *" --rel-tol"*|*" --abs-tol"*) tol=() ;; esac
 
 # Check against the corpus that was replayed: the vendored copy, or UGAS_SPEC_DIR.
-python="${UGAS_PYTHON:-}"
-if [ -z "$python" ]; then
-  for venv in "$spec_repo" "$HOME/dev/ugas"; do
-    [ -x "$venv/.venv/bin/python" ] && { python="$venv/.venv/bin/python"; break; }
-  done
-  python="${python:-python3}"
-fi
-# Keep the runners from writing __pycache__ into the vendored spec.
-export PYTHONDONTWRITEBYTECODE=1
 # A suite's runner may fail only on observation mismatches of the scenarios in its test class's KnownFailures
 # (the single source of truth, shared with the Unity tests). The run must also have completed: exit 1 with the
 # runner's summary line, whose failure count equals the accepted FAIL lines. A crash, startup error, corpus,
@@ -99,12 +116,17 @@ only_known() { # <suite> <KnownFailures .cs> <runner log> <runner exit>
   "$python" - "$@" <<'PY'
 import re, sys
 suite, cs, log, status = sys.argv[1:5]
-src = open(cs, encoding="utf-8").read()
-block = re.search(r"KnownFailures\s*=\s*new[^{]*\{(.*?)\n\s*\};", src, re.S)
-known = set(re.findall(r'\["([^"]+)"\]\s*=', block.group(1))) if block else set()
+known = set()
+for path in cs.split(":"):  # the round trip also accepts the plain core run's known failures
+    src = open(path, encoding="utf-8").read()
+    block = re.search(r"KnownFailures\s*=\s*new[^{]*\{(.*?)\n\s*\};", src, re.S)
+    known |= set(re.findall(r'\["([^"]+)"\]\s*=', block.group(1))) if block else set()
 if suite == "behaviour":
     summary_re = r"Behavior conformance failed: \d+ of \d+ scenarios passed, (\d+) failure\(s\)$"
     fail_re = r"FAIL (\S+)\.json: step \d+ "
+elif suite == "roundtrip":
+    summary_re = r"core conformance \(round-trip, results[^)]*\): FAILED .*, (\d+) failure\(s\)$"
+    fail_re = r"FAIL (\S+): round trip: expect\[\d+\] "
 else:
     summary_re = r"core conformance \(results[^)]*\): FAILED .*, (\d+) failure\(s\)$"
     fail_re = r"FAIL (\S+): expect\[\d+\] "
@@ -121,7 +143,7 @@ for line in open(log, encoding="utf-8"):
         accepted += 1
     else:
         unexpected.append(line.rstrip())
-cls = {"core": "CoreConformanceTests", "behaviour": "BehaviorConformanceTests", "engine": "EngineConformanceTests"}[suite]
+cls = {"core": "CoreConformanceTests", "roundtrip": "RoundTripConformanceTests", "behaviour": "BehaviorConformanceTests", "engine": "EngineConformanceTests"}[suite]
 if unexpected:
     print("%s runner failures outside %s.KnownFailures:" % (suite, cls), file=sys.stderr)
     print("\n".join(unexpected), file=sys.stderr)
@@ -142,6 +164,24 @@ runner_status=${PIPESTATUS[0]}
 if [ "$runner_status" -ne 0 ]; then
   only_known core "$tests/CoreConformanceTests.cs" "$core_log" "$runner_status"
   runner_status=$?
+fi
+
+roundtrip_status=0
+if [ "${UGAS_ROUNDTRIP:-0}" = 1 ]; then
+  if [ -f "$UGAS_ROUNDTRIP_OUT" ]; then
+    roundtrip_log="$out_dir/roundtrip-runner.log"
+    "$python" "$spec_repo/scripts/run_core_conformance.py" --corpus "$spec_root/conformance/core" \
+      --genres "$spec_root/genres" --results "$UGAS_ROUNDTRIP_OUT" --round-trip ${tol[@]+"${tol[@]}"} "$@" 2>&1 \
+      | tee "$roundtrip_log"
+    roundtrip_status=${PIPESTATUS[0]}
+    if [ "$roundtrip_status" -ne 0 ]; then
+      only_known roundtrip "$tests/CoreConformanceTests.cs:$tests/RoundTripConformanceTests.cs" "$roundtrip_log" "$roundtrip_status"
+      roundtrip_status=$?
+    fi
+  else
+    echo "No roundtrip-observed.json; see $out_dir/unity.log" >&2
+    roundtrip_status=2
+  fi
 fi
 
 # Behaviour corpus: exact comparison, so no tolerance flags. The runner lists every failing scenario.
@@ -192,6 +232,7 @@ if [ "$unity_status" -ne 0 ]; then
   exit 1
 fi
 [ "$runner_status" -ne 0 ] && exit "$runner_status"
+[ "$roundtrip_status" -ne 0 ] && exit "$roundtrip_status"
 # Each runner lists every failing scenario, known ones included; only_known lets through only observation
 # mismatches of the suite's KnownFailures.
 [ "$engine_status" -ne 0 ] && exit "$engine_status"

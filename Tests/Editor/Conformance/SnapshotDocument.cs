@@ -209,6 +209,24 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     if (!ObservationCompare.NumberEquals(kv.Value, bases.TryGetValue(kv.Key, out var v) ? v : null, ObservationCompare.Tolerance))
                         failures.Add($"{where} base.{kv.Key}: expected {MiniJson.Write(kv.Value)}, got {(v == null ? "null" : MiniJson.Write(v))}");
             }
+            if (x.TryGetValue("grants", out var gr))
+            {
+                // The whole GrantedAbilities list, in order, on AbilityClass, Level and InputID (absent means absent).
+                var wantGrants = (List<object>)gr;
+                var gotGrants = doc.TryGetValue("GrantedAbilities", out var ga) ? (List<object>)ga : new List<object>();
+                bool same = wantGrants.Count == gotGrants.Count;
+                for (int i = 0; same && i < wantGrants.Count; i++)
+                {
+                    var w = (Dictionary<string, object>)wantGrants[i];
+                    var g = (Dictionary<string, object>)gotGrants[i];
+                    foreach (var key in new[] { "AbilityClass", "Level", "InputID" })
+                    {
+                        bool hw = w.TryGetValue(key, out var wv), hg = g.TryGetValue(key, out var gv);
+                        if (hw != hg || (hw && !ObservationCompare.NumberEquals(wv, gv, 0))) same = false;
+                    }
+                }
+                if (!same) failures.Add($"{where} grants: expected {MiniJson.Write(wantGrants)}, got {MiniJson.Write(gotGrants)}");
+            }
             if (!x.TryGetValue("effects", out var e)) return;
             var want = (List<object>)e;
             var got = (List<object>)doc["ActiveEffects"];

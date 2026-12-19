@@ -26,8 +26,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             public Vector3? Position;
             /// <summary>Where the scenario's team model (§17.2) puts the controller; null is Neutral to everyone.</summary>
             public string Team;
-            /// <summary>The configuration's GrantedAbilities, by ability name, with their Level.</summary>
-            public readonly List<KeyValuePair<string, int>> Abilities = new List<KeyValuePair<string, int>>();
         }
 
         public readonly List<ControllerSpec> Controllers = new List<ControllerSpec>();
@@ -44,8 +42,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public SceneDefinition Scene;
         /// <summary>Scene part: the placements' InstanceIds, in declared order.</summary>
         public readonly List<string> SceneIds = new List<string>();
-        /// <summary>Scene part: GrantedAbilities of each placement's configuration, by InstanceId (granted by name after load).</summary>
-        public readonly Dictionary<string, List<KeyValuePair<string, int>>> SceneAbilities = new Dictionary<string, List<KeyValuePair<string, int>>>();
         /// <summary>`world.curves` as written (§9.4.2): the data set each controller registers, which validates it.</summary>
         public readonly List<CurveDefinition> Curves = new List<CurveDefinition>();
 
@@ -94,7 +90,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     configs[cname] = config;
                 }
                 BuildScene(s, world, (Dictionary<string, object>)inlineScene, name =>
-                    configs.TryGetValue(name, out var cfg) ? cfg : throw new InvalidOperationException($"{s.Id}: no configuration '{name}'"), null);
+                    configs.TryGetValue(name, out var cfg) ? cfg : throw new InvalidOperationException($"{s.Id}: no configuration '{name}'"));
                 return world;
             }
             if (s.World.TryGetValue("controllers", out var cs))
@@ -114,7 +110,103 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             if (s.World.TryGetValue("effects", out var effects))
                 foreach (var o in (List<object>)effects) AddInlineEffect(world, (Dictionary<string, object>)o);
+            AddInlineAbilities(s, world);
+            // `grants` is the configuration's GrantedAbilities (§4.6): the runtime makes them at creation (§4.3 step 4).
+            if (s.World.TryGetValue("grants", out var grants))
+            {
+                var list = new List<GrantedAbilityConfig>();
+                foreach (var o in (List<object>)grants)
+                {
+                    var g = (Dictionary<string, object>)o;
+                    list.Add(new GrantedAbilityConfig
+                    {
+                        Ability = Ability(world, s, (string)g["AbilityClass"]),
+                        Level = g.TryGetValue("Level", out var lv) ? (int)Scenario.Num(lv) : 1,
+                        InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
+                    });
+                }
+                SetGrants(world.Controllers[0].Config, list);
+            }
             return world;
+        }
+
+        // The abilities of an inline world: `world.abilities` as written (engine part), read as an ability entity file is,
+        // else one bare ability per name the world grants (no cost, no cooldown, no task; a core world never activates one).
+        private static void AddInlineAbilities(Scenario s, World world)
+        {
+            if (s.World.TryGetValue("abilities", out var abilities))
+            {
+                foreach (var o in (List<object>)abilities)
+                {
+                    var ability = world.New<GameplayAbilityDefinition>();
+                    SpecEntityMapper.PopulateAbility(ability, (YamlMapping)Yaml(o));
+                    world.Abilities[ability.AbilityName] = ability;
+                }
+                foreach (var ability in world.Abilities.Values)
+                    ability.BindEffects(EffectOrNull(world, ability.CostRef), EffectOrNull(world, ability.CooldownRef));
+                return;
+            }
+            var names = new List<string>();
+            if (s.World.TryGetValue("grants", out var grants))
+                foreach (var o in (List<object>)grants) names.Add((string)((Dictionary<string, object>)o)["AbilityClass"]);
+            if (s.World.TryGetValue("effects", out var effects))
+                foreach (var o in (List<object>)effects)
+                    if (((Dictionary<string, object>)o).TryGetValue("GrantedAbilities", out var ga))
+                        foreach (var g in (List<object>)ga) names.Add((string)((Dictionary<string, object>)g)["AbilityClass"]);
+            foreach (var e in s.Timeline) if (e.Grant != null) names.Add(e.Grant);
+            foreach (string name in names)
+            {
+                if (world.Abilities.ContainsKey(name)) continue;
+                var ability = world.New<GameplayAbilityDefinition>();
+                var m = new YamlMapping();
+                m.Add("Name", new YamlScalar(name, true));
+                SpecEntityMapper.PopulateAbility(ability, m);
+                world.Abilities[name] = ability;
+            }
+        }
+
+        // The JSON reader's objects as a YAML node, so an inline entity is read by the same mapper as an entity file.
+        private static YamlNode Yaml(object o)
+        {
+            switch (o)
+            {
+                case Dictionary<string, object> d:
+                {
+                    var m = new YamlMapping();
+                    foreach (var kv in d) m.Add(kv.Key, Yaml(kv.Value));
+                    return m;
+                }
+                case List<object> l:
+                {
+                    var q = new YamlSequence();
+                    foreach (var i in l) q.Items.Add(Yaml(i));
+                    return q;
+                }
+                case string str: return new YamlScalar(str, true);
+                case bool b: return new YamlScalar(b ? "true" : "false", false);
+                case null: return new YamlScalar("null", false);
+                default: return new YamlScalar(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), false);
+            }
+        }
+
+        private static GameplayAbilityDefinition Ability(World world, Scenario s, string name) =>
+            world.Abilities.TryGetValue(name, out var a) ? a : throw new InvalidOperationException($"{s.Id}: no ability named '{name}'");
+
+        // The configuration's GrantedAbilities (§4.6). The config has no setter: write the serialized field, as an
+        // inspector edit of the asset would.
+        internal static void SetGrants(GameplayControllerConfig config, List<GrantedAbilityConfig> grants)
+        {
+            var so = new UnityEditor.SerializedObject(config);
+            var list = so.FindProperty("_grantedAbilities");
+            list.arraySize = grants.Count;
+            for (int i = 0; i < grants.Count; i++)
+            {
+                var item = list.GetArrayElementAtIndex(i);
+                item.FindPropertyRelative("Ability").objectReferenceValue = grants[i].Ability;
+                item.FindPropertyRelative("Level").intValue = Mathf.Max(1, grants[i].Level);
+                item.FindPropertyRelative("InputID").stringValue = grants[i].InputID ?? "";
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // An inline controller: `attributes` and `owned_tags`, from the world itself or one `controllers` entry.
@@ -199,6 +291,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var so = world.New<GameplayEffectDefinition>();
             so.Populate(name, policy, duration, period, exec, priority, mods,
                 Strings(e, "GrantedTags"), Strings(e, "ApplicationRequiredTags"), null);
+            // §9.8: the runtime's effects make no grants, so an effect's GrantedAbilities is dropped (and reported).
+            if (e.ContainsKey("GrantedAbilities")) world.Unsupported.Add($"{name}.GrantedAbilities (effect grants, §9.8)");
             if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
             so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
             world.Effects[name] = so;
@@ -255,7 +349,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         // Scene part: the `scene` entity's field names → SceneDefinition / ScenePlacement / RegionDefinition.
         private static void BuildScene(Scenario s, World world, Dictionary<string, object> scene,
-            Func<string, GameplayControllerConfig> configOf, Func<string, List<KeyValuePair<string, int>>> abilitiesOf)
+            Func<string, GameplayControllerConfig> configOf)
         {
             var placements = new List<ScenePlacement>();
             foreach (var o in (List<object>)scene["Placements"])
@@ -285,7 +379,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         placement.AttributeOverrides.Add(new AttributeOverride { Attribute = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
                 placements.Add(placement);
                 world.SceneIds.Add(placement.InstanceId);
-                if (abilitiesOf != null) world.SceneAbilities[placement.InstanceId] = abilitiesOf(controller);
             }
 
             var regions = new List<SceneRegionPlacement>();
@@ -471,20 +564,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     config.SetStartupEffects(startup);
                     return configs[name] = config;
                 }
-                List<KeyValuePair<string, int>> AbilitiesOf(string name)
-                {
-                    var l = new List<KeyValuePair<string, int>>();
-                    if (controllers[name].Get("GrantedAbilities") is YamlSequence gs)
-                        foreach (var item in gs.Items)
-                        {
-                            if (!(item is YamlMapping g)) continue;
-                            string abilityName = YamlParser.AsString(g.Get("AbilityClass"));
-                            if (!string.IsNullOrEmpty(abilityName))
-                                l.Add(new KeyValuePair<string, int>(abilityName, Mathf.Max(1, YamlParser.AsInt(g.Get("Level"), 1))));
-                        }
-                    return l;
-                }
-                BuildScene(s, world, sceneMap, ConfigOf, AbilitiesOf);
+                BuildScene(s, world, sceneMap, ConfigOf);
                 return world;
             }
 
@@ -503,16 +583,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     var p = (List<object>)pos;
                     spec.Position = new Vector3((float)Scenario.Num(p[0]), (float)Scenario.Num(p[1]), (float)Scenario.Num(p[2]));
-                }
-                if (controller.Get("GrantedAbilities") is YamlSequence grants)
-                {
-                    foreach (var item in grants.Items)
-                    {
-                        if (!(item is YamlMapping g)) continue;
-                        string abilityName = YamlParser.AsString(g.Get("AbilityClass"));
-                        if (string.IsNullOrEmpty(abilityName)) continue;
-                        spec.Abilities.Add(new KeyValuePair<string, int>(abilityName, Mathf.Max(1, YamlParser.AsInt(g.Get("Level"), 1))));
-                    }
                 }
                 world.Controllers.Add(spec);
             }
@@ -580,6 +650,27 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         { SetName = setName, AttributeName = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
                 }
                 config.SetStartingAttributeValues(values);
+            }
+
+            // GrantedAbilities (§4.6): the pack's abilities by name; the runtime makes them at creation (§4.3 step 4).
+            if (controller.Get("GrantedAbilities") is YamlSequence grants)
+            {
+                var list = new List<GrantedAbilityConfig>();
+                foreach (var item in grants.Items)
+                {
+                    if (!(item is YamlMapping g)) continue;
+                    string abilityName = YamlParser.AsString(g.Get("AbilityClass"));
+                    if (string.IsNullOrEmpty(abilityName)) continue;
+                    if (!world.Abilities.TryGetValue(abilityName, out var ability))
+                        throw new InvalidOperationException($"{s.Id}: no ability named '{abilityName}' in pack '{pack}'");
+                    list.Add(new GrantedAbilityConfig
+                    {
+                        Ability = ability,
+                        Level = Mathf.Max(1, YamlParser.AsInt(g.Get("Level"), 1)),
+                        InputID = YamlParser.AsString(g.Get("InputID")),
+                    });
+                }
+                SetGrants(config, list);
             }
 
             // startup_effects: false is a configuration without StartupEffects.

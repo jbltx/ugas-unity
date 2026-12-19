@@ -1,7 +1,7 @@
 # Core behavioural conformance
 
 Engine-neutral scenarios for the part of UGAS every runtime implements first: what
-attributes, effects and tags do on **one Gameplay Controller** over time. Each scenario
+attributes, effects, tags and ability grants do on **one Gameplay Controller** over time. Each scenario
 gives a world, a timeline of effect applications, and the numbers a conforming runtime
 must produce. Every scenario cites the sections of the specification it pins.
 
@@ -38,8 +38,9 @@ renumbered, and its file is `<id>.json`.
 | **X** | Execution policies and application failure: `RunInParallel`, `RunInSequence`, `RunInMerge`, `MaxInstances`, instance handles and explicit removal, an instance applied and removed at one instant, `ApplicationRequiredTags` / `ApplicationBlockedTags` | §9.1, §9.3, §9.6 |
 | **T** | Tag reference counts: several grants of one tag, removal order, parent counts (`AllTagCounts`), owned tags | §7.2, §7.3, §9.7 |
 | **M** | Magnitudes at a level: a curve at, between and outside its points, `Value × Curve`, a `Duration` read from a curve, each instance at its own level, a merge that changes the level, a queued instance, an unresolved or refused curve | §9.1, §9.4.2, §9.6, §9.9 |
-| **G** | Genre-pack signature mechanics, built from each pack's real entity files | pack specs |
-| **S** | Saves and restores: the snapshot a capture writes (record order, remaining duration, period phase, `ExecutionCount`, queue positions, the level of a merge, no generated effect), a capture that closes its instant, and a restore that executes nothing again, keeps the handles, never issues one twice, stores Base Values verbatim and generates the owned tags again; a load of a document written in the scenario, accepted or refused with each reason one controller can show, a refused load that changes nothing, and the snapshot of a pack world | §9.9, §14 |
+| **G** | Genre-pack signature mechanics, built from each pack's real entity files; `G17` the grants of a pack controller's configuration, `G18` the grant a startup effect holds (`held_by` null) | pack specs, §4.3, §8.1, §9.8 |
+| **S** | Saves and restores: the snapshot a capture writes (record order, remaining duration, period phase, `ExecutionCount`, queue positions, the level of a merge, no generated effect), a capture that closes its instant, and a restore that executes nothing again, keeps the handles, never issues one twice, stores Base Values verbatim and generates the owned tags again; a load of a document written in the scenario, accepted or refused with each reason one controller can show, a refused load that changes nothing, and the snapshot of a pack world. `S45` to `S53` save grants: the grants no instance holds and the grant handles of each record, a waiting record that holds none, grant order and grant handles kept by a restore, and the load refusals about grant handles | §9.9, §14 |
+| **H** | Abilities granted by an effect: a grant made when an instance becomes active and removed when it ends, the entry's level, one set of grants per running instance under each execution policy, no grant from a waiting, failed or capped application, grant order across configuration, title-code and effect grants, a second grant of an ability already held, the order of one instant, and the grant of an instance that executes on application (`H15`) | §4.5, §8.1, §9.3, §9.6, §9.8 |
 | **E** | Scenarios that use an [engine part](#engine-parts). Kept in `../engine/`; this corpus holds none | §8, §9.4.2, §10, §17, §18 |
 
 `manifest.json` lists every scenario id. The runner requires the directory to hold
@@ -118,6 +119,19 @@ Exactly one of `world` and `pack`.
 - `owned_tags`: tags the controller holds for its whole life (a controller's
   `OwnedTags`). Per §9.7 they are one grant from a generated Infinite effect, applied
   first at `t = 0`.
+- `grants`: the controller configuration's `GrantedAbilities` (§4.6), each with
+  `AbilityClass`, optional `Level` (`1` when absent) and optional `InputID`. They are
+  made when the controller is created, in listed order, before its owned tags (§4.3
+  step 4), so they are part of the trace's `initial` state.
+- An effect's `GrantedAbilities` has the same entries (§9.8). Each running instance
+  makes one grant per entry, in declaration order, at the entry's `Level`; an
+  `Instant` effect has none (the schema refuses it, as for `GrantedTags`).
+
+A core world defines no ability: an ability is known by its name only. (An engine
+scenario may write its abilities in `world.abilities`: see [Ability activation](#ability-activation).) The abilities
+a world knows are the names its `grants`, its effects' `GrantedAbilities` and its
+`grant` entries name, and none is refused (§4.3), so every entry grants. A document a
+`load` entry holds that grants another ability names an unknown reference (§14.4.1).
 
 **`pack`** — loaded from a genre pack's entity files, `genres/<name>/entities/*.yaml`.
 A file may hold several entities, as YAML documents separated by `---`: read every
@@ -127,7 +141,10 @@ scenario needs are found by their `$schema` and `Name`, never by file name.
 - `name`, `controller`: the pack and the `Name` of the controller configuration the
   world is created from. Attributes are those of the attribute sets the controller
   registers, at the set's `DefaultBaseValue` unless the controller gives a `BaseValue`.
-  The controller's `OwnedTags` become `owned_tags`, and its `StartupEffects` are applied
+  The controller's `GrantedAbilities` become `grants`: they are granted at creation, in
+  declaration order, before the owned tags and the startup effects (§4.3 step 4), each
+  with the next handle (§8.1), its `Level` (`1` when absent) and its `InputID` when
+  given. The controller's `OwnedTags` become `owned_tags`, and its `StartupEffects` are applied
   at `t = 0` in declared order, after the owned tags and before the timeline. An
   entry's `EffectClass` is read, and its `Level`, `1` when it gives none (§4.6, §9.9);
   any other field is snapshot state, which is ignored when a controller is created
@@ -140,11 +157,18 @@ scenario needs are found by their `$schema` and `Name`, never by file name.
 - `startup_effects` (optional, default `true`): `false` skips the controller's
   `StartupEffects`.
 
+The abilities a pack world knows are the `gameplay_ability` entities of the pack, by
+`Name`: the configuration's grants, an effect's `GrantedAbilities`, a `grant` entry and
+a `grants` check name them. The reference grants them and never runs one: an
+`activate` or a `trigger` in a pack world is an [engine part](#engine-parts).
+
 A consumer converts a pack effect to the neutral shape above. `EffectTags`,
 `GameplayCues` and `Metadata` do not change the attribute or tag state of one
 controller and are ignored. The reference adapter refuses everything else it cannot
-express — `Executions`, `GrantedAbilities`, `Area`, a `SetByCaller` or
-`CustomCalculation` magnitude — so a scenario never silently drops behaviour. A
+express — `Executions`, `Area`, a `SetByCaller` or `CustomCalculation` magnitude —
+so a scenario never silently drops behaviour. A pack effect's `GrantedAbilities` is
+kept: each running instance grants as an inline effect's does (§9.8), after the
+configuration's grants in grant order. A
 `ScalableFloat` that reads a `Curve` is kept as it is. An
 `AttributeBased` magnitude is accepted only when it is constant for the whole
 scenario: the backing attribute is in scope, has static bounds and is modified by no
@@ -164,6 +188,24 @@ an instant are applied in file order.
 | `level` | Optional. The `Level` the application is made at (§9.9), which a curve reads. Omitted: `1`. |
 | `remove_at` | Optional. When the instance this application refers to is removed explicitly (`RemoveActiveGameplayEffect(handle)`): the instance it started, the existing instance if it merged, or its queue entry if it is still queued. Nothing happens if the application failed or the instance has already ended. |
 | `comment` | What the entry stands for. |
+
+### Grants made by title code
+
+A timeline entry `grant` grants an ability the way title code does, with
+`GrantAbility` (§4.5). It is processed with the applications of its instant, in file
+order, and takes an optional `id` and `comment`.
+
+| Field | Meaning |
+|---|---|
+| `grant` | The ability's name. |
+| `level` | Optional. The grant's `Level`. Omitted: `1`. |
+| `input` | Optional. The Input Action bound to the grant (`InputID`). |
+| `ungrant_at` | Optional. When the grant is removed with `RemoveAbility(handle)`, the handle `GrantAbility` returned. It is processed with the explicit removals of its instant, in timeline order. Nothing happens if the controller no longer holds the grant. |
+
+The harness keeps the handle the call returned, as it keeps an application's, across a
+restore too (`S48`). No grant falls between a save and a later restore of it, for the
+reason no application does. A grant is a timeline entry of one controller, in an
+inline world or a pack world (`G17`): several controllers and a scene write none.
 
 ### Saves and restores
 
@@ -214,9 +256,20 @@ The harness around the runtime is part of what a save means:
   Attribute Sets its controller registers, in order, each with the attributes the
   scenario keeps (`pack.attributes`) and no other: the world has no other attribute,
   and a snapshot that named one could not be loaded back into it (`unknown-reference`).
-  The reference models effects, not abilities, so it grants none of the controller's
-  `GrantedAbilities` and its snapshot holds none; the `saved` check does not compare
-  them (`S44`).
+  It writes every Attribute Set its controller registers, a set with none of the kept
+  attributes included: that set is written with no attributes.
+  Its `GrantedAbilities` holds the controller's configuration grants with their
+  handles, `LastGrantHandle` with them, and a running record that holds grants has
+  `GrantHandles`, as an inline world's snapshot does; the `saved` check compares them
+  as it does for an inline world (`S44`).
+- **Grants are saved with their handles.** The grants no instance holds are the
+  document's `GrantedAbilities`, in grant order, each with its `Handle`; each running
+  record that holds grants has their handles in `GrantHandles`, in declaration order;
+  `LastGrantHandle` is the greatest grant handle the controller issued (§14.2, §14.3).
+  A restore gives every grant its handle back, lists the grants in grant order by
+  handle whichever step restored them, and issues later grant handles above
+  `LastGrantHandle` (§14.4, `S46`, `S49`). Grant handle numbers are the runtime's, as
+  effect handles are.
 
 A scenario models effects, not abilities. Where a mechanic belongs to an ability, the
 ability's task sequence is written out as timeline entries — `ApplyEffectToOwner`
@@ -241,11 +294,13 @@ Each entry of `expect` has a `check`:
 | `application` | `id`, `outcome` | What a timeline entry's application did: `applied` (an instance became active, or an Instant effect was applied), `merged`, `queued`, or `rejected` (it failed and changed nothing, §9.1). |
 | `events` | `effect`, `sequence` | Every event of one effect, in order, each `{event, at}`: `applied`, `executed`, `expired`, `removed`, `merged`, `queued`, `rejected`. A queued instance that starts running is `applied` at that moment. `executed` is a periodic execution: an execution on application follows its `applied` at the same time, and an Instant application is `applied` only. |
 | `affordable` | `at`, `cost`, `affordable` | The §8.3 cost check for an Instant cost effect at `at`: its modifiers applied to each Base Value in authored order without clamping leave it at or above the attribute's resolved `Min` (0 when it has none). |
-| `saved` | `save`, any of `effects`, `base` | The snapshot a `save` entry wrote (§14.2, §14.3). It must validate against `schemas/gc_snapshot.json` and break no rule of §14.4.1 that needs no game data: a `Handle` used twice, a `LastEffectHandle` below a `Handle`, a running record after a waiting one, `QueueIndex` values of one effect that are not `0 .. n−1`, a waiting record with period progress, `ActivationOrder` on some but not all running records or not ascending. Its Attribute Sets are named as under [Saves and restores](#saves-and-restores), in that order. `base` compares `BaseValue`s. `effects` is the whole `ActiveEffects` list, in order; each expected record is compared field by field, and a field it leaves out must be absent from the document, except `Handle`, `ActivationOrder` and `SourceLastValues`, which it never writes. `QueueIndex` is written flat for `ExecutionPolicyState`. Each Attribute Set holds exactly the attributes the controller registers. |
+| `saved` | `save`, any of `effects`, `base`, `grants` | The snapshot a `save` entry wrote (§14.2, §14.3). It must validate against `schemas/gc_snapshot.json` and break no rule of §14.4.1 that needs no game data: a `Handle` used twice, a `LastEffectHandle` below a `Handle`, a running record after a waiting one, `QueueIndex` values of one effect that are not `0 .. n−1`, a waiting record with period progress or `GrantHandles`, `ActivationOrder` on some but not all running records or not ascending, a grant handle used twice (a `GrantedAbilities` `Handle` or a `GrantHandles` entry), a `LastGrantHandle` below a grant handle. Its `GrantedAbilities` is in grant order, ascending `Handle`. Its Attribute Sets are named as under [Saves and restores](#saves-and-restores), in that order. `base` compares `BaseValue`s. `effects` is the whole `ActiveEffects` list, in order; each expected record is compared field by field, and a field it leaves out must be absent from the document, except `Handle`, `ActivationOrder` and `SourceLastValues`, which it never writes. `QueueIndex` is written flat for `ExecutionPolicyState`, and `GrantHandles` is written as a count: how many grants the record holds. `grants` is the whole `GrantedAbilities` list, in order, each compared on `AbilityClass`, `Level` and `InputID` (absent means absent) and not on `Handle`. Each Attribute Set holds exactly the attributes the controller registers. |
+| `grants` | one of `at` / `after` / `before`; `grants` | Every grant of the controller, in grant order (§8.1): what `GetGrantedAbilities` (§4.5) returns. Each entry has `ability`, `level` and, when the grant has them, `input` (its `InputID`) and `held_by`: the `id` of the timeline entry whose application created the effect instance that holds the grant (§9.8) — the entry that started or queued it, and for a merge the one that started it. A grant held by an instance no timeline entry applied (a startup effect's, or a region's in a scene) has `"held_by": null`: the key is there, with no entry to name. A grant no instance holds (the configuration's, or a `grant` entry's) has no `held_by`. The list is compared exactly, in order. One controller, in an inline world or a pack world. |
 | `load` | `id`, `outcome`, `reason` when refused | What a `load` entry did: `loaded` (the document replaced the state), or `refused` with the reason of §14.4.1 the runtime reported: `unsupported-version`, `malformed`, `unknown-reference`, `content-mismatch`, `dependency-cycle` or `value-mismatch`. |
 
 Handle numbers are the runtime's: an expected record has no `Handle`, and a snapshot
-is not compared on its numbers, only on what they do.
+is not compared on its numbers, only on what they do. The same holds for grant
+handles: a `grants` check never lists one, and only their order is observed.
 
 The three moments of a `state` check:
 
@@ -258,7 +313,8 @@ The three moments of a `state` check:
   the startup effects.
 
 For a `restore` entry, `after` is the state once the restore returned, and `before`
-the state it replaced.
+the state it replaced. For a `grant` entry, `after` is the state once `GrantAbility`
+returned. For an `ungrant` entry, `after` is the state once `RemoveAbility` returned.
 
 `after` and `before` exist because §9.3 rule 4 orders the events of one instant, and
 some rules can only be observed between two of them.
@@ -267,8 +323,8 @@ some rules can only be observed between two of them.
 
 Events due at the same time are processed in this order (§9.3 rules 4 and 6):
 
-1. effect applications, in timeline order (at `t = 0`: owned tags, startup effects, then the timeline);
-2. explicit removals (`remove_at`), in timeline order;
+1. effect applications and `grant` entries, in timeline order (at `t = 0`: owned tags, startup effects, then the timeline);
+2. explicit removals (`remove_at`) and grant removals (`ungrant_at`), in timeline order;
 3. periodic executions, in the order their instances became active;
 4. expiries, in the same order;
 5. a save, then a restore.
@@ -288,7 +344,16 @@ application is part of step 1, not step 3: `P16` applies and removes an
 
 An instance that waited in a `RunInSequence` queue became active when it started
 running, not when it was queued (§9.6). `X20` pins that for steps 3 and 4, and `X21`
-for the tie between two `Override` modifiers of equal `Priority` (§5.3).
+for the tie between two `Override` modifiers of equal `Priority` (§5.3). It makes its
+grants then too (§9.8 rule 2), after the grants of the instance before it are removed:
+`H06` grants by title code while it waits, and its grant comes after that one.
+
+The grants an instance makes and removes follow the order of one instant with no rule
+of their own (§9.8): an application at the instant an instance expires holds its grant
+alongside the expiring one's for that moment (`H11`), and a `RunInMerge` application
+at that instant extends the instance and keeps its grant (`H12`). Placing `ungrant_at`
+with the explicit removals is this format's choice: §9.3 rule 6 orders explicit
+removals of effects, and `RemoveAbility` is the same kind of call from outside.
 
 Whether two events share an instant is §9.3 rule 7: they do when their due times differ
 by no more than the runtime's time resolution. The corpus is written so that the answer
@@ -344,7 +409,7 @@ that the rest of the scenario uses.
     names. Two controllers with the same `team` are `Allied`, with different teams
     `Hostile`, and a controller without one is `Neutral` to every other. This is the
     default team model: a consumer runs the scenarios with it.
-- Declared order is also the order of the GC identifiers (§17.2): of two candidates
+- Declared order is also creation order (§17.2): of two candidates
   equally near, a query returns the one declared first. `E08` pins it.
 - Controllers are created in declared order, each one completely (its owned tags,
   then its startup effects, applied by itself to itself) before the next, all at
@@ -391,15 +456,32 @@ and they do not apply to a scenario the reference does not run.
 
 ### Ability activation
 
-An ability is an entity file, so only a `pack` scenario activates one. The abilities a
+A `pack` scenario activates the abilities of the pack's entity files. The abilities a
 controller holds are the `GrantedAbilities` of its configuration, at their `Level`.
+
+An inline world activates abilities when it writes them in **`world.abilities`**, with the
+field names of the ability entity (`schemas/gameplay_ability.json`): `Name`, `Tags`
+(`AbilityTags`, `BlockAbilitiesWithTags`, `CancelAbilitiesWithTags`,
+`ActivationRequiredTags`, `ActivationBlockedTags`, `ActivationOwnedTags`), `Cost`,
+`Cooldown`, `Instancing`, `MaxRange` and `Tasks`, each task a `Type` and its `Params`
+(a `WaitAny` holds its children in `Params.Tasks`). `$schema`, `AsyncValidation` and
+`Metadata` are not written. The abilities are shared by every controller, as the effects
+are. With them, every ability that `world.grants`, an effect's `GrantedAbilities`, a
+`grant`, an `activate` or an `ungrant` names is one of them, and `Cost`, `Cooldown` and a
+task's `EffectClass` name effects of the world; the runner checks both, and
+`test_core_conformance.py` checks that every inline ability of the corpus is a valid
+ability entity. A scenario may hold an ability a runtime must refuse to grant, such as a
+`Cost` that is not `Instant` (§8.3): the runner does not refuse it, and the scenario
+says what the refusal does (§4.3, §9.8 rule 7; `E47`). An inline world without
+`abilities` activates nothing.
 
 A timeline entry is an application (`apply`) or an activation (`activate`):
 
 | Field | Meaning |
 |---|---|
 | `at` | When the activation is attempted. |
-| `activate` | The ability's `Name`: `TryActivateAbilityByName` (§4.5, §8.3) on the controller. A scenario does not activate an ability its controller holds two grants of. |
+| `activate` | The ability's `Name`: `TryActivateAbilityByName` (§4.5, §8.3) on the controller. With two grants of the ability it attempts them in grant order and stops at the first that activates (§8.3). |
+| `handle` | Optional. One grant of the ability, activated with `TryActivateAbility` (§4.5) in place of the call by name. It is never a handle number: `{"held_by": id, "entry"?: n}` is the grant held by the instance that `apply` entry's application created, `entry` counting that instance's grants of the ability from 0 in declaration order (default 0); `{"grant": id}` is the grant a `grant` entry made; `{"position": n}` counts the controller's grants of the ability from 0 in grant order (§8.1). |
 | `controller` | The controller that activates. Required with several controllers. |
 | `target` | Optional. The target given to `TryActivateAbilityByName` (§4.5): the supplied target of §10.8, and the target of the §8.3 range check. |
 | `id` | Optional handle that expectations refer to. |
@@ -411,7 +493,7 @@ Two checks:
 | `check` | Fields | Asserts |
 |---|---|---|
 | `activation` | `id`, `outcome` | What an `activate` entry's attempt did (§8.2): `activated` when it committed and the ability became active, even if its tasks all completed at once and it has ended since; `rejected` when a §8.3 check or the Commit failed and nothing changed. |
-| `active` | `at`, `ability`, `active`, `controller` | Whether the controller's grant of the ability has an active attempt after every event due at or before `at`. |
+| `active` | `at`, `ability`, `active`, `controller` | Whether the controller's grant of the ability has an active attempt after every event due at or before `at`. It is false when the controller holds no grant of the ability. |
 
 An attempt has no reason: `TryActivateAbility` answers with a boolean, and the
 specification names no failure codes. A scenario that means "rejected because it is on
@@ -421,6 +503,26 @@ the attribute the cost reads.
 For an `activate` entry, the `after` moment of a `state` check is the moment the
 attempt returns: after Commit (cost, cooldown, owned tags, §8.4) and after every task
 that completes during it (§10.7 rule 2), up to the first task that waits.
+
+Two more timeline entries need abilities, and take an optional `id` and `comment`:
+
+| Entry | Meaning |
+|---|---|
+| `{"at": 2, "trigger": "Fire"}` | The Input Action `Fire` triggers on the controller (§11.9 rule 4): it attempts each of its grants whose `InputID` is `Fire`, in grant order (§8.1), every one whether or not an earlier one activated. No device, no binding and no buffer: the entry is the trigger. It names its `controller` when there are several. Its `after` moment is after every attempt. A trigger names an Input Action that some grant of the scenario binds. |
+| `{"at": 1, "ungrant": "Strike", "handle": {"held_by": "s"}}` | `RemoveAbility` (§4.5) on the grant of the ability that an effect instance holds, named by `held_by` (and `entry`) as for `activate`. The call returns false and changes nothing (§9.8 rule 5; `E50`), so it has no event. A grant no instance holds is removed with `ungrant_at` instead. One controller in an inline world only. |
+
+Both are calls from outside an ability, processed with the applications and activations
+of their instant, in file order. Neither has an event of its own in a trace: a trigger's
+attempts are ability events whose `timeline` is the trigger's, and a refused
+`RemoveAbility` changes nothing. With several grants of one ability, a scenario observes
+which ones are active through their owned tags and costs, not through an `active` check.
+
+One more check observes an `ungrant` entry by its `id`, as `application` observes an
+`apply` entry:
+
+| `check` | Fields | Asserts |
+|---|---|---|
+| `ungrant` | `id`, `removed` | What an `ungrant` entry's `RemoveAbility` call returned (§4.5): `true` when it removed the grant, `false` when it changed nothing (§9.8 rule 5; `E50`). |
 
 The harness around the runtime is part of what a scenario means:
 
@@ -479,7 +581,7 @@ loader. Its placements are the controllers.
   the schema refuses them inline, and the runner refuses a pack scene that extends
   another or has a disabled placement.
 - **The placements are the controllers.** The `InstanceId` is the controller's id
-  everywhere else in the scenario, and declared order is GC identifier order (§17.2).
+  everywhere else in the scenario, and declared order is creation order (§17.2).
   `Position` is the anchor, and a placement without one is a non-spatial controller
   (§17.1). `Team` is the controller's team, and `AttributeOverrides` are Base Values in
   place of the configuration's.
@@ -535,8 +637,8 @@ the move-then-evaluate rule, and that a `scene` check stands alone.
 Events due at the same time are processed in this order (§9.3 rules 4 and 6, §10.7
 rule 8):
 
-1. timeline entries, in file order: applications, activations, moves and region
-   evaluations alike;
+1. timeline entries, in file order: applications, activations, input triggers,
+   `ungrant` calls, moves and region evaluations alike;
 2. explicit removals (`remove_at`) and cancellations (`cancel_at`), in timeline order;
 3. the waits due at that instant, in the order they began waiting, each followed at
    once by the tasks after it, up to the next task that waits;
@@ -591,6 +693,34 @@ For each scenario:
    §9.3 requires the same result for one update of 1.0 as for ten of 0.1.
 3. Evaluate each entry of `expect`.
 
+For grants an adapter also needs:
+
+- to grant the world's `grants` at creation and each `grant` entry with `GrantAbility`,
+  keeping the handle it returned for the entry's `ungrant_at` (`RemoveAbility`);
+- to read `GetGrantedAbilities` (§4.5) for a `grants` check, and to map each grant an
+  instance holds (`SourceEffect`, §8.1) to the timeline entry whose application
+  returned that instance's handle: that entry's `id` is `held_by`. A grant held by an
+  instance no timeline entry applied (a startup effect of a pack controller) has
+  `held_by` null, and a grant no instance holds has no `held_by` key: the two must not
+  be confused;
+- to give a runtime's abilities for the names an inline world uses: an inline core
+  world has no ability entity, so the adapter makes one per name, with no cost, no
+  cooldown and no task, which the runtime grants and never activates here;
+- for a pack world, to create the controller from its configuration with the pack's
+  real abilities: the runtime makes the configuration's `GrantedAbilities` itself, at
+  creation and before the startup effects, and a pack effect's `GrantedAbilities`
+  grant as an inline effect's do. Nothing activates them in a core scenario.
+
+For abilities written inline (`world.abilities`, an engine part) an adapter also needs:
+
+- to give the runtime each ability as written, the same way it reads an ability entity
+  file, so that the runtime refuses what it must refuse (§8.3, §10.7) and reports it;
+- to activate by name with `TryActivateAbilityByName`, and by grant with
+  `TryActivateAbility` on the handle a `handle` names;
+- to deliver a `trigger` entry as the Action triggering on the controller (§11.9 rule 4),
+  with no device in between, and an `ungrant` entry as `RemoveAbility` on the handle its
+  `handle` names.
+
 Compare the results yourself, or write the observations to a file and let the runner
 compare them:
 
@@ -610,8 +740,10 @@ python scripts/run_core_conformance.py --results observed.json
 | `affordable` | `{"affordable": boolean}` |
 | `activation` | `{"outcome": "activated" \| "rejected"}` |
 | `active` | `{"active": boolean}` |
+| `ungrant` | `{"removed": boolean}` |
 | `scene` | `{"loaded": false}` when the runtime refused the scene, `{"loaded": true}` when it loaded it |
 | `saved` | `{"document": <the GCSnapshot the save wrote>}` |
+| `grants` | `{"grants": [{"ability": …, "level": integer, "input"?: …, "held_by"?: id \| null}, …]}`, every grant in grant order |
 | `load` | `{"outcome": "loaded"}`, or `{"outcome": "refused", "reason": …}` |
 
 Every scenario must be present; a missing, extra or short entry fails.
@@ -655,6 +787,24 @@ what a grader keeps, and it means the same thing in every runtime.
   of the cost and the cooldown, and with the activation's owned tags in its state.
   `ended` and `cancelled` come after the owned tags are removed. A wait that completes
   has no event of its own: what its next tasks do has.
+- **Grants.** In a scenario whose world can hold a grant (configuration grants, an
+  inline world's `grants` or a pack controller's `GrantedAbilities`, an effect with
+  `GrantedAbilities` or a `grant` entry), every state,
+  `initial` included, has `grants`: the list a `grants` check observes, in grant order,
+  except that `held_by` is the timeline position of the holding application, not its
+  `id`, so an entry without an `id` can be named, and null, as in a check, for a grant
+  held by an instance no timeline entry applied (a startup effect's). No other trace has the key. A grant
+  an effect makes or removes has no event of its own (§9.8 rule 10): it shows in the
+  state of the application's `applied` event and is gone in the state of the
+  `expired` or `removed` event. A `grant` entry has one `granted` event and its
+  `ungrant_at` one `ungranted` event when it removed the grant; both carry `ability`,
+  the grant's ability, and `granted` carries `timeline`.
+- **An event is a step.** A trace event is a step of the processing with the state
+  after that step, not a notification to the host: an application with an execution
+  on application has two steps, `applied` (its grants made, the execution not yet)
+  then `executed`, while the host's notifications of it are dispatched after both
+  (§9.8 rule 1, `H15`). A runtime produces a trace by recording after each step, not
+  from its host notifications.
 - **Generated effects have no event.** The effects a runtime generates for a
   controller's owned tags and for an ability's owned tags (§9.7) have no name. Their
   tags show in `initial` and in the state of `activated`.
@@ -716,6 +866,52 @@ The expectations of a scenario stay the authority, and a trace adds nothing to t
 Not in a trace today: when an instance will expire, Gameplay Cues and presentation
 tasks.
 
+## The round-trip pass
+
+A save is faithful (§14.1): a world captured at an instant and restored from the
+capture produces, from the same later calls, the same later events as the world that
+was never saved. So every scenario is also a test of §14.1. The round-trip pass runs it
+again with a save and an immediate restore of that save inserted, and requires what
+the plain run gives. It adds no expected value.
+
+- **Where.** At every distinct `at` of a `state` or `grants` check below the
+  scenario's `duration`, all in one run: `{"at": t, "save": "round-trip-<n>"}` and
+  `{"at": t, "restore": "round-trip-<n>"}`, numbered from 1 in time order, after the
+  last timeline entry of that instant (before the first entry of a later one). They
+  follow the [writing rules](#saves-and-restores) of saves and restores: a save and its
+  restore close their instant. Ids, expectations and `duration` are unchanged.
+- **What is compared.** Every expectation of the scenario, as in the plain run. On the
+  reference, also the trace: at each instant one `saved` event of the inserted save,
+  then its `restored` event, the restore changing nothing in the state; with these two
+  events taken out and every `timeline` position (and `held_by`) read back in the
+  plain timeline, the trace is the plain run's, compared as [run traces](#run-traces)
+  are. Handle numbers are never observed, so a runtime numbers them as it likes.
+- **Which scenarios.** A scenario that already saves, restores or loads is skipped
+  (series S pins those cases itself), and so is one with several controllers or a
+  scene, which does not save in this format. No insertion is made at an instant at or
+  after the scenario's first `activate` or `trigger` entry (an input trigger attempts
+  abilities): a save holds no ability in progress
+  (§14.2, as if cancelled at capture), so the continuation rule does not cover an
+  attempt that is active there, and dedicated scenarios pin that case. A scenario left
+  with no instant is skipped. The runner prints how many scenarios ran, how many
+  insertions it made, and how many scenarios and instants it skipped, by reason.
+
+```sh
+python scripts/run_core_conformance.py --round-trip                           # the reference
+python scripts/run_core_conformance.py --round-trip-corpus rewritten/         # what an adapter runs
+python scripts/run_core_conformance.py --results observed.json --round-trip   # a runtime's observations
+python scripts/run_core_conformance.py --traces observed/ --round-trip        # a runtime's traces
+```
+
+A runtime's adapter takes part as it does for the plain run, on the rewritten
+scenarios: `--round-trip-corpus DIR` writes `DIR/<id>.json` for every scenario of the
+pass, and the adapter runs them as any scenario with saves and restores. Its
+observations are `{scenario id: [observation, …]}`, one per entry of `expect`, for
+exactly the scenarios of the pass; its traces are `<id>.trace.json`, the trace of the
+rewritten scenario with its `saved` and `restored` events and `timeline` positions in
+the rewritten timeline. `--rel-tol` and `--abs-tol` apply as in the plain run. A
+conformance claim for §14 quotes the summary lines of both the plain run and the pass.
+
 ## Reference implementation
 
 The runner executes scenarios with the simulator bundled with the `ugas-schema-author`
@@ -758,10 +954,16 @@ for the reference implementation, not for the format: see [Engine parts](#engine
   (§9.6).
 - **Events and cues.** `OnAttributeChanged`, `OnTagChanged` dispatch counts and
   Gameplay Cues. Tag *counts* are covered; the events derived from them are not.
-- **Granted abilities, replication and prediction.**
+- **Granted abilities beyond the list of grants.** The format observes which grants
+  the controller holds, in which order and held by which instance. Activating them,
+  by name or by input, cancelling an attempt when its grant is removed (§9.8 rule 4),
+  `RemoveAbility` on a grant an instance holds (rule 5), a removal reached from the
+  removal (rule 6) and a refused grant (rule 7) need abilities and are engine parts:
+  `../engine/` `E37` to `E52`.
+- **Replication and prediction.**
 - **Persistence beyond one controller's save and restore.** Loading a document written
   in a scenario and the reasons a load is refused (§14.4.1), a save and restore inserted
-  into every scenario, world saves (§14.6), region memberships in a snapshot, random
+  into every scenario ([the round-trip pass](#the-round-trip-pass)), world saves (§14.6), region memberships in a snapshot, random
   streams (§14.3.6) and abilities active at a capture.
 - **Update-step independence** is required of a runtime (step 2 above) but cannot be
   expressed in a scenario; test it by running the corpus at several step sizes.
