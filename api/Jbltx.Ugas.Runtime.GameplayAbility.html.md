@@ -92,6 +92,30 @@ public GameplayAbilityDefinition Definition { get; }
 
  [GameplayAbilityDefinition](Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md)
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_Handle"></a> Handle
+
+The grant this instance is (§4.5, §8.1): set by the controller when it grants it; invalid until then.
+
+```csharp
+public AbilitySpecHandle Handle { get; }
+```
+
+#### Property Value
+
+ [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_InputID"></a> InputID
+
+The Input Action this grant is bound to (§4.6 <code>InputID</code>, §11.9), or null.
+
+```csharp
+public string InputID { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_Level"></a> Level
 
 ```csharp

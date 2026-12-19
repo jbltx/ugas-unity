@@ -62,7 +62,7 @@ kernel.
 
  [UgasActivationException](Jbltx.Ugas.Runtime.UgasActivationException.md)
 
-Thrown by [BeginActivation(string, string, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__); the controller is left unchanged.
+Thrown by [BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__); the controller is left unchanged.
 
  [UgasBackend](Jbltx.Ugas.Runtime.UgasBackend.md)
 
@@ -99,6 +99,15 @@ The order in which the controllers were created or added plays no part.
 
 ### Structs
 
+ [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+Identifies one grant of an ability on a controller (SPEC §4.5, §8.1 <code>AbilitySpec.Handle</code>).
+Handles come from the controller's grant sequence: they increase in grant order and are never
+reissued, so a stale handle never names a later grant. The exception is a restore (§14.4): it puts
+the controller back on its save's timeline, so handles issued after the capture are dropped and may
+be issued again. Two grants of the same ability are two
+grants with two handles. The default value is invalid.
+
  [EffectEvent](Jbltx.Ugas.Runtime.EffectEvent.md)
 
 One effect event. [DueTime](Jbltx.Ugas.Runtime.EffectEvent.md#Jbltx_Ugas_Runtime_EffectEvent_DueTime) is when the event was due on the effects system's clock
@@ -131,7 +140,7 @@ MonoBehaviour.
 
  [ActivationError](Jbltx.Ugas.Runtime.ActivationError.md)
 
-Why [BeginActivation(string, string, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__) refused a request.
+Why [BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__) refused a request.
 
  [ActivationEvent](Jbltx.Ugas.Runtime.ActivationEvent.md)
 

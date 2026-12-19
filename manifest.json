@@ -1809,6 +1809,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.AbilitySpecHandle.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.AbilitySpecHandle",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.AbilitySpecHandle.yml\" sourcestartlinenumber=\"1\">Identifies one grant of an ability on a controller (SPEC §4.5, §8.1 <code>AbilitySpec.Handle</code>).\nHandles come from the controller's grant sequence: they increase in grant order and are never\nreissued, so a stale handle never names a later grant. The exception is a restore (§14.4): it puts\nthe controller back on its save's timeline, so handles issued after the capture are dropped and may\nbe issued again. Two grants of the same ability are two\ngrants with two handles. The default value is invalid.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationAttempt.yml",
       "output": {
         ".html": {
@@ -1833,7 +1847,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Runtime.ActivationError",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationError.yml\" sourcestartlinenumber=\"1\">Why <xref href=\"Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String%2cSystem.String%2cSystem.Nullable%7bSystem.Double%7d%2cSystem.Collections.Generic.IReadOnlyDictionary%7bSystem.String%2cSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref> refused a request.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationError.yml\" sourcestartlinenumber=\"1\">Why <xref href=\"Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String%2cJbltx.Ugas.Runtime.AbilitySpecHandle%2cSystem.Nullable%7bSystem.Double%7d%2cSystem.Collections.Generic.IReadOnlyDictionary%7bSystem.String%2cSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref> refused a request.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2071,7 +2085,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Runtime.UgasActivationException",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasActivationException.yml\" sourcestartlinenumber=\"1\">Thrown by <xref href=\"Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String%2cSystem.String%2cSystem.Nullable%7bSystem.Double%7d%2cSystem.Collections.Generic.IReadOnlyDictionary%7bSystem.String%2cSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref>; the controller is left unchanged.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.UgasActivationException.yml\" sourcestartlinenumber=\"1\">Thrown by <xref href=\"Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String%2cJbltx.Ugas.Runtime.AbilitySpecHandle%2cSystem.Nullable%7bSystem.Double%7d%2cSystem.Collections.Generic.IReadOnlyDictionary%7bSystem.String%2cSystem.Single%7d)\" data-throw-if-not-resolved=\"false\"></xref>; the controller is left unchanged.</p>\n"
     },
     {
       "type": "ManagedReference",

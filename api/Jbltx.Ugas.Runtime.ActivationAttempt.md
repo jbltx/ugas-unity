@@ -18,6 +18,8 @@ public sealed class ActivationAttempt
 
 ### <a id="Jbltx_Ugas_Runtime_ActivationAttempt_AbilityName"></a> AbilityName
 
+The ability the request named, or the name of the grant it named by handle (null if unknown).
+
 ```csharp
 public string AbilityName { get; }
 ```
@@ -37,6 +39,19 @@ public double Deadline { get; }
 #### Property Value
 
  [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Runtime_ActivationAttempt_Handle"></a> Handle
+
+The grant this attempt is for (§8.8.1: a request names the grant by its handle). For a request by ability
+name, the grant that admitted it; invalid when none did.
+
+```csharp
+public AbilitySpecHandle Handle { get; }
+```
+
+#### Property Value
+
+ [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
 
 ### <a id="Jbltx_Ugas_Runtime_ActivationAttempt_Id"></a> Id
 
@@ -69,6 +84,18 @@ public ActivationPhase Phase { get; }
 #### Property Value
 
  [ActivationPhase](Jbltx.Ugas.Runtime.ActivationPhase.md)
+
+### <a id="Jbltx_Ugas_Runtime_ActivationAttempt_RequestedByHandle"></a> RequestedByHandle
+
+True when the request named a grant handle rather than an ability name.
+
+```csharp
+public bool RequestedByHandle { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Runtime_ActivationAttempt_SetByCaller"></a> SetByCaller
 

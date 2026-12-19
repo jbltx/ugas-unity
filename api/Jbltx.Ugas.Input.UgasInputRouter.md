@@ -105,7 +105,9 @@ public int PlayerIndex { get; }
 
 ### <a id="Jbltx_Ugas_Input_UgasInputRouter_BindAction_System_String_System_String_"></a> BindAction\(string, string\)
 
-Binds an action's InputID (§11.2) to the ability it activates.
+Binds an action to an ability by name, on the router side. Grants that carry the action as their own
+<code>InputID</code> (§4.6) need no binding. A router binding activates by ability name: the owner's grants
+of that ability are tried in ascending handle order until one activates.
 
 ```csharp
 public void BindAction(string actionName, string abilityName)
@@ -180,8 +182,10 @@ public void RegisterActionSet(ActionSetDefinition set)
 
 ### <a id="Jbltx_Ugas_Input_UgasInputRouter_SendInput_System_String_"></a> SendInput\(string\)
 
-Feeds an input event for <code class="paramref">actionName</code>: if the action is in an active set and
-bound to an ability, activates it. Returns whether an ability activated.
+Feeds an input event for <code class="paramref">actionName</code> when the action is in an active set (§11.3):
+every owner grant whose InputID names the action is attempted, in ascending handle order, whether or
+not an earlier one activated (§11.9); then a router binding from [BindAction(string, string)](Jbltx.Ugas.Input.UgasInputRouter.md#Jbltx_Ugas_Input_UgasInputRouter_BindAction_System_String_System_String_), if any,
+activates by ability name. Returns whether anything activated.
 
 ```csharp
 public bool SendInput(string actionName)

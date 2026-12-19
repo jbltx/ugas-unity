@@ -2250,6 +2250,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetAttributeSets
   nameWithType: GameplayControllerConfig.SetAttributeSets
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetGrantedAbilities(System.Collections.Generic.List{Jbltx.Ugas.Definitions.GrantedAbilityConfig})
+  name: SetGrantedAbilities(List<GrantedAbilityConfig>)
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GrantedAbilityConfig__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetGrantedAbilities(System.Collections.Generic.List{Jbltx.Ugas.Definitions.GrantedAbilityConfig})
+  name.vb: SetGrantedAbilities(List(Of GrantedAbilityConfig))
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetGrantedAbilities(System.Collections.Generic.List<Jbltx.Ugas.Definitions.GrantedAbilityConfig>)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetGrantedAbilities(System.Collections.Generic.List(Of Jbltx.Ugas.Definitions.GrantedAbilityConfig))
+  nameWithType: GameplayControllerConfig.SetGrantedAbilities(List<GrantedAbilityConfig>)
+  nameWithType.vb: GameplayControllerConfig.SetGrantedAbilities(List(Of GrantedAbilityConfig))
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetGrantedAbilities*
+  name: SetGrantedAbilities
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetGrantedAbilities_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetGrantedAbilities
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetGrantedAbilities
+  nameWithType: GameplayControllerConfig.SetGrantedAbilities
 - uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartingAttributeValues(System.Collections.Generic.List{Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute})
   name: SetStartingAttributeValues(List<StartingAttribute>)
   href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartingAttributeValues_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayControllerConfig_StartingAttribute__
@@ -6351,6 +6367,18 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.AbilityGrant.Ability
   fullName: Jbltx.Ugas.Persistence.AbilityGrant.Ability
   nameWithType: AbilityGrant.Ability
+- uid: Jbltx.Ugas.Persistence.AbilityGrant.Handle
+  name: Handle
+  href: api/Jbltx.Ugas.Persistence.AbilityGrant.html#Jbltx_Ugas_Persistence_AbilityGrant_Handle
+  commentId: F:Jbltx.Ugas.Persistence.AbilityGrant.Handle
+  fullName: Jbltx.Ugas.Persistence.AbilityGrant.Handle
+  nameWithType: AbilityGrant.Handle
+- uid: Jbltx.Ugas.Persistence.AbilityGrant.InputID
+  name: InputID
+  href: api/Jbltx.Ugas.Persistence.AbilityGrant.html#Jbltx_Ugas_Persistence_AbilityGrant_InputID
+  commentId: F:Jbltx.Ugas.Persistence.AbilityGrant.InputID
+  fullName: Jbltx.Ugas.Persistence.AbilityGrant.InputID
+  nameWithType: AbilityGrant.InputID
 - uid: Jbltx.Ugas.Persistence.AbilityGrant.Level
   name: Level
   href: api/Jbltx.Ugas.Persistence.AbilityGrant.html#Jbltx_Ugas_Persistence_AbilityGrant_Level
@@ -6513,6 +6541,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.GrantedAbilities
   fullName: Jbltx.Ugas.Persistence.GCSnapshot.GrantedAbilities
   nameWithType: GCSnapshot.GrantedAbilities
+- uid: Jbltx.Ugas.Persistence.GCSnapshot.LastGrantHandle
+  name: LastGrantHandle
+  href: api/Jbltx.Ugas.Persistence.GCSnapshot.html#Jbltx_Ugas_Persistence_GCSnapshot_LastGrantHandle
+  commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.LastGrantHandle
+  fullName: Jbltx.Ugas.Persistence.GCSnapshot.LastGrantHandle
+  nameWithType: GCSnapshot.LastGrantHandle
 - uid: Jbltx.Ugas.Persistence.GCSnapshot.OwnedTags
   name: OwnedTags
   href: api/Jbltx.Ugas.Persistence.GCSnapshot.html#Jbltx_Ugas_Persistence_GCSnapshot_OwnedTags
@@ -7859,6 +7893,143 @@ references:
   commentId: N:Jbltx.Ugas.Runtime
   fullName: Jbltx.Ugas.Runtime
   nameWithType: Jbltx.Ugas.Runtime
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle
+  name: AbilitySpecHandle
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html
+  commentId: T:Jbltx.Ugas.Runtime.AbilitySpecHandle
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle
+  nameWithType: AbilitySpecHandle
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.CompareTo(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name: CompareTo(AbilitySpecHandle)
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_CompareTo_Jbltx_Ugas_Runtime_AbilitySpecHandle_
+  commentId: M:Jbltx.Ugas.Runtime.AbilitySpecHandle.CompareTo(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.CompareTo(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  nameWithType: AbilitySpecHandle.CompareTo(AbilitySpecHandle)
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.CompareTo*
+  name: CompareTo
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_CompareTo_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.CompareTo
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.CompareTo
+  nameWithType: AbilitySpecHandle.CompareTo
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name: Equals(AbilitySpecHandle)
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_Equals_Jbltx_Ugas_Runtime_AbilitySpecHandle_
+  commentId: M:Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  nameWithType: AbilitySpecHandle.Equals(AbilitySpecHandle)
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals(System.Object)
+  name: Equals(object)
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_Equals_System_Object_
+  commentId: M:Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals(object)
+  fullName.vb: Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals(Object)
+  nameWithType: AbilitySpecHandle.Equals(object)
+  nameWithType.vb: AbilitySpecHandle.Equals(Object)
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals*
+  name: Equals
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_Equals_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.Equals
+  nameWithType: AbilitySpecHandle.Equals
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.GetHashCode
+  name: GetHashCode()
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_GetHashCode
+  commentId: M:Jbltx.Ugas.Runtime.AbilitySpecHandle.GetHashCode
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.GetHashCode()
+  nameWithType: AbilitySpecHandle.GetHashCode()
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.GetHashCode*
+  name: GetHashCode
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_GetHashCode_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.GetHashCode
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.GetHashCode
+  nameWithType: AbilitySpecHandle.GetHashCode
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.Invalid
+  name: Invalid
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_Invalid
+  commentId: F:Jbltx.Ugas.Runtime.AbilitySpecHandle.Invalid
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.Invalid
+  nameWithType: AbilitySpecHandle.Invalid
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.IsValid
+  name: IsValid
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_IsValid
+  commentId: P:Jbltx.Ugas.Runtime.AbilitySpecHandle.IsValid
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.IsValid
+  nameWithType: AbilitySpecHandle.IsValid
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.IsValid*
+  name: IsValid
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_IsValid_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.IsValid
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.IsValid
+  nameWithType: AbilitySpecHandle.IsValid
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.ToString
+  name: ToString()
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_ToString
+  commentId: M:Jbltx.Ugas.Runtime.AbilitySpecHandle.ToString
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.ToString()
+  nameWithType: AbilitySpecHandle.ToString()
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.ToString*
+  name: ToString
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_ToString_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.ToString
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.ToString
+  nameWithType: AbilitySpecHandle.ToString
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.Value
+  name: Value
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_Value
+  commentId: P:Jbltx.Ugas.Runtime.AbilitySpecHandle.Value
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.Value
+  nameWithType: AbilitySpecHandle.Value
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.Value*
+  name: Value
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_Value_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.Value
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.Value
+  nameWithType: AbilitySpecHandle.Value
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Equality(Jbltx.Ugas.Runtime.AbilitySpecHandle,Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name: operator ==(AbilitySpecHandle, AbilitySpecHandle)
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_op_Equality_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_AbilitySpecHandle_
+  commentId: M:Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Equality(Jbltx.Ugas.Runtime.AbilitySpecHandle,Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name.vb: =(AbilitySpecHandle, AbilitySpecHandle)
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.operator ==(Jbltx.Ugas.Runtime.AbilitySpecHandle, Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  fullName.vb: Jbltx.Ugas.Runtime.AbilitySpecHandle.=(Jbltx.Ugas.Runtime.AbilitySpecHandle, Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  nameWithType: AbilitySpecHandle.operator ==(AbilitySpecHandle, AbilitySpecHandle)
+  nameWithType.vb: AbilitySpecHandle.=(AbilitySpecHandle, AbilitySpecHandle)
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Equality*
+  name: operator ==
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_op_Equality_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Equality
+  isSpec: "True"
+  name.vb: =
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.operator ==
+  fullName.vb: Jbltx.Ugas.Runtime.AbilitySpecHandle.=
+  nameWithType: AbilitySpecHandle.operator ==
+  nameWithType.vb: AbilitySpecHandle.=
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Inequality(Jbltx.Ugas.Runtime.AbilitySpecHandle,Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name: operator !=(AbilitySpecHandle, AbilitySpecHandle)
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_op_Inequality_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_AbilitySpecHandle_
+  commentId: M:Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Inequality(Jbltx.Ugas.Runtime.AbilitySpecHandle,Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name.vb: <>(AbilitySpecHandle, AbilitySpecHandle)
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.operator !=(Jbltx.Ugas.Runtime.AbilitySpecHandle, Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  fullName.vb: Jbltx.Ugas.Runtime.AbilitySpecHandle.<>(Jbltx.Ugas.Runtime.AbilitySpecHandle, Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  nameWithType: AbilitySpecHandle.operator !=(AbilitySpecHandle, AbilitySpecHandle)
+  nameWithType.vb: AbilitySpecHandle.<>(AbilitySpecHandle, AbilitySpecHandle)
+- uid: Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Inequality*
+  name: operator !=
+  href: api/Jbltx.Ugas.Runtime.AbilitySpecHandle.html#Jbltx_Ugas_Runtime_AbilitySpecHandle_op_Inequality_
+  commentId: Overload:Jbltx.Ugas.Runtime.AbilitySpecHandle.op_Inequality
+  isSpec: "True"
+  name.vb: <>
+  fullName: Jbltx.Ugas.Runtime.AbilitySpecHandle.operator !=
+  fullName.vb: Jbltx.Ugas.Runtime.AbilitySpecHandle.<>
+  nameWithType: AbilitySpecHandle.operator !=
+  nameWithType.vb: AbilitySpecHandle.<>
 - uid: Jbltx.Ugas.Runtime.ActivationAttempt
   name: ActivationAttempt
   href: api/Jbltx.Ugas.Runtime.ActivationAttempt.html
@@ -7891,6 +8062,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.ActivationAttempt.Deadline
   nameWithType: ActivationAttempt.Deadline
+- uid: Jbltx.Ugas.Runtime.ActivationAttempt.Handle
+  name: Handle
+  href: api/Jbltx.Ugas.Runtime.ActivationAttempt.html#Jbltx_Ugas_Runtime_ActivationAttempt_Handle
+  commentId: P:Jbltx.Ugas.Runtime.ActivationAttempt.Handle
+  fullName: Jbltx.Ugas.Runtime.ActivationAttempt.Handle
+  nameWithType: ActivationAttempt.Handle
+- uid: Jbltx.Ugas.Runtime.ActivationAttempt.Handle*
+  name: Handle
+  href: api/Jbltx.Ugas.Runtime.ActivationAttempt.html#Jbltx_Ugas_Runtime_ActivationAttempt_Handle_
+  commentId: Overload:Jbltx.Ugas.Runtime.ActivationAttempt.Handle
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.ActivationAttempt.Handle
+  nameWithType: ActivationAttempt.Handle
 - uid: Jbltx.Ugas.Runtime.ActivationAttempt.Id
   name: Id
   href: api/Jbltx.Ugas.Runtime.ActivationAttempt.html#Jbltx_Ugas_Runtime_ActivationAttempt_Id
@@ -7930,6 +8114,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.ActivationAttempt.Phase
   nameWithType: ActivationAttempt.Phase
+- uid: Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle
+  name: RequestedByHandle
+  href: api/Jbltx.Ugas.Runtime.ActivationAttempt.html#Jbltx_Ugas_Runtime_ActivationAttempt_RequestedByHandle
+  commentId: P:Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle
+  fullName: Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle
+  nameWithType: ActivationAttempt.RequestedByHandle
+- uid: Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle*
+  name: RequestedByHandle
+  href: api/Jbltx.Ugas.Runtime.ActivationAttempt.html#Jbltx_Ugas_Runtime_ActivationAttempt_RequestedByHandle_
+  commentId: Overload:Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle
+  nameWithType: ActivationAttempt.RequestedByHandle
 - uid: Jbltx.Ugas.Runtime.ActivationAttempt.SetByCaller
   name: SetByCaller
   href: api/Jbltx.Ugas.Runtime.ActivationAttempt.html#Jbltx_Ugas_Runtime_ActivationAttempt_SetByCaller
@@ -8780,6 +8977,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayAbility.Grant
   nameWithType: GameplayAbility.Grant
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.Handle
+  name: Handle
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_Handle
+  commentId: P:Jbltx.Ugas.Runtime.GameplayAbility.Handle
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.Handle
+  nameWithType: GameplayAbility.Handle
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.Handle*
+  name: Handle
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_Handle_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayAbility.Handle
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.Handle
+  nameWithType: GameplayAbility.Handle
 - uid: Jbltx.Ugas.Runtime.GameplayAbility.HoldsActivationOwnedTags(Jbltx.Ugas.Runtime.IUgasRuntime)
   name: HoldsActivationOwnedTags(IUgasRuntime)
   href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_HoldsActivationOwnedTags_Jbltx_Ugas_Runtime_IUgasRuntime_
@@ -8793,6 +9003,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayAbility.HoldsActivationOwnedTags
   nameWithType: GameplayAbility.HoldsActivationOwnedTags
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.InputID
+  name: InputID
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_InputID
+  commentId: P:Jbltx.Ugas.Runtime.GameplayAbility.InputID
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.InputID
+  nameWithType: GameplayAbility.InputID
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.InputID*
+  name: InputID
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_InputID_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayAbility.InputID
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.InputID
+  nameWithType: GameplayAbility.InputID
 - uid: Jbltx.Ugas.Runtime.GameplayAbility.Level
   name: Level
   href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_Level
@@ -9935,6 +10158,15 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.AttributeSets
   nameWithType: UgasController.AttributeSets
+- uid: Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String,Jbltx.Ugas.Runtime.AbilitySpecHandle,System.Nullable{System.Double},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
+  name: BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String,Jbltx.Ugas.Runtime.AbilitySpecHandle,System.Nullable{System.Double},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
+  name.vb: BeginActivation(String, AbilitySpecHandle, Double?, IReadOnlyDictionary(Of String, Single))
+  fullName: Jbltx.Ugas.Runtime.UgasController.BeginActivation(string, Jbltx.Ugas.Runtime.AbilitySpecHandle, double?, System.Collections.Generic.IReadOnlyDictionary<string, float>)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.BeginActivation(String, Jbltx.Ugas.Runtime.AbilitySpecHandle, Double?, System.Collections.Generic.IReadOnlyDictionary(Of String, Single))
+  nameWithType: UgasController.BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)
+  nameWithType.vb: UgasController.BeginActivation(String, AbilitySpecHandle, Double?, IReadOnlyDictionary(Of String, Single))
 - uid: Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String,System.String,System.Nullable{System.Double},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
   name: BeginActivation(string, string, double?, IReadOnlyDictionary<string, float>)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__
@@ -10104,6 +10336,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.ForgetEndedActivationAttempts
   nameWithType: UgasController.ForgetEndedActivationAttempts
+- uid: Jbltx.Ugas.Runtime.UgasController.GetAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name: GetAbility(AbilitySpecHandle)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GetAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.GetAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  fullName: Jbltx.Ugas.Runtime.UgasController.GetAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  nameWithType: UgasController.GetAbility(AbilitySpecHandle)
 - uid: Jbltx.Ugas.Runtime.UgasController.GetAbility(System.String)
   name: GetAbility(string)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GetAbility_System_String_
@@ -10120,6 +10358,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.GetAbility
   nameWithType: UgasController.GetAbility
+- uid: Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles(System.String)
+  name: GetAbilityHandles(string)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GetAbilityHandles_System_String_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles(System.String)
+  name.vb: GetAbilityHandles(String)
+  fullName: Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles(string)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles(String)
+  nameWithType: UgasController.GetAbilityHandles(string)
+  nameWithType.vb: UgasController.GetAbilityHandles(String)
+- uid: Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles*
+  name: GetAbilityHandles
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GetAbilityHandles_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles
+  nameWithType: UgasController.GetAbilityHandles
 - uid: Jbltx.Ugas.Runtime.UgasController.GetActivationAttempt(System.String)
   name: GetActivationAttempt(string)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GetActivationAttempt_System_String_
@@ -10168,15 +10422,28 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.GetCurrentValue
   nameWithType: UgasController.GetCurrentValue
-- uid: Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,System.Int32)
-  name: GrantAbility(GameplayAbilityDefinition, int)
-  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_
-  commentId: M:Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,System.Int32)
-  name.vb: GrantAbility(GameplayAbilityDefinition, Integer)
-  fullName: Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition, int)
-  fullName.vb: Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition, Integer)
-  nameWithType: UgasController.GrantAbility(GameplayAbilityDefinition, int)
-  nameWithType.vb: UgasController.GrantAbility(GameplayAbilityDefinition, Integer)
+- uid: Jbltx.Ugas.Runtime.UgasController.GetGrantedAbilities
+  name: GetGrantedAbilities()
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GetGrantedAbilities
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.GetGrantedAbilities
+  fullName: Jbltx.Ugas.Runtime.UgasController.GetGrantedAbilities()
+  nameWithType: UgasController.GetGrantedAbilities()
+- uid: Jbltx.Ugas.Runtime.UgasController.GetGrantedAbilities*
+  name: GetGrantedAbilities
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GetGrantedAbilities_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.GetGrantedAbilities
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.GetGrantedAbilities
+  nameWithType: UgasController.GetGrantedAbilities
+- uid: Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,System.Int32,System.String)
+  name: GrantAbility(GameplayAbilityDefinition, int, string)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_System_String_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,System.Int32,System.String)
+  name.vb: GrantAbility(GameplayAbilityDefinition, Integer, String)
+  fullName: Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition, int, string)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition, Integer, String)
+  nameWithType: UgasController.GrantAbility(GameplayAbilityDefinition, int, string)
+  nameWithType.vb: UgasController.GrantAbility(GameplayAbilityDefinition, Integer, String)
 - uid: Jbltx.Ugas.Runtime.UgasController.GrantAbility*
   name: GrantAbility
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantAbility_
@@ -10200,6 +10467,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.GrantTag
   nameWithType: UgasController.GrantTag
+- uid: Jbltx.Ugas.Runtime.UgasController.GrantedAbilities
+  name: GrantedAbilities
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantedAbilities
+  commentId: P:Jbltx.Ugas.Runtime.UgasController.GrantedAbilities
+  fullName: Jbltx.Ugas.Runtime.UgasController.GrantedAbilities
+  nameWithType: UgasController.GrantedAbilities
+- uid: Jbltx.Ugas.Runtime.UgasController.GrantedAbilities*
+  name: GrantedAbilities
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantedAbilities_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.GrantedAbilities
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.GrantedAbilities
+  nameWithType: UgasController.GrantedAbilities
 - uid: Jbltx.Ugas.Runtime.UgasController.InputState
   name: InputState
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_InputState
@@ -10435,6 +10715,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.RegisterMagnitudeCalculation
   nameWithType: UgasController.RegisterMagnitudeCalculation
+- uid: Jbltx.Ugas.Runtime.UgasController.RemoveAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  name: RemoveAbility(AbilitySpecHandle)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RemoveAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.RemoveAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  fullName: Jbltx.Ugas.Runtime.UgasController.RemoveAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)
+  nameWithType: UgasController.RemoveAbility(AbilitySpecHandle)
+- uid: Jbltx.Ugas.Runtime.UgasController.RemoveAbility*
+  name: RemoveAbility
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RemoveAbility_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.RemoveAbility
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.RemoveAbility
+  nameWithType: UgasController.RemoveAbility
 - uid: Jbltx.Ugas.Runtime.UgasController.RemoveEffect(System.Int32)
   name: RemoveEffect(int)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RemoveEffect_System_Int32_
@@ -10644,6 +10937,28 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.Tick
   nameWithType: UgasController.Tick
+- uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID(System.String,Jbltx.Ugas.Runtime.UgasController)
+  name: TryActivateAbilitiesByInputID(string, UgasController)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilitiesByInputID_System_String_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID(System.String,Jbltx.Ugas.Runtime.UgasController)
+  name.vb: TryActivateAbilitiesByInputID(String, UgasController)
+  fullName: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID(string, Jbltx.Ugas.Runtime.UgasController)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID(String, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasController.TryActivateAbilitiesByInputID(string, UgasController)
+  nameWithType.vb: UgasController.TryActivateAbilitiesByInputID(String, UgasController)
+- uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID*
+  name: TryActivateAbilitiesByInputID
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilitiesByInputID_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID
+  nameWithType: UgasController.TryActivateAbilitiesByInputID
+- uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle,Jbltx.Ugas.Runtime.UgasController)
+  name: TryActivateAbility(AbilitySpecHandle, UgasController)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle,Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasController.TryActivateAbility(AbilitySpecHandle, UgasController)
 - uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(System.String)
   name: TryActivateAbility(string)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_
@@ -10669,6 +10984,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.TryActivateAbility
   nameWithType: UgasController.TryActivateAbility
+- uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName(System.String,Jbltx.Ugas.Runtime.UgasController)
+  name: TryActivateAbilityByName(string, UgasController)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName(System.String,Jbltx.Ugas.Runtime.UgasController)
+  name.vb: TryActivateAbilityByName(String, UgasController)
+  fullName: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName(string, Jbltx.Ugas.Runtime.UgasController)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName(String, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: UgasController.TryActivateAbilityByName(string, UgasController)
+  nameWithType.vb: UgasController.TryActivateAbilityByName(String, UgasController)
+- uid: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName*
+  name: TryActivateAbilityByName
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName
+  nameWithType: UgasController.TryActivateAbilityByName
 - uid: Jbltx.Ugas.Runtime.UgasController.UngrantAbility(System.String)
   name: UngrantAbility(string)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_UngrantAbility_System_String_

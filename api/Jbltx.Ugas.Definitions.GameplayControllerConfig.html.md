@@ -148,6 +148,16 @@ public void SetAttributeSets(List<AttributeSetDefinition> sets)
 
 `sets` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AttributeSetDefinition](Jbltx.Ugas.Definitions.AttributeSetDefinition.md)\>
 
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GrantedAbilityConfig__"></a> SetGrantedAbilities\(List<GrantedAbilityConfig\>\)
+
+```csharp
+public void SetGrantedAbilities(List<GrantedAbilityConfig> grants)
+```
+
+#### Parameters
+
+`grants` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GrantedAbilityConfig](Jbltx.Ugas.Definitions.GrantedAbilityConfig.md)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartingAttributeValues_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayControllerConfig_StartingAttribute__"></a> SetStartingAttributeValues\(List<StartingAttribute\>\)
 
 ```csharp

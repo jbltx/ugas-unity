@@ -2,7 +2,7 @@
 
 Namespace: [Jbltx.Ugas.Runtime](Jbltx.Ugas.Runtime.md)  
 
-Thrown by [BeginActivation(string, string, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__); the controller is left unchanged.
+Thrown by [BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__); the controller is left unchanged.
 
 ```csharp
 public sealed class UgasActivationException : UgasException, ISerializable

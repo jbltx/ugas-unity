@@ -98,6 +98,23 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
+<h3 id="changed-breaking">Changed (breaking)</h3>
+<ul>
+<li>§4.5/§8: grants have handles. <code>GrantAbility(definition, level, inputId)</code> now returns an <code>AbilitySpecHandle</code> (was
+the <code>GameplayAbility</code>; use <code>GetAbility(handle)</code>). Handles come from the controller's grant sequence, ascend in
+grant order and are never reissued, except that a restore puts the controller back on its save's timeline: handles
+issued after the capture are dropped and may be issued again (§14.4). Granting the same ability twice makes two
+independent grants (it used to replace the first).</li>
+<li>§14.4 step 3: a restore replaces the grants. Each saved grant takes its saved handle again, a live grant not in the
+save is removed (a startup grant included), and new handles are issued above the save's <code>LastGrantHandle</code> (new
+<code>GCSnapshot.LastGrantHandle</code>; 0 means absent: the greatest saved handle). A snapshot with a grant handle used twice,
+or a <code>LastGrantHandle</code> below a grant handle, is refused (§14.4.1). Snapshots without handles still load.</li>
+<li><code>UngrantAbility(string)</code> ungrants every grant of that ability, in handle order. It and <code>TryActivateAbility(string)</code>
+are now obsolete: use <code>RemoveAbility(handle)</code> and <code>TryActivateAbilityByName</code>.</li>
+<li><code>ActivationAttempt</code> exposes the grant it is for as <code>Handle</code>.</li>
+<li><code>UgasInputRouter.SendInput</code> attempts every grant whose <code>InputID</code> names the action, in handle order, whether or not
+an earlier one activated (§11.9), before any <code>BindAction</code> binding.</li>
+</ul>
 <h3 id="changed">Changed</h3>
 <ul>
 <li>Pinned to UGAS spec 1.0.0-draft.23 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
@@ -123,6 +140,12 @@ listed in <code>KnownFailures</code>.</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><code>TryActivateAbility(handle, target)</code>, <code>BeginActivation(attemptId, handle, ...)</code>, <code>RemoveAbility(handle)</code> (cancels
+the grant's pending or active attempt, §8.6 case 5), <code>GetAbility(handle)</code>, <code>GetAbilityHandles(name)</code>,
+<code>GrantedAbilities</code> / <code>GetGrantedAbilities()</code>, <code>GameplayAbility.Handle</code> / <code>InputID</code>, <code>TryActivateAbilitiesByInputID</code>, and
+<code>GameplayControllerConfig.SetGrantedAbilities</code>. Startup grants get handles in declaration order with their <code>InputID</code>.</li>
+<li>§8.3 activation by name (<code>TryActivateAbilityByName(name, target)</code>, <code>BeginActivation(id, name)</code>) attempts the ability's grants in
+ascending handle order and stops at the first that activates; with no grant it fails the Granted check once.</li>
 <li>§11.5: axis bindings. <code>BindingKind.Axis</code> reads <code>Inputs</code> as independent X/Y/Z components, or one 2D input
 (<code>Gamepad.LeftStick</code>, <code>Mouse.Axis</code>) as a vector through the new <code>IInputSource.GetVector</code>. The importer picks
 chord or axis from the Action's <code>ValueType</code> in the pack, or from the inputs when the pack does not declare it.

@@ -251,7 +251,7 @@ controls none.</p>
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_ActiveActionSets" data-uid="Jbltx.Ugas.Input.UgasInputRouter.ActiveActionSets">
     <span dir="auto">ActiveActionSets</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L86"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The names of the action sets currently active on the owner (§11.3 ActiveActionSets).</p>
@@ -353,10 +353,12 @@ input tasks like WaitInputRelease (§10.3).</p>
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_BindAction_System_String_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.BindAction(System.String,System.String)">
     <span dir="auto">BindAction(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L75"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L79"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Binds an action's InputID (§11.2) to the ability it activates.</p>
+  <div class="markdown level1 summary"><p>Binds an action to an ability by name, on the router side. Grants that carry the action as their own
+<code>InputID</code> (§4.6) need no binding. A router binding activates by ability name: the owner's grants
+of that ability are tried in ascending handle order until one activates.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -387,7 +389,7 @@ input tasks like WaitInputRelease (§10.3).</p>
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_IsActionActive_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.IsActionActive(System.String)">
     <span dir="auto">IsActionActive(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L105"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L109"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>True if the action is contained in at least one currently-active set.</p>
@@ -424,7 +426,7 @@ input tasks like WaitInputRelease (§10.3).</p>
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_IsActive_Jbltx_Ugas_Definitions_ActionSetDefinition_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.IsActive(Jbltx.Ugas.Definitions.ActionSetDefinition)">
     <span dir="auto">IsActive(ActionSetDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L91"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L95"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>True while a set is active: its tag gate passes AND it is not suppressed by an exclusive set
@@ -462,7 +464,7 @@ input tasks like WaitInputRelease (§10.3).</p>
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_OwnerHasAllTags_System_Collections_Generic_IReadOnlyList_System_String__" data-uid="Jbltx.Ugas.Input.UgasInputRouter.OwnerHasAllTags(System.Collections.Generic.IReadOnlyList{System.String})">
     <span dir="auto">OwnerHasAllTags(IReadOnlyList&lt;string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L136"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L144"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>True when the current owner has every tag in <code class="paramref">tags</code>: a binding's
@@ -532,11 +534,13 @@ does not know, fails.</p>
 
   <h3 id="Jbltx_Ugas_Input_UgasInputRouter_SendInput_System_String_" data-uid="Jbltx.Ugas.Input.UgasInputRouter.SendInput(System.String)">
     <span dir="auto">SendInput(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L111"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Input/UgasInputRouter.cs/#L117"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Feeds an input event for <code class="paramref">actionName</code>: if the action is in an active set and
-bound to an ability, activates it. Returns whether an ability activated.</p>
+  <div class="markdown level1 summary"><p>Feeds an input event for <code class="paramref">actionName</code> when the action is in an active set (§11.3):
+every owner grant whose InputID names the action is attempted, in ascending handle order, whether or
+not an earlier one activated (§11.9); then a router binding from <a class="xref" href="Jbltx.Ugas.Input.UgasInputRouter.html#Jbltx_Ugas_Input_UgasInputRouter_BindAction_System_String_System_String_">BindAction(string, string)</a>, if any,
+activates by ability name. Returns whether anything activated.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

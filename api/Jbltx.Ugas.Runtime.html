@@ -170,7 +170,7 @@ kernel.</p>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasActivationException.html">UgasActivationException</a></dt>
-      <dd><p>Thrown by <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">BeginActivation(string, string, double?, IReadOnlyDictionary&lt;string, float&gt;)</a>; the controller is left unchanged.</p>
+      <dd><p>Thrown by <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary&lt;string, float&gt;)</a>; the controller is left unchanged.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -216,6 +216,16 @@ The order in which the controllers were created or added plays no part.</p>
 Structs
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Runtime.AbilitySpecHandle.html">AbilitySpecHandle</a></dt>
+      <dd><p>Identifies one grant of an ability on a controller (SPEC §4.5, §8.1 <code>AbilitySpec.Handle</code>).
+Handles come from the controller's grant sequence: they increase in grant order and are never
+reissued, so a stale handle never names a later grant. The exception is a restore (§14.4): it puts
+the controller back on its save's timeline, so handles issued after the capture are dropped and may
+be issued again. Two grants of the same ability are two
+grants with two handles. The default value is invalid.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Runtime.EffectEvent.html">EffectEvent</a></dt>
       <dd><p>One effect event. <a class="xref" href="Jbltx.Ugas.Runtime.EffectEvent.html#Jbltx_Ugas_Runtime_EffectEvent_DueTime">DueTime</a> is when the event was due on the effects system's clock
 (§9.3 rule 1: the schedule runs from the activation time), not the time of the tick that
@@ -253,7 +263,7 @@ Enums
 </h3>
     <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationError.html">ActivationError</a></dt>
-      <dd><p>Why <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">BeginActivation(string, string, double?, IReadOnlyDictionary&lt;string, float&gt;)</a> refused a request.</p>
+      <dd><p>Why <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary&lt;string, float&gt;)</a> refused a request.</p>
 </dd>
     </dl>
     <dl class="jumplist">

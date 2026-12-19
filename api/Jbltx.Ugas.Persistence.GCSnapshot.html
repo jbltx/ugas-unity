@@ -321,9 +321,41 @@ and resolving them through registries on load — is a follow-up that reuses
 
 
 
+  <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_LastGrantHandle" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.LastGrantHandle">
+    <span dir="auto">LastGrantHandle</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The greatest grant handle the controller had issued at capture (§14.2). 0 means absent: a restore then
+takes the greatest saved grant handle. After a restore the controller issues grant handles above it (§14.4 step 3).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ulong LastGrantHandle</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint64">ulong</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_OwnedTags" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.OwnedTags">
     <span dir="auto">OwnedTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L50"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L56"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Tags owned by the controller that are NOT contributed by an active effect's <code>GrantedTags</code>

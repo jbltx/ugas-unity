@@ -80,6 +80,19 @@ public readonly List<AbilityGrant> GrantedAbilities
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AbilityGrant](Jbltx.Ugas.Persistence.AbilityGrant.md)\>
 
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_LastGrantHandle"></a> LastGrantHandle
+
+The greatest grant handle the controller had issued at capture (§14.2). 0 means absent: a restore then
+takes the greatest saved grant handle. After a restore the controller issues grant handles above it (§14.4 step 3).
+
+```csharp
+public ulong LastGrantHandle
+```
+
+#### Field Value
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_OwnedTags"></a> OwnedTags
 
 Tags owned by the controller that are NOT contributed by an active effect's <code>GrantedTags</code>

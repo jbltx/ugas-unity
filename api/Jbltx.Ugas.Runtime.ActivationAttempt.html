@@ -163,10 +163,11 @@ The controller owns it; callers only read it.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_AbilityName" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.AbilityName">
     <span dir="auto">AbilityName</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L93"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>The ability the request named, or the name of the grant it named by handle (null if unknown).</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -194,7 +195,7 @@ The controller owns it; callers only read it.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_Deadline" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.Deadline">
     <span dir="auto">Deadline</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L106"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Monotonic milliseconds at which the attempt fails if still pending.</p>
@@ -222,11 +223,44 @@ The controller owns it; callers only read it.</p>
 
 
 
+  <a id="Jbltx_Ugas_Runtime_ActivationAttempt_Handle_" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.Handle*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_Handle" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.Handle">
+    <span dir="auto">Handle</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L99"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The grant this attempt is for (§8.8.1: a request names the grant by its handle). For a request by ability
+name, the grant that admitted it; invalid when none did.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public AbilitySpecHandle Handle { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.AbilitySpecHandle.html">AbilitySpecHandle</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Runtime_ActivationAttempt_Id_" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.Id*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_Id" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.Id">
     <span dir="auto">Id</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L89"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L91"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -257,7 +291,7 @@ The controller owns it; callers only read it.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_Outcome" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.Outcome">
     <span dir="auto">Outcome</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L99"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L111"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Null while pending.</p>
@@ -289,7 +323,7 @@ The controller owns it; callers only read it.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_Phase" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.Phase">
     <span dir="auto">Phase</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L109"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -316,11 +350,43 @@ The controller owns it; callers only read it.</p>
 
 
 
+  <a id="Jbltx_Ugas_Runtime_ActivationAttempt_RequestedByHandle_" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_RequestedByHandle" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.RequestedByHandle">
+    <span dir="auto">RequestedByHandle</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L102"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>True when the request named a grant handle rather than an ability name.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RequestedByHandle { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Runtime_ActivationAttempt_SetByCaller_" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.SetByCaller*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_SetByCaller" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.SetByCaller">
     <span dir="auto">SetByCaller</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L101"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L113"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The SetByCaller values the request carries (null when none).</p>
@@ -352,7 +418,7 @@ The controller owns it; callers only read it.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_StartOrder" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.StartOrder">
     <span dir="auto">StartOrder</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L108"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Position among the controller's known attempts.</p>
@@ -384,7 +450,7 @@ The controller owns it; callers only read it.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ActivationAttempt_TimeoutMs" data-uid="Jbltx.Ugas.Runtime.ActivationAttempt.TimeoutMs">
     <span dir="auto">TimeoutMs</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L92"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActivationAttempt.cs/#L104"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The resolved timeout (default applied); part of the payload.</p>

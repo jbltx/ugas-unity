@@ -109,6 +109,18 @@ public GameplayEffectsSystem Effects { get; }
 
  [GameplayEffectsSystem](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_GrantedAbilities"></a> GrantedAbilities
+
+Every grant on this controller, in grant order (ascending handle, §8.1).
+
+```csharp
+public IReadOnlyList<GameplayAbility> GrantedAbilities { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayAbility](Jbltx.Ugas.Runtime.GameplayAbility.md)\>
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_InputState"></a> InputState
 
 The current input-action state for latent input tasks (§10.3 WaitInputRelease). Auto-wired by
@@ -368,7 +380,7 @@ public void AssignTeam(string team)
 
 The team is already fixed.
 
-### <a id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> BeginActivation\(string, string, double?, IReadOnlyDictionary<string, float\>\)
+### <a id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> BeginActivation\(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float\>\)
 
 Starts an asynchronous activation (§8.8.1, §8.8.3) under the immutable <code class="paramref">attemptId</code>.
 The synchronous checks (granted, tags, cost, cooldown, another pending or active attempt) run first:
@@ -377,6 +389,36 @@ deadline of now + timeout on [MonotonicClock](Jbltx.Ugas.Runtime.UgasController.
 [ResolveActivation(string, bool)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_ResolveActivation_System_String_System_Boolean_). Repeating a known ID with the same payload is a retransmission and
 returns the existing attempt unchanged; a different payload throws.
 <code class="paramref">setByCaller</code> is part of the payload and feeds the cost magnitudes (§9.4.2).
+
+```csharp
+public ActivationAttempt BeginActivation(string attemptId, AbilitySpecHandle handle, double? timeoutMs = null, IReadOnlyDictionary<string, float> setByCaller = null)
+```
+
+#### Parameters
+
+`attemptId` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`handle` [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+`timeoutMs` [double](https://learn.microsoft.com/dotnet/api/system.double)?
+
+`setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+#### Returns
+
+ [ActivationAttempt](Jbltx.Ugas.Runtime.ActivationAttempt.md)
+
+#### Exceptions
+
+ [UgasActivationException](Jbltx.Ugas.Runtime.UgasActivationException.md)
+
+Invalid timeout, identity reused, or request budget exhausted.
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> BeginActivation\(string, string, double?, IReadOnlyDictionary<string, float\>\)
+
+As [BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary<string, float>)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__), naming
+the ability instead of a grant: the attempt goes to the first of its grants, in ascending handle order, that
+passes the synchronous checks ([Handle](Jbltx.Ugas.Runtime.ActivationAttempt.md#Jbltx_Ugas_Runtime_ActivationAttempt_Handle) tells which). It is Rejected when none does.
 
 ```csharp
 public ActivationAttempt BeginActivation(string attemptId, string abilityName, double? timeoutMs = null, IReadOnlyDictionary<string, float> setByCaller = null)
@@ -395,12 +437,6 @@ public ActivationAttempt BeginActivation(string attemptId, string abilityName, d
 #### Returns
 
  [ActivationAttempt](Jbltx.Ugas.Runtime.ActivationAttempt.md)
-
-#### Exceptions
-
- [UgasActivationException](Jbltx.Ugas.Runtime.UgasActivationException.md)
-
-Invalid timeout, identity reused, or request budget exhausted.
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_"></a> Bootstrap\(GameplayControllerConfig\)
 
@@ -561,7 +597,25 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 public void ForgetEndedActivationAttempts()
 ```
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_GetAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_"></a> GetAbility\(AbilitySpecHandle\)
+
+The grant with this handle, or null when it was never issued or has been ungranted.
+
+```csharp
+public GameplayAbility GetAbility(AbilitySpecHandle handle)
+```
+
+#### Parameters
+
+`handle` [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+#### Returns
+
+ [GameplayAbility](Jbltx.Ugas.Runtime.GameplayAbility.md)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GetAbility_System_String_"></a> GetAbility\(string\)
+
+The lowest-handle grant of the ability named <code class="paramref">abilityName</code>, or null.
 
 ```csharp
 public GameplayAbility GetAbility(string abilityName)
@@ -574,6 +628,22 @@ public GameplayAbility GetAbility(string abilityName)
 #### Returns
 
  [GameplayAbility](Jbltx.Ugas.Runtime.GameplayAbility.md)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_GetAbilityHandles_System_String_"></a> GetAbilityHandles\(string\)
+
+The handles of every grant of the ability named <code class="paramref">abilityName</code>, ascending.
+
+```csharp
+public List<AbilitySpecHandle> GetAbilityHandles(string abilityName)
+```
+
+#### Parameters
+
+`abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)\>
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GetActivationAttempt_System_String_"></a> GetActivationAttempt\(string\)
 
@@ -621,10 +691,27 @@ public float GetCurrentValue(string attributeName)
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
 
-### <a id="Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_"></a> GrantAbility\(GameplayAbilityDefinition, int\)
+### <a id="Jbltx_Ugas_Runtime_UgasController_GetGrantedAbilities"></a> GetGrantedAbilities\(\)
+
+A copy of this controller's grants, in grant order (§4.5). Reading them changes nothing.
 
 ```csharp
-public GameplayAbility GrantAbility(GameplayAbilityDefinition ability, int level = 1)
+public List<GameplayAbility> GetGrantedAbilities()
+```
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GameplayAbility](Jbltx.Ugas.Runtime.GameplayAbility.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_System_String_"></a> GrantAbility\(GameplayAbilityDefinition, int, string\)
+
+Grants <code class="paramref">ability</code> (§4.5) and returns the new grant's handle, the next in this controller's
+grant sequence. Granting the same ability again makes a second, independent grant with its own handle and
+activation state; cost and cooldown stay per ability definition, as they are effects (§8.5).
+<code class="paramref">inputId</code> binds the grant to an Input Action (§4.6, §11.9).
+
+```csharp
+public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int level = 1, string inputId = null)
 ```
 
 #### Parameters
@@ -633,9 +720,11 @@ public GameplayAbility GrantAbility(GameplayAbilityDefinition ability, int level
 
 `level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+`inputId` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 #### Returns
 
- [GameplayAbility](Jbltx.Ugas.Runtime.GameplayAbility.md)
+ [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GrantTag_System_String_"></a> GrantTag\(string\)
 
@@ -787,6 +876,25 @@ public void RegisterMagnitudeCalculation(string name, IMagnitudeCalculation calc
 
 `calculation` [IMagnitudeCalculation](Jbltx.Ugas.Runtime.IMagnitudeCalculation.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_RemoveAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_"></a> RemoveAbility\(AbilitySpecHandle\)
+
+Ungrants the grant <code class="paramref">handle</code> (§8.6 case 5): retires its attempts in start order (pending ones
+are Cancelled, an active one is cancelled, keeping its cost and cooldown), then removes it. Its handle is
+never reissued, except after a restore of a save captured before it was issued (§14.4 step 3). Returns false
+when no such grant exists.
+
+```csharp
+public bool RemoveAbility(AbilitySpecHandle handle)
+```
+
+#### Parameters
+
+`handle` [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_RemoveEffect_System_Int32_"></a> RemoveEffect\(int\)
 
 ```csharp
@@ -909,11 +1017,6 @@ public float ResolveMagnitude(in MagnitudeDefinition magnitude, int level, IUgas
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_RestoreSnapshot_Jbltx_Ugas_Persistence_GCSnapshot_"></a> RestoreSnapshot\(GCSnapshot\)
 
-Restores state from a snapshot (SPEC §14.4): base values first, then active effects with
-resumed timers, then non-effect abilities, then a single recompute — so current values and
-owned tags are rederived. Restore onto a controller with the same attribute sets registered; its
-non-generated active and queued effects are replaced by the snapshot's.
-
 ```csharp
 public void RestoreSnapshot(GCSnapshot snapshot)
 ```
@@ -946,9 +1049,51 @@ public void Tick(float deltaSeconds)
 
 `deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
-### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_"></a> TryActivateAbility\(string\)
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbilitiesByInputID_System_String_Jbltx_Ugas_Runtime_UgasController_"></a> TryActivateAbilitiesByInputID\(string, UgasController\)
+
+Activates by input (§11.9): attempts every grant whose InputID names <code class="paramref">inputId</code>, in ascending
+handle order, whether or not an earlier one activated. Returns true when at least one activated.
 
 ```csharp
+public bool TryActivateAbilitiesByInputID(string inputId, UgasController target = null)
+```
+
+#### Parameters
+
+`inputId` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_"></a> TryActivateAbility\(AbilitySpecHandle, UgasController\)
+
+Attempts to activate the grant <code class="paramref">handle</code> (§4.5), carrying <code class="paramref">target</code> as its
+target data: the target of the §8.3 range check (check 8) and the supplied target of its tasks (§10.8
+target selection rule 1). Null carries no target data. An unknown or ungranted handle fails the Granted check.
+
+```csharp
+public bool TryActivateAbility(AbilitySpecHandle handle, UgasController target = null)
+```
+
+#### Parameters
+
+`handle` [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_"></a> TryActivateAbility\(string\)
+
+Obsolete: use [TryActivateAbilityByName(string, UgasController)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_).
+
+```csharp
+[Obsolete("Use TryActivateAbilityByName (§8.3), or TryActivateAbility(handle) for one grant.")]
 public bool TryActivateAbility(string abilityName)
 ```
 
@@ -962,12 +1107,32 @@ public bool TryActivateAbility(string abilityName)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_Jbltx_Ugas_Runtime_UgasController_"></a> TryActivateAbility\(string, UgasController\)
 
-Attempts to activate the ability granted under <code class="paramref">abilityName</code> (§4.5), carrying
-<code class="paramref">target</code> as its target data: the target of the §8.3 range check (check 8) and the
-supplied target of its tasks (§10.8 target selection rule 1). Null carries no target data.
+Obsolete: use [TryActivateAbilityByName(string, UgasController)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_).
 
 ```csharp
+[Obsolete("Use TryActivateAbilityByName (§8.3), or TryActivateAbility(handle, target) for one grant.")]
 public bool TryActivateAbility(string abilityName, UgasController target)
+```
+
+#### Parameters
+
+`abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_"></a> TryActivateAbilityByName\(string, UgasController\)
+
+Activates by ability name (§8.3): attempts this controller's grants of that ability in ascending handle order and
+stops at the first that activates. Returns true when one did. Each grant tried is a separate attempt that
+fails on its own; with no grant of the ability, the call fails the Granted check once (§8.3 check 1).
+<code class="paramref">target</code> is carried as in [TryActivateAbility(AbilitySpecHandle, UgasController)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_).
+
+```csharp
+public bool TryActivateAbilityByName(string abilityName, UgasController target = null)
 ```
 
 #### Parameters
@@ -982,10 +1147,11 @@ public bool TryActivateAbility(string abilityName, UgasController target)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_UngrantAbility_System_String_"></a> UngrantAbility\(string\)
 
-Ungrants an ability: retires its attempts in start order (pending ones are Cancelled, an active one
-ends, keeping its cost and cooldown), then leaves it NotGranted. Returns false when it was not granted.
+Ungrants every grant of the ability named <code class="paramref">abilityName</code>, in ascending handle order, as
+[RemoveAbility(AbilitySpecHandle)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_RemoveAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_) does each. Returns false when it had no grant.
 
 ```csharp
+[Obsolete("Use RemoveAbility(handle) for each grant (§4.5).")]
 public bool UngrantAbility(string abilityName)
 ```
 
