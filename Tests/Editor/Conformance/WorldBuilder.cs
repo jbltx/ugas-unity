@@ -94,6 +94,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 // Scene part: effects first (configurations and placements name them), then the configurations.
                 if (s.World.TryGetValue("effects", out var sceneEffects))
                     foreach (var o in (List<object>)sceneEffects) AddInlineEffect(world, (Dictionary<string, object>)o);
+                AddInlineAbilities(s, world);
                 var configs = new Dictionary<string, GameplayControllerConfig>();
                 foreach (var o in (List<object>)s.World["configurations"])
                 {
