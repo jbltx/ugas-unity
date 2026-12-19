@@ -98,6 +98,29 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>Pinned to UGAS spec 1.0.0-draft.23 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
+(<code>GameplayControllerConfig.StartupEffects</code> / <code>SetStartupEffects</code>; serialized data migrates). The importer reads
+<code>StartupEffects</code> and no saved state from a <code>gameplay_controller</code> (<code>CurrentValue</code>, grant <code>Handle</code>, <code>bIsActive</code>,
+<code>ActiveActionSets</code>). A scene placement's <code>StartupEffects</code> entries carry a <code>Level</code> (<code>ScenePlacement.StartupEffectLevels</code>).</li>
+<li>The importer refuses an Instant effect that has <code>GrantedAbilities</code> (§9.8).</li>
+<li>Conformance driver: scenario key <code>startup_effects</code>, placement <code>StartupEffects</code> objects, and core series S
+(<code>save</code>, <code>restore</code> and <code>load</code> timeline entries, <code>saved</code> and <code>load</code> checks). An inline world's set is named
+<code>attributes</code>. <code>sync.sh</code> also vendors <code>schemas/gc_snapshot.json</code>. New runtime gaps are listed in <code>KnownFailures</code>.</li>
+<li>Conformance driver (draft.21): <code>world.grants</code>, inline <code>world.abilities</code>, <code>grant</code> entries with <code>ungrant_at</code>,
+<code>trigger</code> and <code>ungrant</code> entries, <code>activate</code> with a <code>handle</code>, and the <code>grants</code> and <code>ungrant</code> checks. A <code>saved</code> check
+compares <code>grants</code>. Pack and inline configurations now make their <code>GrantedAbilities</code> through the runtime at creation
+(§4.3). Effect grants, grant handles and InputID fan-out are not in the runtime yet: series H, <code>G17</code>/<code>G18</code>,
+<code>S44</code>–<code>S53</code> and <code>E37</code>–<code>E52</code> are listed in <code>KnownFailures</code>.</li>
+<li><code>ci/conformance~/run.sh</code>: <code>UGAS_ROUNDTRIP=1</code> also runs the core round-trip pass (§14.1) through the new
+<code>RoundTrip</code> test category.</li>
+<li>Conformance driver (draft.22, draft.23): <code>destroy</code> and <code>advance</code> timeline entries (with <code>by</code>, <code>as</code>, <code>timestamp</code>),
+<code>world.seed</code>, and inline <code>Executions</code> with the conformance calculation <code>Roll</code> (one per effect, run as its
+ExecutionClass). Controller destruction (§4.3), offline advance (§14.5), saved streams (§14.3.6), per-instance effect
+streams (§9.5) and SourceLastValues (§14.3.2) are not in the runtime yet: series D, <code>S54</code>–<code>S76</code> and <code>E53</code>–<code>E61</code> are
+listed in <code>KnownFailures</code>.</li>
+</ul>
 <h3 id="added">Added</h3>
 <ul>
 <li>§11.5: axis bindings. <code>BindingKind.Axis</code> reads <code>Inputs</code> as independent X/Y/Z components, or one 2D input
@@ -155,7 +178,7 @@ later authoritative states until the request is past the watermark and a state n
 no-ops). Fixes behaviour scenarios N5-reconnect-clears-identities, N6-cancel-ends-local-activation and N6-cancel-wins.</p>
 </li>
 </ul>
-<h3 id="changed">Changed</h3>
+<h3 id="changed-1">Changed</h3>
 <ul>
 <li><p>Spec pin moves to <code>1.0.0-draft.19</code> (<code>UgasSpec.Version</code>, README badge, vendored corpus and runners). The
 conformance driver reads the whole new corpus: curves (<code>world.curves</code>, curve-read <code>ScalableFloat</code> and
@@ -353,7 +376,7 @@ full duration with no period progress. Restore rebuilds each queue in ascending 
 whatever the record order, and rejects a queue with gaps, duplicates or a missing state.</p>
 </li>
 </ul>
-<h3 id="changed-1">Changed</h3>
+<h3 id="changed-2">Changed</h3>
 <ul>
 <li>Re-pinned to spec <code>1.0.0-draft.16</code> (<code>UgasSpec.Version</code>) and re-vendored the corpora. Only the core
 corpus README changed (startup <code>ActiveEffects</code> entries may carry fields beyond <code>EffectClass</code>); no
@@ -415,7 +438,7 @@ merged effect now counts its modifiers once: values that relied on stacking chan
 They act only through their executions on the Base Value, so periodic damage or regeneration counts
 once and nothing returns at expiry.</li>
 </ul>
-<h3 id="changed-2">Changed</h3>
+<h3 id="changed-3">Changed</h3>
 <ul>
 <li><strong>Effects run on an absolute clock (§9.3).</strong> Each instance is scheduled from its activation time
 (next execution, expiry) instead of per-tick accumulators. At each instant, executions run in
@@ -468,7 +491,7 @@ keeps the two in step.</li>
 <h2 id="020---2026-06-30">[0.2.0] - 2026-06-30</h2>
 <p>Reworked the package to be <strong>Unity-native</strong> (the 0.1.0 engine-agnostic / runtime-YAML approach was
 the wrong target). Minimum Unity version is now <strong>6000.3 (Unity 6.3)</strong>.</p>
-<h3 id="changed-3">Changed</h3>
+<h3 id="changed-4">Changed</h3>
 <ul>
 <li><strong>Definitions are now ScriptableObjects</strong> (<code>AttributeSetDefinition</code>, <code>GameplayEffectDefinition</code>,
 <code>GameplayAbilityDefinition</code>, <code>GameplayTagRegistry</code>, <code>GameplayControllerConfig</code>) — Unity serializes

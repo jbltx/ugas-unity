@@ -166,6 +166,23 @@ public static string ValidateEffect(GameplayEffectDefinition effect)
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffectDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateEffectDocument\(YamlMapping\)
+
+Returns why an effect document is invalid before it is mapped, or null. §9.8 / schema (draft.20): an
+Instant effect has no instance to hold a grant, so <code>GrantedAbilities</code> on it is refused.
+
+```csharp
+public static string ValidateEffectDocument(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_"></a> ValidateInputMapping\(YamlMapping, InputPackContext\)
 
 The errors of an input mapping: a <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input

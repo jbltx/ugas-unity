@@ -2166,19 +2166,6 @@ references:
   commentId: T:Jbltx.Ugas.Definitions.GameplayControllerConfig
   fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig
   nameWithType: GameplayControllerConfig
-- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects
-  name: ActiveEffects
-  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_ActiveEffects
-  commentId: P:Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects
-  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects
-  nameWithType: GameplayControllerConfig.ActiveEffects
-- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects*
-  name: ActiveEffects
-  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_ActiveEffects_
-  commentId: Overload:Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects
-  isSpec: "True"
-  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects
-  nameWithType: GameplayControllerConfig.ActiveEffects
 - uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.AttributeSets
   name: AttributeSets
   href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_AttributeSets
@@ -2247,22 +2234,6 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.Replication
   nameWithType: GameplayControllerConfig.Replication
-- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.StartupEffectConfig})
-  name: SetActiveEffects(List<StartupEffectConfig>)
-  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetActiveEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__
-  commentId: M:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.StartupEffectConfig})
-  name.vb: SetActiveEffects(List(Of StartupEffectConfig))
-  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects(System.Collections.Generic.List<Jbltx.Ugas.Definitions.StartupEffectConfig>)
-  fullName.vb: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects(System.Collections.Generic.List(Of Jbltx.Ugas.Definitions.StartupEffectConfig))
-  nameWithType: GameplayControllerConfig.SetActiveEffects(List<StartupEffectConfig>)
-  nameWithType.vb: GameplayControllerConfig.SetActiveEffects(List(Of StartupEffectConfig))
-- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects*
-  name: SetActiveEffects
-  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetActiveEffects_
-  commentId: Overload:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects
-  isSpec: "True"
-  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects
-  nameWithType: GameplayControllerConfig.SetActiveEffects
 - uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetAttributeSets(System.Collections.Generic.List{Jbltx.Ugas.Definitions.AttributeSetDefinition})
   name: SetAttributeSets(List<AttributeSetDefinition>)
   href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetAttributeSets_System_Collections_Generic_List_Jbltx_Ugas_Definitions_AttributeSetDefinition__
@@ -2295,6 +2266,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartingAttributeValues
   nameWithType: GameplayControllerConfig.SetStartingAttributeValues
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.StartupEffectConfig})
+  name: SetStartupEffects(List<StartupEffectConfig>)
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartupEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.StartupEffectConfig})
+  name.vb: SetStartupEffects(List(Of StartupEffectConfig))
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects(System.Collections.Generic.List<Jbltx.Ugas.Definitions.StartupEffectConfig>)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects(System.Collections.Generic.List(Of Jbltx.Ugas.Definitions.StartupEffectConfig))
+  nameWithType: GameplayControllerConfig.SetStartupEffects(List<StartupEffectConfig>)
+  nameWithType.vb: GameplayControllerConfig.SetStartupEffects(List(Of StartupEffectConfig))
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects*
+  name: SetStartupEffects
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartupEffects_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects
+  nameWithType: GameplayControllerConfig.SetStartupEffects
 - uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.SetTagRegistry(Jbltx.Ugas.Definitions.GameplayTagRegistry)
   name: SetTagRegistry(GameplayTagRegistry)
   href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_SetTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_
@@ -2374,6 +2361,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingTags
   nameWithType: GameplayControllerConfig.StartingTags
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects
+  name: StartupEffects
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_StartupEffects
+  commentId: P:Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects
+  nameWithType: GameplayControllerConfig.StartupEffects
+- uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects*
+  name: StartupEffects
+  href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_StartupEffects_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects
+  nameWithType: GameplayControllerConfig.StartupEffects
 - uid: Jbltx.Ugas.Definitions.GameplayControllerConfig.TagRegistry
   name: TagRegistry
   href: api/Jbltx.Ugas.Definitions.GameplayControllerConfig.html#Jbltx_Ugas_Definitions_GameplayControllerConfig_TagRegistry
@@ -4401,6 +4401,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect
   nameWithType: SpecEntityMapper.ValidateEffect
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffectDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: ValidateEffectDocument(YamlMapping)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffectDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffectDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffectDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: SpecEntityMapper.ValidateEffectDocument(YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffectDocument*
+  name: ValidateEffectDocument
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffectDocument_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffectDocument
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffectDocument
+  nameWithType: SpecEntityMapper.ValidateEffectDocument
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Editor.InputPackContext)
   name: ValidateInputMapping(YamlMapping, InputPackContext)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_
@@ -11202,6 +11215,28 @@ references:
   commentId: F:Jbltx.Ugas.Scene.ScenePlacement.Position
   fullName: Jbltx.Ugas.Scene.ScenePlacement.Position
   nameWithType: ScenePlacement.Position
+- uid: Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevel(System.Int32)
+  name: StartupEffectLevel(int)
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_StartupEffectLevel_System_Int32_
+  commentId: M:Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevel(System.Int32)
+  name.vb: StartupEffectLevel(Integer)
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevel(int)
+  fullName.vb: Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevel(Integer)
+  nameWithType: ScenePlacement.StartupEffectLevel(int)
+  nameWithType.vb: ScenePlacement.StartupEffectLevel(Integer)
+- uid: Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevel*
+  name: StartupEffectLevel
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_StartupEffectLevel_
+  commentId: Overload:Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevel
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevel
+  nameWithType: ScenePlacement.StartupEffectLevel
+- uid: Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevels
+  name: StartupEffectLevels
+  href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_StartupEffectLevels
+  commentId: F:Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevels
+  fullName: Jbltx.Ugas.Scene.ScenePlacement.StartupEffectLevels
+  nameWithType: ScenePlacement.StartupEffectLevels
 - uid: Jbltx.Ugas.Scene.ScenePlacement.StartupEffects
   name: StartupEffects
   href: api/Jbltx.Ugas.Scene.ScenePlacement.html#Jbltx_Ugas_Scene_ScenePlacement_StartupEffects

@@ -2109,7 +2109,7 @@ Periodic execution settings for a durational effect (SPEC §9).
  [StartupEffectConfig](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md)
 
 An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's
-<code>ActiveEffects</code>). [Effect](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_Effect) is the asset reference; when it is empty the effect is
+<code>StartupEffects</code>). [Effect](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_Effect) is the asset reference; when it is empty the effect is
 resolved by [EffectClass](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_EffectClass) through <code>UgasController.RegisterEffect</code>.
 
  [TaskParam](api/Jbltx.Ugas.Definitions.TaskParam.md)
@@ -3337,18 +3337,6 @@ public sealed class GameplayControllerConfig : ScriptableObject
 
 ## Properties
 
-### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_ActiveEffects"></a> ActiveEffects
-
-Effects applied at initialisation, in declared order, after the owned tags (§4.3).
-
-```csharp
-public IReadOnlyList<StartupEffectConfig> ActiveEffects { get; }
-```
-
-#### Property Value
-
- [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[StartupEffectConfig](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
-
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_AttributeSets"></a> AttributeSets
 
 ```csharp
@@ -3398,6 +3386,18 @@ public IReadOnlyList<string> StartingTags { get; }
 #### Property Value
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_StartupEffects"></a> StartupEffects
+
+Effects applied at initialisation, in declared order, after the owned tags (§4.3).
+
+```csharp
+public IReadOnlyList<StartupEffectConfig> StartupEffects { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[StartupEffectConfig](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_TagRegistry"></a> TagRegistry
 
@@ -3454,16 +3454,6 @@ public void Populate(List<string> startingTags, List<GameplayControllerConfig.St
 
 `displayName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetActiveEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__"></a> SetActiveEffects\(List<StartupEffectConfig\>\)
-
-```csharp
-public void SetActiveEffects(List<StartupEffectConfig> effects)
-```
-
-#### Parameters
-
-`effects` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[StartupEffectConfig](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
-
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetAttributeSets_System_Collections_Generic_List_Jbltx_Ugas_Definitions_AttributeSetDefinition__"></a> SetAttributeSets\(List<AttributeSetDefinition\>\)
 
 ```csharp
@@ -3483,6 +3473,16 @@ public void SetStartingAttributeValues(List<GameplayControllerConfig.StartingAtt
 #### Parameters
 
 `values` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GameplayControllerConfig](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md).[StartingAttribute](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.md)\>
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartupEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__"></a> SetStartupEffects\(List<StartupEffectConfig\>\)
+
+```csharp
+public void SetStartupEffects(List<StartupEffectConfig> effects)
+```
+
+#### Parameters
+
+`effects` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[StartupEffectConfig](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_"></a> SetTagRegistry\(GameplayTagRegistry\)
 
@@ -4933,7 +4933,7 @@ public enum RegionShape
 Namespace: [Jbltx.Ugas.Definitions](api/Jbltx.Ugas.Definitions.md)  
 
 An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's
-<code>ActiveEffects</code>). [Effect](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_Effect) is the asset reference; when it is empty the effect is
+<code>StartupEffects</code>). [Effect](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_Effect) is the asset reference; when it is empty the effect is
 resolved by [EffectClass](api/Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_EffectClass) through <code>UgasController.RegisterEffect</code>.
 
 ```csharp
@@ -6172,6 +6172,23 @@ public static string ValidateEffect(GameplayEffectDefinition effect)
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffectDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateEffectDocument\(YamlMapping\)
+
+Returns why an effect document is invalid before it is mapped, or null. §9.8 / schema (draft.20): an
+Instant effect has no instance to hold a grant, so <code>GrantedAbilities</code> on it is refused.
+
+```csharp
+public static string ValidateEffectDocument(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateInputMapping_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Editor_InputPackContext_"></a> ValidateInputMapping\(YamlMapping, InputPackContext\)
 
 The errors of an input mapping: a <code>Keyboard</code>, <code>Mouse</code>, <code>Gamepad</code> or <code>Gyro</code> input
@@ -6298,7 +6315,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(8, "ugasentity")]
+[ScriptedImporter(9, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -14935,7 +14952,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.19"
+public const string Version = "1.0.0-draft.23"
 ```
 
 #### Field Value
@@ -15652,6 +15669,17 @@ public Vector3 Position
 
  Vector3
 
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupEffectLevels"></a> StartupEffectLevels
+
+```csharp
+[Tooltip("The Level of each StartupEffects entry, by index (§18.2, §9.9). A missing entry or one below 1 applies at Level 1.")]
+public List<int> StartupEffectLevels
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[int](https://learn.microsoft.com/dotnet/api/system.int32)\>
+
 ### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupEffects"></a> StartupEffects
 
 ```csharp
@@ -15698,6 +15726,24 @@ public bool HasPlayerIndex { get; }
 #### Property Value
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupEffectLevel_System_Int32_"></a> StartupEffectLevel\(int\)
+
+The Level the startup effect at <code class="paramref">index</code> is applied at (§18.2): 1 when not set.
+
+```csharp
+public int StartupEffectLevel(int index)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+#### Returns
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 ---
 
@@ -17891,6 +17937,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- Pinned to UGAS spec 1.0.0-draft.23 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+  (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
+  `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
+  `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
+- The importer refuses an Instant effect that has `GrantedAbilities` (§9.8).
+- Conformance driver: scenario key `startup_effects`, placement `StartupEffects` objects, and core series S
+  (`save`, `restore` and `load` timeline entries, `saved` and `load` checks). An inline world's set is named
+  `attributes`. `sync.sh` also vendors `schemas/gc_snapshot.json`. New runtime gaps are listed in `KnownFailures`.
+- Conformance driver (draft.21): `world.grants`, inline `world.abilities`, `grant` entries with `ungrant_at`,
+  `trigger` and `ungrant` entries, `activate` with a `handle`, and the `grants` and `ungrant` checks. A `saved` check
+  compares `grants`. Pack and inline configurations now make their `GrantedAbilities` through the runtime at creation
+  (§4.3). Effect grants, grant handles and InputID fan-out are not in the runtime yet: series H, `G17`/`G18`,
+  `S44`–`S53` and `E37`–`E52` are listed in `KnownFailures`.
+- `ci/conformance~/run.sh`: `UGAS_ROUNDTRIP=1` also runs the core round-trip pass (§14.1) through the new
+  `RoundTrip` test category.
+- Conformance driver (draft.22, draft.23): `destroy` and `advance` timeline entries (with `by`, `as`, `timestamp`),
+  `world.seed`, and inline `Executions` with the conformance calculation `Roll` (one per effect, run as its
+  ExecutionClass). Controller destruction (§4.3), offline advance (§14.5), saved streams (§14.3.6), per-instance effect
+  streams (§9.5) and SourceLastValues (§14.3.2) are not in the runtime yet: series D, `S54`–`S76` and `E53`–`E61` are
+  listed in `KnownFailures`.
 
 ### Added
 

@@ -103,6 +103,17 @@ public Vector3 Position
 
  Vector3
 
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupEffectLevels"></a> StartupEffectLevels
+
+```csharp
+[Tooltip("The Level of each StartupEffects entry, by index (§18.2, §9.9). A missing entry or one below 1 applies at Level 1.")]
+public List<int> StartupEffectLevels
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[int](https://learn.microsoft.com/dotnet/api/system.int32)\>
+
 ### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupEffects"></a> StartupEffects
 
 ```csharp
@@ -149,3 +160,21 @@ public bool HasPlayerIndex { get; }
 #### Property Value
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Scene_ScenePlacement_StartupEffectLevel_System_Int32_"></a> StartupEffectLevel\(int\)
+
+The Level the startup effect at <code class="paramref">index</code> is applied at (§18.2): 1 when not set.
+
+```csharp
+public int StartupEffectLevel(int index)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+#### Returns
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)

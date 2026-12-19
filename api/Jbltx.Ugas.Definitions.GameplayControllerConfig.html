@@ -269,38 +269,6 @@ public sealed class GameplayControllerConfig : ScriptableObject</code></pre>
 </h2>
 
 
-  <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_ActiveEffects_" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects*" data-overload></a>
-
-  <h3 id="Jbltx_Ugas_Definitions_GameplayControllerConfig_ActiveEffects" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.ActiveEffects">
-    <span dir="auto">ActiveEffects</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/GameplayControllerConfig.cs/#L71"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Effects applied at initialisation, in declared order, after the owned tags (§4.3).</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;StartupEffectConfig&gt; ActiveEffects { get; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.StartupEffectConfig.html">StartupEffectConfig</a>&gt;</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
   <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_AttributeSets_" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.AttributeSets*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Definitions_GameplayControllerConfig_AttributeSets" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.AttributeSets">
@@ -456,6 +424,38 @@ public sealed class GameplayControllerConfig : ScriptableObject</code></pre>
 
 
 
+  <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_StartupEffects_" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_GameplayControllerConfig_StartupEffects" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.StartupEffects">
+    <span dir="auto">StartupEffects</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/GameplayControllerConfig.cs/#L71"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Effects applied at initialisation, in declared order, after the owned tags (§4.3).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;StartupEffectConfig&gt; StartupEffects { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.StartupEffectConfig.html">StartupEffectConfig</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_TagRegistry_" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.TagRegistry*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Definitions_GameplayControllerConfig_TagRegistry" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.TagRegistry">
@@ -594,37 +594,6 @@ or null when there are none. Created once per config and regenerated if the tags
 
 
 
-  <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetActiveEffects_" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects*" data-overload></a>
-
-  <h3 id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetActiveEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.SetActiveEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.StartupEffectConfig})">
-    <span dir="auto">SetActiveEffects(List&lt;StartupEffectConfig&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/GameplayControllerConfig.cs/#L82"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void SetActiveEffects(List&lt;StartupEffectConfig&gt; effects)</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>effects</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.StartupEffectConfig.html">StartupEffectConfig</a>&gt;</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-
-
   <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetAttributeSets_" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.SetAttributeSets*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetAttributeSets_System_Collections_Generic_List_Jbltx_Ugas_Definitions_AttributeSetDefinition__" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.SetAttributeSets(System.Collections.Generic.List{Jbltx.Ugas.Definitions.AttributeSetDefinition})">
@@ -673,6 +642,37 @@ or null when there are none. Created once per config and regenerated if the tags
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>values</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html">GameplayControllerConfig</a>.<a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.html">StartingAttribute</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartupEffects_" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartupEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__" data-uid="Jbltx.Ugas.Definitions.GameplayControllerConfig.SetStartupEffects(System.Collections.Generic.List{Jbltx.Ugas.Definitions.StartupEffectConfig})">
+    <span dir="auto">SetStartupEffects(List&lt;StartupEffectConfig&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/GameplayControllerConfig.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void SetStartupEffects(List&lt;StartupEffectConfig&gt; effects)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>effects</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.StartupEffectConfig.html">StartupEffectConfig</a>&gt;</dt>
     <dd></dd>
   </dl>
 

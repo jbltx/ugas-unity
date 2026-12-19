@@ -797,7 +797,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Definitions.StartupEffectConfig",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.StartupEffectConfig.yml\" sourcestartlinenumber=\"1\">An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's\n<code>ActiveEffects</code>). <xref href=\"Jbltx.Ugas.Definitions.StartupEffectConfig.Effect\" data-throw-if-not-resolved=\"false\"></xref> is the asset reference; when it is empty the effect is\nresolved by <xref href=\"Jbltx.Ugas.Definitions.StartupEffectConfig.EffectClass\" data-throw-if-not-resolved=\"false\"></xref> through <code>UgasController.RegisterEffect</code>.</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Definitions.StartupEffectConfig.yml\" sourcestartlinenumber=\"1\">An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's\n<code>StartupEffects</code>). <xref href=\"Jbltx.Ugas.Definitions.StartupEffectConfig.Effect\" data-throw-if-not-resolved=\"false\"></xref> is the asset reference; when it is empty the effect is\nresolved by <xref href=\"Jbltx.Ugas.Definitions.StartupEffectConfig.EffectClass\" data-throw-if-not-resolved=\"false\"></xref> through <code>UgasController.RegisterEffect</code>.</p>\n"
     },
     {
       "type": "ManagedReference",

@@ -3,7 +3,7 @@
 Namespace: [Jbltx.Ugas.Definitions](Jbltx.Ugas.Definitions.md)  
 
 An effect applied to a controller when it initialises (SPEC §4.3 step 6, the controller's
-<code>ActiveEffects</code>). [Effect](Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_Effect) is the asset reference; when it is empty the effect is
+<code>StartupEffects</code>). [Effect](Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_Effect) is the asset reference; when it is empty the effect is
 resolved by [EffectClass](Jbltx.Ugas.Definitions.StartupEffectConfig.md#Jbltx_Ugas_Definitions_StartupEffectConfig_EffectClass) through <code>UgasController.RegisterEffect</code>.
 
 ```csharp

@@ -21,18 +21,6 @@ public sealed class GameplayControllerConfig : ScriptableObject
 
 ## Properties
 
-### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_ActiveEffects"></a> ActiveEffects
-
-Effects applied at initialisation, in declared order, after the owned tags (§4.3).
-
-```csharp
-public IReadOnlyList<StartupEffectConfig> ActiveEffects { get; }
-```
-
-#### Property Value
-
- [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[StartupEffectConfig](Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
-
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_AttributeSets"></a> AttributeSets
 
 ```csharp
@@ -82,6 +70,18 @@ public IReadOnlyList<string> StartingTags { get; }
 #### Property Value
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_StartupEffects"></a> StartupEffects
+
+Effects applied at initialisation, in declared order, after the owned tags (§4.3).
+
+```csharp
+public IReadOnlyList<StartupEffectConfig> StartupEffects { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[StartupEffectConfig](Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_TagRegistry"></a> TagRegistry
 
@@ -138,16 +138,6 @@ public void Populate(List<string> startingTags, List<GameplayControllerConfig.St
 
 `displayName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetActiveEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__"></a> SetActiveEffects\(List<StartupEffectConfig\>\)
-
-```csharp
-public void SetActiveEffects(List<StartupEffectConfig> effects)
-```
-
-#### Parameters
-
-`effects` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[StartupEffectConfig](Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
-
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetAttributeSets_System_Collections_Generic_List_Jbltx_Ugas_Definitions_AttributeSetDefinition__"></a> SetAttributeSets\(List<AttributeSetDefinition\>\)
 
 ```csharp
@@ -167,6 +157,16 @@ public void SetStartingAttributeValues(List<GameplayControllerConfig.StartingAtt
 #### Parameters
 
 `values` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GameplayControllerConfig](Jbltx.Ugas.Definitions.GameplayControllerConfig.md).[StartingAttribute](Jbltx.Ugas.Definitions.GameplayControllerConfig.StartingAttribute.md)\>
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartupEffects_System_Collections_Generic_List_Jbltx_Ugas_Definitions_StartupEffectConfig__"></a> SetStartupEffects\(List<StartupEffectConfig\>\)
+
+```csharp
+public void SetStartupEffects(List<StartupEffectConfig> effects)
+```
+
+#### Parameters
+
+`effects` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[StartupEffectConfig](Jbltx.Ugas.Definitions.StartupEffectConfig.md)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetTagRegistry_Jbltx_Ugas_Definitions_GameplayTagRegistry_"></a> SetTagRegistry\(GameplayTagRegistry\)
 
