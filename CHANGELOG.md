@@ -49,6 +49,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §9.8: effect grants. `GameplayEffectDefinition.GrantedAbilities` (`EffectAbilityGrant`: ability, level, input); a
+  running instance holds one grant per entry at the entry's level (`GameplayAbility.HeldByEffect`,
+  `ActiveGameplayEffect.GrantHandles`). Grants are made after the tags and before the execution on application, and
+  go when the instance ends, after its attempts are cancelled and before its tags leave. A merge or a waiting
+  instance makes none. `RemoveAbility` returns false for a held grant. An entry whose ability breaks §8.3 (Cost not
+  Instant, bad Cooldown) is refused and reported (`OnGrantRefused`, a warning). The importer reads the entries.
+- §14: a record lists the grant handles it holds (`ActiveEffectRecord.GrantHandles`); held grants are not in
+  `GrantedAbilities`, and a restore makes them again under their handles. A load is refused with a
+  `SnapshotRefusedException` carrying its §14.4.1 reason for a waiting record with handles, a handle count that
+  disagrees with the effect, a handle used twice, or a `LastGrantHandle` below one.
 - `TryActivateAbility(handle, target)`, `BeginActivation(attemptId, handle, ...)`, `RemoveAbility(handle)` (cancels
   the grant's pending or active attempt, §8.6 case 5), `GetAbility(handle)`, `GetAbilityHandles(name)`,
   `GrantedAbilities` / `GetGrantedAbilities()`, `GameplayAbility.Handle` / `InputID`, `TryActivateAbilitiesByInputID`, and
