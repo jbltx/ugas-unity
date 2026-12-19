@@ -21,26 +21,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         /// <summary>
         /// Scenario id → why its round trip fails today, on top of <see cref="CoreConformanceTests.KnownFailures"/>
-        /// (a scenario that fails plainly fails here too). Predicted from the restore gaps of series S: not yet
-        /// measured on a Unity run.
+        /// (a scenario that fails plainly fails here too). Measured on a Unity run with spec 1.0.0-draft.23.
         /// </summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            ["B14-instant-at-the-instant-of-removal"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["M07-duration-from-a-curve"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["M14-duration-that-evaluates-to-zero-fails"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["P14-removal-at-an-execution-instant-prevents-it"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
-            ["P16-execution-on-application-precedes-a-removal-at-that-instant"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X02-parallel-is-the-default"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X03-sequence-queues"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X04-sequence-queued-instance-is-inert"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X05-merge-end-is-the-latest"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X06-merge-at-the-instant-of-expiry-extends"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
-            ["X09-max-instances-counts-queued"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X15-sequence-runs-in-application-order"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X16-removing-a-queued-instance"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X17-merge-returns-the-existing-handle"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
-            ["X19-application-and-removal-at-one-instant"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["X23-modifier-on-an-unregistered-attribute-is-skipped"] = "RestoreSnapshot emits `removed` for the instances it replaces, so the `events` sequence gains events (§14.4)",
             ["C06-override-replaces-the-result"] = "RestoreSnapshot issues new handles, so a remove_at after the inserted restore misses (§14.4 handles preserved)",
             ["C07-override-is-clamped"] = "RestoreSnapshot issues new handles, so a remove_at after the inserted restore misses (§14.4 handles preserved)",
@@ -59,12 +54,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["X22-merge-does-not-make-the-instance-last-applied"] = "RestoreSnapshot issues new handles, so a remove_at after the inserted restore misses (§14.4 handles preserved)",
         };
 
+        private const string NoCorpus = "no-round-trip-corpus";
+
         private static string Corpus => Environment.GetEnvironmentVariable("UGAS_ROUNDTRIP_CORPUS");
 
         public static IEnumerable<string> ScenarioIds()
         {
             string dir = Corpus;
-            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return Enumerable.Empty<string>();
+            // NUnit fails a source with no case, so an unset corpus yields one case that is ignored.
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return new[] { NoCorpus };
             return Directory.GetFiles(dir, "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x, StringComparer.Ordinal).ToList();
         }
 
@@ -86,6 +84,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         [TestCaseSource(nameof(ScenarioIds))]
         public void Scenario(string id)
         {
+            if (id == NoCorpus) Assert.Ignore("UGAS_ROUNDTRIP_CORPUS is not set; ci/conformance~/run.sh sets it when UGAS_ROUNDTRIP=1");
             var s = Conformance.Scenario.LoadFile(Path.Combine(Path.GetFullPath(Corpus), id + ".json"));
             var failures = new List<string>();
             List<object> observed;

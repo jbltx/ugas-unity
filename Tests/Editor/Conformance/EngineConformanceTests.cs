@@ -46,7 +46,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E55-a-supplied-target-that-no-longer-exists"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
             ["E56-calls-on-a-destroyed-controller-change-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
             ["E57-a-destruction-does-not-reorder-the-others"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
-            ["E58-an-effect-outlives-its-destroyed-instigator"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
 
             // Kept source values (draft.22)
             ["E59-a-record-without-the-kept-source-value-is-refused"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the load is not refused for a missing one, and a refusal carries no §14.4.1 reason",
