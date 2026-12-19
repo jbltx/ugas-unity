@@ -853,7 +853,7 @@ namespace Jbltx.Ugas.Runtime
                     cleared.Add(_active[i]);
                     _active.RemoveAt(i);
                 }
-                _restoredHandles.Clear();
+                _restoredSerials.Clear();
                 _uncapturedRestores.Clear();
 
                 // §14.4: a restore emits no effect event, so the replaced instances end without `removed`.
@@ -876,11 +876,12 @@ namespace Jbltx.Ugas.Runtime
             finally { EndOp(); }
         }
 
-        // Handles of the instances RestoreActive created since ClearForRestore, in restore order.
-        private readonly List<int> _restoredHandles = new List<int>();
+        // Serials of the instances restored (or promoted by a restore) since ClearForRestore, in restore order. A
+        // Serial, not a handle: a retained instance's handle changes while a restore holds it off a saved one.
+        private readonly List<long> _restoredSerials = new List<long>();
 
-        // Handles of the restored instances whose snapshot carried no captured magnitudes (§14.3).
-        private readonly List<int> _uncapturedRestores = new List<int>();
+        // Serials of the restored instances whose snapshot carried no captured magnitudes (§14.3).
+        private readonly List<long> _uncapturedRestores = new List<long>();
 
         // §9.4.2 / §14.3: an older snapshot without captured magnitudes takes its Snapshot captures once the
         // restore has recomputed every Current Value. Until then those modifiers contribute nothing, so the
@@ -893,7 +894,7 @@ namespace Jbltx.Ugas.Runtime
             var records = new List<ActiveGameplayEffect>(_uncapturedRestores.Count);
             for (int i = 0; i < _uncapturedRestores.Count; i++)
             {
-                var a = FindByHandle(_uncapturedRestores[i]);
+                var a = FindBySerial(_uncapturedRestores[i]);
                 if (a == null || !a.PendingCapture) continue;
                 CaptureSnapshots(a);
                 records.Add(a);
@@ -903,10 +904,10 @@ namespace Jbltx.Ugas.Runtime
             if (records.Count > 0) _runtime.RecalculateAttributes();
         }
 
-        private ActiveGameplayEffect FindByHandle(int handle)
+        private ActiveGameplayEffect FindBySerial(long serial)
         {
-            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return _active[i];
-            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Handle == handle) return _pending[i];
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Serial == serial) return _active[i];
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Serial == serial) return _pending[i];
             return null;
         }
 
@@ -925,11 +926,11 @@ namespace Jbltx.Ugas.Runtime
             FlushCueMoves();
             // Each restored instance is named by its Serial, taken before any cue callback runs: a callback may
             // remove an instance and put another (e.g. from a nested restore) under the same handle.
-            var restored = new List<(ActiveGameplayEffect record, long serial)>(_restoredHandles.Count);
-            foreach (int h in _restoredHandles)
+            var restored = new List<(ActiveGameplayEffect record, long serial)>(_restoredSerials.Count);
+            foreach (long s in _restoredSerials)
                 for (int j = 0; j < _active.Count; j++)
-                    if (_active[j].Handle == h) { restored.Add((_active[j], _active[j].Serial)); break; }
-            _restoredHandles.Clear();
+                    if (_active[j].Serial == s) { restored.Add((_active[j], s)); break; }
+            _restoredSerials.Clear();
             foreach (var (live, serial) in restored)
             {
                 bool Live() => live.Serial == serial && _active.Contains(live);
@@ -1108,7 +1109,7 @@ namespace Jbltx.Ugas.Runtime
         // attributes and effects have produced their Current Values.
         private void RestoreCaptured(ActiveGameplayEffect a, float[] captured)
         {
-            if (captured == null) { a.PendingCapture = true; _uncapturedRestores.Add(a.Handle); return; }
+            if (captured == null) { a.PendingCapture = true; _uncapturedRestores.Add(a.Serial); return; }
             int count = a.Definition.Modifiers.Count;
             for (int i = 0; i < count && i < captured.Length; i++)
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
@@ -1119,7 +1120,7 @@ namespace Jbltx.Ugas.Runtime
             int h = a.Handle;
             a.ActivationOrder = World.NextActivationOrder();
             _active.Add(a);
-            _restoredHandles.Add(a.Handle);
+            _restoredSerials.Add(a.Serial);
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             // §14.4 step 3: a restored running instance holds its grants again, each under its saved handle.
@@ -1386,9 +1387,11 @@ namespace Jbltx.Ugas.Runtime
                     for (int i = 0; i < _active.Count; i++)
                         if (_active[i].Definition == def) { running = true; break; }
                     if (running) continue;
-                    if (!PromoteNext(def, Now, false, out int handle)) continue;
+                    var next = _pending[p];
+                    long serial = next.Serial;
+                    if (!PromoteNext(def, Now, false, out _)) continue;
                     // Its looping cues start with the other restored effects in StartRestoredCues.
-                    _restoredHandles.Add(handle);
+                    _restoredSerials.Add(serial);
                     // As after a normal promotion, refresh current values before anything else reads them.
                     _runtime.RecalculateAttributes();
                     p = -1; // callbacks may reshape the lists

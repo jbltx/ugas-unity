@@ -183,11 +183,12 @@ namespace Jbltx.Ugas.Spatial
             return true;
         }
 
-        // Removes the instance if it is still live; one that already ended has nothing left to remove.
+        // Removes the instance if it is still live; one that already ended has nothing left to remove. A live
+        // instance a restore holds off its saved handle has a temporary negative handle, and is removed under it.
         private static void RemoveInstance(UgasController gc, long instance)
         {
             int handle = gc.Effects.HandleOfInstance(instance);
-            if (handle > 0) gc.RemoveEffect(handle);
+            if (handle != 0) gc.RemoveEffect(handle);
         }
 
         // Removes exactly the instances this region applied to gc, in application order. Every removal is

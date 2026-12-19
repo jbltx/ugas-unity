@@ -600,5 +600,114 @@ namespace Jbltx.Ugas.Tests.Editor
             foreach (var a in gc.Effects.ActiveEffects) Assert.That(a.Definition, Is.Not.EqualTo(aura));
             Assert.That(live, Is.Empty);
         }
+
+        private GameplayEffectDefinition MmcBuff()
+        {
+            var buff = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(buff);
+            buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "MaxHealth", Operation = Jbltx.Ugas.Kernel.ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Cb", Value = 0f } },
+                }, null, null, null);
+            return buff;
+        }
+
+        // Review PR 105 (round 7), finding 1: a region released while a restore holds its instance off a saved
+        // handle still removes that instance.
+        [Test]
+        public void Restore_ReleasingARegionWhileItsInstanceIsParked_RemovesTheInstance()
+        {
+            var buff = MmcBuff();
+            var src = GcWithHealth();
+            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            src.ApplyEffect(buff);
+            var snapshot = src.CaptureSnapshot(); // saves handle 1
+
+            var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
+            var gc = GcWithHealth();
+            var mmc = new CallbackMMC();
+            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            var live = TrackLoops(gc.Effects);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var region = world.AddRegion(RegionOf(aura), Vector3.zero);
+            world.Tick();
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Aura@1" }));
+            bool released = false;
+            mmc.OnCalculate = () => { if (!released) released = world.RemoveRegion(region); };
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(released, Is.True);
+            foreach (var a in gc.Effects.ActiveEffects) Assert.That(a.Definition, Is.Not.EqualTo(aura));
+            Assert.That(live, Is.Empty);
+        }
+
+        // Review PR 105 (round 7), finding 2: a retained region successor on a saved handle, promoted by the restore
+        // because its independent head was cleared, starts its loop under its new handle.
+        [Test]
+        public void Restore_PromotedParkedSuccessor_StartsItsLoopUnderItsNewHandle()
+        {
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
+            var src = Gc();
+            src.ApplyEffect(burn);
+            src.ApplyEffect(burn);
+            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
+
+            var gc = Gc();
+            var song = TimedCueEffect("Song", DurationPolicy.HasDuration, 10f, 5.0, onApplication: false, exec: ExecutionPolicy.RunInSequence);
+            Assert.That(gc.ApplyEffect(song).Handle, Is.EqualTo(1));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(song), Vector3.zero);
+            world.Tick();
+            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.QueuedEffects[0].Handle, Is.EqualTo(2));
+
+            var live = TrackLoops(gc.Effects);
+            live.Add("GameplayCue.Song@1");
+            gc.RestoreSnapshot(snapshot);
+            int promoted = -1;
+            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == song) promoted = a.Handle;
+            Assert.That(promoted, Is.EqualTo(3));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Song@3" }));
+        }
+
+        // Review PR 105 (round 7), finding 3: a restore started while another is in progress is refused before it
+        // changes anything, and the outer restore still gives its parked instances valid handles.
+        [Test]
+        public void Restore_FromInsideAnotherRestore_IsRefused()
+        {
+            var buff = MmcBuff();
+            var src = GcWithHealth();
+            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            src.ApplyEffect(buff);
+            var snapshot = src.CaptureSnapshot(); // saves handle 1
+
+            var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
+            var gc = GcWithHealth();
+            var mmc = new CallbackMMC();
+            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            var live = TrackLoops(gc.Effects);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(RegionOf(aura), Vector3.zero);
+            world.Tick();
+            UgasException refused = null;
+            bool tried = false;
+            mmc.OnCalculate = () =>
+            {
+                if (tried) return;
+                tried = true;
+                try { gc.RestoreSnapshot(snapshot); }
+                catch (UgasException e) { refused = e; }
+            };
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(refused, Is.Not.Null);
+            int auraHandle = 0;
+            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == aura) auraHandle = a.Handle;
+            Assert.That(auraHandle, Is.EqualTo(2));
+            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Aura@2" }));
+        }
     }
 }

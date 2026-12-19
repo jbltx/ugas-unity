@@ -1910,10 +1910,17 @@ namespace Jbltx.Ugas.Runtime
             finally { EndTx(); }
         }
 
+        // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
+        private bool _restoring;
+
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
             ThrowIfCommitting(nameof(RestoreSnapshot));
             if (snapshot == null) return;
+            // A restore started from a callback of another (e.g. a magnitude calculation it runs) would discard the
+            // outer restore's handle bookkeeping, so it is refused before anything changes.
+            if (_restoring)
+                throw new UgasException("RestoreSnapshot cannot run while another restore on this controller is in progress.");
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
@@ -1930,6 +1937,7 @@ namespace Jbltx.Ugas.Runtime
             // grants included), its refusal reports and the requests they make run only once the restored state and
             // grant sequence are in place, so a grant made from one takes a handle above them.
             bool restored = false;
+            _restoring = true;
             BeginTx();
             try
             {
@@ -2004,6 +2012,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 // A failed restore still gives every retained instance a valid handle again (no-op once done).
                 _effects.EndRestoreHandles();
+                _restoring = false;
                 // Restore is done: start the looping cues of the restored effects (§14.4, §12.4), even when a
                 // deferred callback drained by EndTx throws, so the restored effects never stay cue-less.
                 try { EndTx(); }
