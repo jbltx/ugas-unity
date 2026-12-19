@@ -36,10 +36,12 @@ namespace Jbltx.Ugas.Runtime
         [SerializeField] private bool _tickFromUpdate = true;
 
         private readonly Dictionary<string, RuntimeAttributeSet> _sets = new Dictionary<string, RuntimeAttributeSet>();
-        // Grants in ascending handle order (§4.5): handles come from a sequence that only grows, so append order is handle order.
+        // Grants in ascending handle order (§4.5). Handles come from the grant sequence; a restored handle may be lower than the last one issued, so grants are inserted in handle order.
         private readonly List<GameplayAbility> _grants = new List<GameplayAbility>();
         private readonly Dictionary<AbilitySpecHandle, GameplayAbility> _grantsByHandle = new Dictionary<AbilitySpecHandle, GameplayAbility>();
-        private ulong _lastGrantHandle; // the grant sequence: never reset, so a handle is never reissued
+        // The grant sequence (§8.1). It only grows, so a handle is never reissued, except that a restore sets it back to the
+        // save's LastGrantHandle (§14.4 step 3): handles issued after that capture belong to the replaced state and may be issued again.
+        private ulong _lastGrantHandle;
         private readonly ChannelTable _channels = new ChannelTable();
 
         private GameplayTagRegistryRuntime _tagRegistry;
@@ -298,8 +300,8 @@ namespace Jbltx.Ugas.Runtime
             return GrantAbilityCore(ability, level, inputId, AbilitySpecHandle.Invalid);
         }
 
-        // Grants under `handle` when valid (restore, §14.4), else the next in the grant sequence. The sequence
-        // moves past a restored handle, so it is never reissued.
+        // Grants under `handle` when valid (restore, §14.4 step 3), else the next in the grant sequence. The sequence
+        // moves past a restored handle, so a later grant never takes it while it is live.
         private AbilitySpecHandle GrantAbilityCore(GameplayAbilityDefinition ability, int level, string inputId, AbilitySpecHandle handle)
         {
             var instance = new GameplayAbility(ability, level);
@@ -876,7 +878,8 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>
         /// Ungrants the grant <paramref name="handle"/> (§8.6 case 5): retires its attempts in start order (pending ones
         /// are Cancelled, an active one is cancelled, keeping its cost and cooldown), then removes it. Its handle is
-        /// never reissued. Returns false when no such grant exists.
+        /// never reissued, except after a restore of a save captured before it was issued (§14.4 step 3). Returns false
+        /// when no such grant exists.
         /// </summary>
         public bool RemoveAbility(AbilitySpecHandle handle)
         {
@@ -1487,6 +1490,7 @@ namespace Jbltx.Ugas.Runtime
 
             foreach (var ability in _grants)
                 snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
+            snapshot.LastGrantHandle = _lastGrantHandle;
 
             // Directly-granted (loose) tags: owned explicit tags NOT contributed by an active effect's
             // GrantedTags (§14.2 / §7) — lifecycle, class, faction, quest flags. Effect-granted tags are
@@ -1563,34 +1567,76 @@ namespace Jbltx.Ugas.Runtime
         private static bool SameAbility(GameplayAbility grant, GameplayAbilityDefinition ability) =>
             string.Equals(grant.Definition.AbilityName, ability.AbilityName, StringComparison.Ordinal);
 
-        // A claimed grant takes the saved level and input binding (§14.4 step 3, §14.2 SerializedAbilityGrant).
+        // A kept grant takes the saved level and input binding (§14.4 step 3, §14.2 SerializedAbilityGrant).
         private static void TakeSavedGrant(GameplayAbility grant, AbilityGrant saved)
         {
             grant.Level = Mathf.Max(1, saved.Level);
             grant.InputID = string.IsNullOrEmpty(saved.InputID) ? null : saved.InputID;
         }
 
-        private void RestoreGrants(List<AbilityGrant> records)
+        // §14.4.1: a grant handle used twice, or a LastGrantHandle below a grant handle, refuses the load.
+        private static void ValidateGrantHandles(GCSnapshot snapshot)
         {
-            var claimed = new HashSet<AbilitySpecHandle>();
-            var pending = new List<AbilityGrant>();
+            var seen = new HashSet<AbilitySpecHandle>();
+            ulong greatest = 0;
+            foreach (var g in snapshot.GrantedAbilities)
+            {
+                if (!g.Handle.IsValid) continue;
+                if (!seen.Add(g.Handle))
+                    throw new UgasException($"Snapshot grant handle {g.Handle.Value} is used twice (§14.4.1).");
+                if (g.Handle.Value > greatest) greatest = g.Handle.Value;
+            }
+            if (snapshot.LastGrantHandle != 0 && snapshot.LastGrantHandle < greatest)
+                throw new UgasException($"Snapshot LastGrantHandle {snapshot.LastGrantHandle} is below its grant handle {greatest} (§14.4.1).");
+        }
+
+        // §14.4 step 3. A restore replaces the grants (§14.4): each saved grant takes its Handle again. A live grant
+        // is kept only when it already has a saved grant's handle and ability; every other live grant belongs to the
+        // replaced state and goes, so no live grant holds a saved handle. The grant sequence is then set to
+        // LastGrantHandle (absent: the greatest saved handle), also when that is lower than the last handle issued
+        // here: handles issued after the capture may be issued again, as on a fresh controller loading the save.
+        // Older records without a handle are granted last, above it.
+        private void RestoreGrants(GCSnapshot snapshot)
+        {
+            var records = snapshot.GrantedAbilities;
+            var keep = new HashSet<GameplayAbility>();
+            ulong greatest = 0;
             for (int i = 0; i < records.Count; i++)
             {
                 var g = records[i];
-                if (g.Ability == null) continue;
-                var here = g.Handle.IsValid ? GetAbility(g.Handle) : null;
-                if (here != null && SameAbility(here, g.Ability) && claimed.Add(here.Handle)) { TakeSavedGrant(here, g); continue; }
-                pending.Add(g);
+                if (g.Ability == null || !g.Handle.IsValid) continue;
+                if (g.Handle.Value > greatest) greatest = g.Handle.Value;
+                var here = GetAbility(g.Handle);
+                if (here != null && SameAbility(here, g.Ability)) { keep.Add(here); TakeSavedGrant(here, g); }
             }
-            for (int i = 0; i < pending.Count; i++)
+
+            var gone = new List<GameplayAbility>();
+            foreach (var a in _grants) if (!keep.Contains(a)) gone.Add(a);
+            if (gone.Count > 0)
             {
-                var g = pending[i];
-                GameplayAbility match = null;
-                for (int k = 0; k < _grants.Count && match == null; k++)
-                    if (SameAbility(_grants[k], g.Ability) && !claimed.Contains(_grants[k].Handle)) match = _grants[k];
-                if (match != null) { claimed.Add(match.Handle); TakeSavedGrant(match, g); continue; }
-                var handle = g.Handle.IsValid && !_grantsByHandle.ContainsKey(g.Handle) ? g.Handle : AbilitySpecHandle.Invalid;
-                claimed.Add(GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, handle));
+                BeginTx();
+                try
+                {
+                    for (int i = 0; i < gone.Count; i++) RemoveGrant(gone[i]);
+                    RetireAttempts(a => gone.Contains(a.Ability));
+                    for (int i = 0; i < gone.Count; i++) gone[i].Ungrant();
+                }
+                finally { EndTx(); }
+            }
+
+            for (int i = 0; i < records.Count; i++)
+            {
+                var g = records[i];
+                if (g.Ability == null || !g.Handle.IsValid || _grantsByHandle.ContainsKey(g.Handle)) continue;
+                GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, g.Handle);
+            }
+            _lastGrantHandle = snapshot.LastGrantHandle != 0 ? snapshot.LastGrantHandle : greatest;
+
+            for (int i = 0; i < records.Count; i++)
+            {
+                var g = records[i];
+                if (g.Ability == null || g.Handle.IsValid) continue;
+                GrantAbilityCore(g.Ability, Mathf.Max(1, g.Level), g.InputID, AbilitySpecHandle.Invalid);
             }
         }
 
@@ -1602,6 +1648,7 @@ namespace Jbltx.Ugas.Runtime
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
             var queues = ValidateQueues(snapshot);
+            ValidateGrantHandles(snapshot);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -1655,11 +1702,9 @@ namespace Jbltx.Ugas.Runtime
             // its successors were queued, so nothing promoted them: give each such queue its head now.
             _effects.PromoteHeadlessQueues();
 
-            // 3. Re-grant abilities (§14.4): one grant per record, so repeated grants of one ability keep their
-            // multiplicity. A record first claims a grant already here with its saved handle and ability, then
-            // any unclaimed grant of the same ability (e.g. a startup grant); otherwise it is granted anew,
-            // under its saved handle when that handle is free.
-            RestoreGrants(snapshot.GrantedAbilities);
+            // 3. Restore the grants (§14.4 step 3): one grant per record, each under its saved handle; the grant
+            // sequence goes back to the save's LastGrantHandle.
+            RestoreGrants(snapshot);
 
             // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
             // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.

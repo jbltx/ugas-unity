@@ -11,8 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - §4.5/§8: grants have handles. `GrantAbility(definition, level, inputId)` now returns an `AbilitySpecHandle` (was
   the `GameplayAbility`; use `GetAbility(handle)`). Handles come from the controller's grant sequence, ascend in
-  grant order and are never reissued. Granting the same ability twice makes two independent grants (it used to
-  replace the first).
+  grant order and are never reissued, except that a restore puts the controller back on its save's timeline: handles
+  issued after the capture are dropped and may be issued again (§14.4). Granting the same ability twice makes two
+  independent grants (it used to replace the first).
+- §14.4 step 3: a restore replaces the grants. Each saved grant takes its saved handle again, a live grant not in the
+  save is removed (a startup grant included), and new handles are issued above the save's `LastGrantHandle` (new
+  `GCSnapshot.LastGrantHandle`; 0 means absent: the greatest saved handle). A snapshot with a grant handle used twice,
+  or a `LastGrantHandle` below a grant handle, is refused (§14.4.1). Snapshots without handles still load.
 - `UngrantAbility(string)` ungrants every grant of that ability, in handle order. It and `TryActivateAbility(string)`
   are now obsolete: use `RemoveAbility(handle)` and `TryActivateAbilityByName`.
 - `ActivationAttempt` exposes the grant it is for as `Handle`.

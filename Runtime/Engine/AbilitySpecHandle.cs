@@ -5,7 +5,9 @@ namespace Jbltx.Ugas.Runtime
     /// <summary>
     /// Identifies one grant of an ability on a controller (SPEC §4.5, §8.1 <c>AbilitySpec.Handle</c>).
     /// Handles come from the controller's grant sequence: they increase in grant order and are never
-    /// reissued, so a stale handle never names a later grant. Two grants of the same ability are two
+    /// reissued, so a stale handle never names a later grant. The exception is a restore (§14.4): it puts
+    /// the controller back on its save's timeline, so handles issued after the capture are dropped and may
+    /// be issued again. Two grants of the same ability are two
     /// grants with two handles. The default value is invalid.
     /// </summary>
     [Serializable]

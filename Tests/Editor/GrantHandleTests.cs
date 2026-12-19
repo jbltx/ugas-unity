@@ -133,7 +133,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(dst.GrantedAbilities.Count, Is.EqualTo(2), "both grants of one ability come back");
             Assert.That(dst.GetAbility(a).Level, Is.EqualTo(2));
             Assert.That(dst.GetAbility(b).Level, Is.EqualTo(5));
-            Assert.That(dst.GrantAbility(def).Value, Is.GreaterThan(b.Value), "restored handles are never reissued");
+            Assert.That(dst.GrantAbility(def).Value, Is.GreaterThan(b.Value), "issued above the save's LastGrantHandle");
         }
 
         [Test]
@@ -170,6 +170,96 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(dst.GetAbility(startup).InputID, Is.EqualTo("Attack"));
             Assert.That(dst.GetAbility(startup).Level, Is.EqualTo(4));
             Assert.That(dst.TryActivateAbilitiesByInputID("Attack"), Is.True);
+        }
+
+        [Test]
+        public void Restore_OverStartupGrant_TakesTheSavedHandle()
+        {
+            var def = Waiting("GA_Slash");
+            var src = Gc();
+            src.RemoveAbility(src.GrantAbility(Waiting("GA_Kick")));
+            var saved = src.GrantAbility(def, 3); // handle 2
+            var snapshot = src.CaptureSnapshot();
+
+            var dst = Gc();
+            var startup = dst.GrantAbility(def); // handle 1, not in the save
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.GrantedAbilities.Count, Is.EqualTo(1));
+            Assert.That(dst.GetAbility(saved), Is.Not.Null, "each grant takes its Handle again (§14.4 step 3)");
+            Assert.That(dst.GetAbility(saved).Level, Is.EqualTo(3));
+            Assert.That(dst.GetAbility(startup), Is.Null, "the startup grant belongs to the replaced state");
+        }
+
+        [Test]
+        public void Restore_TakesSavedHandle_HeldByAnotherLiveGrant()
+        {
+            var slash = Waiting("GA_Slash");
+            var kick = Waiting("GA_Kick");
+            var src = Gc();
+            var saved = src.GrantAbility(slash);
+            var snapshot = src.CaptureSnapshot();
+
+            var dst = Gc();
+            Assert.That(dst.GrantAbility(kick), Is.EqualTo(saved), "a live grant of another ability holds the saved number");
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.GrantedAbilities.Count, Is.EqualTo(1));
+            Assert.That(dst.GetAbility(saved).Definition, Is.SameAs(slash));
+        }
+
+        [Test]
+        public void Restore_IssuesNewHandlesAboveLastGrantHandle()
+        {
+            var def = Waiting("GA_Slash");
+            var src = Gc();
+            src.GrantAbility(def);
+            src.GrantAbility(def);
+            src.RemoveAbility(src.GrantAbility(def)); // 3 issued, then gone
+            var snapshot = src.CaptureSnapshot();
+            Assert.That(snapshot.LastGrantHandle, Is.EqualTo(3UL));
+
+            var dst = Gc();
+            dst.RestoreSnapshot(snapshot);
+
+            Assert.That(dst.GrantAbility(def).Value, Is.EqualTo(4UL));
+        }
+
+        [Test]
+        public void Restore_IntoSameController_MayIssueHandlesIssuedAfterTheCapture()
+        {
+            var def = Waiting("GA_Slash");
+            var gc = Gc();
+            gc.GrantAbility(def);
+            gc.GrantAbility(def);
+            var snapshot = gc.CaptureSnapshot();
+            var after = gc.GrantAbility(def); // 3, after the capture
+            gc.GrantAbility(def);
+
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(gc.GetAbility(after), Is.Null, "dropped with the replaced state");
+
+            var fresh = Gc();
+            fresh.RestoreSnapshot(snapshot);
+            var next = gc.GrantAbility(def);
+            Assert.That(next, Is.EqualTo(after), "the GC is back on the save's timeline (§14.4 steps 2-3)");
+            Assert.That(next, Is.EqualTo(fresh.GrantAbility(def)), "as a fresh controller loading the save");
+        }
+
+        [Test]
+        public void Restore_RefusesRepeatedGrantHandleOrLowLastGrantHandle()
+        {
+            var def = Waiting("GA_Slash");
+            var src = Gc();
+            src.GrantAbility(def);
+            src.GrantAbility(def);
+            var twice = src.CaptureSnapshot();
+            twice.GrantedAbilities[1] = twice.GrantedAbilities[0];
+            Assert.Throws<UgasException>(() => Gc().RestoreSnapshot(twice));
+
+            var low = src.CaptureSnapshot();
+            low.LastGrantHandle = 1;
+            Assert.Throws<UgasException>(() => Gc().RestoreSnapshot(low));
         }
 
         [Test]

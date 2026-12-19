@@ -42,6 +42,12 @@ namespace Jbltx.Ugas.Persistence
         public readonly List<AbilityGrant> GrantedAbilities = new List<AbilityGrant>();
 
         /// <summary>
+        /// The greatest grant handle the controller had issued at capture (§14.2). 0 means absent: a restore then
+        /// takes the greatest saved grant handle. After a restore the controller issues grant handles above it (§14.4 step 3).
+        /// </summary>
+        public ulong LastGrantHandle;
+
+        /// <summary>
         /// Tags owned by the controller that are NOT contributed by an active effect's <c>GrantedTags</c>
         /// (SPEC §14.2 / §7): loose/directly-granted tags — lifecycle (<c>State.Alive</c>), class, faction,
         /// quest flags, etc. Effect-granted tags are re-derived on restore from the re-applied effects, so
@@ -140,7 +146,7 @@ namespace Jbltx.Ugas.Persistence
         /// <summary>The Input Action the grant is bound to (§4.6, §11.9), or null. Older records leave it null.</summary>
         public string InputID;
 
-        /// <summary>The grant's handle at capture (§8.1); restore keeps it when it is free. Older records leave it invalid.</summary>
+        /// <summary>The grant's handle at capture (§8.1); restore grants it under this handle again (§14.4 step 3). Older records leave it invalid.</summary>
         public AbilitySpecHandle Handle;
     }
 }
