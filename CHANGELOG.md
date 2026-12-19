@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- §14.2-§14.4: a restore keeps effect handles. Each record saves its `Handle` (new `ActiveEffectRecord.Handle`) and
+  the restore makes the running and waiting instances under it again; new handles are issued above the save's
+  `LastEffectHandle` (new `GCSnapshot.LastEffectHandle`; 0 means absent: the greatest saved handle), and handles
+  issued after the capture may be issued again. A retained generated or region-applied instance on a saved handle
+  moves to a new one (its region follows it). A repeated handle, or a `LastEffectHandle` below a handle, is refused
+  (§14.4.1). A restore no longer emits `Removed` for the instances it replaces.
 - §4.5/§8: grants have handles. `GrantAbility(definition, level, inputId)` now returns an `AbilitySpecHandle` (was
   the `GameplayAbility`; use `GetAbility(handle)`). Handles come from the controller's grant sequence, ascend in
   grant order and are never reissued, except that a restore puts the controller back on its save's timeline: handles

@@ -28,6 +28,74 @@ namespace Jbltx.Ugas.Runtime
         private readonly List<ActiveGameplayEffect> _pending = new List<ActiveGameplayEffect>();
         private int _nextHandle = 1;
 
+        /// <summary>The greatest effect handle this system has issued (§9.9, §14.2 <c>LastEffectHandle</c>); 0 before any.</summary>
+        public int LastHandle => _nextHandle - 1;
+
+        // §14.4 step 2: an instance whose handle changed (a retained instance moved off a saved handle). Holders of
+        // effect handles, such as a region's list of the instances it applied, follow it.
+        internal event Action<int, int> HandleMoved;
+
+        // Retained instances moved off a saved handle by BeginRestoreHandles, with their old handle; they take
+        // new handles in EndRestoreHandles.
+        private readonly List<(ActiveGameplayEffect record, int from)> _movedOnRestore = new List<(ActiveGameplayEffect, int)>();
+
+        /// <summary>
+        /// Starts the handle part of a restore (SPEC §14.4 step 2), after <see cref="ClearForRestore"/>. The restored
+        /// state owns its saved handles: a retained instance (runtime-generated, §9.7, or region-applied, §17.4) on one
+        /// of them is taken off it until <see cref="EndRestoreHandles"/>. The handle sequence goes to
+        /// <paramref name="last"/>, also when that is lower than the last handle issued here (handles issued after the
+        /// capture belong to the replaced state and may be issued again), but never below a retained instance's handle.
+        /// </summary>
+        internal void BeginRestoreHandles(ICollection<int> saved, int last)
+        {
+            _movedOnRestore.Clear();
+            int temp = 0;
+            void Take(ActiveGameplayEffect a)
+            {
+                if (saved.Contains(a.Handle))
+                {
+                    _movedOnRestore.Add((a, a.Handle));
+                    a.Handle = --temp; // never a valid handle, so no restored record or lookup meets it
+                    Gate?.MoveEffectGrants(a, a.Handle);
+                }
+                else if (a.Handle > last) last = a.Handle;
+            }
+            for (int i = 0; i < _active.Count; i++) Take(_active[i]);
+            for (int i = 0; i < _pending.Count; i++) Take(_pending[i]);
+            _nextHandle = last + 1;
+        }
+
+        // §14.4 step 2: a retained instance a saved record folds into (RunInMerge) is that record's instance, so it
+        // takes the record's saved handle; its handle holders follow it.
+        private void AdoptSavedHandle(ActiveGameplayEffect a, int handle)
+        {
+            if (handle <= 0 || a.Handle == handle) return;
+            int from = a.Handle;
+            int moved = _movedOnRestore.FindIndex(m => m.record == a);
+            if (moved >= 0) { from = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
+            a.Handle = handle;
+            Gate?.MoveEffectGrants(a, handle);
+            if (from != handle) HandleMoved?.Invoke(from, handle);
+        }
+
+        /// <summary>
+        /// Ends the handle part of a restore (SPEC §14.4 step 2): the instances taken off a saved handle take new
+        /// handles above the restored sequence, and their grants and handle holders follow them.
+        /// </summary>
+        internal void EndRestoreHandles()
+        {
+            var moved = new List<(ActiveGameplayEffect record, int from)>(_movedOnRestore);
+            _movedOnRestore.Clear();
+            foreach (var (a, from) in moved)
+            {
+                if (a.Handle >= 0) continue; // removed during the restore: its record is gone or reused
+                int to = _nextHandle++;
+                a.Handle = to;
+                Gate?.MoveEffectGrants(a, to);
+                HandleMoved?.Invoke(from, to);
+            }
+        }
+
         // Every float timing input (durations, tick deltas, v1 snapshot accumulators) widens through
         // this one conversion, so the same float always maps to the same double: a Tick of exactly a
         // duration lands on its expiry. It goes through decimal, which keeps the float's shortest
@@ -488,10 +556,11 @@ namespace Jbltx.Ugas.Runtime
         // Builds a pooled record without adding it to the active set. `duration` is the already-resolved
         // Duration of a HasDuration effect (ignored otherwise).
         private ActiveGameplayEffect NewRecord(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, double duration, bool capture = true)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, bool capture = true, int handle = 0)
         {
             var a = Rent();
-            a.Handle = _nextHandle++;
+            // A restored record takes its saved handle (§14.4 step 2); anything else takes the next one (§9.9).
+            a.Handle = handle > 0 ? handle : _nextHandle++;
             a.Definition = effect;
             a.Level = level;
             a.InstigatorId = instigatorId;
@@ -658,16 +727,12 @@ namespace Jbltx.Ugas.Runtime
                 _restoredHandles.Clear();
                 _uncapturedRestores.Clear();
 
-                for (int p = pending.Count - 1; p >= 0; p--)
-                {
-                    Emit(EffectEventKind.Removed, pending[p].Definition, pending[p].Handle, Now);
-                    Return(pending[p]);
-                }
+                // §14.4: a restore emits no effect event, so the replaced instances end without `removed`.
+                for (int p = pending.Count - 1; p >= 0; p--) Return(pending[p]);
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
                 for (int i = 0; i < cleared.Count; i++)
                 {
                     var a = cleared[i];
-                    Emit(EffectEventKind.Removed, a.Definition, a.Handle, Now);
                     // A throwing cancel callback must not leave the rest uncleared: the first failure is rethrown last.
                     try { Gate?.ReleaseEffectGrants(a); }
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
@@ -757,15 +822,15 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null)
+            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
             BeginOp();
             try
             {
-                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles)) return;
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured);
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle)) return;
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
                 a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
@@ -790,7 +855,7 @@ namespace Jbltx.Ugas.Runtime
         // Returns true when the record was absorbed this way.
         private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
             int level, int instanceCount, IUgasRuntime source, int instigatorId,
-            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles)
+            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles, int handle)
         {
             if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
                 return false;
@@ -798,7 +863,9 @@ namespace Jbltx.Ugas.Runtime
             if (retained == null) return false;
             if (effect.ExecutionPolicy == ExecutionPolicy.RunInMerge)
             {
-                // The retained instance is the running one the record describes: it holds the record's grants (§14.4 step 3).
+                // The retained instance is the running one the record describes: it takes the record's handle (§14.4
+                // step 2) and holds the record's grants (§14.4 step 3).
+                AdoptSavedHandle(retained, handle);
                 Gate?.TakeSavedEffectGrants(retained, grantHandles);
                 retained.InstanceCount += instanceCount < 1 ? 1 : instanceCount;
                 if (retained.HasDuration && hasDuration)
@@ -811,7 +878,7 @@ namespace Jbltx.Ugas.Runtime
             // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
             // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
-                hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false);
+                hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false, handle: handle);
             RestoreCaptured(queued, captured);
             // Ahead of the records' own waiting instances, which RestoreQueued appends afterwards.
             _pending.Add(queued);
@@ -825,11 +892,11 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null)
+            float[] captured = null, int handle = 0)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
-            var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false);
+            var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false, handle: handle);
             RestoreCaptured(a, captured);
             _pending.Add(a);
         }
@@ -881,10 +948,10 @@ namespace Jbltx.Ugas.Runtime
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
             int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller,
-            float[] captured)
+            float[] captured, int handle)
         {
             var a = Rent();
-            a.Handle = _nextHandle++;
+            a.Handle = handle > 0 ? handle : _nextHandle++;
             a.Definition = effect;
             a.Level = level;
             a.HasDuration = hasDuration;

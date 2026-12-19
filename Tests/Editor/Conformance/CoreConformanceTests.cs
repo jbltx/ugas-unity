@@ -34,15 +34,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Curves (series M, draft.19)
 
             // Saves and restores (series S, draft.20)
-            ["S01-a-round-trip-mid-period"] = "RestoreSnapshot emits `removed` for the instance it replaces (ClearForRestore); a restore emits no effect event (§14.4)",
             ["S02-the-execution-on-application-is-neither-counted-nor-repeated"] = "RestoreSnapshot emits `removed` for the instance it replaces (ClearForRestore); a restore emits no effect event (§14.4)",
-            ["S04-an-expiry-on-its-own-execution-survives"] = "RestoreSnapshot emits `removed` for the instance it replaces (ClearForRestore); a restore emits no effect event (§14.4)",
-            ["S06-a-queue-comes-back-in-order-with-its-handles"] = "RestoreSnapshot emits `removed` for the instances it replaces, and RestoreRecord issues new handles, so the remove_at after the restore misses (§14.4 handles preserved)",
-            ["S09-the-last-applied-override-still-wins"] = "RestoreSnapshot emits `removed` for the instances it replaces, and RestoreRecord issues new handles, so the remove_at after the restore misses (§14.4 handles preserved)",
-            ["S13-a-written-snapshot-loads"] = "a load emits `removed` for the instance it replaces (ClearForRestore); a load emits no effect event (§14.4)",
             ["S20-another-version-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (unsupported-version)",
             ["S21-a-gap-in-a-queue-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; malformed)",
-            ["S22-a-repeated-handle-is-refused"] = "the load is accepted: the runtime's snapshot has no Handle, so a repeated one is not seen (malformed)",
             ["S23-a-waiting-record-with-progress-is-refused"] = "the load is accepted: the runtime does not check period progress on a waiting record (malformed)",
             ["S24-an-unknown-effect-is-refused"] = "the harness cannot resolve the EffectClass and refuses with no reason: the runtime has no document loader (unknown-reference)",
             ["S25-an-unknown-attribute-is-refused"] = "the load is accepted: RestoreSnapshot skips an attribute it does not register (unknown-reference)",
@@ -51,7 +45,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["S28-a-period-elapsed-past-the-period-is-refused"] = "the load is accepted: the runtime does not check PeriodElapsed < Period (content-mismatch)",
             ["S29-a-missing-base-value-is-refused"] = "the load is accepted: the runtime does not require a Base Value for every registered attribute (content-mismatch)",
             ["S30-a-current-value-that-does-not-come-back-is-refused"] = "the load is accepted: the runtime does not check a written CurrentValue against the restored one (value-mismatch)",
-            ["S31-a-last-handle-below-a-handle-is-refused"] = "the load is accepted: the runtime's snapshot has no LastEffectHandle or Handle (malformed)",
             ["S32-a-running-record-after-a-waiting-one-is-refused"] = "the load is accepted or refused by queue rules, with no §14.4.1 reason: record order is not checked (malformed)",
             ["S33-an-activation-order-on-some-records-is-refused"] = "the load is accepted: the runtime's snapshot has no ActivationOrder (malformed)",
             ["S34-an-activation-order-that-does-not-ascend-is-refused"] = "the load is accepted: the runtime's snapshot has no ActivationOrder (malformed)",
@@ -63,10 +56,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["S40-a-queue-position-on-a-parallel-effect-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; content-mismatch)",
             ["S41-a-sequence-record-without-its-position-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; content-mismatch)",
             ["S42-two-records-of-a-merge-are-refused"] = "the load is accepted: the runtime does not check for two records of one merged instance (content-mismatch)",
-            ["S45-a-record-lists-the-grants-it-holds"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so the restored instance is not the one the `apply` entry made and its grants' `held_by` is not observed (§14.4 handles preserved); the grants and their handles come back",
-            ["S46-a-restore-keeps-grant-order"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so the restored instance is not the one the `apply` entry made and its grants' `held_by` is not observed (§14.4 handles preserved); the grants and their handles come back",
-            ["S47-a-waiting-record-holds-no-grant"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so the restored instance is not the one the `apply` entry made and its grants' `held_by` is not observed (§14.4 handles preserved); the grants and their handles come back",
-            ["S48-a-restored-grant-keeps-its-handle"] = "RestoreSnapshot issues new effect handles (RestoreRecord), so `held_by` is not observed after the restore and the remove_at at 5 misses the restored Sword (§14.4 handles preserved)",
             ["S43-a-magnitude-that-cannot-be-evaluated-is-refused"] = "the load is accepted: the runtime does not evaluate magnitudes before it changes state (value-mismatch)",
 
             // Configuration and effect grants (series G, draft.21)
