@@ -326,7 +326,18 @@ namespace Jbltx.Ugas.Runtime
             // Execution policy (§9.6) governs how re-applying an already-active effect combines.
             var existing = FindActive(effect);
 
-            // §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
+            // §9.1 test 4 / §9.4.2: an application whose live magnitudes would close a dependency cycle fails and
+            // changes nothing. A RunInMerge re-application is checked against the dependencies the instance would
+            // have after the merge, and a failed merge leaves the instance exactly as it was. A RunInSequence
+            // instance is checked when it is queued, so nothing fails when it starts running.
+            var merging = existing != null && effect.ExecutionPolicy == ExecutionPolicy.RunInMerge ? existing : null;
+            if (_runtime is UgasController target && target.WouldCloseDependencyCycle(effect, source, merging))
+            {
+                Emit(EffectEventKind.Rejected, effect, 0, Now);
+                return null;
+            }
+
+            // §9.1 test 5 / §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
             // nothing (§9.1). RunInMerge never holds more than one instance, so the cap does not apply.
             if (effect.MaxInstances > 0 && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge
                 && CountInstances(effect) >= effect.MaxInstances)
