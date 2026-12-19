@@ -249,7 +249,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         {
                             // A scene scenario saves, loads and advances world saves (§14.6): the runtime has none,
                             // so the entry is not made and its `saved`, `load` and `missed` checks stay unobserved.
-                            Note(world, "world saves (§14.6): a `save`, `restore`, `load` or `advance` in a scene scenario");
+                            Note(world, WorldSavesUnsupported);
                             Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
                             continue;
                         }
@@ -383,6 +383,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             now = target;
         }
+
+        /// <summary>Recorded in <see cref="World.Unsupported"/> when a scene scenario's save, restore, load or advance is skipped.</summary>
+        internal const string WorldSavesUnsupported = "world saves (§14.6): a `save`, `restore`, `load` or `advance` in a scene scenario";
 
         private static void Note(World world, string unsupported)
         {
