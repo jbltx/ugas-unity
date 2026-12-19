@@ -225,10 +225,10 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void Restore_FromBeforeARegionGrant_NeverReissuesTheKeptGrantsHandle()
+        public void Restore_FromBeforeARegionGrant_DropsTheRegionsInstanceAndItsGrant()
         {
             var gc = Gc();
-            var snap = gc.CaptureSnapshot(); // no grant yet: LastGrantHandle 0
+            var snap = gc.CaptureSnapshot(); // no grant yet, a member of no region
             var world = new UgasSpatialWorld();
             world.Register(gc);
             var parry = Ability("Parry");
@@ -239,16 +239,15 @@ namespace Jbltx.Ugas.Tests.Editor
             region.SetAppliedEffects(new List<GameplayEffectDefinition> { stance });
             world.AddRegion(region, Vector3.zero);
             world.Tick();
-            var held = gc.GetGrantedAbilities();
-            Assert.That(held.Count, Is.EqualTo(1));
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1));
 
-            gc.RestoreSnapshot(snap); // the region's instance and its grant stay (§17.4)
-            Assert.That(gc.GetAbility(held[0].Handle), Is.SameAs(held[0]));
+            gc.RestoreSnapshot(snap); // the restore replaces the instances, the grants and the memberships (§14.4)
+            Assert.That(gc.GetGrantedAbilities(), Is.Empty, "the region's instance went with its grant");
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "and the region's GrantedTags effect with the membership");
 
             AbilitySpecHandle kick = default;
             Assert.DoesNotThrow(() => kick = gc.GrantAbility(Ability("Kick")));
-            Assert.That(kick, Is.Not.EqualTo(held[0].Handle));
-            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(2));
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1));
         }
 
         [Test]
@@ -325,7 +324,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void Restore_IntoARegion_SavedGrantTakesItsHandle_RegionGrantMoves()
+        public void Restore_IntoARegion_ReplacesTheRegionsInstanceAndGrant()
         {
             var src = Gc();
             var title = Ability("Title");
@@ -338,18 +337,15 @@ namespace Jbltx.Ugas.Tests.Editor
             var parry = Ability("Parry");
             Region(world, Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry)));
             world.Tick();
-            var regionGrant = dst.GetGrantedAbilities()[0];
-            Assert.That(regionGrant.Handle, Is.EqualTo(saved), "the region grant sits on the saved handle");
+            Assert.That(dst.GetGrantedAbilities()[0].Handle, Is.EqualTo(saved), "the region grant sits on the saved handle");
 
             dst.RestoreSnapshot(snap);
 
-            Assert.That(dst.GetAbility(saved)?.Definition, Is.SameAs(title), "the saved grant is not lost");
-            Assert.That(regionGrant.Handle, Is.Not.EqualTo(saved));
-            Assert.That(dst.GetAbility(regionGrant.Handle), Is.SameAs(regionGrant));
-            var holder = dst.Effects.ActiveEffects[0];
-            Assert.That(holder.GrantHandles, Is.EqualTo(new[] { regionGrant.Handle }));
+            Assert.That(dst.GetAbility(saved)?.Definition, Is.SameAs(title), "the saved grant takes its handle");
+            Assert.That(dst.GetGrantedAbilities().Count, Is.EqualTo(1), "the region's instance and its grant are replaced (§14.4)");
+            Assert.That(dst.Effects.ActiveEffects, Is.Empty);
             var kick = dst.GrantAbility(Ability("Kick"));
-            Assert.That(kick, Is.Not.EqualTo(saved).And.Not.EqualTo(regionGrant.Handle));
+            Assert.That(kick, Is.Not.EqualTo(saved));
         }
 
         [Test]
@@ -366,18 +362,21 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1));
 
             var snap = gc.CaptureSnapshot();
-            Assert.That(snap.ActiveEffects.Count, Is.EqualTo(1));
-            var r = snap.ActiveEffects[0];
-            Assert.That(r.ExecutionPolicyState.Value.QueueIndex, Is.EqualTo(0));
-            Assert.That(r.GrantHandles?.Count, Is.EqualTo(1));
-            Assert.That(snap.LastGrantHandle, Is.EqualTo(r.GrantHandles[0].Value));
+            Assert.That(snap.ActiveEffects.Count, Is.EqualTo(2), "the region's running instance and the waiting one are records (§14.2)");
+            var head = snap.ActiveEffects[0];
+            Assert.That(head.ExecutionPolicyState.Value.QueueIndex, Is.EqualTo(0));
+            Assert.That(head.GrantHandles?.Count, Is.EqualTo(1));
+            Assert.That(snap.ActiveEffects[1].ExecutionPolicyState.Value.QueueIndex, Is.EqualTo(1));
+            Assert.That(snap.Regions.Count, Is.EqualTo(1));
+            Assert.That(snap.Regions[0].AppliedEffects, Is.EqualTo(new[] { head.Handle }));
 
             var dst = Gc();
             Assert.DoesNotThrow(() => dst.RestoreSnapshot(snap));
             var after = dst.GetGrantedAbilities();
             Assert.That(after.Count, Is.EqualTo(1));
-            Assert.That(after[0].Handle, Is.EqualTo(r.GrantHandles[0]));
+            Assert.That(after[0].Handle, Is.EqualTo(head.GrantHandles[0]), "the head's grant comes back from its record");
             Assert.That(after[0].Definition, Is.SameAs(parry));
+            Assert.That(dst.Effects.QueuedEffects.Count, Is.EqualTo(1));
         }
 
         [Test]
@@ -516,33 +515,6 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void Restore_MovingARegionGrant_MovesItsAttemptToo()
-        {
-            var src = Gc();
-            var saved = src.GrantAbility(Ability("Title"));
-            var snap = src.CaptureSnapshot();
-
-            var dst = Gc();
-            var world = new UgasSpatialWorld();
-            world.Register(dst);
-            var parry = Ability("Parry", new List<AbilityTaskDefinition>
-            {
-                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
-            });
-            Region(world, Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry)));
-            world.Tick();
-            var regionGrant = dst.GetGrantedAbilities()[0];
-            Assert.That(regionGrant.Handle, Is.EqualTo(saved));
-            var attempt = dst.BeginActivation("A", regionGrant.Handle);
-            Assume.That(attempt.Phase, Is.Not.EqualTo(ActivationPhase.Ended));
-
-            dst.RestoreSnapshot(snap);
-
-            Assert.That(regionGrant.Handle, Is.Not.EqualTo(saved));
-            Assert.That(attempt.Handle, Is.EqualTo(regionGrant.Handle), "the attempt follows its grant");
-        }
-
-        [Test]
         public void Driver_HeldByEntry_SelectsTheNthGrantOfTheAbility()
         {
             var gc = Gc();
@@ -559,34 +531,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Named(new Dictionary<string, object> { ["held_by"] = "k" }), Is.EqualTo(kit.GrantHandles[0]));
             Assert.That(Named(new Dictionary<string, object> { ["held_by"] = "k", ["entry"] = 1.0 }), Is.EqualTo(kit.GrantHandles[2]));
             Assert.That(Named(new Dictionary<string, object> { ["held_by"] = "k", ["entry"] = 2.0 }).IsValid, Is.False);
-        }
-
-        [Test]
-        public void Restore_MovingARegionGrant_RetransmissionKeepsTheRequestedHandle()
-        {
-            var src = Gc();
-            var saved = src.GrantAbility(Ability("Title"));
-            var snap = src.CaptureSnapshot();
-
-            var dst = Gc();
-            var world = new UgasSpatialWorld();
-            world.Register(dst);
-            var parry = Ability("Parry", new List<AbilityTaskDefinition>
-            {
-                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
-            });
-            Region(world, Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry)));
-            world.Tick();
-            var regionGrant = dst.GetGrantedAbilities()[0];
-            var attempt = dst.BeginActivation("A", regionGrant.Handle);
-            Assume.That(attempt.Phase, Is.Not.EqualTo(ActivationPhase.Ended));
-
-            dst.RestoreSnapshot(snap);
-            Assume.That(regionGrant.Handle, Is.Not.EqualTo(saved));
-
-            Assert.That(dst.BeginActivation("A", saved), Is.SameAs(attempt), "an identical retransmission is the same attempt");
-            var e = Assert.Throws<UgasActivationException>(() => dst.BeginActivation("A", regionGrant.Handle));
-            Assert.That(e.Error, Is.EqualTo(ActivationError.IdentityReused));
         }
 
         [Test]
@@ -692,33 +636,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(tagged, Is.True, "its tags go after its grants");
             Assert.That(seen, Is.EqualTo(15f).Within(1e-4f), "its modifiers go after its grants, with its tags");
             Assert.That(gc.GetCurrentValue("Strength"), Is.EqualTo(10f).Within(1e-4f));
-        }
-
-        [Test]
-        public void Restore_QueuedBehindARegionSequenceInstance_RegionGrantKeepsItsHandle()
-        {
-            var parry = Ability("Parry");
-            var stance = Effect("Stance", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInSequence, Entry(parry));
-            var src = Gc();
-            src.ApplyEffect(stance);
-            var saved = src.GetGrantedAbilities()[0].Handle;
-            var snap = src.CaptureSnapshot();
-
-            var dst = Gc();
-            dst.GrantAbility(Ability("Kick")); // moves the region grant off the saved handle
-            var world = new UgasSpatialWorld();
-            world.Register(dst);
-            Region(world, stance);
-            world.Tick();
-            var regionGrant = dst.GetGrantedAbilities()[1];
-            Assume.That(regionGrant.Handle, Is.Not.EqualTo(saved));
-            var before = regionGrant.Handle;
-
-            dst.RestoreSnapshot(snap);
-
-            Assert.That(dst.Effects.QueuedEffects.Count, Is.EqualTo(1), "the record waits behind the region's instance");
-            Assert.That(regionGrant.Handle, Is.EqualTo(before), "a waiting record makes no grant: the region's grant keeps its handle");
-            Assert.That(dst.GetAbility(saved), Is.Null);
         }
 
         [Test]

@@ -24,7 +24,8 @@ namespace Jbltx.Ugas.Spatial
     /// <para>
     /// <see cref="UgasSpatialWorld.Tick"/> evaluates all regions together so that every entry, across all
     /// regions, is processed before any exit (§17.4). <see cref="Evaluate"/> runs both phases for this
-    /// region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+    /// region alone. A snapshot saves the instances a region applied and the GC's membership (§14.2); a restore
+    /// makes the GC a member again with no evaluation (§14.4 step 4).
     /// </para>
     /// <para>
     /// Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried
@@ -50,6 +51,11 @@ namespace Jbltx.Ugas.Spatial
         private bool _released;
         private readonly List<UgasController> _hits = new List<UgasController>();
         private readonly List<UgasController> _exited = new List<UgasController>();
+
+        private static long s_nextPlacement;
+
+        /// <summary>The order this region was placed in, among all regions: a snapshot lists memberships in it (§14.2, §18.3).</summary>
+        internal long PlacementOrder { get; } = System.Threading.Interlocked.Increment(ref s_nextPlacement);
 
         public SpatialRegion(RegionDefinition definition, Vector3 origin)
         {
@@ -130,6 +136,7 @@ namespace Jbltx.Ugas.Spatial
         {
             var handles = new List<long>();
             _applied[gc] = handles;
+            Join(gc);
             var effects = _definition.AppliedEffects;
             var generated = _grantedTagsEffect; // Release may destroy and null it mid-loop
             ExceptionDispatchInfo first = null;
@@ -162,7 +169,7 @@ namespace Jbltx.Ugas.Spatial
             ExceptionDispatchInfo thrown = null;
             // Region ownership is counted as the instance is inserted or merged (§17.4), before any effect-event
             // handler can run, so a snapshot taken from a handler already leaves the region's instance out.
-            try { gc.ApplyEffect(effect, 1, null, null, out instance, regionApplication: true); }
+            try { gc.ApplyEffect(effect, 1, null, null, out instance, handles); }
             catch (Exception e) { thrown = ExceptionDispatchInfo.Capture(e); }
             if (effect.DurationPolicy == DurationPolicy.Instant) instance = 0;
             bool more = Track(gc, instance, handles);
@@ -179,7 +186,7 @@ namespace Jbltx.Ugas.Spatial
                 if (instance != 0 && gc != null) RemoveInstance(gc, instance);
                 return false;
             }
-            if (instance != 0) handles.Add(instance);
+            // The instance joined `handles` as it was inserted, queued or merged (§17.4), before any handler ran.
             return true;
         }
 
@@ -197,6 +204,7 @@ namespace Jbltx.Ugas.Spatial
         {
             if (!_applied.TryGetValue(gc, out var handles)) return;
             _applied.Remove(gc);
+            Part(gc);
             if (gc == null) return; // destroyed while inside: its effects went with it
             // Copy: a removal's event handler cannot add to this list (it is untracked now), but be safe.
             var toRemove = handles.ToArray();
@@ -250,6 +258,73 @@ namespace Jbltx.Ugas.Spatial
                 _grantedTagsEffect = null;
             }
             first?.Throw();
+        }
+
+        // ---- Memberships across a save (§14.2, §14.4 step 4) ----
+
+        private void Join(UgasController gc)
+        {
+            if ((object)gc != null && !gc.RegionMemberships.Contains(this)) gc.RegionMemberships.Add(this);
+        }
+
+        private void Part(UgasController gc)
+        {
+            if ((object)gc != null) gc.RegionMemberships.Remove(this);
+        }
+
+        /// <summary>The identities (<see cref="ActiveGameplayEffect.Serial"/>) of the instances this region applied to <paramref name="gc"/>, in order.</summary>
+        internal IReadOnlyList<long> InstancesAppliedTo(UgasController gc) =>
+            _applied.TryGetValue(gc, out var list) ? list : (IReadOnlyList<long>)Array.Empty<long>();
+
+        /// <summary>
+        /// §14.4 step 4, for a GC a restore does not list as a member: it stops being one with no evaluation and no
+        /// event. The instances the region applied went with the replaced state; its generated GrantedTags instance
+        /// is removed as a restore removes the replaced state.
+        /// </summary>
+        internal void DropMemberForRestore(UgasController gc)
+        {
+            _occupants.Remove(gc);
+            _exited.Remove(gc);
+            if (!_applied.TryGetValue(gc, out var list)) { Part(gc); return; }
+            _applied.Remove(gc);
+            Part(gc);
+            if (gc == null || _grantedTagsEffect == null) return;
+            foreach (var serial in list)
+            {
+                var instance = FindInstance(gc, serial);
+                if (instance != null && instance.Definition == _grantedTagsEffect) gc.Effects.DropGeneratedForRestore(serial);
+            }
+        }
+
+        /// <summary>
+        /// §14.4 step 4: makes <paramref name="gc"/> a member again, with no evaluation and no event. The instances in
+        /// <paramref name="restored"/> (identities, in application order) are the instances this region applied, and
+        /// the region's generated GrantedTags effect is generated again; a GC that was already a member keeps it.
+        /// </summary>
+        internal void RestoreMember(UgasController gc, IReadOnlyList<long> restored, int instigatorId)
+        {
+            if (_released || gc == null) return;
+            long tags = 0;
+            if (_applied.TryGetValue(gc, out var old) && _grantedTagsEffect != null)
+                foreach (var serial in old)
+                {
+                    var instance = FindInstance(gc, serial);
+                    if (instance != null && instance.Definition == _grantedTagsEffect) { tags = serial; break; }
+                }
+            var list = new List<long>(restored);
+            _applied[gc] = list;
+            _occupants.Add(gc);
+            _exited.Remove(gc);
+            Join(gc);
+            if (tags == 0 && _grantedTagsEffect != null) tags = gc.Effects.RestoreGenerated(_grantedTagsEffect, instigatorId);
+            if (tags != 0) list.Add(tags);
+        }
+
+        private static ActiveGameplayEffect FindInstance(UgasController gc, long serial)
+        {
+            foreach (var a in gc.Effects.ActiveEffects) if (a.Serial == serial) return a;
+            foreach (var a in gc.Effects.QueuedEffects) if (a.Serial == serial) return a;
+            return null;
         }
 
         private static string RegionLabel(RegionDefinition d)

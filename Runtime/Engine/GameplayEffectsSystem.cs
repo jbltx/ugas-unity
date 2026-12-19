@@ -48,6 +48,15 @@ namespace Jbltx.Ugas.Runtime
         private long _lastSerial;
 
         /// <summary>The handle of the live (running or waiting) instance with this serial, or 0 when it has ended.</summary>
+        // The identity of the running or waiting instance under `handle`, or 0 when there is none.
+        internal long SerialOfHandle(int handle)
+        {
+            if (handle == 0) return 0;
+            for (int i = 0; i < _active.Count; i++) if (_active[i].Handle == handle) return _active[i].Serial;
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Handle == handle) return _pending[i].Serial;
+            return 0;
+        }
+
         internal int HandleOfInstance(long serial)
         {
             if (serial == 0) return 0;
@@ -507,7 +516,7 @@ namespace Jbltx.Ugas.Runtime
         // soon as the instance is inserted (or merged), before any tag, cue, attribute or effect-event callback
         // runs, so a caller that must track the instance still gets it when one of those callbacks throws.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, out long instance, bool regionApplication = false)
+            IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
@@ -515,7 +524,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplication);
+                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplied);
                 AfterEvent();
             }
             finally { EndOp(); }
@@ -534,7 +543,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
-            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref long instance, bool regionApplication)
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref long instance, List<long> regionApplied)
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
@@ -599,7 +608,7 @@ namespace Jbltx.Ugas.Runtime
                         // period nor fires ExecuteOnApplication again. The existing handle is the result.
                         instance = existing.Serial;
                         existing.InstanceCount++;
-                        if (regionApplication) existing.RegionApplications++;
+                        regionApplied?.Add(existing.Serial);
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
                         existing.SetByCaller = setByCaller;
@@ -632,7 +641,7 @@ namespace Jbltx.Ugas.Runtime
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
                         _pending.Add(queued);
                         instance = queued.Serial;
-                        if (regionApplication) queued.RegionApplications++;
+                        regionApplied?.Add(queued.Serial);
                         Emit(EffectEventKind.Queued, effect, queued.Handle, Now);
                         return queued;
 
@@ -640,7 +649,7 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
 
-            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref instance, regionApplication);
+            return ActivateNew(effect, level, instigatorId, source, setByCaller, duration, ref instance, regionApplied);
         }
 
         private ActiveGameplayEffect FindActive(GameplayEffectDefinition effect)
@@ -735,7 +744,7 @@ namespace Jbltx.Ugas.Runtime
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
         private ActiveGameplayEffect ActivateNew(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, double duration, ref long instance, bool regionApplication = false)
+            IReadOnlyDictionary<string, float> setByCaller, double duration, ref long instance, List<long> regionApplied = null)
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Now);
@@ -744,7 +753,7 @@ namespace Jbltx.Ugas.Runtime
             // Report the instance now: the tag, execution and cue callbacks below may throw or pool the record.
             instance = active.Serial;
             int handle = active.Handle;
-            if (regionApplication) active.RegionApplications++;
+            regionApplied?.Add(active.Serial);
             Emit(EffectEventKind.Applied, effect, active.Handle, Now);
 
             var granted = effect.GrantedTags;
@@ -1140,6 +1149,36 @@ namespace Jbltx.Ugas.Runtime
             int count = a.Definition.Modifiers.Count;
             for (int i = 0; i < count && i < captured.Length; i++)
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
+        }
+
+        /// <summary>
+        /// §14.4 step 4: generates a region's <c>GrantedTags</c> effect again for a restored membership, as a restore
+        /// does (no event). Returns the instance's identity, or 0.
+        /// </summary>
+        internal long RestoreGenerated(GameplayEffectDefinition effect, int instigatorId)
+        {
+            if (effect == null) return 0;
+            int count = _active.Count;
+            RestoreActive(effect, 1, false, -1.0, double.PositiveInfinity, 0, 1, null, instigatorId, null, Array.Empty<float>());
+            return _active.Count > count ? _active[_active.Count - 1].Serial : 0;
+        }
+
+        /// <summary>
+        /// §14.4: removes a runtime-generated instance a restore no longer holds (a region's <c>GrantedTags</c> effect
+        /// of a membership the snapshot does not list), as <see cref="ClearForRestore"/> removes the replaced state:
+        /// no effect event.
+        /// </summary>
+        internal void DropGeneratedForRestore(long serial)
+        {
+            int i = _active.FindIndex(x => x.Serial == serial);
+            if (i < 0 || !_active[i].IsDerived) return;
+            var a = _active[i];
+            _active.RemoveAt(i);
+            var granted = a.Definition.GrantedTags;
+            for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
+            var cues = a.Definition.GameplayCues;
+            for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, a.Handle);
+            Return(a);
         }
 
         private void FinishRestore(ActiveGameplayEffect a, IReadOnlyList<AbilitySpecHandle> grantHandles)

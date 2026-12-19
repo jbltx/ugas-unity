@@ -61,6 +61,25 @@ namespace Jbltx.Ugas.Persistence
         /// they are deliberately excluded here to avoid double-granting a ref-counted tag.
         /// </summary>
         public readonly List<string> OwnedTags = new List<string>();
+
+        /// <summary>
+        /// §14.2 region memberships: the regions the controller is a member of, in the order the regions were
+        /// placed (§18.3), each with the handles of the saved instances it applied. Empty: a member of none.
+        /// </summary>
+        public readonly List<RegionMembership> Regions = new List<RegionMembership>();
+    }
+
+    /// <summary>A region the controller is a member of, and the instances it applied to it (SPEC §14.2 <c>RegionMembership</c>).</summary>
+    public struct RegionMembership
+    {
+        /// <summary>The region. This in-memory snapshot holds the live region; a document names it by <c>Name</c> (§17.4).</summary>
+        public Jbltx.Ugas.Spatial.SpatialRegion Region;
+
+        /// <summary>
+        /// Handles of the saved instances the region applied that are still running or waiting, in the order it
+        /// applied them. The region's generated <c>GrantedTags</c> effect is not listed: it is regenerated (§14.2).
+        /// </summary>
+        public List<int> AppliedEffects;
     }
 
     /// <summary>A restored attribute's authoritative base value (§14.2).</summary>

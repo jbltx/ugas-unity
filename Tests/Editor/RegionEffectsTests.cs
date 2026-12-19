@@ -97,7 +97,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void Snapshot_ExcludesRegionAppliedInstances_RestoreKeepsThemRemovableOnExit()
+        public void Snapshot_SavesRegionAppliedInstances_RestoreKeepsThemRemovableOnExit()
         {
             var gc = Actor("A", Vector3.zero);
             var world = new UgasSpatialWorld();
@@ -105,31 +105,95 @@ namespace Jbltx.Ugas.Tests.Editor
             var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
             world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
 
-            var own = gc.ApplyEffect(mud); // applied independently: must be saved
+            var own = gc.ApplyEffect(mud); // applied independently
             world.Tick();
 
             var snapshot = gc.CaptureSnapshot();
             var saved = snapshot.ActiveEffects.FindAll(r => r.Effect == mud);
-            Assert.That(saved.Count, Is.EqualTo(1), "only the independent instance is persisted (§17.4, §14)");
+            Assert.That(saved.Count, Is.EqualTo(2), "the independent instance and the region's are both records (§14.2, §14.3)");
 
             gc.RestoreSnapshot(snapshot);
             Assert.That(ActiveNames(gc).FindAll(n => n == "GE_Mud").Count, Is.EqualTo(2),
-                "the region's instance survives the restore, the independent one is restored");
+                "both instances are restored, the region's once");
 
             gc.transform.position = new Vector3(20, 0, 0);
             world.Tick();
 
             Assert.That(ActiveNames(gc).FindAll(n => n == "GE_Mud").Count, Is.EqualTo(1),
                 "exit removes the region's instance; nothing region-applied is left behind");
+            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(own.Handle), "the GC's own instance stays");
             Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.True);
         }
 
-        // A region's instance is region-owned the moment it is inserted, queued or merged: an effect-event
-        // handler that saves during the application's flush must already leave it out (§17.4, §14).
+        [Test]
+        public void Snapshot_ListsTheMembershipWithTheInstancesTheRegionApplied()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }, "Zone.Mud"), Vector3.zero);
+            world.Tick();
+
+            var snapshot = gc.CaptureSnapshot();
+
+            Assert.That(snapshot.ActiveEffects.Count, Is.EqualTo(1), "the region's instance is saved; its generated GrantedTags effect is not (§14.2)");
+            Assert.That(snapshot.Regions.Count, Is.EqualTo(1), "one membership");
+            Assert.That(snapshot.Regions[0].Region, Is.SameAs(region));
+            Assert.That(snapshot.Regions[0].AppliedEffects, Is.EqualTo(new[] { snapshot.ActiveEffects[0].Handle }),
+                "AppliedEffects names the saved instance the region applied");
+        }
+
+        [Test]
+        public void Restore_MakesTheControllerAMemberAgain_WithNoEvaluation()
+        {
+            var world = new UgasSpatialWorld();
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }, "Zone.Mud"), Vector3.zero);
+            var saved = Actor("A", Vector3.zero);
+            world.Register(saved);
+            world.Tick();
+            var snapshot = saved.CaptureSnapshot();
+
+            var loaded = Actor("B", new Vector3(20, 0, 0)); // outside, and never evaluated
+            world.Register(loaded);
+            loaded.RestoreSnapshot(snapshot);
+
+            Assert.That(ActiveNames(loaded), Is.EqualTo(new[] { "GE_Mud", "GE_Generated_RegionGrantedTags" }),
+                "the region's instance is restored and its GrantedTags effect regenerated (§14.4 step 4)");
+            Assert.That(loaded.OwnedTags.HasTag("Zone.Mud"), Is.True);
+            Assert.That(region.Occupants, Has.Member(loaded), "a member again, with no evaluation");
+
+            world.Tick(); // the next evaluation finds it outside: the ordinary exit
+            Assert.That(loaded.Effects.ActiveEffects.Count, Is.EqualTo(0), "exit removes the restored instance and the tag effect");
+            Assert.That(loaded.OwnedTags.HasTag("State.Muddy"), Is.False);
+            Assert.That(loaded.OwnedTags.HasTag("Zone.Mud"), Is.False);
+        }
+
+        [Test]
+        public void Restore_WithoutTheMembership_LeavesTheRegion()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }, "Zone.Mud"), Vector3.zero);
+            var before = gc.CaptureSnapshot(); // a member of no region
+            world.Tick();
+
+            gc.RestoreSnapshot(before);
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0), "the region's instance and its GrantedTags effect are gone");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
+            Assert.That(region.Occupants, Has.No.Member(gc), "the restore replaced the membership (§14.4)");
+        }
+
+        // A region's instance is the region's the moment it is inserted, queued or merged: an effect-event handler
+        // that saves during the application's flush already lists it in the membership (§14.2, §17.4).
         [TestCase(ExecutionPolicy.RunInParallel, EffectEventKind.Applied)]
         [TestCase(ExecutionPolicy.RunInSequence, EffectEventKind.Queued)]
         [TestCase(ExecutionPolicy.RunInMerge, EffectEventKind.Merged)]
-        public void SnapshotFromEffectEventHandler_ExcludesRegionOnlyInstance(ExecutionPolicy policy, EffectEventKind kind)
+        public void SnapshotFromEffectEventHandler_ListsTheRegionsInstanceInItsMembership(ExecutionPolicy policy, EffectEventKind kind)
         {
             var gc = Actor("A", Vector3.zero);
             var world = new UgasSpatialWorld();
@@ -139,16 +203,21 @@ namespace Jbltx.Ugas.Tests.Editor
             world.AddRegion(Region("Z1", 5f, new List<GameplayEffectDefinition> { fx }), Vector3.zero);
             world.AddRegion(Region("Z2", 5f, new List<GameplayEffectDefinition> { fx }), Vector3.zero);
 
-            var saved = new List<int>();
+            var unlisted = new List<int>();
+            int captures = 0;
             gc.Effects.OnEffectEvent += e =>
             {
-                if (e.EffectName == "GE_Zone" && e.Kind == kind)
-                    saved.Add(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == fx).Count);
+                if (e.EffectName != "GE_Zone" || e.Kind != kind) return;
+                captures++;
+                var snap = gc.CaptureSnapshot();
+                var listed = new HashSet<int>();
+                foreach (var m in snap.Regions) listed.UnionWith(m.AppliedEffects);
+                foreach (var r in snap.ActiveEffects) if (r.Effect == fx && !listed.Contains(r.Handle)) unlisted.Add(r.Handle);
             };
             world.Tick();
 
-            Assert.That(saved, Is.Not.Empty, $"a {kind} event was delivered");
-            Assert.That(saved, Has.All.EqualTo(0), "region-only instances are never persisted, even mid-flush");
+            Assert.That(captures, Is.GreaterThan(0), $"a {kind} event was delivered");
+            Assert.That(unlisted, Is.Empty, "every saved region instance is listed by its region, even mid-flush");
         }
 
         private GameplayEffectDefinition Policy(string name, ExecutionPolicy policy, float duration)
@@ -190,13 +259,13 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void RegionOwnedRunInMerge_RestoredRecordFoldsIntoRetainedInstance()
+        public void RegionOwnedRunInMerge_RestoreReplacesItWithTheRecord()
         {
             var gc = Actor("A", new Vector3(20, 0, 0));
             var world = new UgasSpatialWorld();
             world.Register(gc);
             var haste = Policy("GE_Haste", ExecutionPolicy.RunInMerge, 30f);
-            world.AddRegion(Region("Haste", 5f, new List<GameplayEffectDefinition> { haste }), Vector3.zero);
+            var region = world.AddRegion(Region("Haste", 5f, new List<GameplayEffectDefinition> { haste }), Vector3.zero);
 
             gc.ApplyEffect(haste);
             var before = gc.CaptureSnapshot();
@@ -204,12 +273,12 @@ namespace Jbltx.Ugas.Tests.Editor
 
             gc.transform.position = Vector3.zero;
             world.Tick(); // the region creates its own instance
-            Assert.That(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == haste), Is.Empty);
+            Assert.That(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == haste).Count, Is.EqualTo(1), "the region's instance is a record (§14.2)");
 
-            gc.RestoreSnapshot(before); // the region's instance is kept; the record must fold into it
+            gc.RestoreSnapshot(before); // replaces the region's instance and the membership (§14.4)
             Assert.That(Count(gc, "GE_Haste"), Is.EqualTo(1), "a RunInMerge key never holds two instances (§9.6)");
-            Assert.That(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == haste).Count, Is.EqualTo(1),
-                "the restored independent application keeps it persisted");
+            Assert.That(region.Occupants, Has.No.Member(gc), "the snapshot lists no membership");
+            Assert.That(gc.CaptureSnapshot().ActiveEffects.FindAll(r => r.Effect == haste).Count, Is.EqualTo(1));
         }
 
         [Test]
@@ -227,8 +296,9 @@ namespace Jbltx.Ugas.Tests.Editor
 
             var snapshot = gc.CaptureSnapshot();
             var saved = snapshot.ActiveEffects.FindAll(r => r.Effect == stun);
-            Assert.That(saved.Count, Is.EqualTo(1));
+            Assert.That(saved.Count, Is.EqualTo(2), "the region's running instance and the waiting one (§14.2)");
             Assert.That(saved[0].ExecutionPolicyState?.QueueIndex, Is.EqualTo(0), "QueueIndex starts at 0 (§14.3.4)");
+            Assert.That(saved[1].ExecutionPolicyState?.QueueIndex, Is.EqualTo(1));
 
             Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
             Assert.That(Count(gc, "GE_Stun"), Is.EqualTo(1), "one running instance per RunInSequence key");
@@ -580,39 +650,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("Zone.Ice"), Is.True, "later regions are still processed");
         }
 
-        // A region tracks its instances by identity, not handle: a restore may move them to other handles (§14.4 step 2).
-        [Test]
-        public void RestoreSwappingRetainedHandles_EachRegionRemovesItsOwnInstance()
-        {
-            var a = Policy("GE_A", ExecutionPolicy.RunInMerge, 30f);
-            var b = Policy("GE_B", ExecutionPolicy.RunInMerge, 30f);
-            var src = Actor("Src", new Vector3(100, 0, 0));
-            src.ApplyEffect(b); // 1
-            src.ApplyEffect(a); // 2
-            var snapshot = src.CaptureSnapshot();
-
-            var gc = Actor("A", new Vector3(3, 0, 0));
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(Region("RA", 5f, new List<GameplayEffectDefinition> { a }), Vector3.zero);
-            world.AddRegion(Region("RB", 5f, new List<GameplayEffectDefinition> { b }), new Vector3(6, 0, 0));
-            world.Tick();
-            Assert.That(gc.Effects.ActiveEffects[0].Definition, Is.EqualTo(a));
-            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(1));
-
-            gc.RestoreSnapshot(snapshot); // A folds into 2, B into 1
-            Assert.That(Count(gc, "GE_A") + Count(gc, "GE_B"), Is.EqualTo(2));
-
-            gc.transform.position = new Vector3(-4, 0, 0); // leaves RB only
-            world.Tick();
-            Assert.That(Count(gc, "GE_B"), Is.EqualTo(0));
-            Assert.That(Count(gc, "GE_A"), Is.EqualTo(1));
-
-            gc.transform.position = new Vector3(-20, 0, 0);
-            world.Tick();
-            Assert.That(Count(gc, "GE_A"), Is.EqualTo(0), "RA removes its instance under the handle it holds now");
-        }
-
         [Test]
         public void ExitAfterTheRegionsInstanceEnded_LeavesAnInstanceReissuedItsHandle()
         {
@@ -637,13 +674,13 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void RestoreFromAnAppliedHandler_DuringEntry_ExitStillRemovesTheRegionsInstance()
+        public void RestoreFromAnAppliedHandler_DuringEntry_ReplacesTheMembership()
         {
             var mud = Effect("GE_Mud", DurationPolicy.Infinite);
             var burn = Effect("GE_Burn", DurationPolicy.Infinite);
             var src = Actor("Src", new Vector3(100, 0, 0));
             src.ApplyEffect(burn); // 1
-            var snapshot = src.CaptureSnapshot();
+            var snapshot = src.CaptureSnapshot(); // a member of no region
 
             var gc = Actor("A", Vector3.zero);
             bool restored = false;
@@ -651,15 +688,19 @@ namespace Jbltx.Ugas.Tests.Editor
             {
                 if (restored || e.Kind != EffectEventKind.Applied) return;
                 restored = true;
-                gc.RestoreSnapshot(snapshot); // moves the region's instance off handle 1
+                gc.RestoreSnapshot(snapshot); // replaces the region's instance and the membership (§14.4)
             };
             var world = new UgasSpatialWorld();
             world.Register(gc);
-            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
             world.Tick();
             Assert.That(restored, Is.True);
-            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(1));
+            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(0));
             Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1));
+            Assert.That(region.Occupants, Has.No.Member(gc));
+
+            world.Tick(); // still inside: the next evaluation is an ordinary entry
+            Assert.That(Count(gc, "GE_Mud"), Is.EqualTo(1));
 
             gc.transform.position = new Vector3(20, 0, 0);
             world.Tick();

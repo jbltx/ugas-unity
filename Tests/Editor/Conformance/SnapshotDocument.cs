@@ -55,6 +55,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             doc["AttributeSets"] = sets;
 
+            // §14.3.2: an instance a region applied has no instigator.
+            var regionApplied = new HashSet<int>();
+            foreach (var m in snap.Regions) if (m.AppliedEffects != null) regionApplied.UnionWith(m.AppliedEffects);
+
             var records = new List<object>();
             for (int i = 0; i < snap.ActiveEffects.Count; i++)
             {
@@ -67,7 +71,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     ["Level"] = Math.Max(1, r.Level),
                 };
                 // §14.3.2: another GC is named while it exists; one that no longer exists is not named.
-                if (r.InstigatorIsOther)
+                if (regionApplied.Contains(r.Handle)) { }
+                else if (r.InstigatorIsOther)
                 {
                     if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 }
@@ -123,6 +128,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 grants.Add(gd);
             }
             doc["GrantedAbilities"] = grants;
+            // §14.2 region memberships, by region Name (§17.4).
+            if (snap.Regions.Count > 0)
+            {
+                var regions = new List<object>();
+                foreach (var m in snap.Regions)
+                {
+                    var applied = new List<object>();
+                    if (m.AppliedEffects != null) foreach (var h in m.AppliedEffects) applied.Add(h.ToString(CultureInfo.InvariantCulture));
+                    regions.Add(new Dictionary<string, object> { ["Region"] = m.Region.Definition.RegionName, ["AppliedEffects"] = applied });
+                }
+                doc["Regions"] = regions;
+            }
             if (snap.LastEffectHandle != 0) doc["LastEffectHandle"] = snap.LastEffectHandle.ToString(CultureInfo.InvariantCulture);
             if (snap.LastGrantHandle != 0) doc["LastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
             return doc;

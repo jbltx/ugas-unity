@@ -98,6 +98,9 @@ namespace Jbltx.Ugas.Runtime
             };
         }
 
+        /// <summary>The regions this controller is a member of (§17.4), kept by the regions; a snapshot saves them (§14.2).</summary>
+        internal readonly List<SpatialRegion> RegionMemberships = new List<SpatialRegion>();
+
         // Set once the GameObject is destroyed: no attempt can commit afterwards (§8.8.3).
         private bool _destroyed;
 
@@ -1314,7 +1317,7 @@ namespace Jbltx.Ugas.Runtime
         // As ApplyEffect, but `instance` gets the committed instance's Serial (0 for none) even when an
         // OnEffectEvent subscriber throws while the application's events are delivered.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, bool regionApplication = false)
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null)
         {
             instance = 0;
             EnsureInitialized();
@@ -1323,7 +1326,7 @@ namespace Jbltx.Ugas.Runtime
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplication);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied);
         }
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag
@@ -1581,8 +1584,8 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < active.Count; i++)
             {
                 var ae = active[i];
-                // Generated effects (§9.7) are re-created from the configuration, and region-applied ones by the
-                // next region evaluation; neither is serialized (§4.3, §14, §17.4).
+                // Generated effects (§9.7) are re-created from their source on load, so they are not serialized
+                // (§14.2). An instance a region applied is a record like any other (§14.3).
                 if (ae.IsDerived) continue;
                 _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
@@ -1610,8 +1613,6 @@ namespace Jbltx.Ugas.Runtime
             // §14.3.4: waiting RunInSequence instances are serialized too, one record each, numbered after
             // their running instance (QueueIndex 0) in queue order. They have not started: full duration,
             // no period progress.
-            // A key whose running instance is region-applied (not serialized) starts at its first independent
-            // waiting instance, which takes QueueIndex 0: it is what runs once the region's instance is gone.
             var queued = _effects.QueuedEffects;
             var nextIndex = new Dictionary<GameplayEffectDefinition, int>();
             ulong nextGrant = _lastGrantHandle;
@@ -1624,7 +1625,7 @@ namespace Jbltx.Ugas.Runtime
                 if (q.IsDerived) continue;
                 int index = nextIndex.TryGetValue(q.Definition, out int last) ? last + 1 : 0;
                 nextIndex[q.Definition] = index;
-                // A waiting instance saved at QueueIndex 0 (its region-applied head is not saved) is a running record:
+                // A waiting instance saved at QueueIndex 0 (its head is generated, so not saved) is a running record:
                 // it makes its grants then, under handles above the sequence, as one that starts during an advance
                 // gap does (§14.4.1, §14.5); the saved LastGrantHandle moves past them.
                 List<AbilitySpecHandle> heldOnLoad = null;
@@ -1658,6 +1659,23 @@ namespace Jbltx.Ugas.Runtime
                 if (ability.HeldByEffect == 0) snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
             snapshot.LastGrantHandle = nextGrant;
             snapshot.LastEffectHandle = _effects.LastHandle;
+
+            // §14.2 region memberships, in placement order, with the saved instances each region applied.
+            var savedHandles = new HashSet<int>();
+            foreach (var r in snapshot.ActiveEffects) savedHandles.Add(r.Handle);
+            var memberOf = new List<SpatialRegion>(RegionMemberships);
+            memberOf.Sort((x, y) => x.PlacementOrder.CompareTo(y.PlacementOrder));
+            foreach (var region in memberOf)
+            {
+                if (region.IsReleased) continue;
+                var applied = new List<int>();
+                foreach (var serial in region.InstancesAppliedTo(this))
+                {
+                    int h = _effects.HandleOfInstance(serial);
+                    if (h > 0 && savedHandles.Contains(h)) applied.Add(h);
+                }
+                snapshot.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
+            }
 
             // Directly-granted (loose) tags: owned explicit tags NOT contributed by an active effect's
             // GrantedTags (§14.2 / §7) — lifecycle, class, faction, quest flags. Effect-granted tags are
@@ -1938,6 +1956,7 @@ namespace Jbltx.Ugas.Runtime
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
             ValidateSourceLastValues(snapshot);
+            ValidateRegions(snapshot, effectHandles);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -2011,6 +2030,9 @@ namespace Jbltx.Ugas.Runtime
                 // temporary handle.
                 _effects.PromoteHeadlessQueues();
 
+                // 4 (memberships). The GC is a member of the regions the snapshot lists, and of no other (§14.4 step 4).
+                RestoreRegionMemberships(snapshot);
+
                 // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
                 // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.
                 for (int i = 0; i < snapshot.OwnedTags.Count; i++) _ownedTags.AddTag(snapshot.OwnedTags[i]);
@@ -2028,6 +2050,48 @@ namespace Jbltx.Ugas.Runtime
                 // deferred callback drained by EndTx throws, so the restored effects never stay cue-less.
                 try { EndTx(); }
                 finally { if (restored) _effects.StartRestoredCues(); }
+            }
+        }
+
+        // §14.4.1: a region listed twice, or an AppliedEffects handle no record has, is malformed; a region that is
+        // not one of the world's (gone, or released) is an unknown reference. Checked before anything changes.
+        private static void ValidateRegions(GCSnapshot snapshot, int[] effectHandles)
+        {
+            if (snapshot.Regions.Count == 0) return;
+            var handles = new HashSet<int>(effectHandles);
+            var seen = new HashSet<SpatialRegion>();
+            foreach (var m in snapshot.Regions)
+            {
+                if (m.Region == null || m.Region.IsReleased)
+                    throw new SnapshotRefusedException("unknown-reference", "Snapshot names a region that is not a region of the world (§14.4.1).");
+                if (!seen.Add(m.Region))
+                    throw new SnapshotRefusedException("malformed", $"Snapshot lists region '{m.Region.Definition.RegionName}' twice (§14.4.1).");
+                if (m.AppliedEffects == null) continue;
+                foreach (var h in m.AppliedEffects)
+                    if (!handles.Contains(h))
+                        throw new SnapshotRefusedException("malformed", $"Snapshot region '{m.Region.Definition.RegionName}' names effect handle {h}, which no record has (§14.4.1).");
+            }
+        }
+
+        // §14.4 step 4: the GC is a member of the regions the snapshot lists and of no other. A region it is
+        // listed in takes the restored instances it names as the instances it applied, and its GrantedTags effect is
+        // generated again; no region is evaluated and nothing else is applied.
+        private void RestoreRegionMemberships(GCSnapshot snapshot)
+        {
+            var listed = new HashSet<SpatialRegion>();
+            foreach (var m in snapshot.Regions) listed.Add(m.Region);
+            foreach (var region in new List<SpatialRegion>(RegionMemberships))
+                if (!listed.Contains(region)) region.DropMemberForRestore(this);
+            foreach (var m in snapshot.Regions)
+            {
+                var serials = new List<long>();
+                if (m.AppliedEffects != null)
+                    foreach (var h in m.AppliedEffects)
+                    {
+                        long serial = _effects.SerialOfHandle(h);
+                        if (serial != 0) serials.Add(serial);
+                    }
+                m.Region.RestoreMember(this, serials, _instanceId);
             }
         }
 

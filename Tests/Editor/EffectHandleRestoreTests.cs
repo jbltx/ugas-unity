@@ -311,39 +311,6 @@ namespace Jbltx.Ugas.Tests.Editor
             return so;
         }
 
-        // Review PR 105 (round 4), finding 1: a restore from OnEffectExecuted moves a retained region instance whose
-        // execution the world already collected at this instant; it still runs before its expiry at the same instant.
-        [Test]
-        public void RestoreFromOnEffectExecuted_MovedRegionInstance_KeepsItsCollectedExecution()
-        {
-            var tick = CueEffect("Tick", ExecutionPolicy.RunInParallel, 1.0);
-            var src = Gc();
-            src.ApplyEffect(tick);
-            src.ApplyEffect(tick);
-            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
-
-            var gc = Gc();
-            gc.ApplyEffect(tick); // handle 1, executes first at t=1
-            var zap = TimedCueEffect("Zap", DurationPolicy.HasDuration, 1f, 1.0);
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(zap), Vector3.zero);
-            world.Tick();
-            Assert.That(gc.Effects.ActiveEffects[1].Definition, Is.EqualTo(zap));
-            Assert.That(gc.Effects.ActiveEffects[1].Handle, Is.EqualTo(2));
-
-            int zapRuns = 0;
-            bool done = false;
-            gc.Effects.OnEffectExecuted += (e, l) =>
-            {
-                if (e == zap) zapRuns++;
-                else if (!done) { done = true; gc.RestoreSnapshot(snapshot); }
-            };
-            gc.Tick(1.5f);
-            Assert.That(done, Is.True);
-            Assert.That(zapRuns, Is.EqualTo(1), "its final execution runs before it expires");
-        }
-
         // Review PR 105 (round 4), finding 2: a restore from OnEffectExecuted during a long Tick holds the restored
         // loop's Add until the Tick commits; an instance that expired by then gets no Add after its Remove.
         [Test]
@@ -361,30 +328,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(done, Is.True);
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
             Assert.That(live, Is.Empty, "no orphaned loop");
-        }
-
-        // Review PR 105 (round 4), finding 3: a restore from the execution on application of a region instance moves
-        // it before its loops start; they start once, under the new handle.
-        [Test]
-        public void RestoreFromExecutionOnApplication_MovedRegionInstance_StartsItsLoopOnce()
-        {
-            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
-            var src = Gc();
-            src.ApplyEffect(burn);
-            var snapshot = src.CaptureSnapshot(); // saves handle 1
-
-            var gc = Gc();
-            var aura = TimedCueEffect("Aura", DurationPolicy.Infinite, 0f, 1.0, onApplication: true);
-            var cues = new List<string>();
-            gc.Effects.OnCue += (tag, type, handle) => { if (tag == "GameplayCue.Aura" && type != Jbltx.Ugas.Cues.CueNotifyType.Execute) cues.Add(type + "@" + handle); };
-            bool done = false;
-            gc.Effects.OnEffectExecuted += (e, l) => { if (e == aura && !done) { done = true; gc.RestoreSnapshot(snapshot); } };
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(aura), Vector3.zero);
-            world.Tick();
-            Assert.That(done, Is.True);
-            Assert.That(cues, Is.EqualTo(new[] { "Add@2" }));
         }
 
         // Review PR 105 (round 3), finding 3: a retained instance's high handle counts toward the room a restore needs.
@@ -435,39 +378,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Pulse@1", "GameplayCue.Glow@2" }));
         }
 
-        // Review PR 105 (round 5), finding 2: a region-applied sequence successor moved by a restore from its
-        // execution on application starts its loop under its new handle, not the one it was promoted under.
-        [Test]
-        public void RestoreFromPromotedSuccessorExecution_StartsItsLoopUnderItsNewHandle()
-        {
-            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
-            var src = Gc();
-            src.ApplyEffect(burn);
-            src.ApplyEffect(burn);
-            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
-
-            var gc = Gc();
-            var song = TimedCueEffect("Song", DurationPolicy.HasDuration, 1f, 5.0, onApplication: true, exec: ExecutionPolicy.RunInSequence);
-            Assert.That(gc.ApplyEffect(song).Handle, Is.EqualTo(1));
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(song), Vector3.zero);
-            world.Tick();
-            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(1));
-            Assert.That(gc.Effects.QueuedEffects[0].Handle, Is.EqualTo(2));
-
-            var live = TrackLoops(gc.Effects);
-            live.Add("GameplayCue.Song@1");
-            bool done = false;
-            gc.Effects.OnEffectExecuted += (e, l) => { if (e == song && !done) { done = true; gc.RestoreSnapshot(snapshot); } };
-            gc.Tick(1.5f);
-            Assert.That(done, Is.True);
-            int moved = -1;
-            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == song) moved = a.Handle;
-            Assert.That(moved, Is.EqualTo(3));
-            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Song@3" }));
-        }
-
         // Review PR 105 (round 5), finding 3: an instance moved by the public restore primitives and removed before
         // StartRestoredCues still has its loop under the old handle ended.
         [Test]
@@ -484,39 +394,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(live, Is.Empty);
         }
     
-
-        // Review PR 105 (round 6), finding 1: a region instance moved by a restore from its first loop's Add starts
-        // its other loops once, under the new handle (the move starts them; the activation stops).
-        [Test]
-        public void RestoreFromFirstLoopAdd_MovedRegionInstance_StartsEachLoopOnce()
-        {
-            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
-            var src = Gc();
-            src.ApplyEffect(burn);
-            var snapshot = src.CaptureSnapshot(); // saves handle 1
-
-            var aura = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
-            _spawned.Add(aura);
-            aura.Populate("Aura", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
-                new List<string>(), null, new List<string> { "GameplayCue.X", "GameplayCue.Y" });
-            var gc = Gc();
-            var adds = new List<string>();
-            bool done = false;
-            gc.Effects.OnCue += (tag, type, handle) =>
-            {
-                if (type != Jbltx.Ugas.Cues.CueNotifyType.Add) return;
-                adds.Add(tag + "@" + handle);
-                if (tag == "GameplayCue.X" && !done) { done = true; gc.RestoreSnapshot(snapshot); }
-            };
-            var live = TrackLoops(gc.Effects);
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(aura), Vector3.zero);
-            world.Tick();
-            Assert.That(done, Is.True);
-            Assert.That(adds, Is.EquivalentTo(new[] { "GameplayCue.X@1", "GameplayCue.X@2", "GameplayCue.Y@2" }));
-            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.X@2", "GameplayCue.Y@2" }));
-        }
 
         // Review PR 105 (round 6), finding 2: a staged move whose instance ended does not hide the move of a new
         // instance on its reused record.
@@ -556,78 +433,6 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = Gc();
             gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
             return gc;
-        }
-
-        // An instance removed while a restore has it off its saved handle (here from a magnitude calculation the
-        // restore runs) ends its loop under the handle it started on, not the temporary one.
-        [Test]
-        public void Restore_RemovingAParkedRegionInstance_EndsItsLoop()
-        {
-            var buff = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
-            _spawned.Add(buff);
-            buff.Populate("Buff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
-                new List<ModifierDefinition>
-                {
-                    new ModifierDefinition { Attribute = "MaxHealth", Operation = Jbltx.Ugas.Kernel.ModifierOp.Add,
-                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Cb", Value = 0f } },
-                }, null, null, null);
-            var src = GcWithHealth();
-            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
-            src.ApplyEffect(buff);
-            var snapshot = src.CaptureSnapshot(); // saves handle 1
-
-            var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
-            var gc = GcWithHealth();
-            var mmc = new CallbackMMC();
-            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
-            var live = TrackLoops(gc.Effects);
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(aura), Vector3.zero);
-            world.Tick();
-            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Aura@1" }));
-            bool removed = false;
-            int parked = 0;
-            mmc.OnCalculate = () =>
-            {
-                if (removed) return;
-                foreach (var a in gc.Effects.ActiveEffects)
-                    if (a.Definition == aura) { parked = a.Handle; removed = gc.RemoveEffect(a.Handle); break; }
-            };
-            gc.RestoreSnapshot(snapshot);
-            Assert.That(removed, Is.True);
-            Assert.That(parked, Is.LessThan(0), "removed while off its saved handle");
-            foreach (var a in gc.Effects.ActiveEffects) Assert.That(a.Definition, Is.Not.EqualTo(aura));
-            Assert.That(live, Is.Empty);
-        }
-
-        // Review PR 105 (round 9), finding 2: an instance removed while a restore has it off its saved handle reports
-        // its Removed event under the handle it was applied with, not the temporary one.
-        [Test]
-        public void Restore_RemovingAParkedRegionInstance_ReportsItsOriginalHandle()
-        {
-            var buff = MmcBuff();
-            var src = GcWithHealth();
-            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
-            src.ApplyEffect(buff);
-            var snapshot = src.CaptureSnapshot(); // saves handle 1
-
-            var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
-            var gc = GcWithHealth();
-            var mmc = new CallbackMMC();
-            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            var region = world.AddRegion(RegionOf(aura), Vector3.zero);
-            world.Tick();
-            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(1));
-            var removedHandles = new List<int>();
-            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Removed && e.EffectName == "Aura") removedHandles.Add(e.Handle); };
-            bool released = false;
-            mmc.OnCalculate = () => { if (!released) released = world.RemoveRegion(region); };
-            gc.RestoreSnapshot(snapshot);
-            Assert.That(released, Is.True);
-            Assert.That(removedHandles, Is.EqualTo(new[] { 1 }));
         }
 
         private GameplayEffectDefinition MmcBuff()
@@ -672,36 +477,6 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(live, Is.Empty);
         }
 
-        // Review PR 105 (round 7), finding 2: a retained region successor on a saved handle, promoted by the restore
-        // because its independent head was cleared, starts its loop under its new handle.
-        [Test]
-        public void Restore_PromotedParkedSuccessor_StartsItsLoopUnderItsNewHandle()
-        {
-            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
-            var src = Gc();
-            src.ApplyEffect(burn);
-            src.ApplyEffect(burn);
-            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
-
-            var gc = Gc();
-            var song = TimedCueEffect("Song", DurationPolicy.HasDuration, 10f, 5.0, onApplication: false, exec: ExecutionPolicy.RunInSequence);
-            Assert.That(gc.ApplyEffect(song).Handle, Is.EqualTo(1));
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(song), Vector3.zero);
-            world.Tick();
-            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(1));
-            Assert.That(gc.Effects.QueuedEffects[0].Handle, Is.EqualTo(2));
-
-            var live = TrackLoops(gc.Effects);
-            live.Add("GameplayCue.Song@1");
-            gc.RestoreSnapshot(snapshot);
-            int promoted = -1;
-            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == song) promoted = a.Handle;
-            Assert.That(promoted, Is.EqualTo(3));
-            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Song@3" }));
-        }
-
         // Review PR 105 (round 7), finding 3: a restore started while another is in progress is refused before it
         // changes anything, and the outer restore still gives its parked instances valid handles.
         [Test]
@@ -713,15 +488,9 @@ namespace Jbltx.Ugas.Tests.Editor
             src.ApplyEffect(buff);
             var snapshot = src.CaptureSnapshot(); // saves handle 1
 
-            var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
             var gc = GcWithHealth();
             var mmc = new CallbackMMC();
             gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
-            var live = TrackLoops(gc.Effects);
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(aura), Vector3.zero);
-            world.Tick();
             UgasException refused = null;
             bool tried = false;
             mmc.OnCalculate = () =>
@@ -731,87 +500,12 @@ namespace Jbltx.Ugas.Tests.Editor
                 try { gc.RestoreSnapshot(snapshot); }
                 catch (UgasException e) { refused = e; }
             };
-            gc.RestoreSnapshot(snapshot);
-            Assert.That(refused, Is.Not.Null);
-            int auraHandle = 0;
-            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == aura) auraHandle = a.Handle;
-            Assert.That(auraHandle, Is.EqualTo(2));
-            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Aura@2" }));
+            gc.RestoreSnapshot(snapshot); // the restored record's magnitude runs the callback
+            Assert.That(refused, Is.Not.Null, "a restore from inside another is refused");
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(1), "the outer restore completes");
         }
     
-        // Review PR 105 (round 8), finding 1: the promotion of a parked successor waits until the restore has given
-        // it its new handle, so its Applied event carries that handle, not the temporary one.
-        [Test]
-        public void Restore_PromotedParkedSuccessor_ReportsItsNewHandle()
-        {
-            var burn = Effect("Burn", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel);
-            var src = Gc();
-            src.ApplyEffect(burn);
-            src.ApplyEffect(burn);
-            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
-
-            var gc = Gc();
-            var song = TimedCueEffect("Song", DurationPolicy.HasDuration, 10f, 5.0, onApplication: false, exec: ExecutionPolicy.RunInSequence);
-            Assert.That(gc.ApplyEffect(song).Handle, Is.EqualTo(1));
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(song), Vector3.zero);
-            world.Tick();
-            Assert.That(gc.Effects.QueuedEffects[0].Handle, Is.EqualTo(2));
-
-            var applied = new List<int>();
-            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Applied && e.EffectName == "Song") applied.Add(e.Handle); };
-            gc.RestoreSnapshot(snapshot);
-            Assert.That(applied, Is.EqualTo(new[] { 3 }));
-            Assert.That(gc.RemoveEffect(applied[0]), Is.True);
-        }
-
-        // Review PR 105 (round 8), finding 2: a parked successor whose head a restore-time callback removes is not
-        // promoted under its temporary handle; no loop ever starts on a negative handle, and none is left behind.
-        [Test]
-        public void Restore_RemovingAParkedHeadFromACallback_StartsNoLoopOnATemporaryHandle()
-        {
-            var buff = MmcBuff();
-            var src = GcWithHealth();
-            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
-            src.ApplyEffect(buff);
-            src.ApplyEffect(buff);
-            var snapshot = src.CaptureSnapshot(); // saves handles 1 and 2
-
-            var song = CueEffect("Song", ExecutionPolicy.RunInSequence);
-            var gc = GcWithHealth();
-            var mmc = new CallbackMMC();
-            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
-            var world = new UgasSpatialWorld();
-            world.Register(gc);
-            world.AddRegion(RegionOf(song), Vector3.zero);
-            world.AddRegion(RegionOf(song), new Vector3(1f, 0f, 0f));
-            world.Tick();
-            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
-            Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(1));
-            var live = TrackLoops(gc.Effects);
-            live.Add("GameplayCue.Song@" + gc.Effects.ActiveEffects[0].Handle);
-            var negative = new List<int>();
-            gc.Effects.OnCue += (tag, type, handle) => { if (type == Jbltx.Ugas.Cues.CueNotifyType.Add && handle < 0) negative.Add(handle); };
-            bool removed = false;
-            mmc.OnCalculate = () =>
-            {
-                if (removed) return;
-                foreach (var a in gc.Effects.ActiveEffects)
-                    if (a.Definition == song) { removed = gc.RemoveEffect(a.Handle); break; }
-            };
-            gc.RestoreSnapshot(snapshot);
-            Assert.That(removed, Is.True);
-            Assert.That(negative, Is.Empty);
-            var handles = new List<int>();
-            foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == song) handles.Add(a.Handle);
-            Assert.That(handles.Count, Is.EqualTo(1));
-            Assert.That(handles[0], Is.GreaterThan(2));
-            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Song@" + handles[0] }));
-            gc.RemoveEffect(handles[0]);
-            Assert.That(live, Is.Empty);
-        }
-
         // Review PR 105 (round 8), finding 3: once the sequence reaches int.MaxValue, an application is refused and
         // changes nothing, instead of wrapping to a negative handle.
         [Test]
