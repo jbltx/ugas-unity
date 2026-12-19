@@ -362,6 +362,9 @@ namespace Jbltx.Ugas.Runtime
             if (instance.Definition == null || instance.Handle != handle) return;
             var entries = instance.Definition.GrantedAbilities;
             int k = 0;
+            // Refusals are reported once every grant is made, so a subscriber that throws or removes the instance
+            // never leaves it running with only part of its grants (§9.8 rule 1).
+            List<(string, string)> refused = null;
             for (int i = 0; i < entries.Count; i++)
             {
                 var entry = entries[i];
@@ -369,9 +372,7 @@ namespace Jbltx.Ugas.Runtime
                 if (why != null)
                 {
                     Debug.LogWarning($"UGAS: effect '{instance.Definition.EffectName}' does not grant '{entry.Name}': {why} (§9.8).");
-                    OnGrantRefused?.Invoke(entry.Name, why);
-                    // The callback may have removed the instance (and pooled its record): nothing more to grant.
-                    if (instance.Definition == null || instance.Handle != handle) return;
+                    (refused ??= new List<(string, string)>()).Add((entry.Name, why));
                     continue;
                 }
                 var grant = saved != null && k < saved.Count ? saved[k] : AbilitySpecHandle.Invalid;
@@ -381,6 +382,8 @@ namespace Jbltx.Ugas.Runtime
                 _grantsByHandle[grant].HeldByEffect = handle;
                 instance.HeldGrants.Add(grant);
             }
+            if (refused == null) return;
+            foreach (var (name, why) in refused) OnGrantRefused?.Invoke(name, why);
         }
 
         // §9.8 rule 4: an instance that ends cancels the attempts of its grants and retires their pending attempts,
@@ -1559,6 +1562,7 @@ namespace Jbltx.Ugas.Runtime
             // waiting instance, which takes QueueIndex 0: it is what runs once the region's instance is gone.
             var queued = _effects.QueuedEffects;
             var nextIndex = new Dictionary<GameplayEffectDefinition, int>();
+            ulong nextGrant = _lastGrantHandle;
             for (int i = 0; i < active.Count; i++)
                 if (!active[i].IsDerived && active[i].Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence)
                     nextIndex[active[i].Definition] = 0;
@@ -1568,6 +1572,14 @@ namespace Jbltx.Ugas.Runtime
                 if (q.IsDerived) continue;
                 int index = nextIndex.TryGetValue(q.Definition, out int last) ? last + 1 : 0;
                 nextIndex[q.Definition] = index;
+                // A waiting instance saved at QueueIndex 0 (its region-applied head is not saved) is a running record:
+                // it makes its grants then, under handles above the sequence, as one that starts during an advance
+                // gap does (§14.4.1, §14.5); the saved LastGrantHandle moves past them.
+                List<AbilitySpecHandle> heldOnLoad = null;
+                if (index == 0)
+                    foreach (var e in q.Definition.GrantedAbilities)
+                        if (GrantRefusal(e.Ability) == null)
+                            (heldOnLoad ??= new List<AbilitySpecHandle>()).Add(new AbilitySpecHandle(++nextGrant));
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
                     Effect = q.Definition,
@@ -1582,13 +1594,14 @@ namespace Jbltx.Ugas.Runtime
                     SetByCaller = q.SetByCaller,
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
                     ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = index },
+                    GrantHandles = heldOnLoad,
                 });
             }
 
             // A grant an instance holds is saved in its record's GrantHandles, not here (§14.2, §14.3).
             foreach (var ability in _grants)
                 if (ability.HeldByEffect == 0) snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
-            snapshot.LastGrantHandle = _lastGrantHandle;
+            snapshot.LastGrantHandle = nextGrant;
 
             // Directly-granted (loose) tags: owned explicit tags NOT contributed by an active effect's
             // GrantedTags (§14.2 / §7) — lifecycle, class, faction, quest flags. Effect-granted tags are
@@ -1693,7 +1706,13 @@ namespace Jbltx.Ugas.Runtime
                 if (held == 0) continue;
                 if (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0)
                     throw new SnapshotRefusedException("malformed", "Snapshot waiting record lists grant handles; a waiting instance holds no grant (§9.8, §14.4.1).");
-                foreach (var h in r.GrantHandles) Take(h);
+                foreach (var h in r.GrantHandles)
+                {
+                    // Only a standalone grant of an older snapshot may lack a handle; an effect's grant always has one.
+                    if (!h.IsValid)
+                        throw new SnapshotRefusedException("malformed", "Snapshot record lists an invalid grant handle (§14.4.1).");
+                    Take(h);
+                }
             }
             if (snapshot.LastGrantHandle != 0 && snapshot.LastGrantHandle < greatest)
                 throw new SnapshotRefusedException("malformed", $"Snapshot LastGrantHandle {snapshot.LastGrantHandle} is below its grant handle {greatest} (§14.4.1).");
@@ -1727,13 +1746,22 @@ namespace Jbltx.Ugas.Runtime
                 if (g.Ability == null || !g.Handle.IsValid) continue;
                 if (g.Handle.Value > greatest) greatest = g.Handle.Value;
                 var here = GetAbility(g.Handle);
-                if (here != null && SameAbility(here, g.Ability)) { keep.Add(here); TakeSavedGrant(here, g); }
+                if (here != null && here.HeldByEffect == 0 && SameAbility(here, g.Ability)) { keep.Add(here); TakeSavedGrant(here, g); }
             }
             // The handles the restored instances hold (§9.8) are saved grant handles too.
+            var saved = new HashSet<AbilitySpecHandle>();
+            foreach (var g in records) if (g.Handle.IsValid) saved.Add(g.Handle);
             foreach (var r in snapshot.ActiveEffects)
                 if (r.GrantHandles != null)
                     foreach (var h in r.GrantHandles)
+                    {
+                        saved.Add(h);
                         if (h.Value > greatest) greatest = h.Value;
+                    }
+            // The restored state owns its saved handles (§14.4 step 2): a grant a kept runtime-generated instance
+            // holds (§9.7, §17.4) on one of them is moved to a fresh handle above the restored sequence.
+            var moved = new List<GameplayAbility>();
+            foreach (var a in _grants) if (a.HeldByEffect != 0 && saved.Contains(a.Handle)) moved.Add(a);
 
             // One transaction: the cancel/end callbacks of the removed grants run only after every saved grant and the
             // grant sequence are restored, so a grant made from a callback takes a handle above them.
@@ -1745,6 +1773,7 @@ namespace Jbltx.Ugas.Runtime
                 for (int i = 0; i < gone.Count; i++) RemoveGrant(gone[i]);
                 if (gone.Count > 0) RetireAttempts(a => gone.Contains(a.Ability));
                 for (int i = 0; i < gone.Count; i++) gone[i].Ungrant();
+                foreach (var a in moved) { _grantsByHandle.Remove(a.Handle); _grants.Remove(a); }
 
                 for (int i = 0; i < records.Count; i++)
                 {
@@ -1756,6 +1785,22 @@ namespace Jbltx.Ugas.Runtime
                 // A grant kept across the restore (one a runtime-generated instance holds, §9.7) keeps its handle
                 // live: the sequence never falls below it, so no later grant can take it.
                 foreach (var a in _grants) if (a.Handle.Value > _lastGrantHandle) _lastGrantHandle = a.Handle.Value;
+                foreach (var a in moved)
+                {
+                    var old = a.Handle;
+                    var fresh = new AbilitySpecHandle(++_lastGrantHandle);
+                    a.Handle = fresh;
+                    int at = _grants.Count;
+                    while (at > 0 && _grants[at - 1].Handle.CompareTo(fresh) > 0) at--;
+                    _grants.Insert(at, a);
+                    _grantsByHandle.Add(fresh, a);
+                    foreach (var ae in _effects.ActiveEffects)
+                        if (ae.Handle == a.HeldByEffect)
+                        {
+                            int j = ae.HeldGrants.IndexOf(old);
+                            if (j >= 0) ae.HeldGrants[j] = fresh;
+                        }
+                }
 
                 for (int i = 0; i < records.Count; i++)
                 {

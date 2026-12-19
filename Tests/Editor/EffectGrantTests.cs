@@ -310,5 +310,111 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("Status.Sword"), Is.False, "its tags are released");
             Assert.That(gc.GetGrantedAbilities(), Is.Empty);
         }
+
+        private RegionDefinition Region(UgasSpatialWorld world, GameplayEffectDefinition applied)
+        {
+            var region = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(region);
+            region.Populate("Dojo", RegionShape.Sphere, 5f, new List<string> { "Zone.Dojo" });
+            region.SetAppliedEffects(new List<GameplayEffectDefinition> { applied });
+            world.AddRegion(region, Vector3.zero);
+            return region;
+        }
+
+        [Test]
+        public void Restore_IntoARegion_SavedGrantTakesItsHandle_RegionGrantMoves()
+        {
+            var src = Gc();
+            var title = Ability("Title");
+            var saved = src.GrantAbility(title);
+            var snap = src.CaptureSnapshot();
+
+            var dst = Gc();
+            var world = new UgasSpatialWorld();
+            world.Register(dst);
+            var parry = Ability("Parry");
+            Region(world, Effect("Stance", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(parry)));
+            world.Tick();
+            var regionGrant = dst.GetGrantedAbilities()[0];
+            Assert.That(regionGrant.Handle, Is.EqualTo(saved), "the region grant sits on the saved handle");
+
+            dst.RestoreSnapshot(snap);
+
+            Assert.That(dst.GetAbility(saved)?.Definition, Is.SameAs(title), "the saved grant is not lost");
+            Assert.That(regionGrant.Handle, Is.Not.EqualTo(saved));
+            Assert.That(dst.GetAbility(regionGrant.Handle), Is.SameAs(regionGrant));
+            var holder = dst.Effects.ActiveEffects[0];
+            Assert.That(holder.GrantHandles, Is.EqualTo(new[] { regionGrant.Handle }));
+            var kick = dst.GrantAbility(Ability("Kick"));
+            Assert.That(kick, Is.Not.EqualTo(saved).And.Not.EqualTo(regionGrant.Handle));
+        }
+
+        [Test]
+        public void Snapshot_WithARegionHeadAndAWaitingInstance_RoundTrips()
+        {
+            var gc = Gc();
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var parry = Ability("Parry");
+            var stance = Effect("Stance", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInSequence, Entry(parry));
+            Region(world, stance);
+            world.Tick();
+            gc.ApplyEffect(stance); // waits behind the region's instance
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1));
+
+            var snap = gc.CaptureSnapshot();
+            Assert.That(snap.ActiveEffects.Count, Is.EqualTo(1));
+            var r = snap.ActiveEffects[0];
+            Assert.That(r.ExecutionPolicyState.Value.QueueIndex, Is.EqualTo(0));
+            Assert.That(r.GrantHandles?.Count, Is.EqualTo(1));
+            Assert.That(snap.LastGrantHandle, Is.EqualTo(r.GrantHandles[0].Value));
+
+            var dst = Gc();
+            Assert.DoesNotThrow(() => dst.RestoreSnapshot(snap));
+            var after = dst.GetGrantedAbilities();
+            Assert.That(after.Count, Is.EqualTo(1));
+            Assert.That(after[0].Handle, Is.EqualTo(r.GrantHandles[0]));
+            Assert.That(after[0].Definition, Is.SameAs(parry));
+        }
+
+        [Test]
+        public void ThrowingRefusalCallback_StillMakesTheLaterGrants()
+        {
+            var gc = Gc();
+            var ward = Effect("Ward", DurationPolicy.HasDuration, 5f, ExecutionPolicy.RunInParallel);
+            var broken = Ability("Broken");
+            broken.BindEffects(ward, null);
+            var known = Ability("Known");
+            var relic = Effect("Relic", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(broken), Entry(known));
+            gc.OnGrantRefused += (ability, reason) => throw new System.InvalidOperationException("boom");
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            try { gc.ApplyEffect(relic); } catch (System.InvalidOperationException) { }
+
+            var grants = gc.GetGrantedAbilities();
+            Assert.That(grants.Count, Is.EqualTo(1));
+            Assert.That(grants[0].Definition, Is.SameAs(known));
+            var snap = gc.CaptureSnapshot();
+            var dst = Gc();
+            dst.OnGrantRefused += (ability, reason) => { };
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            Assert.DoesNotThrow(() => dst.RestoreSnapshot(snap));
+        }
+
+        [Test]
+        public void Restore_RefusesAnInvalidHandleInGrantHandles()
+        {
+            var gc = Gc();
+            var kit = Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(Ability("Bandage")));
+            gc.ApplyEffect(kit);
+            var snap = gc.CaptureSnapshot();
+            var r = snap.ActiveEffects[0];
+            r.GrantHandles = new List<AbilitySpecHandle> { default };
+            snap.ActiveEffects[0] = r;
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snap));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1), "a refused load changes nothing");
+        }
     }
 }
