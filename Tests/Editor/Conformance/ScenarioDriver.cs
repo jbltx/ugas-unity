@@ -769,6 +769,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (x.TryGetValue("base", out var bas)) o["base"] = Values(bas, n => gc.FindAttribute(n) != null ? (object)(double)gc.GetBaseValue(n) : null);
             if (x.TryGetValue("tags", out var tags)) o["tags"] = Values(tags, n => gc.OwnedTags.GetTagCount(n));
             if (x.TryGetValue("all_tags", out var all)) o["all_tags"] = Values(all, n => gc.OwnedTags.GetAllTagCount(n));
+            // `has_tags` (a list): each tag's AllTagCounts entry, in `all_tags` as the observation format says.
+            if (x.TryGetValue("has_tags", out var has))
+            {
+                var d = o.TryGetValue("all_tags", out var a) ? (Dictionary<string, object>)a : new Dictionary<string, object>();
+                foreach (var n in (List<object>)has) d[(string)n] = gc.OwnedTags.GetAllTagCount((string)n);
+                o["all_tags"] = d;
+            }
             return o;
         }
 
@@ -792,6 +799,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     case EffectEventKind.Merged: outcome = "merged"; break;
                     case EffectEventKind.Queued: outcome = "queued"; break;
                     case EffectEventKind.Rejected: outcome = "rejected"; break;
+                    case EffectEventKind.Refreshed: outcome = "refreshed"; break;
                 }
             }
             for (int i = 0; i < s.Expect.Count; i++)

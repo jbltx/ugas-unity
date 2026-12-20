@@ -478,7 +478,7 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>True when applying <paramref name="effect"/> now would hit its §9.6 MaxInstances cap.</summary>
         internal bool AtMaxInstances(GameplayEffectDefinition effect) =>
-            effect.DurationPolicy != DurationPolicy.Instant && effect.MaxInstances > 0
+            effect.DurationPolicy != DurationPolicy.Instant && effect.MaxInstances > 0 && effect.OverflowPolicy == OverflowPolicy.Reject
             && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && CountInstances(effect) >= effect.MaxInstances;
 
         /// <summary>Records an application that failed before reaching the system (e.g. a tag gate).</summary>
@@ -573,17 +573,91 @@ namespace Jbltx.Ugas.Runtime
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
             instance = 0;
+            // §8.4/§8.8.3: a commit cannot stage removals, and its rollback cannot restore a removed record, so an
+            // application that removes other instances (§9.1) is refused while an ability commit is in progress.
+            if (effect.RemoveEffectsWithTags.Count > 0) Gate?.ThrowIfCommitting("An application with RemoveEffectsWithTags");
             if (effect.DurationPolicy != DurationPolicy.Instant) TrackLateSource(effect, source);
             BeginOp();
             try
             {
-                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplied);
-                AfterEvent();
+                // Success is this application's own: a nested application a callback rejects does not fail it.
+                bool applied = false;
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+                // A notification failure after the application committed must not skip its removals: it is
+                // rethrown once they are done.
+                try { result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplied, ref applied); }
+                catch (Exception e) when (applied || instance != 0)
+                {
+                    fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e);
+                    result = null;
+                }
+                try { AfterEvent(); }
+                catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                // §9.1: a successful application (applied, merged, queued or refreshed) then removes the matching
+                // instances, in the same operation; a failed one removes nothing.
+                if ((applied || instance != 0) && effect.RemoveEffectsWithTags.Count > 0)
+                {
+                    var removeFail = RemoveWithTags(effect);
+                    fail ??= removeFail;
+                }
+                fail?.Throw();
             }
             finally { EndOp(); }
             // A subscriber may have removed the instance during the flush; its pooled record may now be another effect's.
             if (result != null && (result.Serial != instance || (!_active.Contains(result) && !_pending.Contains(result)))) return null;
             return result;
+        }
+
+        // §9.1 removal on application: the instances of other effects whose GrantedTags or EffectTags match a listed
+        // tag (or a descendant of one, whole segments, §7.3), never a generated effect (§9.7). Removed together
+        // (§9.6 rule 5): the waiting ones in the order they were applied, then the running ones in the order they
+        // became active. One that has ended when its turn comes is skipped. A throwing callback does not stop the
+        // removals: the first failure is returned once every target is done.
+        private System.Runtime.ExceptionServices.ExceptionDispatchInfo RemoveWithTags(GameplayEffectDefinition applying)
+        {
+            var listed = applying.RemoveEffectsWithTags;
+            var set = new List<ActiveGameplayEffect>();
+            for (int i = 0; i < _pending.Count; i++)
+                if (MatchesRemoval(_pending[i].Definition, applying, listed)) set.Add(_pending[i]);
+            var running = new List<ActiveGameplayEffect>();
+            for (int i = 0; i < _active.Count; i++)
+                if (MatchesRemoval(_active[i].Definition, applying, listed)) running.Add(_active[i]);
+            running.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+            set.AddRange(running);
+            var serials = new long[set.Count];
+            for (int i = 0; i < set.Count; i++) serials[i] = set[i].Serial;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            for (int i = 0; i < set.Count; i++)
+            {
+                var a = set[i];
+                // Pooled records are reused: the record must still be the same live instance.
+                if (a.Serial != serials[i] || (!_active.Contains(a) && !_pending.Contains(a))) continue;
+                bool removed = false;
+                try { removed = RemoveEffectCore(a.Handle); }
+                catch (Exception e) { removed = true; first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (!removed) continue;
+                try { AfterEvent(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            return first;
+        }
+
+        private static bool MatchesRemoval(GameplayEffectDefinition effect, GameplayEffectDefinition applying, IReadOnlyList<string> listed)
+        {
+            if (effect == null || effect == applying || effect.IsGenerated) return false;
+            return AnyMatches(effect.GrantedTags, listed) || AnyMatches(effect.EffectTags, listed);
+        }
+
+        private static bool AnyMatches(IReadOnlyList<string> tags, IReadOnlyList<string> listed)
+        {
+            for (int i = 0; i < tags.Count; i++)
+                for (int j = 0; j < listed.Count; j++)
+                {
+                    string t = tags[i], l = listed[j];
+                    if (string.IsNullOrEmpty(t) || string.IsNullOrEmpty(l)) continue;
+                    if (t == l || (t.Length > l.Length && t.StartsWith(l, StringComparison.Ordinal) && t[l.Length] == '.')) return true;
+                }
+            return false;
         }
 
         // Live instances of a definition on this target: active plus queued (§9.6 InstanceCount).
@@ -596,7 +670,8 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
-            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref long instance, List<long> regionApplied)
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref long instance, List<long> regionApplied,
+            ref bool applied)
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
@@ -608,7 +683,10 @@ namespace Jbltx.Ugas.Runtime
 
             if (effect.DurationPolicy == DurationPolicy.Instant)
             {
+                // Execute throws on a calculation failure before it commits; only a notification failure after
+                // the commit comes back as execFail, and then the application counts as applied (§9.1 removals).
                 var execFail = Execute(effect, level, source, setByCaller);
+                applied = true;
                 Emit(EffectEventKind.Applied, effect, 0, Now);
                 execFail?.Throw();
                 return null;
@@ -644,12 +722,107 @@ namespace Jbltx.Ugas.Runtime
 
             // §9.1 test 5 / §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
             // nothing (§9.1). RunInMerge never holds more than one instance, so the cap does not apply.
+            // Under RefreshDuration and ReplaceOldest (§9.6 "At the cap") the application is made instead.
+            ActiveGameplayEffect replaced = null;
             if (effect.MaxInstances > 0 && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge
                 && CountInstances(effect) >= effect.MaxInstances)
             {
-                Emit(EffectEventKind.Rejected, effect, 0, Now);
-                return null;
+                switch (effect.OverflowPolicy)
+                {
+                    case OverflowPolicy.RefreshDuration:
+                        return Refresh(effect, duration, ref instance, regionApplied);
+                    case OverflowPolicy.ReplaceOldest:
+                        // §8.4/§8.8.3: the replacement is a removal a rollback cannot restore.
+                        Gate?.ThrowIfCommitting("A ReplaceOldest application at MaxInstances");
+                        replaced = Oldest(effect);
+                        // §9.6: an instance an outer application is already replacing is not chosen again; with
+                        // none left to replace, the application fails as at the cap.
+                        if (replaced == null)
+                        {
+                            Emit(EffectEventKind.Rejected, effect, 0, Now);
+                            return null;
+                        }
+                        break;
+                    default:
+                        Emit(EffectEventKind.Rejected, effect, 0, Now);
+                        return null;
+                }
             }
+
+            // Pooled records are reused: a callback may end the oldest and give its record to another instance.
+            long replacedSerial = replaced != null ? replaced.Serial : 0;
+            if (replaced != null) _replacing.Add(replacedSerial);
+            ActiveGameplayEffect made = null;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+            // A notification failure once the new instance is in must not skip the replacement: rethrown after it.
+            try { made = ApplyBelowCap(effect, level, instigatorId, source, setByCaller, duration, existing, ref instance, regionApplied); }
+            catch (Exception e) when (instance != 0) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            catch { if (replaced != null) _replacing.Remove(replacedSerial); throw; }
+            // §9.6 ReplaceOldest: the new instance is made first, then the instance that was the oldest before the
+            // application is removed as RemoveActiveGameplayEffect removes it, in the same operation.
+            if (replaced != null)
+            {
+                // §10.7 rule 9: the waits the application met complete before the removal, as before the §9.1
+                // removals; the oldest stays reserved meanwhile so a nested application does not pick it again.
+                if (instance != 0)
+                {
+                    try { AfterEvent(); }
+                    catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    finally { _replacing.Remove(replacedSerial); }
+                }
+                else _replacing.Remove(replacedSerial);
+                if (replaced.Serial == replacedSerial && (_active.Contains(replaced) || _pending.Contains(replaced)))
+                {
+                    try { RemoveEffectCore(replaced.Handle); }
+                    catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+            }
+            fail?.Throw();
+            return made;
+        }
+
+        // §9.6: the oldest instance of a key: the running ones in the order they became active, then the waiting ones
+        // in the order they were applied.
+        // Instances being replaced by an application still in progress are skipped (`skipReplacing`).
+        private ActiveGameplayEffect Oldest(GameplayEffectDefinition effect, bool skipReplacing = true)
+        {
+            ActiveGameplayEffect oldest = null;
+            for (int i = 0; i < _active.Count; i++)
+                if (_active[i].Definition == effect && (!skipReplacing || !_replacing.Contains(_active[i].Serial))
+                    && (oldest == null || _active[i].ActivationOrder < oldest.ActivationOrder))
+                    oldest = _active[i];
+            if (oldest != null) return oldest;
+            for (int i = 0; i < _pending.Count; i++)
+                if (_pending[i].Definition == effect && (!skipReplacing || !_replacing.Contains(_pending[i].Serial))) return _pending[i];
+            return null;
+        }
+
+        // §9.6 ReplaceOldest: serials of the instances an in-progress application will remove once its new one is in.
+        private readonly HashSet<long> _replacing = new HashSet<long>();
+
+        // §9.6 RefreshDuration: no instance is made; each running instance ends at max(its end, now + Duration), an
+        // Infinite one stays infinite, a waiting one is unchanged. Nothing else changes, no tag event or cue is sent,
+        // and the application refers to the oldest instance.
+        private ActiveGameplayEffect Refresh(GameplayEffectDefinition effect, double duration, ref long instance, List<long> regionApplied)
+        {
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
+                if (a.Definition != effect || !a.HasDuration) continue;
+                var end = Deadline.At(Now).Plus(duration);
+                if (end.Value > a.ExpiresAt) SetExpiry(a, end);
+            }
+            var oldest = Oldest(effect, false);
+            instance = oldest.Serial;
+            regionApplied?.Add(oldest.Serial);
+            Emit(EffectEventKind.Refreshed, effect, oldest.Handle, Now);
+            return oldest;
+        }
+
+        private ActiveGameplayEffect ApplyBelowCap(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
+            IReadOnlyDictionary<string, float> setByCaller, double duration, ActiveGameplayEffect existing, ref long instance,
+            List<long> regionApplied)
+        {
 
             if (existing != null)
             {
@@ -1608,14 +1781,19 @@ namespace Jbltx.Ugas.Runtime
             }
 
             _runtime.RecalculateAttributes();
-            Raise(() => OnEffectExecuted?.Invoke(effect, level));
+            // The writes have committed: a throwing subscriber is returned like a cue failure, not thrown, so the
+            // caller still finishes the application (its cues, its §9.1 removals) before rethrowing it.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo notifyFail = null;
+            try { Raise(() => OnEffectExecuted?.Invoke(effect, level)); }
+            catch (Exception e) { notifyFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
 
             // §12: an instant execution or a periodic tick fires burst cues.
             var cues = DistinctCues(effect);
             // Add, Remove and Execute share one ordered queue, so an Execute cannot overtake an Add still queued.
             // All are queued before any is delivered, so a throwing subscriber drops none.
             for (int i = 0; i < cues.Count; i++) QueueCue(cues[i], CueNotifyType.Execute, -1);
-            return DrainCuesCaptured();
+            var cueFail = DrainCuesCaptured();
+            return notifyFail ?? cueFail;
         }
 
         private ActiveGameplayEffect Rent()

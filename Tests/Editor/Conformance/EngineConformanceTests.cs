@@ -66,6 +66,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E115-an-activation-s-area-application-draws-its-seeds-in-target-order"] = "the runtime has no area application (§17.3) and no per-activation streams (§9.5 rule 4): seeds are not drawn per target in order",
             ["E116-the-controller-applied-to-is-not-tested"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
             ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
+
+            // Removal on application and expiration effects (draft.27, draft.28)
+            ["E123-a-cost-that-removes-effects-refuses-the-grant"] = "the runtime does not refuse a configuration grant whose `Cost` or `Cooldown` effect lists `RemoveEffectsWithTags` (§8.3, authoring error since draft.27): the grant is made and activates, as for E110",
+            ["E124-an-expiry-applies-with-the-instigator-it-carries-or-with-none"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

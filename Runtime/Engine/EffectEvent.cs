@@ -17,6 +17,8 @@ namespace Jbltx.Ugas.Runtime
         Queued,
         /// <summary>The application failed and changed nothing (§9.1).</summary>
         Rejected,
+        /// <summary>An application at MaxInstances under RefreshDuration: no instance was made, the running ones were extended (§9.6).</summary>
+        Refreshed,
     }
 
     /// <summary>

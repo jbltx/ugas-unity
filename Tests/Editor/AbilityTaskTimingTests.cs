@@ -324,6 +324,33 @@ namespace Jbltx.Ugas.Tests.Editor
             CollectionAssert.AreEqual(new[] { "Applied GE_Go @0", "Applied GE_Q @0", "Applied GE_P @0" }, log);
         }
 
+        // Review PR 121: a ReplaceOldest application settles the waits it met before it removes the oldest (§9.6, §10.7 rule 9).
+        [Test]
+        public void ReplaceOldest_CompletesTheWaitsItsApplicationMet_BeforeRemovingTheOldest()
+        {
+            var gc = Owner();
+            var rep = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(rep);
+            rep.Populate("GE_Rep", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1, ExecuteOnApplication = true },
+                ExecutionPolicy.RunInParallel, 0, new List<ModifierDefinition>(), null, null, null);
+            gc.RegisterEffect(rep);
+            rep.SetMaxInstances(1);
+            rep.SetOverflowPolicy(OverflowPolicy.ReplaceOldest);
+            Effect(gc, "GE_P", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+            gc.ApplyEffect(rep);
+            Grant(gc, "GA", TagAdded("State.Hit"), Apply("GE_P"));
+            gc.TryActivateAbilityByName("GA");
+            gc.Effects.OnEffectExecuted += (def, _) => { if (def == rep) gc.GrantTag("State.Hit"); };
+            var log = Record(gc);
+
+            gc.ApplyEffect(rep);
+
+            int applied = log.IndexOf("Applied GE_P @0");
+            int removed = log.FindIndex(l => l.StartsWith("Removed GE_Rep"));
+            Assert.That(applied, Is.GreaterThanOrEqualTo(0), string.Join(", ", log));
+            Assert.That(removed, Is.GreaterThan(applied), string.Join(", ", log));
+        }
+
         [Test]
         public void WaitTagAdded_ThatAlreadyHolds_CompletesDuringActivation()
         {

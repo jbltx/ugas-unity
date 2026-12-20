@@ -135,6 +135,12 @@ namespace Jbltx.Ugas.Editor
                 StrList(m.Get("ApplicationRequiredTags")),
                 StrList(m.Get("GameplayCues")));
             so.SetMaxInstances(I(m, "MaxInstances"));
+            var overflow = Str(m.Get("OverflowPolicy"));
+            so.SetOverflowPolicy(overflow == "RefreshDuration" ? OverflowPolicy.RefreshDuration
+                : overflow == "ReplaceOldest" ? OverflowPolicy.ReplaceOldest : OverflowPolicy.Reject);
+            so.SetEffectTags(StrList(m.Get("EffectTags")));
+            so.SetRemoveEffectsWithTags(StrList(m.Get("RemoveEffectsWithTags")));
+            so.SetExpirationEffects(StrList(m.Get("ExpirationEffects")));
             so.SetApplicationBlockedTags(StrList(m.Get("ApplicationBlockedTags")));
 
             // §9.8 GrantedAbilities: abilities by name, bound to definitions with BindGrantedAbilities.

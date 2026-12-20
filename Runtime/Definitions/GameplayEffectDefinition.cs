@@ -152,11 +152,19 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private int _priority;
         [Tooltip("§9.6 cap on live instances (active + queued) of this effect on one target; 0 = unbounded. No effect under RunInMerge.")]
         [SerializeField] private int _maxInstances;
+        [Tooltip("§9.6: what an application at MaxInstances does. Reject (the default) fails it.")]
+        [SerializeField] private OverflowPolicy _overflowPolicy = OverflowPolicy.Reject;
         [SerializeField] private List<ModifierDefinition> _modifiers = new List<ModifierDefinition>();
         [SerializeField] private List<string> _grantedTags = new List<string>();
         [SerializeField] private List<string> _applicationRequiredTags = new List<string>();
         [SerializeField] private List<string> _applicationBlockedTags = new List<string>();
         [SerializeField] private List<string> _gameplayCues = new List<string>();
+        [Tooltip("§9.1: tags that describe the effect itself; they never change the target.")]
+        [SerializeField] private List<string> _effectTags = new List<string>();
+        [Tooltip("§9.1: each successful application removes the target's instances of other effects whose GrantedTags or EffectTags match one of these.")]
+        [SerializeField] private List<string> _removeEffectsWithTags = new List<string>();
+        [Tooltip("§9.2: effects applied to the target when an instance expires. HasDuration only. Not applied by this runtime yet.")]
+        [SerializeField] private List<string> _expirationEffects = new List<string>();
         [SerializeField] private AreaDefinition _area;
         [Tooltip("§9.8: abilities a running instance grants to its target, one grant per entry, in order. Not on Instant effects.")]
         [SerializeField] private List<EffectAbilityGrant> _grantedAbilities = new List<EffectAbilityGrant>();
@@ -180,6 +188,34 @@ namespace Jbltx.Ugas.Definitions
 
         /// <summary>Sets <see cref="MaxInstances"/> (importer / authoring / tests). Values below 1 mean unbounded.</summary>
         public void SetMaxInstances(int maxInstances) => _maxInstances = maxInstances < 1 ? 0 : maxInstances;
+
+        /// <summary>§9.6: what an application at <see cref="MaxInstances"/> does.</summary>
+        public OverflowPolicy OverflowPolicy => _overflowPolicy;
+
+        /// <summary>Sets <see cref="OverflowPolicy"/> (importer / authoring / tests).</summary>
+        public void SetOverflowPolicy(OverflowPolicy policy) => _overflowPolicy = policy;
+
+        /// <summary>§9.1: tags that describe the effect; matched by <see cref="RemoveEffectsWithTags"/>, never granted.</summary>
+        public IReadOnlyList<string> EffectTags => _effectTags;
+
+        /// <summary>Sets <see cref="EffectTags"/> (importer / authoring / tests).</summary>
+        public void SetEffectTags(List<string> tags) => _effectTags = tags ?? new List<string>();
+
+        /// <summary>
+        /// §9.1: each successful application removes, from its target, the instances of other effects whose
+        /// <see cref="GrantedTags"/> or <see cref="EffectTags"/> match one of these tags (hierarchical, §7.3).
+        /// </summary>
+        public IReadOnlyList<string> RemoveEffectsWithTags => _removeEffectsWithTags;
+
+        /// <summary>Sets <see cref="RemoveEffectsWithTags"/> (importer / authoring / tests).</summary>
+        public void SetRemoveEffectsWithTags(List<string> tags) => _removeEffectsWithTags = tags ?? new List<string>();
+
+        /// <summary>§9.2: the effects named here are applied when an instance expires. Read, not applied yet.</summary>
+        public IReadOnlyList<string> ExpirationEffects => _expirationEffects;
+
+        /// <summary>Sets <see cref="ExpirationEffects"/> (importer / authoring / tests).</summary>
+        public void SetExpirationEffects(List<string> names) => _expirationEffects = names ?? new List<string>();
+
         public IReadOnlyList<ModifierDefinition> Modifiers => _modifiers;
         public IReadOnlyList<string> GrantedTags => _grantedTags;
         public IReadOnlyList<string> ApplicationRequiredTags => _applicationRequiredTags;
