@@ -681,6 +681,7 @@ namespace Jbltx.Ugas.Runtime
                             {
                                 existing.Duration = duration;
                                 existing.ExpiresAt = end;
+                                existing.ExpiresAtError = 0.0;
                             }
                         }
                         _runtime.RecalculateAttributes();
@@ -787,12 +788,21 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Starts a record's absolute schedule at `at`: periodic executions at at + k * Period, expiry at at + Duration.
-        private static void StartSchedule(ActiveGameplayEffect a, double at)
+        // `atError` is the rounding error of `at` when it is a predecessor's expiry (RunInSequence): the expiry is
+        // summed with it (compensated), so a chain of n durations ends where their exact sum rounds, whatever n.
+        private static void StartSchedule(ActiveGameplayEffect a, double at, double atError = 0.0)
         {
             a.ActivatedAt = at;
             a.ScheduledExecutions = 0;
             a.FirstExecutionAt = double.NaN;
-            a.ExpiresAt = a.HasDuration ? at + a.Duration : double.PositiveInfinity;
+            a.ExpiresAtError = 0.0;
+            if (!a.HasDuration) { a.ExpiresAt = double.PositiveInfinity; return; }
+            double d = a.Duration, s = at + d;
+            double err = atError + (Math.Abs(at) >= Math.Abs(d) ? (at - s) + d : (d - s) + at);
+            double end = s + err;
+            if (double.IsInfinity(end) || double.IsNaN(end)) { a.ExpiresAt = s; return; }
+            a.ExpiresAt = end;
+            a.ExpiresAtError = err - (end - s);
         }
 
         // Adds a record to the active set: grants tags, fires an apply-time periodic tick, recalculates.
@@ -1049,6 +1059,7 @@ namespace Jbltx.Ugas.Runtime
                 a.ScheduledExecutions = 0;
                 a.FirstExecutionAt = a.Period > 0 ? Now + Math.Max(0.0, timeToNextExecution) : double.NaN;
                 a.ExpiresAt = hasDuration ? Now + Math.Max(0.0, remainingDuration) : double.PositiveInfinity;
+                a.ExpiresAtError = 0.0;
                 // The resolved duration sets the instance's same-instant resolution when it is not periodic;
                 // re-resolve it like an application does, so the restored instance keeps the same resolution.
                 // A Duration that no longer resolves to a valid value (§9.1) falls back to 0, the resolution an
@@ -1085,7 +1096,7 @@ namespace Jbltx.Ugas.Runtime
                 if (retained.HasDuration && hasDuration)
                 {
                     double end = Now + Math.Max(0.0, remainingDuration);
-                    if (end > retained.ExpiresAt) retained.ExpiresAt = end;
+                    if (end > retained.ExpiresAt) { retained.ExpiresAt = end; retained.ExpiresAtError = 0.0; }
                 }
                 return true;
             }
@@ -1380,6 +1391,8 @@ namespace Jbltx.Ugas.Runtime
 
             var endedDef = active.Definition;
             int endedHandle = active.Handle;
+            // A successor promoted at this instance's expiry starts from its exact (compensated) end.
+            double endError = at == active.ExpiresAt ? active.ExpiresAtError : 0.0;
             // §12: stop the effect's looping cues as it ends (handle captured before the record is pooled).
             // An instance a restore holds off its saved handle (BeginRestoreHandles) ends its loops under that handle.
             int cueHandle = endedHandle;
@@ -1427,7 +1440,7 @@ namespace Jbltx.Ugas.Runtime
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 // A successor a restore holds off its saved handle (BeginRestoreHandles) waits for its new handle:
                 // the restore promotes it after EndRestoreHandles (PromoteHeadlessQueues).
-                if (FindActive(endedDef) == null && !NextIsParked(endedDef)) PromoteNext(endedDef, at);
+                if (FindActive(endedDef) == null && !NextIsParked(endedDef)) PromoteNext(endedDef, at, true, out _, endError);
                 _runtime.RecalculateAttributes();
                 if (first != null)
                 {
@@ -1466,7 +1479,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // `startCues` is false during a restore, where StartRestoredCues starts them with the other restored effects.
-        private bool PromoteNext(GameplayEffectDefinition def, double at, bool startCues, out int handle)
+        private bool PromoteNext(GameplayEffectDefinition def, double at, bool startCues, out int handle, double atError = 0.0)
         {
             handle = 0;
             int p = _pending.FindIndex(e => e.Definition == def);
@@ -1474,7 +1487,7 @@ namespace Jbltx.Ugas.Runtime
             var next = _pending[p];
             _pending.RemoveAt(p);
             // It starts running when its predecessor ends: its schedule is anchored there.
-            StartSchedule(next, at);
+            StartSchedule(next, at, atError);
             next.ActivationOrder = World.NextActivationOrder();
             next.CuesPending = startCues;
             _active.Add(next);

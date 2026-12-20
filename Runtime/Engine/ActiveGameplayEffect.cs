@@ -33,6 +33,9 @@ namespace Jbltx.Ugas.Runtime
         public double ActivatedAt;
         /// <summary>When a HasDuration instance ends; +Infinity for Infinite or not-yet-active (queued) instances.</summary>
         public double ExpiresAt = double.PositiveInfinity;
+        // The rounding error of ExpiresAt (exact expiry ~ ExpiresAt + ExpiresAtError) when it ends a chain of
+        // RunInSequence durations: a successor starts from the exact sum, so the chain does not drift (§9.3 rule 7).
+        internal double ExpiresAtError;
         /// <summary>The period in tick-time units, 0 when not periodic.</summary>
         public double Period;
         /// <summary>Scheduled periodic executions performed so far (excludes ExecuteOnApplication).</summary>
@@ -153,6 +156,7 @@ namespace Jbltx.Ugas.Runtime
             HasDuration = false;
             ActivatedAt = 0;
             ExpiresAt = double.PositiveInfinity;
+            ExpiresAtError = 0;
             Period = 0;
             ScheduledExecutions = 0;
             Duration = 0;

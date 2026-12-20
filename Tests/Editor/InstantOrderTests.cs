@@ -608,5 +608,29 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(blip);
             Assert.Throws<UgasException>(() => gc.Effects.CloseInstant());
         }
+
+        // Review: a chain of 100 RunInSequence instances of 0.1 ends at 10 whatever the tick partition; chained
+        // deadlines must not drift by repeated float addition (§9.3 rules 3 and 7).
+        [Test]
+        public void RunInSequenceChain_ExpiresAlikeForOneTickAndManyTicks()
+        {
+            var one = NewController();
+            var many = NewController();
+            var seqOne = Effect("Seq", DurationPolicy.HasDuration, "MaxHealth", 1f, duration: 0.1f,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            var seqMany = Effect("Seq", DurationPolicy.HasDuration, "MaxHealth", 1f, duration: 0.1f,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            int expiredOne = 0, expiredMany = 0;
+            one.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredOne++; };
+            many.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredMany++; };
+            for (int i = 0; i < 100; i++) { one.ApplyEffect(seqOne); many.ApplyEffect(seqMany); }
+
+            one.Tick(10f);
+            for (int i = 0; i < 100; i++) many.Tick(0.1f);
+
+            Assert.That(expiredMany, Is.EqualTo(expiredOne));
+            Assert.That(many.GetCurrentValue("MaxHealth"), Is.EqualTo(one.GetCurrentValue("MaxHealth")));
+            Assert.That(expiredOne, Is.EqualTo(99), "the last instance expires at 10, the end of the tick: still pending");
+        }
     }
 }
