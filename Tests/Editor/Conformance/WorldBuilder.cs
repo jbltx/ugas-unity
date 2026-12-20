@@ -346,7 +346,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             var so = world.New<GameplayEffectDefinition>();
             so.Populate(name, policy, duration, period, exec, priority, mods,
-                Strings(e, "GrantedTags"), Strings(e, "ApplicationRequiredTags"), null);
+                Strings(e, "GrantedTags"), Strings(e, "ApplicationRequiredTags"), Strings(e, "GameplayCues"));
             // §9.8: the abilities by name, bound once the world's abilities exist (BindEffectGrants).
             if (e.TryGetValue("GrantedAbilities", out var ga))
             {

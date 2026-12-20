@@ -307,21 +307,19 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void TwoRegionsOfOneNameAreAnAuthoringErrorForALoad()
+        public void TwoRegionsOfOneNameAreAnAuthoringErrorAtSceneLoad()
         {
+            // §18.5: a save names a region by its Name, so the scene load itself refuses two regions of one Name.
             var clock = new UgasWorld();
             var world = new UgasSpatialWorld();
             var zone = Zone("Z", "Zone.Z");
-            var scene = Setup(clock, world, new List<SceneRegionPlacement>
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("distinct Names"));
+            Assert.Throws<UgasException>(() => Setup(clock, world, new List<SceneRegionPlacement>
             {
                 new SceneRegionPlacement { Region = zone, Origin = Vector3.zero },
                 new SceneRegionPlacement { Region = zone, Origin = new Vector3(100, 0, 0) },
-            });
-            world.Tick();
-            var save = scene.CaptureWorld();
-            var e = Assert.Throws<InvalidOperationException>(() => SceneLoader.LoadWorld(save, scene, clock, _ => _config));
-            Assert.That(e, Is.Not.InstanceOf<SnapshotRefusedException>());
-            Assert.That(scene.Instance("a") != null, Is.True);
+            }));
+            Assert.That(world.Regions.Count, Is.EqualTo(0), "nothing of the scene is created");
         }
 
         [Test]

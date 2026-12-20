@@ -223,6 +223,9 @@ namespace Jbltx.Ugas.Tests.Editor
                 Scene(new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "a", StartupEffects = new List<GameplayEffectDefinition> { null } } }),
                 Scene(new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "a" } },
                     new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = zero } }),
+                // §18.5: two regions of one Name in a scene.
+                Scene(new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "a" } },
+                    new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = FireRegion() }, new SceneRegionPlacement { Region = FireRegion(), Origin = Vector3.one } }),
             };
             foreach (var scene in bad)
             {

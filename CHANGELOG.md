@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.25 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.26 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
@@ -65,6 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `advance` is not made, and the scenarios that need one are listed in `KnownFailures`.
 - Conformance driver (draft.25): area applications (§17.3, `ApplyGameplayEffectInArea`), the new `Area` authoring
   errors and scene unload (§18.3) are not in the runtime: `E102`–`E118` are listed in `KnownFailures`.
+- Conformance driver (draft.26): inline `GameplayCues`, the `cues` and `active_cues` checks, and an `affordable`
+  check's `level`. The runtime sends cue `Add`/`Remove` per instance rather than by the count of a cue tag, sends a
+  periodic effect's `Execute` on application before its `Add`, and lists `GetActiveCues` per instance (§12.4):
+  `Q03`–`Q06`, `Q08` and `Q10` are listed in `KnownFailures`.
+- `SceneLoader.Load` refuses a scene with two regions of one `Name` as an authoring error (§18.5).
 
 ### Added
 
