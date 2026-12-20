@@ -239,12 +239,22 @@ namespace Jbltx.Ugas.Scene
             if (save == null) throw new ArgumentNullException(nameof(save));
             if (current == null) throw new ArgumentNullException(nameof(current));
             if (clock == null) throw new ArgumentNullException(nameof(clock));
-            // A listener of the commit replacing `current` cannot load over it again: the outer load would replace
-            // the nested load's instances without ending them.
+            // A callback of this load (an onCreated, a listener it installs, a listener of the commit) cannot load
+            // over `current` again: the outer load would replace the nested load's instances without ending them.
             current.ThrowIfWorldLoadCommitting("A world load");
             if (!clock.CanReplaceMembers)
                 throw new InvalidOperationException("A world load cannot run while an effects operation is in progress.");
 
+            // The guard covers the whole load, staging and commit: AddSpawned, Unload and another LoadWorld refuse.
+            current._worldLoadCommitting = true;
+            try { return LoadWorldGuarded(save, current, clock, configurations, scenes, onCreated); }
+            finally { current._worldLoadCommitting = false; }
+        }
+
+        private static LoadedScene LoadWorldGuarded(WorldSave save, LoadedScene current, UgasWorld clock,
+            Func<string, GameplayControllerConfig> configurations, Func<string, bool> scenes,
+            Action<string, UgasController> onCreated)
+        {
             var plan = CheckWorldSave(save, current, clock, configurations, scenes);
 
             // Staging: every instance is created and restored on a clock of its own that reads Time, apart from the
@@ -287,7 +297,13 @@ namespace Jbltx.Ugas.Scene
                 // listed later is read in its saved state, not its configuration's (§9.4.2, §14.4).
                 foreach (var gc in created) gc.DeferRestoreCaptures = true;
                 for (int i = 0; i < plan.Count; i++)
+                {
+                    // The memberships ForLoad leaves to the commit each regenerate a region effect under a new handle:
+                    // the restore counts them, so a sequence with no room for them is refused here, not in the commit.
+                    created[i].WorldLoadRegionCount = plan[i].Memberships.Regions.Count;
                     created[i].RestoreSnapshot(ForLoad(save.Instances[i].Snapshot, created[i], byId));
+                    created[i].WorldLoadRegionCount = 0;
+                }
                 foreach (var gc in created) gc.RecalculateAttributes();
                 // Every missing capture is taken before any is applied, so the order of Instances changes nothing.
                 var captures = new List<List<ActiveGameplayEffect>>(created.Count);
@@ -326,9 +342,7 @@ namespace Jbltx.Ugas.Scene
             // Every GC the world held ends (§4.3): no effect event and no cue notification; its region memberships go
             // with no exit, and no player controls it.
             // A listener cannot add to or unload `current` while the load replaces it: AddSpawned and Unload refuse.
-            current._worldLoadCommitting = true;
-            try { return CommitWorldLoad(save, current, clock, plan, staged, created); }
-            finally { current._worldLoadCommitting = false; }
+            return CommitWorldLoad(save, current, clock, plan, staged, created);
         }
 
         private static LoadedScene CommitWorldLoad(WorldSave save, LoadedScene current, UgasWorld clock,
@@ -483,6 +497,11 @@ namespace Jbltx.Ugas.Scene
                 else
                     throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' has no Controller and the scene has no placement of it (§14.6 rule 2).");
                 plan.Add(planned);
+                // §18.2: PlayerIndex is unique within one loaded world. An index another scene holds is not taken over.
+                if (planned.Placement != null && planned.Placement.HasPlayerIndex
+                    && current.World != null && s_reservations.TryGetValue(current.World, out var reserved)
+                    && reserved.TryGetValue(planned.Placement.PlayerIndex, out var holder) && !ReferenceEquals(holder, current))
+                    throw new InvalidOperationException($"World save entry '{entry.InstanceId}' is the placement of PlayerIndex {planned.Placement.PlayerIndex}, which another scene loaded into this world holds (§11.9, §18.2): unload it first.");
 
                 foreach (var r in entry.Snapshot.ActiveEffects)
                 {

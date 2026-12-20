@@ -483,6 +483,82 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void AnOnCreatedCallbackCannotLoadAWorldIntoTheSceneAWorldLoadIsStaging()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            Exception nested = null;
+            bool tried = false;
+            var next = SceneLoader.LoadWorld(save, scene, clock, n => n == "Soldier" ? _config : null, n => n == "Camp",
+                (id, gc) =>
+                {
+                    if (tried) return;
+                    tried = true;
+                    try { Load(save, scene, clock); }
+                    catch (Exception e) { nested = e; }
+                });
+            _scenes.Add(next);
+            Assert.That(nested, Is.InstanceOf<InvalidOperationException>(), "the nested load is refused while staging");
+            Assert.That(next.Instance("a"), Is.Not.Null);
+            int named = 0;
+            foreach (var gc in Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None)) if (gc.name == "a") named++;
+            Assert.That(named, Is.EqualTo(1), "no controller of a nested load is left behind");
+        }
+
+        [Test]
+        public void ALoadWithNoHandleLeftForItsRegionEffectsIsRefusedBeforeTheCommit()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement>
+            {
+                new SceneRegionPlacement { Region = Zone("Z1", "Zone.Z1"), Origin = Vector3.zero },
+                new SceneRegionPlacement { Region = Zone("Z2", "Zone.Z2"), Origin = Vector3.zero },
+            });
+            world.Tick();
+            var a = scene.Instance("a");
+            var save = scene.CaptureWorld();
+            Assert.That(save.Instances[0].Snapshot.Regions.Count, Is.EqualTo(2));
+            // Room for every live effect a new controller generates from its configuration, and none for the two
+            // region effects the commit regenerates.
+            int generated = a.Effects.ActiveEffects.Count - 2 - save.Instances[0].Snapshot.ActiveEffects.Count;
+            save.Instances[0].Snapshot.LastEffectHandle = int.MaxValue - 1 - generated;
+            foreach (var r in save.Instances[0].Snapshot.ActiveEffects) Assert.That(r.Handle, Is.LessThan(int.MaxValue - 1 - generated));
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => Load(save, scene, clock));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+            Assert.That(a != null, Is.True, "the world is left as it was");
+            Assert.That(scene.Instance("a"), Is.SameAs(a));
+        }
+
+        [Test]
+        public void ALoadDoesNotTakeAPlayerIndexAnotherSceneHolds()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world);
+            _scene.Placements[0].PlayerIndex = 0;
+            var full = scene.CaptureWorld();
+            // A save without the placement of PlayerIndex 0 releases it; another scene then takes it.
+            var partial = scene.CaptureWorld();
+            partial.Instances.RemoveAt(0);
+            var next = Load(partial, scene, clock);
+
+            var other = New<SceneDefinition>();
+            other.Populate("Other",
+                new List<ScenePlacement> { new ScenePlacement { Controller = _config, InstanceId = "p", HasPosition = false, PlayerIndex = 0 } },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            var otherClock = new UgasWorld();
+            var otherScene = SceneLoader.Load(other, world, null, (p, gc) => otherClock.Add(gc));
+            _scenes.Add(otherScene);
+
+            Assert.Throws<InvalidOperationException>(() => Load(full, next, clock));
+            Assert.That(next.Instance("b"), Is.Not.Null, "the world is left as it was");
+            Assert.That(next.Instance("a"), Is.Null);
+        }
+
+        [Test]
         public void ACaptureClosesTheWorldsInstantOnce()
         {
             var clock = new UgasWorld();

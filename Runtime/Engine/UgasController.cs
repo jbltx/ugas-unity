@@ -1905,6 +1905,9 @@ namespace Jbltx.Ugas.Runtime
         // A restore issues handles above the saved sequences: to records without a saved handle and to live instances
         // and grants it moves off a saved handle. A sequence with no room left for them would wrap to invalid handles,
         // so the load is refused (malformed) before anything changes.
+        // Set by a world load while it restores this controller: the memberships it binds after the restore (§14.6).
+        internal int WorldLoadRegionCount;
+
         private void ValidateHandleCapacity(GCSnapshot snapshot)
         {
             long effects = snapshot.LastEffectHandle;
@@ -1918,7 +1921,7 @@ namespace Jbltx.Ugas.Runtime
             foreach (var a in _effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
             foreach (var a in _effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
             // Each listed membership may regenerate its region's GrantedTags effect (§14.4 step 4), under a new handle.
-            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count + snapshot.Regions.Count >= int.MaxValue)
+            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count + snapshot.Regions.Count + WorldLoadRegionCount >= int.MaxValue)
                 throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
 
             ulong grants = snapshot.LastGrantHandle;
