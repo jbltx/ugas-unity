@@ -374,6 +374,38 @@ public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int lev
 
  [ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_ApplyEffectInArea_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Nullable_UnityEngine_Vector3__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> ApplyEffectInArea\(GameplayEffectDefinition, int, IUgasRuntime, Vector3?, IReadOnlyDictionary<string, float\>\)
+
+SPEC §4.5 <code>ApplyGameplayEffectInArea</code>: makes the area application of <code class="paramref">effect</code> to this GC,
+in the name of <code class="paramref">source</code> (this GC when null), and returns its result (§17.3). The origin is
+<code class="paramref">worldOrigin</code> when supplied, else this GC's anchor; with neither it is not made. For an effect
+with no <code>Area</code> it makes one ordinary application to this GC: made, with this GC as its one target.
+
+```csharp
+public AreaApplicationResult ApplyEffectInArea(GameplayEffectDefinition effect, int level = 1, IUgasRuntime source = null, Vector3? worldOrigin = null, IReadOnlyDictionary<string, float> setByCaller = null)
+```
+
+#### Parameters
+
+`effect` [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`source` [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+`worldOrigin` Vector3?
+
+`setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+#### Returns
+
+ [AreaApplicationResult](Jbltx.Ugas.Runtime.AreaApplicationResult.md)
+
+#### Remarks
+
+[ApplyEffect(GameplayEffectDefinition, int)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_) makes the same area application for an effect
+with an <code>Area</code>, and returns null for it, made or not.
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_"></a> AssignTeam\(string\)
 
 Sets [Team](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Team) for a controller created outside a configuration or a scene (§17.2: "a team given

@@ -9138,6 +9138,51 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured
   nameWithType: ActiveGameplayEffect.TryGetCaptured
+- uid: Jbltx.Ugas.Runtime.AreaApplicationResult
+  name: AreaApplicationResult
+  href: api/Jbltx.Ugas.Runtime.AreaApplicationResult.html
+  commentId: T:Jbltx.Ugas.Runtime.AreaApplicationResult
+  fullName: Jbltx.Ugas.Runtime.AreaApplicationResult
+  nameWithType: AreaApplicationResult
+- uid: Jbltx.Ugas.Runtime.AreaApplicationResult.Made
+  name: Made
+  href: api/Jbltx.Ugas.Runtime.AreaApplicationResult.html#Jbltx_Ugas_Runtime_AreaApplicationResult_Made
+  commentId: P:Jbltx.Ugas.Runtime.AreaApplicationResult.Made
+  fullName: Jbltx.Ugas.Runtime.AreaApplicationResult.Made
+  nameWithType: AreaApplicationResult.Made
+- uid: Jbltx.Ugas.Runtime.AreaApplicationResult.Made*
+  name: Made
+  href: api/Jbltx.Ugas.Runtime.AreaApplicationResult.html#Jbltx_Ugas_Runtime_AreaApplicationResult_Made_
+  commentId: Overload:Jbltx.Ugas.Runtime.AreaApplicationResult.Made
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AreaApplicationResult.Made
+  nameWithType: AreaApplicationResult.Made
+- uid: Jbltx.Ugas.Runtime.AreaApplicationResult.NotMade
+  name: NotMade
+  href: api/Jbltx.Ugas.Runtime.AreaApplicationResult.html#Jbltx_Ugas_Runtime_AreaApplicationResult_NotMade
+  commentId: P:Jbltx.Ugas.Runtime.AreaApplicationResult.NotMade
+  fullName: Jbltx.Ugas.Runtime.AreaApplicationResult.NotMade
+  nameWithType: AreaApplicationResult.NotMade
+- uid: Jbltx.Ugas.Runtime.AreaApplicationResult.NotMade*
+  name: NotMade
+  href: api/Jbltx.Ugas.Runtime.AreaApplicationResult.html#Jbltx_Ugas_Runtime_AreaApplicationResult_NotMade_
+  commentId: Overload:Jbltx.Ugas.Runtime.AreaApplicationResult.NotMade
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AreaApplicationResult.NotMade
+  nameWithType: AreaApplicationResult.NotMade
+- uid: Jbltx.Ugas.Runtime.AreaApplicationResult.Targets
+  name: Targets
+  href: api/Jbltx.Ugas.Runtime.AreaApplicationResult.html#Jbltx_Ugas_Runtime_AreaApplicationResult_Targets
+  commentId: P:Jbltx.Ugas.Runtime.AreaApplicationResult.Targets
+  fullName: Jbltx.Ugas.Runtime.AreaApplicationResult.Targets
+  nameWithType: AreaApplicationResult.Targets
+- uid: Jbltx.Ugas.Runtime.AreaApplicationResult.Targets*
+  name: Targets
+  href: api/Jbltx.Ugas.Runtime.AreaApplicationResult.html#Jbltx_Ugas_Runtime_AreaApplicationResult_Targets_
+  commentId: Overload:Jbltx.Ugas.Runtime.AreaApplicationResult.Targets
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.AreaApplicationResult.Targets
+  nameWithType: AreaApplicationResult.Targets
 - uid: Jbltx.Ugas.Runtime.ChannelTable
   name: ChannelTable
   href: api/Jbltx.Ugas.Runtime.ChannelTable.html
@@ -10846,6 +10891,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.ApplyEffect
   nameWithType: UgasController.ApplyEffect
+- uid: Jbltx.Ugas.Runtime.UgasController.ApplyEffectInArea(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Nullable{UnityEngine.Vector3},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
+  name: ApplyEffectInArea(GameplayEffectDefinition, int, IUgasRuntime, Vector3?, IReadOnlyDictionary<string, float>)
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_ApplyEffectInArea_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Nullable_UnityEngine_Vector3__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.ApplyEffectInArea(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Nullable{UnityEngine.Vector3},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})
+  name.vb: ApplyEffectInArea(GameplayEffectDefinition, Integer, IUgasRuntime, Vector3?, IReadOnlyDictionary(Of String, Single))
+  fullName: Jbltx.Ugas.Runtime.UgasController.ApplyEffectInArea(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, Jbltx.Ugas.Runtime.IUgasRuntime, UnityEngine.Vector3?, System.Collections.Generic.IReadOnlyDictionary<string, float>)
+  fullName.vb: Jbltx.Ugas.Runtime.UgasController.ApplyEffectInArea(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Jbltx.Ugas.Runtime.IUgasRuntime, UnityEngine.Vector3?, System.Collections.Generic.IReadOnlyDictionary(Of String, Single))
+  nameWithType: UgasController.ApplyEffectInArea(GameplayEffectDefinition, int, IUgasRuntime, Vector3?, IReadOnlyDictionary<string, float>)
+  nameWithType.vb: UgasController.ApplyEffectInArea(GameplayEffectDefinition, Integer, IUgasRuntime, Vector3?, IReadOnlyDictionary(Of String, Single))
+- uid: Jbltx.Ugas.Runtime.UgasController.ApplyEffectInArea*
+  name: ApplyEffectInArea
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_ApplyEffectInArea_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.ApplyEffectInArea
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.ApplyEffectInArea
+  nameWithType: UgasController.ApplyEffectInArea
 - uid: Jbltx.Ugas.Runtime.UgasController.AssignTeam(System.String)
   name: AssignTeam(string)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_
@@ -12661,6 +12722,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Spatial.GridSpatialProvider.Rebuild
   nameWithType: GridSpatialProvider.Rebuild
+- uid: Jbltx.Ugas.Spatial.GridSpatialProvider.RebuildCount
+  name: RebuildCount
+  href: api/Jbltx.Ugas.Spatial.GridSpatialProvider.html#Jbltx_Ugas_Spatial_GridSpatialProvider_RebuildCount
+  commentId: P:Jbltx.Ugas.Spatial.GridSpatialProvider.RebuildCount
+  fullName: Jbltx.Ugas.Spatial.GridSpatialProvider.RebuildCount
+  nameWithType: GridSpatialProvider.RebuildCount
+- uid: Jbltx.Ugas.Spatial.GridSpatialProvider.RebuildCount*
+  name: RebuildCount
+  href: api/Jbltx.Ugas.Spatial.GridSpatialProvider.html#Jbltx_Ugas_Spatial_GridSpatialProvider_RebuildCount_
+  commentId: Overload:Jbltx.Ugas.Spatial.GridSpatialProvider.RebuildCount
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Spatial.GridSpatialProvider.RebuildCount
+  nameWithType: GridSpatialProvider.RebuildCount
 - uid: Jbltx.Ugas.Spatial.GridSpatialProvider.Register(Jbltx.Ugas.Runtime.UgasController)
   name: Register(UgasController)
   href: api/Jbltx.Ugas.Spatial.GridSpatialProvider.html#Jbltx_Ugas_Spatial_GridSpatialProvider_Register_Jbltx_Ugas_Runtime_UgasController_

@@ -41,6 +41,20 @@ public GridSpatialProvider(float cellSize = 10)
 
 `cellSize` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+## Properties
+
+### <a id="Jbltx_Ugas_Spatial_GridSpatialProvider_RebuildCount"></a> RebuildCount
+
+How many times [Rebuild()](Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild) has re-bucketed the whole index (a diagnostic).
+
+```csharp
+public int RebuildCount { get; }
+```
+
+#### Property Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Spatial_GridSpatialProvider_Distance_UnityEngine_Vector3_UnityEngine_Vector3_"></a> Distance\(Vector3, Vector3\)
@@ -138,7 +152,7 @@ public void Rebuild()
 
 ### <a id="Jbltx_Ugas_Spatial_GridSpatialProvider_Register_Jbltx_Ugas_Runtime_UgasController_"></a> Register\(UgasController\)
 
-Registers a controller as spatially present (an anchor, §17.1).
+Registers an anchor and buckets it at its current position, so queries see it before the next [Rebuild()](Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild).
 
 ```csharp
 public void Register(UgasController gc)

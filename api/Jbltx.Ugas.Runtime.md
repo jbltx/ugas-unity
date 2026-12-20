@@ -113,6 +113,12 @@ the controller back on its save's timeline, so handles issued after the capture 
 be issued again. Two grants of the same ability are two
 grants with two handles. The default value is invalid.
 
+ [AreaApplicationResult](Jbltx.Ugas.Runtime.AreaApplicationResult.md)
+
+The result of an area application (SPEC §4.5 <code>ApplyGameplayEffectInArea</code>, §17.3): whether it was made and,
+when it was, its targets in order, each with the instance its application returned (null when that application
+failed or left no instance, as an Instant one does).
+
  [EffectEvent](Jbltx.Ugas.Runtime.EffectEvent.md)
 
 One effect event. [DueTime](Jbltx.Ugas.Runtime.EffectEvent.md#Jbltx_Ugas_Runtime_EffectEvent_DueTime) is when the event was due on the effects system's clock

@@ -2033,6 +2033,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.AreaApplicationResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.AreaApplicationResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.AreaApplicationResult",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.AreaApplicationResult.yml\" sourcestartlinenumber=\"1\">The result of an area application (SPEC §4.5 <code>ApplyGameplayEffectInArea</code>, §17.3): whether it was made and,\nwhen it was, its targets in order, each with the instance its application returned (null when that application\nfailed or left no instance, as an Instant one does).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Runtime.ChannelTable.yml",
       "output": {
         ".html": {

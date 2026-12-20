@@ -12581,6 +12581,12 @@ the controller back on its save's timeline, so handles issued after the capture 
 be issued again. Two grants of the same ability are two
 grants with two handles. The default value is invalid.
 
+ [AreaApplicationResult](api/Jbltx.Ugas.Runtime.AreaApplicationResult.md)
+
+The result of an area application (SPEC §4.5 <code>ApplyGameplayEffectInArea</code>, §17.3): whether it was made and,
+when it was, its targets in order, each with the instance its application returned (null when that application
+failed or left no instance, as an Instant one does).
+
  [EffectEvent](api/Jbltx.Ugas.Runtime.EffectEvent.md)
 
 One effect event. [DueTime](api/Jbltx.Ugas.Runtime.EffectEvent.md#Jbltx_Ugas_Runtime_EffectEvent_DueTime) is when the event was due on the effects system's clock
@@ -13439,6 +13445,61 @@ public bool TryGetCaptured(int index, out float value)
 #### Returns
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.AreaApplicationResult.md -->
+
+# <a id="Jbltx_Ugas_Runtime_AreaApplicationResult"></a> Struct AreaApplicationResult
+
+Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)  
+
+The result of an area application (SPEC §4.5 <code>ApplyGameplayEffectInArea</code>, §17.3): whether it was made and,
+when it was, its targets in order, each with the instance its application returned (null when that application
+failed or left no instance, as an Instant one does).
+
+```csharp
+public readonly struct AreaApplicationResult
+```
+
+
+## Properties
+
+### <a id="Jbltx_Ugas_Runtime_AreaApplicationResult_Made"></a> Made
+
+False when the area application was not made: it changed nothing, and [Targets](api/Jbltx.Ugas.Runtime.AreaApplicationResult.md#Jbltx_Ugas_Runtime_AreaApplicationResult_Targets) is empty.
+
+```csharp
+public bool Made { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_AreaApplicationResult_NotMade"></a> NotMade
+
+An area application that was not made.
+
+```csharp
+public static AreaApplicationResult NotMade { get; }
+```
+
+#### Property Value
+
+ [AreaApplicationResult](api/Jbltx.Ugas.Runtime.AreaApplicationResult.md)
+
+### <a id="Jbltx_Ugas_Runtime_AreaApplicationResult_Targets"></a> Targets
+
+The targets in the order of §17.3 rule 5, each with what its application returned.
+
+```csharp
+public IReadOnlyList<(UgasController Target, ActiveGameplayEffect Instance)> Targets { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<\([UgasController](api/Jbltx.Ugas.Runtime.UgasController.md) [Target](https://learn.microsoft.com/dotnet/api/system.valuetuple-jbltx.ugas.runtime.ugascontroller,jbltx.ugas.runtime.activegameplayeffect-.target), [ActiveGameplayEffect](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md) [Instance](https://learn.microsoft.com/dotnet/api/system.valuetuple-jbltx.ugas.runtime.ugascontroller,jbltx.ugas.runtime.activegameplayeffect-.instance)\)\>
 
 ---
 
@@ -15830,6 +15891,38 @@ public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int lev
 
  [ActiveGameplayEffect](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_ApplyEffectInArea_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Nullable_UnityEngine_Vector3__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__"></a> ApplyEffectInArea\(GameplayEffectDefinition, int, IUgasRuntime, Vector3?, IReadOnlyDictionary<string, float\>\)
+
+SPEC §4.5 <code>ApplyGameplayEffectInArea</code>: makes the area application of <code class="paramref">effect</code> to this GC,
+in the name of <code class="paramref">source</code> (this GC when null), and returns its result (§17.3). The origin is
+<code class="paramref">worldOrigin</code> when supplied, else this GC's anchor; with neither it is not made. For an effect
+with no <code>Area</code> it makes one ordinary application to this GC: made, with this GC as its one target.
+
+```csharp
+public AreaApplicationResult ApplyEffectInArea(GameplayEffectDefinition effect, int level = 1, IUgasRuntime source = null, Vector3? worldOrigin = null, IReadOnlyDictionary<string, float> setByCaller = null)
+```
+
+#### Parameters
+
+`effect` [GameplayEffectDefinition](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`source` [IUgasRuntime](api/Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+`worldOrigin` Vector3?
+
+`setByCaller` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+#### Returns
+
+ [AreaApplicationResult](api/Jbltx.Ugas.Runtime.AreaApplicationResult.md)
+
+#### Remarks
+
+[ApplyEffect(GameplayEffectDefinition, int)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_) makes the same area application for an effect
+with an <code>Area</code>, and returns null for it, made or not.
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_AssignTeam_System_String_"></a> AssignTeam\(string\)
 
 Sets [Team](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Team) for a controller created outside a configuration or a scene (§17.2: "a team given
@@ -18125,6 +18218,20 @@ public GridSpatialProvider(float cellSize = 10)
 
 `cellSize` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+## Properties
+
+### <a id="Jbltx_Ugas_Spatial_GridSpatialProvider_RebuildCount"></a> RebuildCount
+
+How many times [Rebuild()](api/Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild) has re-bucketed the whole index (a diagnostic).
+
+```csharp
+public int RebuildCount { get; }
+```
+
+#### Property Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Spatial_GridSpatialProvider_Distance_UnityEngine_Vector3_UnityEngine_Vector3_"></a> Distance\(Vector3, Vector3\)
@@ -18222,7 +18329,7 @@ public void Rebuild()
 
 ### <a id="Jbltx_Ugas_Spatial_GridSpatialProvider_Register_Jbltx_Ugas_Runtime_UgasController_"></a> Register\(UgasController\)
 
-Registers a controller as spatially present (an anchor, §17.1).
+Registers an anchor and buckets it at its current position, so queries see it before the next [Rebuild()](api/Jbltx.Ugas.Spatial.GridSpatialProvider.md#Jbltx_Ugas_Spatial_GridSpatialProvider_Rebuild).
 
 ```csharp
 public void Register(UgasController gc)
