@@ -1613,6 +1613,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.RegionMembership.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.RegionMembership.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.RegionMembership",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.RegionMembership.yml\" sourcestartlinenumber=\"1\">A region the controller is a member of, and the instances it applied to it (SPEC §14.2 <code>RegionMembership</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Persistence.yml",
       "output": {
         ".html": {

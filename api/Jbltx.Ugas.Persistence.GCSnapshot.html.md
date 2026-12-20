@@ -134,6 +134,19 @@ public string OwnerActorId
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Regions"></a> Regions
+
+§14.2 region memberships: the regions the controller is a member of, in the order the regions were
+placed (§18.3), each with the handles of the saved instances it applied. Empty: a member of none.
+
+```csharp
+public readonly List<RegionMembership> Regions
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[RegionMembership](Jbltx.Ugas.Persistence.RegionMembership.md)\>
+
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Version"></a> Version
 
 Monotonic snapshot version for forward-compatibility checks (§14.2). Both versions store effect

@@ -128,6 +128,21 @@ public int InstigatorId
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther"></a> InstigatorIsOther
+
+§14.3.2: the instance's instigator is another GC, whether or not it still exists. A restore binds
+[Source](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_Source) when that GC still exists, and otherwise restores the instance with no instigator,
+reading every late <code>Source</code> read from [SourceLastValues](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues). False for a self-applied
+instance and for one with no instigator (a region applied it, §17.4).
+
+```csharp
+public bool InstigatorIsOther
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Level"></a> Level
 
 ```csharp
@@ -137,6 +152,19 @@ public int Level
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_NoInstigator"></a> NoInstigator
+
+§14.3.2: the instance has no instigator (a region applied it, or last merged into it, §17.4); a document
+omits its <code>InstigatorGC</code>. False with no [InstigatorIsOther](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther): self-applied.
+
+```csharp
+public bool NoInstigator
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_PeriodElapsed"></a> PeriodElapsed
 
@@ -186,6 +214,22 @@ public IUgasRuntime Source
 #### Field Value
 
  [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues"></a> SourceLastValues
+
+§14.3.2 <code>SourceLastValues</code>: for each Attribute the effect reads from its instigator by a late
+<code>Source</code> read (a live <code>Source</code> magnitude, or one evaluated at a periodic execution, §9.4.2), its
+value at the capture, or the kept value once the instigator no longer exists. Written when
+[InstigatorIsOther](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther) and the effect makes such a read; a restore refuses such a record that
+lacks one (<code>content-mismatch</code>, §14.4.1). Null or empty: none.
+
+```csharp
+public IReadOnlyDictionary<string, float> SourceLastValues
+```
+
+#### Field Value
+
+ [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Stacks"></a> Stacks
 

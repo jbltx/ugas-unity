@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Spatial_SpatialRegion" data-uid="Jbltx.Ugas.Spatial.SpatialRegion" class="text-break">
     <span dir="auto">Class SpatialRegion</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -166,7 +166,8 @@ segment <code>Origin + P0</code> to <code>Origin + P1</code>. A point exactly on
 <p>
 <a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick">Tick()</a> evaluates all regions together so that every entry, across all
 regions, is processed before any exit (§17.4). <a class="xref" href="Jbltx.Ugas.Spatial.SpatialRegion.html#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_">Evaluate(ISpatialQueryProvider)</a> runs both phases for this
-region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+region alone. A snapshot saves the instances a region applied and the GC's membership (§14.2); a restore
+makes the GC a member again with no evaluation (§14.4 step 4).
 </p>
 <p>
 Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried
@@ -184,7 +185,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion__ctor_Jbltx_Ugas_Definitions_RegionDefinition_UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.#ctor(Jbltx.Ugas.Definitions.RegionDefinition,UnityEngine.Vector3)">
     <span dir="auto">SpatialRegion(RegionDefinition, Vector3)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -221,7 +222,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion_Definition" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.Definition">
     <span dir="auto">Definition</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L70"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L76"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The definition this region was placed from.</p>
@@ -253,7 +254,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion_IsReleased" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.IsReleased">
     <span dir="auto">IsReleased</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L80"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L86"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Re-computes occupancy for this region alone: entries, then exits.</p>
@@ -285,7 +286,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion_Occupants" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.Occupants">
     <span dir="auto">Occupants</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L76"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L82"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The GCs currently inside the region, as of the last evaluation.</p>
@@ -317,7 +318,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion_Origin" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.Origin">
     <span dir="auto">Origin</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L79"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The region's world placement (§17.4 <code>Origin</code>); may be moved between evaluations.</p>
@@ -353,7 +354,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion_ContainsPoint_UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.ContainsPoint(UnityEngine.Vector3)">
     <span dir="auto">ContainsPoint(Vector3)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L259"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L364"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether a world point is inside the region's shape; a point on the surface is inside (§17.2).</p>
@@ -390,7 +391,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.Evaluate(Jbltx.Ugas.Spatial.ISpatialQueryProvider)">
     <span dir="auto">Evaluate(ISpatialQueryProvider)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L88"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -421,7 +422,7 @@ region that is removed or unloaded.
 
   <h3 id="Jbltx_Ugas_Spatial_SpatialRegion_Release" data-uid="Jbltx.Ugas.Spatial.SpatialRegion.Release">
     <span dir="auto">Release()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L232"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L258"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Removes every instance this region applied from the GCs still inside, in GC creation order, and
@@ -449,7 +450,7 @@ empties the occupancy. Called when the region is removed from its world or its s
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L35" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Spatial/SpatialRegion.cs/#L36" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -29,7 +29,8 @@ segment <code>Origin + P0</code> to <code>Origin + P1</code>. A point exactly on
 <p>
 [Tick()](Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) evaluates all regions together so that every entry, across all
 regions, is processed before any exit (§17.4). [Evaluate(ISpatialQueryProvider)](Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) runs both phases for this
-region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+region alone. A snapshot saves the instances a region applied and the GC's membership (§14.2); a restore
+makes the GC a member again with no evaluation (§14.4 step 4).
 </p>
 <p>
 Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried

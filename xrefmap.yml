@@ -6546,12 +6546,24 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorId
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorId
   nameWithType: ActiveEffectRecord.InstigatorId
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorIsOther
+  name: InstigatorIsOther
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorIsOther
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorIsOther
+  nameWithType: ActiveEffectRecord.InstigatorIsOther
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.Level
   name: Level
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_Level
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.Level
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.Level
   nameWithType: ActiveEffectRecord.Level
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.NoInstigator
+  name: NoInstigator
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_NoInstigator
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.NoInstigator
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.NoInstigator
+  nameWithType: ActiveEffectRecord.NoInstigator
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.PeriodElapsed
   name: PeriodElapsed
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_PeriodElapsed
@@ -6576,6 +6588,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.Source
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.Source
   nameWithType: ActiveEffectRecord.Source
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceLastValues
+  name: SourceLastValues
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceLastValues
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceLastValues
+  nameWithType: ActiveEffectRecord.SourceLastValues
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.Stacks
   name: Stacks
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_Stacks
@@ -6678,12 +6696,36 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.OwnerActorId
   fullName: Jbltx.Ugas.Persistence.GCSnapshot.OwnerActorId
   nameWithType: GCSnapshot.OwnerActorId
+- uid: Jbltx.Ugas.Persistence.GCSnapshot.Regions
+  name: Regions
+  href: api/Jbltx.Ugas.Persistence.GCSnapshot.html#Jbltx_Ugas_Persistence_GCSnapshot_Regions
+  commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.Regions
+  fullName: Jbltx.Ugas.Persistence.GCSnapshot.Regions
+  nameWithType: GCSnapshot.Regions
 - uid: Jbltx.Ugas.Persistence.GCSnapshot.Version
   name: Version
   href: api/Jbltx.Ugas.Persistence.GCSnapshot.html#Jbltx_Ugas_Persistence_GCSnapshot_Version
   commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.Version
   fullName: Jbltx.Ugas.Persistence.GCSnapshot.Version
   nameWithType: GCSnapshot.Version
+- uid: Jbltx.Ugas.Persistence.RegionMembership
+  name: RegionMembership
+  href: api/Jbltx.Ugas.Persistence.RegionMembership.html
+  commentId: T:Jbltx.Ugas.Persistence.RegionMembership
+  fullName: Jbltx.Ugas.Persistence.RegionMembership
+  nameWithType: RegionMembership
+- uid: Jbltx.Ugas.Persistence.RegionMembership.AppliedEffects
+  name: AppliedEffects
+  href: api/Jbltx.Ugas.Persistence.RegionMembership.html#Jbltx_Ugas_Persistence_RegionMembership_AppliedEffects
+  commentId: F:Jbltx.Ugas.Persistence.RegionMembership.AppliedEffects
+  fullName: Jbltx.Ugas.Persistence.RegionMembership.AppliedEffects
+  nameWithType: RegionMembership.AppliedEffects
+- uid: Jbltx.Ugas.Persistence.RegionMembership.Region
+  name: Region
+  href: api/Jbltx.Ugas.Persistence.RegionMembership.html#Jbltx_Ugas_Persistence_RegionMembership_Region
+  commentId: F:Jbltx.Ugas.Persistence.RegionMembership.Region
+  fullName: Jbltx.Ugas.Persistence.RegionMembership.Region
+  nameWithType: RegionMembership.Region
 - uid: Jbltx.Ugas.Prediction
   name: Jbltx.Ugas.Prediction
   href: api/Jbltx.Ugas.Prediction.html

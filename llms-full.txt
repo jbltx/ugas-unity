@@ -9348,6 +9348,10 @@ A restored attribute's authoritative base value (§14.2).
 
 A RunInSequence record's place in its queue (SPEC §14.3.4).
 
+ [RegionMembership](api/Jbltx.Ugas.Persistence.RegionMembership.md)
+
+A region the controller is a member of, and the instances it applied to it (SPEC §14.2 <code>RegionMembership</code>).
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.AbilityGrant.md -->
@@ -9543,6 +9547,21 @@ public int InstigatorId
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther"></a> InstigatorIsOther
+
+§14.3.2: the instance's instigator is another GC, whether or not it still exists. A restore binds
+[Source](api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_Source) when that GC still exists, and otherwise restores the instance with no instigator,
+reading every late <code>Source</code> read from [SourceLastValues](api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues). False for a self-applied
+instance and for one with no instigator (a region applied it, §17.4).
+
+```csharp
+public bool InstigatorIsOther
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Level"></a> Level
 
 ```csharp
@@ -9552,6 +9571,19 @@ public int Level
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_NoInstigator"></a> NoInstigator
+
+§14.3.2: the instance has no instigator (a region applied it, or last merged into it, §17.4); a document
+omits its <code>InstigatorGC</code>. False with no [InstigatorIsOther](api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther): self-applied.
+
+```csharp
+public bool NoInstigator
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_PeriodElapsed"></a> PeriodElapsed
 
@@ -9601,6 +9633,22 @@ public IUgasRuntime Source
 #### Field Value
 
  [IUgasRuntime](api/Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues"></a> SourceLastValues
+
+§14.3.2 <code>SourceLastValues</code>: for each Attribute the effect reads from its instigator by a late
+<code>Source</code> read (a live <code>Source</code> magnitude, or one evaluated at a periodic execution, §9.4.2), its
+value at the capture, or the kept value once the instigator no longer exists. Written when
+[InstigatorIsOther](api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther) and the effect makes such a read; a restore refuses such a record that
+lacks one (<code>content-mismatch</code>, §14.4.1). Null or empty: none.
+
+```csharp
+public IReadOnlyDictionary<string, float> SourceLastValues
+```
+
+#### Field Value
+
+ [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Stacks"></a> Stacks
 
@@ -9831,6 +9879,19 @@ public string OwnerActorId
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Regions"></a> Regions
+
+§14.2 region memberships: the regions the controller is a member of, in the order the regions were
+placed (§18.3), each with the handles of the saved instances it applied. Empty: a member of none.
+
+```csharp
+public readonly List<RegionMembership> Regions
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[RegionMembership](api/Jbltx.Ugas.Persistence.RegionMembership.md)\>
+
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Version"></a> Version
 
 Monotonic snapshot version for forward-compatibility checks (§14.2). Both versions store effect
@@ -9846,6 +9907,48 @@ public int Version
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.RegionMembership.md -->
+
+# <a id="Jbltx_Ugas_Persistence_RegionMembership"></a> Struct RegionMembership
+
+Namespace: [Jbltx.Ugas.Persistence](api/Jbltx.Ugas.Persistence.md)  
+
+A region the controller is a member of, and the instances it applied to it (SPEC §14.2 <code>RegionMembership</code>).
+
+```csharp
+public struct RegionMembership
+```
+
+
+## Fields
+
+### <a id="Jbltx_Ugas_Persistence_RegionMembership_AppliedEffects"></a> AppliedEffects
+
+Handles of the saved instances the region applied that are still running or waiting, in the order it
+applied them. The region's generated <code>GrantedTags</code> effect is not listed: it is regenerated (§14.2).
+
+```csharp
+public List<int> AppliedEffects
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[int](https://learn.microsoft.com/dotnet/api/system.int32)\>
+
+### <a id="Jbltx_Ugas_Persistence_RegionMembership_Region"></a> Region
+
+The region. This in-memory snapshot holds the live region; a document names it by <code>Name</code> (§17.4).
+
+```csharp
+public SpatialRegion Region
+```
+
+#### Field Value
+
+ [SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md)
 
 ---
 
@@ -17642,7 +17745,8 @@ segment <code>Origin + P0</code> to <code>Origin + P1</code>. A point exactly on
 <p>
 [Tick()](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md#Jbltx_Ugas_Spatial_UgasSpatialWorld_Tick) evaluates all regions together so that every entry, across all
 regions, is processed before any exit (§17.4). [Evaluate(ISpatialQueryProvider)](api/Jbltx.Ugas.Spatial.SpatialRegion.md#Jbltx_Ugas_Spatial_SpatialRegion_Evaluate_Jbltx_Ugas_Spatial_ISpatialQueryProvider_) runs both phases for this
-region alone. Region-applied effects are derived from occupancy and MUST NOT be persisted (§14).
+region alone. A snapshot saves the instances a region applied and the GC's membership (§14.2); a restore
+makes the GC a member again with no evaluation (§14.4 step 4).
 </p>
 <p>
 Applications are made at level 1 with no instigator (§17.4). One that fails (§9.1) is not retried

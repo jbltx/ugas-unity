@@ -27,3 +27,7 @@ A restored attribute's authoritative base value (§14.2).
  [ExecutionPolicyState](Jbltx.Ugas.Persistence.ExecutionPolicyState.md)
 
 A RunInSequence record's place in its queue (SPEC §14.3.4).
+
+ [RegionMembership](Jbltx.Ugas.Persistence.RegionMembership.md)
+
+A region the controller is a member of, and the instances it applied to it (SPEC §14.2 <code>RegionMembership</code>).
