@@ -778,6 +778,44 @@ namespace Jbltx.Ugas.Runtime
             return first;
         }
 
+        /// <summary>
+        /// §4.3 step 3: removes every instance on this GC as instances removed together (§9.6 rule 5): the waiting ones
+        /// in the order they were applied, so none starts, then the running ones in the order they became active, then
+        /// the generated ones (§9.7). Each is an ordinary removal with its events. A throwing callback does not stop
+        /// the removals: the first failure is rethrown once every instance is done.
+        /// </summary>
+        internal void RemoveAllForDestroy()
+        {
+            BeginOp();
+            try
+            {
+                var set = new List<ActiveGameplayEffect>(_pending);
+                var running = new List<ActiveGameplayEffect>();
+                var generated = new List<ActiveGameplayEffect>();
+                for (int i = 0; i < _active.Count; i++) (_active[i].IsDerived ? generated : running).Add(_active[i]);
+                running.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+                generated.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+                set.AddRange(running);
+                set.AddRange(generated);
+                var serials = new long[set.Count];
+                for (int i = 0; i < set.Count; i++) serials[i] = set[i].Serial;
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+                for (int i = 0; i < set.Count; i++)
+                {
+                    var a = set[i];
+                    if (a.Serial != serials[i] || (!_active.Contains(a) && !_pending.Contains(a))) continue;
+                    bool removed = false;
+                    try { removed = RemoveEffectCore(a.Handle); }
+                    catch (Exception e) { removed = true; first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    if (!removed) continue;
+                    try { AfterEvent(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+                first?.Throw();
+            }
+            finally { EndOp(); }
+        }
+
         private static bool MatchesRemoval(GameplayEffectDefinition effect, GameplayEffectDefinition applying, IReadOnlyList<string> listed)
         {
             if (effect == null || effect == applying || effect.IsGenerated) return false;

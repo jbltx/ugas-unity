@@ -95,7 +95,7 @@ namespace Jbltx.Ugas.Abilities
             // Rule 1: a supplied target is the only candidate. It may have been destroyed during a wait before this task.
             if (_suppliedTarget is object)
             {
-                if (_suppliedTarget == null || !_filter.Admits(_suppliedTarget)) return null;
+                if (_suppliedTarget == null || _suppliedTarget.IsDestroyed || !_filter.Admits(_suppliedTarget)) return null;
                 return _range > 0f && !TargetSelection.WithinRange(_provider, _instigator, _suppliedTarget, _range)
                     ? null : _suppliedTarget;
             }
@@ -121,7 +121,7 @@ namespace Jbltx.Ugas.Abilities
         /// </summary>
         public static bool WithinRange(ISpatialQueryProvider provider, UgasController owner, UgasController target, float range)
         {
-            if (provider == null || owner == null || target == null) return false;
+            if (provider == null || owner == null || target == null || target.IsDestroyed) return false;
             var hits = provider.OverlapSphere(owner.transform.position, range,
                 new SpatialFilter { Querier = owner, Affiliation = Affiliation.Any });
             for (int i = 0; i < hits.Count; i++)

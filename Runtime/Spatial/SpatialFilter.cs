@@ -48,7 +48,8 @@ namespace Jbltx.Ugas.Spatial
         /// </summary>
         public bool Admits(UgasController candidate)
         {
-            if (candidate == null) return false;
+            // §4.3: a destroyed GC is selected by no task and returned by no query.
+            if (candidate == null || candidate.IsDestroyed) return false;
             return AdmitsTags(candidate) && AdmitsAffiliation(candidate);
         }
 

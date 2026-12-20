@@ -530,6 +530,14 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Called when ending: cancels any in-flight tasks. <paramref name="cancelled"/> distinguishes cancel from normal end.</summary>
         protected virtual void OnEnd(bool cancelled)
         {
+            // §10.7 Cancel: every task after the waiting one is skipped, except cleanup tasks (RemoveEffectFromOwner),
+            // which still run in declaration order before the owned tags are removed.
+            List<IAbilityTask> cleanup = null;
+            if (cancelled && _currentTaskIndex >= 0)
+                for (int i = _currentTaskIndex + 1; i < _runningTasks.Count; i++)
+                    if (_runningTasks[i] is RemoveEffectFromOwnerTask && _runningTasks[i].State != AbilityTaskState.Active
+                        && _runningTasks[i].State != AbilityTaskState.Completed)
+                        (cleanup ??= new List<IAbilityTask>()).Add(_runningTasks[i]);
             for (int i = 0; i < _runningTasks.Count; i++)
             {
                 var task = _runningTasks[i];
@@ -538,6 +546,7 @@ namespace Jbltx.Ugas.Runtime
             }
             _runningTasks.Clear();
             _currentTaskIndex = -1;
+            if (cleanup != null) foreach (var task in cleanup) task.Activate();
         }
 
         private static void Resolve(GameplayTagRegistryRuntime registry, IReadOnlyList<string> names, List<GameplayTag> into)

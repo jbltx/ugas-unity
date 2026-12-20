@@ -26,16 +26,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             // Controller destruction (draft.22)
             ["E38-removal-cancels-the-activation-before-the-effect-tags-leave"] = "the runtime has no WaitAny task (§10.7), so Strike's wait on a delay or on Item.Sword leaving completes at once and Hit lands at 2",
-            ["E53-a-destroyed-controller-removes-its-queue-and-starts-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the controller's effects or reject later calls on it",
-            ["E54-a-live-source-keeps-its-value-after-the-attempts-are-cancelled"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the controller's effects or reject later calls on it",
-            ["E56-calls-on-a-destroyed-controller-change-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the controller's effects or reject later calls on it",
 
             // Kept source values (draft.22)
 
             // Random streams of several controllers and of activations, world saves (draft.24)
             ["E76-source-and-target-captures-of-one-name-are-saved-apart"] = "the runtime's snapshot keeps the captured magnitudes, not the attribute values they were read from (§14.3 CapturedAttributes): a saved record has no `CapturedAttributes`",
             ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): the caster's ability effects stay in the save",
-            ["E80-a-world-load-puts-a-played-world-back-at-its-save"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the instance as §4.3 does before the load",
 
             // Area applications, scene unload (draft.25)
             ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",

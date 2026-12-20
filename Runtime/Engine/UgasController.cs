@@ -152,11 +152,66 @@ namespace Jbltx.Ugas.Runtime
         // Set once a destroyed controller released its live dependents (deferred past an in-flight commit).
         private bool _liveReleased;
 
+        // Set from the start of a §4.3 cleanup: the GC accepts nothing (applications, grants, activations, restores).
+        private bool _closed;
+        // Set once a §4.3 destruction was requested (queued or under way): a later request does nothing.
+        private bool _destroyRequested;
+
+        /// <summary>
+        /// Whether this GC was destroyed by a destruction request (§4.3) or its GameObject is gone. A destroyed GC holds
+        /// nothing and accepts nothing.
+        /// </summary>
+        public bool IsDestroyed => _closed || _destroyed || this == null;
+
+        /// <summary>
+        /// Requests the destruction of this GC (§4.3). Made between operations, the cleanup is carried out inside the
+        /// call; made while an operation of this GC is open, it is carried out when the outermost one completes. A
+        /// request for a GC that is destroyed, or whose destruction is requested or under way, does nothing. The
+        /// GameObject is left in place: the destroyed GC holds no effect, grant or tag, and reads its Base Values.
+        /// </summary>
+        public void RequestDestroy()
+        {
+            if (_destroyRequested || _destroyed || this == null) return;
+            EnsureInitialized();
+            _destroyRequested = true;
+            if (_committing || InTx) DeferRequest(CarryOutDestruction);
+            else CarryOutDestruction();
+        }
+
+        // §4.3 Destruction Cleanup, steps 1 to 6.
+        private void CarryOutDestruction()
+        {
+            if (_closed) return;
+            _closed = true;
+            // Step 1: every active attempt is cancelled and every pending one retired, in attempt order; cleanup
+            // tasks and end handlers run (§8.6).
+            RetireAttempts(_ => true);
+            // An activation made with no attempt record (TryActivateAbility) is cancelled too, in grant order.
+            foreach (var g in _grants.ToArray())
+                if (g.State == AbilityState.Active && _grantsByHandle.ContainsKey(g.Handle)) g.CancelAbility();
+            // Step 2: references other GCs hold end. A live Source read keeps the Current Value this GC has now (§9.4.2).
+            _destroyed = true;
+            _valuesAtDestroy = CurrentValues();
+            ReleaseLiveDependents();
+            // Step 3: every instance is removed, waiting first, then running, then generated (§9.6, §9.7).
+            _effects.RemoveAllForDestroy();
+            // Step 4: the grants that remain, in grant order (§8.1).
+            var grants = _grants.ToArray();
+            foreach (var g in grants) RemoveAbility(g.Handle);
+            // Step 5: the GC leaves its world and every region, with no exit (§17.2, §17.4).
+            var regions = RegionMemberships.ToArray();
+            foreach (var region in regions) region.DetachEndingMember(this);
+            RegionMemberships.Clear();
+            HasAnchor = false;
+            _effects.World.Depart(_effects);
+            RecalculateAttributes();
+        }
+
         // §8.8: a destroyed controller retires its live attempts (pending ones are Cancelled, an active one
         // ends) and rejects any later resolution, so a continuation holding it cannot spend through it.
         private void OnDestroy()
         {
-            if (_destroyed) return;
+            if (_destroyed || _closed) return;
             _destroyed = true;
             // §14.3.2: the values a rolled-back commit may need to keep for a record it restores to this source.
             _valuesAtDestroy = CurrentValues();
@@ -392,6 +447,8 @@ namespace Jbltx.Ugas.Runtime
         public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int level = 1, string inputId = null)
         {
             if (ability == null) throw new ArgumentNullException(nameof(ability));
+            // §4.3: a destroyed GC refuses a grant; the handle is invalid.
+            if (_closed) return AbilitySpecHandle.Invalid;
             EnsureInitialized();
             ThrowIfCommitting(nameof(GrantAbility));
             // §4.3, §8.3: an ability the runtime may not grant is refused: no grant, the ability and the reason are
@@ -696,7 +753,8 @@ namespace Jbltx.Ugas.Runtime
 
         private bool TryActivateGrant(GameplayAbility ability, UgasController target, ActivationSeed? seed = null)
         {
-            if (ability == null) return false;
+            // §4.3: a destroyed GC holds no grant; from the start of its cleanup an activation fails.
+            if (ability == null || _closed) return false;
 
             // §8.7: refuse activation while a currently-active ability blocks this ability's identity tags.
             if (IsBlockedByActiveAbility(ability)) return false;
@@ -1577,7 +1635,17 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
-            => ApplyEffect(effect, level, source, setByCaller, out _);
+        {
+            // §4.3, §9.1: an application to a destroyed GC, or in the name of one, fails and changes nothing.
+            if (_closed) return null;
+            if (source is UgasController instigator && !ReferenceEquals(instigator, this) && instigator._closed)
+            {
+                EnsureInitialized();
+                _effects.NotifyRejected(effect);
+                return null;
+            }
+            return ApplyEffect(effect, level, source, setByCaller, out _);
+        }
 
         // As ApplyEffect, but `instance` gets the committed instance's Serial (0 for none) even when an
         // OnEffectEvent subscriber throws while the application's events are delivered.
@@ -2547,6 +2615,8 @@ namespace Jbltx.Ugas.Runtime
         {
             ThrowIfCommitting(nameof(RestoreSnapshot));
             if (snapshot == null) return;
+            // §4.3, §14.4.1: a restore into a destroyed GC is refused and changes nothing.
+            if (_closed) throw new SnapshotRefusedException("unknown-reference", "RestoreSnapshot into a destroyed controller (§4.3).");
             // A restore started from a callback of another (e.g. a magnitude calculation it runs) would discard the
             // outer restore's handle bookkeeping, so it is refused before anything changes.
             if (_restoring)
