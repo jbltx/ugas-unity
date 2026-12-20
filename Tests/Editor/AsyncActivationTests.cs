@@ -899,6 +899,21 @@ namespace Jbltx.Ugas.Tests.Editor
             AssertNothingCommitted();
         }
 
+        // Review PR 129, P1: a synchronous Commit runs under the commit gate too, so an activation its Cost starts cannot
+        // stay Active once the refused Cooldown rolls the Commit back.
+        [Test]
+        public void SyncCommit_ActivationFromExecution_IsRefused_AndRollbackLeavesOtherGranted()
+        {
+            var other = _gc.GetAbility(_gc.GrantAbility(Ability("Other", 0)));
+            var calc = ArmRollback(gc => gc.TryActivateAbilityByName("Other"));
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.False);
+            Assert.That(calc.Thrown, Is.InstanceOf<System.InvalidOperationException>());
+            Assert.That(other.State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.OwnedTags.HasTag("Active.Other"), Is.False);
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            AssertNothingCommitted();
+        }
+
         // Finding 2: a removal through the public effects system is queued too, so rollback never strands the
         // removed effect's tags; the removal runs once the commit settles.
         [Test]

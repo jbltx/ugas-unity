@@ -267,12 +267,18 @@ namespace Jbltx.Ugas.Runtime
             // the activation finishes and the first exception is rethrown at the end.
             var effects = gc?.Effects;
             effects?.HoldConditions();
-            try { Commit(runtime); }
+            try
+            {
+                if (gc != null) gc.RunSyncCommit(() => Commit(runtime));
+                else Commit(runtime);
+            }
             catch
             {
                 // No rollback on this path: what the commit applied is kept, so the waits it met still complete.
                 // The commit's exception wins over one from a continuation.
                 effects?.ReleaseConditions(false);
+                try { gc?.SettleSyncCommit(); }
+                catch (Exception) { }
                 try { effects?.CheckConditionWaits(); }
                 catch (Exception) { }
                 throw;
@@ -283,6 +289,7 @@ namespace Jbltx.Ugas.Runtime
                 // included (§9.5 rule 3), and the attempt has not committed.
                 gc.RollBackSyncCommit(mark);
                 effects?.ReleaseConditions(false);
+                gc.SettleSyncCommit();
                 EndActivationStream();
                 Runtime = null;
                 ActivationTarget = null;
@@ -301,6 +308,9 @@ namespace Jbltx.Ugas.Runtime
                 try { OnActivate(runtime); }
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
+            // As on the controller's path, the requests the Commit queued run once the ability is Active.
+            try { gc?.SettleSyncCommit(); }
+            catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             first?.Throw();
             return true;
         }

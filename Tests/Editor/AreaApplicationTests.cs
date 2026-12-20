@@ -550,5 +550,62 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(result.Targets[0].Instance, Is.Null, "a was destroyed");
             Assert.That(result.Targets[1].Instance, Is.Not.Null);
         }
+
+        private sealed class NoOpExecution : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext context) { }
+        }
+
+        // Runs GA_Nova: an area application of Nova (with an execution) to a and b, then Probe to the caster, both from
+        // the activation's tasks. Returns the stream state Probe's instance holds: the activation stream's third seed.
+        private ulong ProbeSeedAfterNova(bool destroySecondTarget)
+        {
+            _world = new UgasWorld();
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var a = Combatant("a", new Vector3(1, 0, 0), provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            caster.RandomSeed = 7;
+            foreach (var gc in new[] { caster, a, b }) gc.RegisterExecution("NoOp", new NoOpExecution());
+            var nova = Blast(5f);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, null);
+            nova.SetExecutionClass("NoOp");
+            var probe = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(probe);
+            probe.Populate("Probe", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, null);
+            probe.SetExecutionClass("NoOp");
+            caster.RegisterEffect(nova);
+            caster.RegisterEffect(probe);
+            var ga = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(ga);
+            ga.Populate("GA_Nova", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "ApplyEffectToOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "Nova" } } },
+                new AbilityTaskDefinition { Type = "ApplyEffectToOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "Probe" } } },
+            }, null, null);
+            caster.GrantAbility(ga);
+            if (destroySecondTarget)
+                a.Effects.OnEffectEvent += e => { if (e.EffectName == "Nova" && b != null) Object.DestroyImmediate(b.gameObject); };
+
+            Assert.That(caster.TryActivateAbilityByName("GA_Nova"), Is.True);
+            for (int i = 0; i < 3; i++) caster.Tick(0.016f);
+            Assert.That(b == null, Is.EqualTo(destroySecondTarget));
+            var applied = caster.Effects.ActiveEffects.Where(r => r.Definition.EffectName == "Probe").ToList();
+            Assert.That(applied.Count, Is.EqualTo(1));
+            Assert.That(applied[0].Stream.HasValue, Is.True);
+            return applied[0].Stream.Value.State;
+        }
+
+        [Test]
+        public void AreaApplicationFromAnActivation_TargetDestroyedBeforeItsTurn_StillDrawsItsSeed()
+        {
+            // Ruling PR 129 (2): a selected target destroyed before its turn still draws its seed from the activation stream
+            // (§9.5, §4.3), so the activation's next application takes the same seed as if the target had lived.
+            ulong kept = ProbeSeedAfterNova(false);
+            ulong destroyed = ProbeSeedAfterNova(true);
+            Assert.That(destroyed, Is.EqualTo(kept));
+        }
 }
 }

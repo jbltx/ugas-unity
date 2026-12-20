@@ -216,6 +216,26 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Restore_RefusesARecordThatSaysItHasAStreamButHoldsNone()
+        {
+            // Review PR 129, P2: HasStream true with a null Stream is inconsistent and refused before anything changes.
+            var gc = Combatant("Target");
+            gc.RandomSeed = 42;
+            gc.RegisterExecution("Roll", new RollExecution());
+            gc.ApplyEffect(Hail("Roll"), 1);
+            gc.Tick(1.5f);
+            var snap = gc.CaptureSnapshot();
+            var r = snap.ActiveEffects[0];
+            r.Stream = null;
+            r.HasStream = true;
+            snap.ActiveEffects[0] = r;
+            var draws = gc.ControllerStream.Draws;
+            var e = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snap));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+            Assert.That(gc.ControllerStream.Draws, Is.EqualTo(draws));
+        }
+
+        [Test]
         public void Restore_RefusesARecordWithoutItsStream_AndAStreamOfAnUnknownProfile()
         {
             var gc = Combatant("Target");

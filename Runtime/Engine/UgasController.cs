@@ -994,6 +994,25 @@ namespace Jbltx.Ugas.Runtime
         // §8.4: a failed synchronous Commit is undone as a failed asynchronous one is.
         internal void RollBackSyncCommit(CommitMark mark) => RollBack(mark);
 
+        // §8.8.3: a synchronous Commit runs under the commit gate, as ResolveCore's does, so lifecycle requests its foreign
+        // code makes are queued (or refused) and never escape a rollback.
+        internal void RunSyncCommit(Action commit)
+        {
+            if (_committing) { commit(); return; }
+            _committing = true;
+            try { commit(); }
+            finally { _committing = false; }
+        }
+
+        // Once a synchronous Commit is kept or rolled back: the requests it queued join the queue, and run now when no
+        // transaction is open to run them.
+        internal void SettleSyncCommit()
+        {
+            if (_committing) return;
+            FlushAfterCommit();
+            if (!InTx) { BeginTx(); EndTx(); }
+        }
+
         private bool CanStillCommit(ActivationAttempt attempt) =>
             !_destroyed && MonotonicMillis < attempt.Deadline && CanCommit(attempt);
 
@@ -1578,7 +1597,7 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             // §9.5 rule 3: an application of an effect with an execution draws its seed before the tests of §9.1, whatever
             // their result: from the stream of the activation that makes it, else from this GC's controller stream.
-            if (effect != null && effect.HasExecution && !context.Seeded && !_destroyed)
+            if (effect != null && effect.HasExecution && !context.Seeded && (!_destroyed || context.Applier != null))
             {
                 ulong seed = context.Applier != null ? context.Applier.DrawSeed() : DrawFromControllerStream();
                 context.Stream = new UgasRandom(seed, 0);
@@ -1852,8 +1871,15 @@ namespace Jbltx.Ugas.Runtime
             {
                 var t = targets[i];
                 ActiveGameplayEffect one = null;
-                // A target destroyed before its turn (one whose Awake never ran has no systems) is skipped.
-                if (!t.Exists) { made.Add((t, null)); continue; }
+                // A target destroyed before its turn (one whose Awake never ran has no systems) is skipped. Its application
+                // still fails after drawing its seed from the activation's stream (§9.5 rule 3, §4.3), so the stream
+                // stays where it would be had the target lived.
+                if (!t.Exists)
+                {
+                    if (effect.HasExecution && context.Applier != null && !context.Seeded) context.Applier.DrawSeed();
+                    made.Add((t, null));
+                    continue;
+                }
                 t.EnsureInitialized();
                 var held = t.SnapshotHeld();
                 // A subscriber failure in an inline dispatch is captured, so the remaining targets are still applied (rule 6).
@@ -1862,6 +1888,7 @@ namespace Jbltx.Ugas.Runtime
                     try { one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context); }
                     catch (Exception e) { dispatchFail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 }
+                else if (effect.HasExecution && context.Applier != null && !context.Seeded) context.Applier.DrawSeed();
                 made.Add((t, one));
                 // Its events are dispatched before the next begins, even inside an open operation (a tick, a task, a
                 // flush); events an unfinished outer operation held before it stay held.
@@ -3491,6 +3518,9 @@ namespace Jbltx.Ugas.Runtime
                 var e = r.Effect;
                 if (e == null) continue;
                 // A record carries Stream exactly when its effect has an execution (§14.3.6).
+                // Says it has one and holds none: refused, else a replacement seed would be drawn silently.
+                if (r.HasStream == true && !r.Stream.HasValue)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' says it has a Stream and holds none (§14.3.6, §14.4.1).");
                 if (r.Stream.HasValue && !e.HasExecution)
                     throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has a Stream; its effect has no execution (§14.3.6, §14.4.1).");
                 if (!r.Stream.HasValue && r.HasStream == false && e.HasExecution)
