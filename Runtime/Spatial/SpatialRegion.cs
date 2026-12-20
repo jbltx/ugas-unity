@@ -215,8 +215,9 @@ namespace Jbltx.Ugas.Spatial
             Part(gc);
             if (gc == null) return; // destroyed while inside: its effects went with it
             gc.RegionTransitions++;
+            gc.RegionExits++;
             try { RemoveApplied(gc, handles, ref first); }
-            finally { if ((object)gc != null) gc.RegionTransitions--; }
+            finally { if ((object)gc != null) { gc.RegionTransitions--; gc.RegionExits--; } }
         }
 
         private static void RemoveApplied(UgasController gc, List<long> handles, ref ExceptionDispatchInfo first)

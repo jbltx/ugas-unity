@@ -1159,6 +1159,10 @@ namespace Jbltx.Ugas.Runtime
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
         }
 
+        // The serial of the instance RestoreGenerated inserts, taken before anything else can be applied.
+        private bool _takeGeneratedSerial;
+        private long _generatedSerial;
+
         /// <summary>
         /// §14.4 step 4: generates a region's <c>GrantedTags</c> effect again for a restored membership, as a restore
         /// does (no event). Returns the instance's identity, or 0.
@@ -1166,9 +1170,12 @@ namespace Jbltx.Ugas.Runtime
         internal long RestoreGenerated(GameplayEffectDefinition effect, int instigatorId)
         {
             if (effect == null) return 0;
-            int count = _active.Count;
-            RestoreActive(effect, 1, false, -1.0, double.PositiveInfinity, 0, 1, null, instigatorId, null, Array.Empty<float>());
-            return _active.Count > count ? _active[_active.Count - 1].Serial : 0;
+            // The recalculation that ends the restore may apply other effects: take the serial as the instance is inserted.
+            _generatedSerial = 0;
+            _takeGeneratedSerial = true;
+            try { RestoreActive(effect, 1, false, -1.0, double.PositiveInfinity, 0, 1, null, instigatorId, null, Array.Empty<float>()); }
+            finally { _takeGeneratedSerial = false; }
+            return _generatedSerial;
         }
 
         /// <summary>
@@ -1195,6 +1202,7 @@ namespace Jbltx.Ugas.Runtime
             a.ActivationOrder = World.NextActivationOrder();
             _active.Add(a);
             _restoredSerials.Add(a.Serial);
+            if (_takeGeneratedSerial) { _generatedSerial = a.Serial; _takeGeneratedSerial = false; }
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             // §14.4 step 3: a restored running instance holds its grants again, each under its saved handle.

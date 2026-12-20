@@ -886,11 +886,13 @@ namespace Jbltx.Ugas.Runtime
                 a.Level = Level;
                 a.Duration = Duration;
                 a.ExpiresAt = ExpiresAt;
-                a.Source = Source;
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
                 a.PendingCapture = PendingCapture;
-                a.KeptSourceValues = KeptSourceValues;
+                // A source destroyed during the commit stays destroyed: keep the values it left (§9.4.2, §14.3.2).
+                if (KeptSourceValues != null || a.KeptSourceValues == null || !ReferenceEquals(a.Source, Source))
+                    a.KeptSourceValues = KeptSourceValues;
+                a.Source = Source;
             }
         }
 
@@ -1583,6 +1585,10 @@ namespace Jbltx.Ugas.Runtime
             // Refuse before touching any state, so the caller can catch it and the enclosing operation carries on.
             if (_effects.OperationInProgress)
                 throw new UgasException("CaptureSnapshot was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation), where the current instant is not settled (§14.3.1). Capture after the outer call returns, or from a post-commit event callback.");
+            // A region exit removes its membership before its instances: a capture from a removal handler would save
+            // the instances still to be removed without the region that owns them, so it is refused (§14.4).
+            if (RegionExits > 0)
+                throw new UgasException("CaptureSnapshot cannot run while a region exit on this controller is in progress. Capture after the region evaluation returns.");
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
             _effects.CloseInstant();
@@ -1947,6 +1953,9 @@ namespace Jbltx.Ugas.Runtime
 
         // The region entries and exits (§17.4) in progress on this controller; a restore is refused while any is.
         internal int RegionTransitions;
+
+        // The region exits (§17.4) in progress on this controller; a capture is refused while any is.
+        internal int RegionExits;
 
         // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
         private bool _restoring;

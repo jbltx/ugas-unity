@@ -386,5 +386,47 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(record.SourceLastValues, Is.Not.Null);
             Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f), "the original source's kept value");
         }
+
+        private sealed class DestroySourceThenFailCalc : IExecutionCalculation
+        {
+            public UgasController Source;
+
+            public void Execute(ExecutionContext context)
+            {
+                typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(Source, null);
+                throw new System.InvalidOperationException("fail the commit");
+            }
+        }
+
+        // A source destroyed during a commit that rolls back stays destroyed, so its kept values survive the rollback.
+        [Test]
+        public void SourceDestroyedInARolledBackCommit_KeepsItsValues()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var e = Anthem();
+            ally.ApplyEffect(e, 1, bard);
+
+            var cost = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(cost);
+            cost.Populate("Song.Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            cost.SetExecutionClass("DestroyThenFail");
+            var song = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(song);
+            song.Populate("Song", new AbilityTagSet(), null, null, null);
+            song.BindEffects(cost, null);
+            ally.RegisterExecution("DestroyThenFail", new DestroySourceThenFailCalc { Source = bard });
+            ally.GrantAbility(song);
+
+            ally.BeginActivation("A", "Song");
+            try { ally.ResolveActivation("A", true); } catch (System.InvalidOperationException) { }
+            Assert.That(ally.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected), "the commit rolled back");
+            Object.DestroyImmediate(bard.gameObject);
+
+            var record = ally.CaptureSnapshot().ActiveEffects.Find(r => r.Effect == e);
+            Assert.That(record.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f));
+        }
 }
 }

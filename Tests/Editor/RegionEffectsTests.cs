@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Scene;
 using Jbltx.Ugas.Spatial;
@@ -870,6 +871,89 @@ namespace Jbltx.Ugas.Tests.Editor
             var doc = Conformance.SnapshotDocument.Write(gc, snap, c => c == gc ? "A" : "B");
             var written = (Dictionary<string, object>)((List<object>)doc["ActiveEffects"]).Find(o => (string)((Dictionary<string, object>)o)["EffectClass"] == "GE_Mud");
             Assert.That(written.TryGetValue("InstigatorGC", out var ig) ? ig : null, Is.EqualTo("B"));
+        }
+
+        // A capture from a removal handler during a region exit would save the region's other instances without
+        // their membership, so it is refused.
+        [Test]
+        public void CaptureFromRegionExitHandler_IsRefused()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var a = Effect("GE_A", DurationPolicy.Infinite);
+            var b = Effect("GE_B", DurationPolicy.Infinite);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { a, b }, "Zone.Mud"), Vector3.zero);
+            world.Tick();
+            UgasException refused = null;
+            bool tried = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (tried || e.Kind != EffectEventKind.Removed) return;
+                tried = true;
+                try { gc.CaptureSnapshot(); }
+                catch (UgasException x) { refused = x; }
+            };
+
+            gc.transform.position = new Vector3(100f, 0f, 0f);
+            world.Tick();
+
+            Assert.That(tried, Is.True);
+            Assert.That(refused, Is.Not.Null, "a capture during a region exit is refused");
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "the exit still removes every instance");
+        }
+
+        private sealed class ApplyOnTagMagnitude : IMagnitudeCalculation
+        {
+            public UgasController Gc;
+            public GameplayEffectDefinition Other;
+            public bool Applied;
+
+            public float Calculate(MagnitudeCalculationContext c)
+            {
+                if (!Applied && Gc.OwnedTags.HasTag("Zone.Mud")) { Applied = true; Gc.ApplyEffect(Other); }
+                return 1f;
+            }
+        }
+
+        // A restored membership tracks its regenerated GrantedTags instance, even when the recalculation that
+        // follows applies another effect.
+        [Test]
+        public void RestoredMembership_TracksTheGeneratedInstance_WhenRecalculationAppliesAnother()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition>(), "Zone.Mud"), Vector3.zero);
+            world.Tick();
+            var snap = gc.CaptureSnapshot();
+
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Stats", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Attack", DefaultBaseValue = 1f, Category = AttributeCategory.Statistic } });
+            var fresh = Actor("B", new Vector3(50f, 0f, 0f));
+            fresh.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            world.Register(fresh);
+            var other = Effect("GE_Other", DurationPolicy.Infinite, "State.Other");
+            var mmc = new ApplyOnTagMagnitude { Gc = fresh, Other = other };
+            fresh.RegisterMagnitudeCalculation("ApplyOnTag", mmc);
+            var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(custom);
+            custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "ApplyOnTag" } } },
+                null, null, null);
+            fresh.ApplyEffect(custom);
+            Assert.That(mmc.Applied, Is.False, "precondition: outside the region nothing is applied");
+            var snap2 = fresh.CaptureSnapshot();
+            snap2.Regions.AddRange(snap.Regions);
+            fresh.RestoreSnapshot(snap2);
+            Assert.That(mmc.Applied, Is.True, "precondition: the recalculation applied another effect");
+
+            world.Tick();
+
+            Assert.That(fresh.OwnedTags.HasTag("Zone.Mud"), Is.False, "exit removes the regenerated tags instance");
+            Assert.That(fresh.OwnedTags.HasTag("State.Other"), Is.True, "the unrelated effect stays");
         }
 }
 }
