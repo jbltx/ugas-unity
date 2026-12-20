@@ -31,6 +31,9 @@ namespace Jbltx.Ugas.Runtime
         // Absolute schedule on the effects clock (§9.3 rule 1: the schedule runs from activation).
         /// <summary>When this instance became active (or, after a v1 snapshot migration, its schedule anchor).</summary>
         public double ActivatedAt;
+        // The rounding error of ActivatedAt when a RunInSequence successor starts at its predecessor's compensated
+        // end: its periodic executions and its expiry are summed from the exact start (see Deadline).
+        internal double ActivatedAtError;
         /// <summary>When a HasDuration instance ends; +Infinity for Infinite or not-yet-active (queued) instances.</summary>
         public double ExpiresAt = double.PositiveInfinity;
         // The rounding error of ExpiresAt (exact expiry ~ ExpiresAt + ExpiresAtError) when it ends a chain of
@@ -55,8 +58,8 @@ namespace Jbltx.Ugas.Runtime
             {
                 if (!(Period > 0)) return double.PositiveInfinity;
                 return double.IsNaN(FirstExecutionAt)
-                    ? ActivatedAt + (ScheduledExecutions + 1) * Period
-                    : FirstExecutionAt + ScheduledExecutions * Period;
+                    ? new Deadline(ActivatedAt, ActivatedAtError).PlusTimes(ScheduledExecutions + 1L, Period).Value
+                    : Deadline.At(FirstExecutionAt).PlusTimes(ScheduledExecutions, Period).Value;
             }
         }
 
@@ -155,6 +158,7 @@ namespace Jbltx.Ugas.Runtime
             Level = 1;
             HasDuration = false;
             ActivatedAt = 0;
+            ActivatedAtError = 0;
             ExpiresAt = double.PositiveInfinity;
             ExpiresAtError = 0;
             Period = 0;

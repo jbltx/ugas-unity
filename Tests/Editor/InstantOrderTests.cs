@@ -632,5 +632,49 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(many.GetCurrentValue("MaxHealth"), Is.EqualTo(one.GetCurrentValue("MaxHealth")));
             Assert.That(expiredOne, Is.EqualTo(99), "the last instance expires at 10, the end of the tick: still pending");
         }
-    }
+    
+        // Review: periodic RunInSequence instances (duration = period = 0.1) execute at their end, so the instant of
+        // each expiry is processed at the execution's due time. Promotion must still start the successor from the
+        // predecessor's compensated end, so the chain ends alike for one tick and many (§9.3 rules 3 and 7).
+        [Test]
+        public void PeriodicRunInSequenceChain_ExpiresAlikeForOneTickAndManyTicks()
+        {
+            var one = NewController();
+            var many = NewController();
+            var seqOne = Effect("Seq", DurationPolicy.HasDuration, "Health", -0.5f, duration: 0.1f, period: 0.1,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            var seqMany = Effect("Seq", DurationPolicy.HasDuration, "Health", -0.5f, duration: 0.1f, period: 0.1,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            int expiredOne = 0, expiredMany = 0, execOne = 0, execMany = 0;
+            one.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredOne++; if (e.Kind == EffectEventKind.Executed) execOne++; };
+            many.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredMany++; if (e.Kind == EffectEventKind.Executed) execMany++; };
+            for (int i = 0; i < 100; i++) { one.ApplyEffect(seqOne); many.ApplyEffect(seqMany); }
+
+            one.Tick(10f);
+            for (int i = 0; i < 100; i++) many.Tick(0.1f);
+
+            Assert.That(expiredMany, Is.EqualTo(expiredOne));
+            Assert.That(execMany, Is.EqualTo(execOne));
+            Assert.That(expiredOne, Is.EqualTo(99), "the last instance expires at 10, the end of the tick: still pending");
+        }
+
+        // Periodic execution deadlines are absolute (activation + k * period): one tick and many execute alike.
+        [Test]
+        public void LongPeriodic_ExecutesAlikeForOneTickAndManyTicks()
+        {
+            var one = NewController();
+            var many = NewController();
+            int execOne = 0, execMany = 0;
+            one.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Executed) execOne++; };
+            many.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Executed) execMany++; };
+            one.ApplyEffect(Effect("Tick", DurationPolicy.Infinite, "Health", -0.1f, period: 0.1));
+            many.ApplyEffect(Effect("Tick", DurationPolicy.Infinite, "Health", -0.1f, period: 0.1));
+
+            one.Tick(10f);
+            for (int i = 0; i < 100; i++) many.Tick(0.1f);
+
+            Assert.That(execMany, Is.EqualTo(execOne));
+            Assert.That(execOne, Is.EqualTo(99), "the execution at 10 is at the end of the tick: still pending");
+        }
+}
 }

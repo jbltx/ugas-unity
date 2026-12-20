@@ -74,6 +74,8 @@ namespace Jbltx.Ugas.Runtime
 
         // Set while a timed wait's continuation runs: a nested CloseInstant / Tick(0) leaves the instant to it.
         internal int WaitDepth;
+        // The compensated deadline of the timed wait whose continuation is running; null outside one.
+        internal Deadline? RunningWaitDue;
         internal bool InWaitContinuation => WaitDepth > 0;
 
         internal long NextActivationOrder() => _nextActivation++;

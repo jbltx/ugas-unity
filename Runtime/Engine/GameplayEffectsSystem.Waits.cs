@@ -12,6 +12,7 @@ namespace Jbltx.Ugas.Runtime
             public int Seq;       // this wait's id (CancelWait)
             public long Order;    // when it began waiting, world-wide (§10.7 rule 8)
             public double Due;    // +Infinity for a condition wait
+            public double DueError; // Due's rounding error (see Deadline): a wait chained from this one starts there
             public Func<bool> Condition;
             public Action OnDone;
         }
@@ -37,7 +38,11 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal int ScheduleWait(double duration, Action onDue)
         {
-            var w = new Wait { Seq = _nextWaitSeq++, Order = World.NextWaitOrder(), Due = Now + duration, OnDone = onDue };
+            // Inside a timed wait's continuation, Now is that wait's deadline: start from its compensated value, so a
+            // chain of waits ends where the exact sum of their durations rounds, however the clock was split into
+            // ticks (§10.7 rule 7, §9.3 rule 7).
+            var due = (World.RunningWaitDue ?? Deadline.At(Now)).Plus(duration);
+            var w = new Wait { Seq = _nextWaitSeq++, Order = World.NextWaitOrder(), Due = due.Value, DueError = due.Error, OnDone = onDue };
             _waits.Add(w);
             return w.Seq;
         }
@@ -112,8 +117,10 @@ namespace Jbltx.Ugas.Runtime
             if (next == null) return;
             _waits.Remove(next);
             World.WaitDepth++;
+            var outer = World.RunningWaitDue;
+            World.RunningWaitDue = new Deadline(next.Due, next.DueError);
             try { next.OnDone(); }
-            finally { World.WaitDepth--; }
+            finally { World.WaitDepth--; World.RunningWaitDue = outer; }
             AfterEvent();
         }
 

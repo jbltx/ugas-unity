@@ -162,6 +162,31 @@ namespace Jbltx.Ugas.Tests.Editor
             StringAssert.Contains("Applied GE_Hit @0.75", Observe(false));
         }
 
+        // Review: 100 chained WaitDelay(0.1) end at 10 whatever the tick partition: each wait is due at its
+        // predecessor's compensated deadline plus its duration, not at a rounded clock reading (§10.7 rule 7).
+        [Test]
+        public void ChainedWaits_CompleteAlikeForOneTickAndManyTicks()
+        {
+            string Observe(bool tenths)
+            {
+                var gc = Owner();
+                Effect(gc, "GE_Hit", DurationPolicy.Instant, attribute: "Materials", amount: 1f);
+                var tasks = new List<AbilityTaskDefinition>();
+                for (int i = 0; i < 100; i++) tasks.Add(Wait(0.1));
+                tasks.Add(Apply("GE_Hit"));
+                Grant(gc, "GA", tasks.ToArray());
+                gc.TryActivateAbilityByName("GA");
+                if (tenths) for (int i = 0; i < 100; i++) gc.Tick(0.1f);
+                else gc.Tick(10f);
+                string atEnd = $"M={gc.GetBaseValue("Materials")}";
+                gc.Effects.CloseInstant();
+                return atEnd + $"|closed M={gc.GetBaseValue("Materials")}";
+            }
+
+            Assert.That(Observe(false), Is.EqualTo(Observe(true)));
+            Assert.That(Observe(false), Is.EqualTo("M=0|closed M=1"), "the last wait is due at 10, the end of the tick");
+        }
+
         // ---- rule 8: order at one instant ----
 
         [TestCaseSource(nameof(Modes))]
