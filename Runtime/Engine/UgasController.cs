@@ -91,14 +91,16 @@ namespace Jbltx.Ugas.Runtime
             // and during a Tick before the clock moves on.
             _ownedTags.Dispatch = c =>
             {
-                if (HoldNotifications) { _deferred.Add(c); _deferredTagChanges.Add(c); }
+                if (HoldNotifications) { _deferred.Add(c); _deferredPerTarget.Add(c); }
                 else _effects.HoldUntilSettled(c);
             };
             _effects = new GameplayEffectsSystem(this);
             _effects.OnCue += (tag, type, handle) =>
             {
                 var cue = new GameplayCueEvent(tag, type, this, handle);
-                Notify(() => OnGameplayCue?.Invoke(cue));
+                Action n = () => OnGameplayCue?.Invoke(cue);
+                if (HoldNotifications) { _deferred.Add(n); _deferredPerTarget.Add(n); }
+                else n();
             };
         }
 
@@ -1234,8 +1236,8 @@ namespace Jbltx.Ugas.Runtime
         // ungrant requested from inside one is queued; all of it runs, in order, once the outermost settles.
         private int _txDepth;
         private readonly List<Action> _deferred = new List<Action>();
-        // The tag-change notifications among _deferred: an area application may dispatch these per target (§17.3 rule 6).
-        private readonly HashSet<Action> _deferredTagChanges = new HashSet<Action>();
+        // The tag-change and public cue notifications among _deferred: an area application may dispatch these per target (§17.3 rule 6).
+        private readonly HashSet<Action> _deferredPerTarget = new HashSet<Action>();
         private bool _draining;
 
         // §17.3 rule 6: every notification held for this controller before one target's application begins.
@@ -1249,8 +1251,8 @@ namespace Jbltx.Ugas.Runtime
 
         // §17.3 rule 6: dispatches everything this target's application held since `before`, and what those handlers
         // hold in turn, until nothing new is left, so it is complete before the next target begins. Entries held
-        // before the mark stay held. Of the transaction's held list only tag changes run: lifecycle notifications and
-        // requests keep their place in the transaction's order, and a tag change queued behind one waits with it.
+        // before the mark stay held. Of the transaction's held list only tag changes and public cues run: lifecycle notifications and
+        // requests keep their place in the transaction's order, and one queued behind them waits with them.
         private void DispatchHeldSince(HashSet<Action> before, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
         {
             while (_effects.DispatchOneHeldSince(before, ref first) || DispatchOneDeferredSince(before, ref first)) { }
@@ -1263,7 +1265,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 var n = _deferred[i];
                 if (before.Contains(n)) continue;
-                if (!_deferredTagChanges.Remove(n)) return false;
+                if (!_deferredPerTarget.Remove(n)) return false;
                 _deferred.RemoveAt(i);
                 try { n(); }
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
@@ -1306,7 +1308,7 @@ namespace Jbltx.Ugas.Runtime
             finally
             {
                 _deferred.Clear();
-                _deferredTagChanges.Clear();
+                _deferredPerTarget.Clear();
                 _draining = false;
             }
         }

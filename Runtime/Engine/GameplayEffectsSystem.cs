@@ -271,7 +271,14 @@ namespace Jbltx.Ugas.Runtime
         private void QueueCue(string tag, CueNotifyType type, int handle)
         {
             Action n = null;
-            n = () => { _heldCues.Remove(n); OnCue?.Invoke(tag, type, handle); };
+            // In flight from the moment it starts, on every delivery path: a nested cue of its tag waits behind it.
+            n = () =>
+            {
+                _heldCues.Remove(n);
+                _deliveringCues.Add(tag);
+                try { OnCue?.Invoke(tag, type, handle); }
+                finally { _deliveringCues.RemoveAt(_deliveringCues.Count - 1); }
+            };
             if (_batchDepth > 0 || _flushing || HasHeldCue(tag))
             {
                 MoveQueuedCuesToBuffer();
@@ -315,10 +322,8 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var (n, tag) = _cueQueue[0];
                     _cueQueue.RemoveAt(0);
-                    _deliveringCue = tag;
                     try { n(); }
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-                    finally { _deliveringCue = null; }
                 }
             }
             finally { _drainingCues = false; }
@@ -445,13 +450,13 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < _cueQueue.Count; i++) into.Add(_cueQueue[i].n);
         }
 
-        // The tag of the queued cue being delivered right now (§12.4): a later cue of the same tag waits behind it.
-        private string _deliveringCue;
+        // The tags of the cues being delivered right now, nested in order (§12.4): a later cue of one of them waits behind it.
+        private readonly List<string> _deliveringCues = new List<string>();
 
         // §12.4: a loop notification held before the mark with this tag; a later one of the same tag cannot overtake it.
         private bool HeldBefore(string tag, HashSet<Action> before)
         {
-            if (_deliveringCue == tag) return true;
+            if (_deliveringCues.Contains(tag)) return true;
             for (int i = 0; i < _eventBuffer.Count; i++)
                 if (before.Contains(_eventBuffer[i]) && _heldCues.TryGetValue(_eventBuffer[i], out var t) && t == tag) return true;
             for (int i = 0; i < _cueQueue.Count; i++)
@@ -499,10 +504,7 @@ namespace Jbltx.Ugas.Runtime
                 if (before.Contains(n)) continue;
                 if (HeldBefore(tag, before)) break;
                 _cueQueue.RemoveAt(i);
-                var outer = _deliveringCue;
-                _deliveringCue = tag;
-                try { Run(n, ref first); }
-                finally { _deliveringCue = outer; }
+                Run(n, ref first);
                 return true;
             }
             return false;

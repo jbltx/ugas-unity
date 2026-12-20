@@ -414,5 +414,52 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Health(a), Is.EqualTo(90f));
             Assert.That(Health(b), Is.EqualTo(100f), "a's Hit cue handler shielded b before b's turn");
         }
-    }
+    
+        [Test]
+        public void AreaApplication_FromATransactionDrain_DispatchesTheOwnersPublicCuesBeforeTheNextTarget()
+        {
+            // Review PR 124, P2: a public OnGameplayCue forward held by the owner's transaction is part of its application.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0, null, new List<string> { "Cue.Burn" });
+            burn.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(4f), Affiliation = Affiliation.Any });
+            burn.SetApplicationBlockedTags(new List<string> { "State.Shielded" });
+            var def = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(def);
+            def.Populate("Spell", new AbilityTagSet(), null, null, null);
+            caster.GrantAbility(def);
+            caster.OnGameplayCue += cue => { if (cue.CueTag == "Cue.Burn" && cue.Type == CueNotifyType.Add) b.GrantTag("State.Shielded"); };
+            caster.OnActivationAttempt += (attempt, e) => { if (e == ActivationEvent.Pending) caster.ApplyEffectInArea(burn, 1, caster); };
+
+            caster.BeginActivation("A", "Spell");
+
+            Assert.That(caster.Effects.ActiveEffects.Any(x => x.Definition == burn), Is.True);
+            Assert.That(b.Effects.ActiveEffects.Any(x => x.Definition == burn), Is.False, "caster's public cue handler shielded b before b's turn");
+        }
+
+        [Test]
+        public void AreaApplication_FromABufferedAddCue_DoesNotLetItsRemoveOvertakeTheAdd()
+        {
+            // Review PR 124, P2: an Add delivered from the event buffer is in flight, so a nested Remove of its tag waits (§12.4).
+            var provider = new SimpleSpatialProvider();
+            var a = Combatant("a", Vector3.zero, provider);
+            var trigger = Effect("Trigger", DurationPolicy.Infinite, 0, null, null);
+            var aura = Effect("Aura", DurationPolicy.Infinite, 0, null, new List<string> { "Cue.Aura" });
+            var zap = Effect("Zap", DurationPolicy.Infinite, 0, new List<string> { "State.Zapped" }, null);
+            zap.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(1f), Affiliation = Affiliation.Any });
+            ActiveGameplayEffect auraInstance = null;
+            // Applied from an effect-event flush, the aura's Add joins the event buffer.
+            a.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Applied && e.EffectName == "Trigger") auraInstance = a.ApplyEffect(aura); };
+            a.OwnedTags.OnTagChanged += (tag, present) => { if (present && tag == a.TagRegistry.Find("State.Zapped")) a.RemoveEffect(auraInstance.Handle); };
+            var seen = new List<CueNotifyType>();
+            a.Effects.OnCue += (tag, type, handle) => { if (tag == "Cue.Aura" && type == CueNotifyType.Add) a.ApplyEffectInArea(zap, 1, a); };
+            a.Effects.OnCue += (tag, type, handle) => { if (tag == "Cue.Aura") seen.Add(type); };
+
+            a.ApplyEffect(trigger);
+
+            Assert.That(auraInstance, Is.Not.Null);
+            Assert.That(seen, Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove }));
+        }
+}
 }
