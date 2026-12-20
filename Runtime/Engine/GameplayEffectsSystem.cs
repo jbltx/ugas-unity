@@ -326,6 +326,8 @@ namespace Jbltx.Ugas.Runtime
         internal bool Departed;
         // The shared world a destroyed controller left, so a scene with no instance left still knows its clock.
         internal UgasWorld LeftWorld;
+        // When it departed, in the order of every departure: the last one of a scene tells the scene's clock.
+        internal long DepartureOrder;
 
         internal void BeginOp() => _opDepth++;
 

@@ -40,7 +40,7 @@ namespace Jbltx.Ugas.Tests.Editor
         private GameplayEffectDefinition _buff, _hit;
         private SceneDefinition _scene;
 
-        private LoadedScene Setup(UgasWorld clock, UgasSpatialWorld world, List<SceneRegionPlacement> regions = null)
+        private LoadedScene Setup(UgasWorld clock, UgasSpatialWorld world, List<SceneRegionPlacement> regions = null, Jbltx.Ugas.Input.UgasLocalPlayers players = null)
         {
             var set = New<AttributeSetDefinition>();
             SpecEntityMapper.PopulateAttributeSet(set,
@@ -67,7 +67,7 @@ namespace Jbltx.Ugas.Tests.Editor
                     new ScenePlacement { Controller = _config, InstanceId = "b", HasPosition = false },
                 },
                 regions ?? new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
-            var loaded = SceneLoader.Load(_scene, world, null, (p, gc) => clock.Add(gc));
+            var loaded = SceneLoader.Load(_scene, world, players, (p, gc) => clock.Add(gc));
             _scenes.Add(loaded);
             return loaded;
         }
@@ -426,5 +426,85 @@ namespace Jbltx.Ugas.Tests.Editor
             foreach (var gc in new List<UgasController>(scene.Instances)) Object.DestroyImmediate(gc.gameObject);
             Assert.That(scene.CaptureWorld().Time, Is.EqualTo(3.0).Within(1e-9));
         }
-    }
+    
+        [Test]
+        public void AControlChangedListenerThatSpawnsDoesNotAbortTheCommit()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var players = new Jbltx.Ugas.Input.UgasLocalPlayers();
+            var scene = Setup(clock, world, null, players);
+            players.SetControlled(0, scene.Instance("a"));
+            var save = scene.CaptureWorld();
+            bool spawned = false;
+            players.ControlChanged += (_, __, ___) =>
+            {
+                if (spawned) return;
+                spawned = true;
+                var go = new GameObject("late");
+                _spawned.Add(go);
+                var late = go.AddComponent<UgasController>();
+                clock.Add(late);
+                scene.AddSpawned("late", late, "Soldier", anchored: false);
+            };
+
+            LoadedScene next = null;
+            Assert.DoesNotThrow(() => next = Load(save, scene, clock));
+            Assert.That(spawned, Is.True);
+            Assert.That(next.Instance("a"), Is.Not.Null);
+        }
+
+        [Test]
+        public void AMissingCaptureReadsItsSourceInItsSavedStateWhereverItIsListed()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var aura = New<GameplayEffectDefinition>();
+            aura.Populate("Aura", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Strength", Operation = ModifierOp.Add, Magnitude = new MagnitudeDefinition
+                {
+                    Type = MagnitudeType.AttributeBased, BackingAttribute = "Dexterity", Source = MagnitudeSource.Source, Coefficient = 1f, Snapshot = true,
+                } } }, null, null, null);
+            var a = scene.Instance("a");
+            var b = scene.Instance("b");
+            b.SetBaseValue("Dexterity", 40f);
+            b.RecalculateAttributes();
+            a.ApplyEffect(aura, 1, b);
+            float strength = a.GetCurrentValue("Strength");
+            var save = scene.CaptureWorld();
+            var records = save.Instances[0].Snapshot.ActiveEffects;
+            for (int i = 0; i < records.Count; i++) { var r = records[i]; r.CapturedMagnitudes = null; records[i] = r; }
+
+            var next = Load(save, scene, clock);
+            Assert.That(next.Instance("a").GetCurrentValue("Strength"), Is.EqualTo(strength).Within(1e-4f),
+                "b, listed after a, is read in its saved state");
+        }
+
+        [Test]
+        public void ARecordWithNoHandleIsRefused()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            scene.Instance("a").ApplyEffect(_buff);
+            var save = scene.CaptureWorld();
+            var records = save.Instances[0].Snapshot.ActiveEffects;
+            var r = records[0]; r.Handle = 0; records[0] = r;
+            var ex = Assert.Throws<SnapshotRefusedException>(() => SceneLoader.LoadWorld(save, scene, clock, n => n == "Soldier" ? _config : null, n => n == "Camp"));
+            Assert.That(ex.Reason, Is.EqualTo("malformed"));
+            Assert.That(scene.Instance("a"), Is.Not.Null, "nothing changed");
+        }
+
+        [Test]
+        public void AWorldWhoseInstancesMovedClocksThenWereDestroyedWritesTheNewClock()
+        {
+            var first = new UgasWorld();
+            var scene = Setup(first, new UgasSpatialWorld());
+            scene.CaptureWorld();
+            var second = new UgasWorld();
+            foreach (var gc in scene.Instances) second.Add(gc);
+            second.Tick(7f);
+            foreach (var gc in new List<UgasController>(scene.Instances)) Object.DestroyImmediate(gc.gameObject);
+            Assert.That(scene.CaptureWorld().Time, Is.EqualTo(7.0).Within(1e-9));
+        }
+}
 }

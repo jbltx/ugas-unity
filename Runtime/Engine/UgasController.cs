@@ -106,6 +106,10 @@ namespace Jbltx.Ugas.Runtime
 
         // The world this controller was on before it was destroyed (its own world if it never left one).
         internal UgasWorld DepartedWorld => _effects == null ? null : _effects.LeftWorld ?? _effects.World;
+        internal long DepartureOrder => _effects == null ? 0 : _effects.DepartureOrder;
+
+        // A world load restores every instance before any takes the Snapshot captures its records did not carry.
+        internal bool DeferRestoreCaptures;
         private Dictionary<string, float> _valuesAtDestroy;
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.
@@ -2147,7 +2151,7 @@ namespace Jbltx.Ugas.Runtime
                 // Restore is done: start the looping cues of the restored effects (§14.4, §12.4), even when a
                 // deferred callback drained by EndTx throws, so the restored effects never stay cue-less.
                 try { EndTx(); }
-                finally { if (restored) _effects.StartRestoredCues(); }
+                finally { if (restored && !DeferRestoreCaptures) _effects.StartRestoredCues(); }
             }
         }
 

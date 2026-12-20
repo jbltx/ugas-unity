@@ -150,14 +150,20 @@ namespace Jbltx.Ugas.Scene
         // instance left reads the clock it was last seen on: the one its instances shared, kept by each as it departed.
         private UgasWorld SharedClock(out List<Entry> alive)
         {
-            UgasWorld clock = null;
+            UgasWorld clock = null, departed = null;
+            long lastDeparture = long.MinValue;
             alive = new List<Entry>();
             foreach (var e in _entries)
             {
                 if (e.Gc == null)
                 {
-                    // Destroyed: no longer in the world, but it tells which clock the world is on.
-                    if (_clock == null && !ReferenceEquals(e.Gc, null)) _clock = e.Gc.DepartedWorld;
+                    // Destroyed: no longer in the world, but the last one to go tells which clock the world was on
+                    // then, wherever UgasWorld.Add had moved the instances since the last capture.
+                    if (!ReferenceEquals(e.Gc, null) && e.Gc.DepartedWorld != null && e.Gc.DepartureOrder > lastDeparture)
+                    {
+                        lastDeparture = e.Gc.DepartureOrder;
+                        departed = e.Gc.DepartedWorld;
+                    }
                     continue;
                 }
                 alive.Add(e);
@@ -167,7 +173,8 @@ namespace Jbltx.Ugas.Scene
                     throw new InvalidOperationException("A world capture needs every instance on one clock (§9.3 rule 4): add them to one UgasWorld.");
             }
             if (clock != null) _clock = clock;
-            return clock ?? _clock;
+            else if (departed != null) _clock = departed;
+            return _clock;
         }
 
         // The world this scene held is replaced by a world load: nothing of it is left here, and Unload does nothing.
@@ -262,8 +269,17 @@ namespace Jbltx.Ugas.Scene
 
                 // Restored once every instance exists, so an InstigatorGC names an instance of the save wherever it
                 // stands in Instances (rule 8).
+                // The Snapshot captures a record did not carry are taken once every instance is restored: a source
+                // listed later is read in its saved state, not its configuration's (§9.4.2, §14.4).
+                foreach (var gc in created) gc.DeferRestoreCaptures = true;
                 for (int i = 0; i < plan.Count; i++)
                     created[i].RestoreSnapshot(ForLoad(save.Instances[i].Snapshot, created[i], byId));
+                foreach (var gc in created) gc.RecalculateAttributes();
+                foreach (var gc in created)
+                {
+                    gc.DeferRestoreCaptures = false;
+                    gc.Effects.StartRestoredCues();
+                }
 
                 // §14.3.5: the restored running instances of every controller rank by their saved ActivationOrder.
                 var ranked = new List<KeyValuePair<long, ActiveGameplayEffect>>();
@@ -293,20 +309,23 @@ namespace Jbltx.Ugas.Scene
             // with no exit, and no player controls it.
             var world = current.World;
             var players = current.LocalPlayers;
+            // Copies, taken before any listener runs: a listener may add to or unload `current` while the load commits.
+            var instances = new List<UgasController>(current.Instances);
+            var regions = new List<SpatialRegion>(current.Regions);
             var ending = new List<UgasController>();
-            foreach (var gc in current.Instances) if (gc != null) ending.Add(gc);
-            foreach (var gc in current.Instances) Committed(() => players?.Release(gc));
+            foreach (var gc in instances) if (gc != null) ending.Add(gc);
+            foreach (var gc in instances) Committed(() => players?.Release(gc));
             foreach (var gc in ending)
             {
                 Committed(() => world?.Unregister(gc));
-                foreach (var region in current.Regions) Committed(() => region.DetachEndingMember(gc));
+                foreach (var region in regions) Committed(() => region.DetachEndingMember(gc));
             }
             clock.ReplaceMembersForWorldLoad(staged, save.Time);
             foreach (var gc in ending) Committed(() => DestroyController(gc));
             Committed(() => ReleasePlayerIndices(world, current));
 
             var next = new LoadedScene(world, players) { Definition = current.Definition, _clock = clock };
-            foreach (var region in current.Regions) next.AddRegion(region);
+            foreach (var region in regions) next.AddRegion(region);
             if (current.Definition != null) foreach (var sp in current.Definition.SpawnPoints) next.AddSpawnPoint(sp);
             current.HandOver();
 
@@ -440,6 +459,9 @@ namespace Jbltx.Ugas.Scene
 
                 foreach (var r in entry.Snapshot.ActiveEffects)
                 {
+                    // gc_snapshot.json: every record has its Handle; a load ranks and binds records by it.
+                    if (r.Handle <= 0)
+                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has an effect record with no Handle (§14.3).");
                     if (!IsRunning(r)) continue;
                     if (r.ActivationOrder == null)
                         throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a running record with no ActivationOrder (§14.3.5).");

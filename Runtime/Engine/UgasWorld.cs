@@ -148,6 +148,8 @@ namespace Jbltx.Ugas.Runtime
             alone.Attach(system);
         }
 
+        private static long s_departures;
+
         // Destroyed members whose removal waits for the operation in progress to settle.
         private readonly List<GameplayEffectsSystem> _departing = new List<GameplayEffectsSystem>();
 
@@ -156,6 +158,7 @@ namespace Jbltx.Ugas.Runtime
         internal void Depart(GameplayEffectsSystem system)
         {
             system.Departed = true;
+            system.DepartureOrder = ++s_departures;
             if (system.World != this) return;
             system.LeftWorld = this;
             if (OperationInProgress || InWaitContinuation) { if (!_departing.Contains(system)) _departing.Add(system); }
