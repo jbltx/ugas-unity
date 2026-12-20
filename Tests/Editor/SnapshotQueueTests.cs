@@ -120,7 +120,8 @@ namespace Jbltx.Ugas.Tests.Editor
         public void Restore_UsesQueueIndex_NotRecordOrder()
         {
             var snapshot = CaptureQueueOfThree(Sequence());
-            snapshot.ActiveEffects.Reverse();
+            // The waiting records in reverse: a running record after a waiting one would be malformed (§14.4.1).
+            snapshot.ActiveEffects.Reverse(1, 2);
 
             var gc = NewController();
             gc.RestoreSnapshot(snapshot);
@@ -279,6 +280,14 @@ namespace Jbltx.Ugas.Tests.Editor
             var r = snapshot.ActiveEffects[1];
             r.ExecutionPolicyState = null;
             snapshot.ActiveEffects[1] = r;
+            // Read as a running record, it would also lack the ActivationOrder the others carry (malformed): the
+            // document holds one fault only when none carries one (§14.3.5).
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var x = snapshot.ActiveEffects[i];
+                x.ActivationOrder = null;
+                snapshot.ActiveEffects[i] = x;
+            }
 
             Assert.That(Assert.Throws<SnapshotRefusedException>(() => NewController().RestoreSnapshot(snapshot)).Reason, Is.EqualTo("content-mismatch"));
         }

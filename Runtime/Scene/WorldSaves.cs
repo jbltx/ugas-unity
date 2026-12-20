@@ -132,7 +132,7 @@ namespace Jbltx.Ugas.Scene
                 // The instant is closed for the whole world above: each controller is read as it stands.
                 var snapshot = e.Gc.CaptureSnapshot(closeInstant: false);
                 snapshot.OwnerActorId = e.Id;
-                snapshot.CaptureTimestamp = captureTimestamp ?? 0.0;
+                snapshot.CaptureTimestamp = captureTimestamp;
                 for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
                 {
                     var r = snapshot.ActiveEffects[i];
@@ -457,14 +457,60 @@ namespace Jbltx.Ugas.Scene
         private static bool IsRunning(in ActiveEffectRecord r)
             => !r.ExecutionPolicyState.HasValue || r.ExecutionPolicyState.Value.QueueIndex == 0;
 
+        // §14.4.1 and §14.6: the rules of a world save's form that need no game data (malformed). A world load and an
+        // offline advance (§14.5) both make them.
+        internal static void CheckWorldSaveForm(WorldSave save)
+        {
+            if (double.IsNaN(save.Time) || double.IsInfinity(save.Time) || save.Time < 0)
+                throw new SnapshotRefusedException("malformed", $"World save Time {save.Time} is not a time (§14.6: never negative).");
+            var ids = new HashSet<string>();
+            var orders = new HashSet<long>();
+            foreach (var entry in save.Instances)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.InstanceId))
+                    throw new SnapshotRefusedException("malformed", "World save lists an instance with no InstanceId (§14.6).");
+                if (!ids.Add(entry.InstanceId))
+                    throw new SnapshotRefusedException("malformed", $"World save lists InstanceId '{entry.InstanceId}' twice (§14.4.1).");
+                if (entry.Snapshot == null)
+                    throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has no Snapshot (§14.6).");
+                if (entry.Snapshot.OwnerActorId != entry.InstanceId)
+                    throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' holds a snapshot of '{entry.Snapshot.OwnerActorId}' (§14.6).");
+                if (entry.Rotation.HasValue && !entry.Position.HasValue)
+                    throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a Rotation and no Position (§14.4.1).");
+                long? lastOrder = null;
+                bool sawWaiting = false;
+                foreach (var r in entry.Snapshot.ActiveEffects)
+                {
+                    // gc_snapshot.json: every record has its Handle; a load ranks and binds records by it.
+                    if (r.Handle <= 0)
+                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has an effect record with no Handle (§14.3).");
+                    if (!IsRunning(r))
+                    {
+                        sawWaiting = true;
+                        if (r.ActivationOrder != null)
+                            throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a waiting record with an ActivationOrder (§14.3.5).");
+                        continue;
+                    }
+                    if (sawWaiting)
+                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a running record after a waiting one (§14.3.5).");
+                    if (r.ActivationOrder == null)
+                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a running record with no ActivationOrder (§14.3.5).");
+                    if (!orders.Add(r.ActivationOrder.Value))
+                        throw new SnapshotRefusedException("malformed", $"World save uses ActivationOrder {r.ActivationOrder.Value} twice (§14.3.5).");
+                    if (lastOrder.HasValue && r.ActivationOrder.Value < lastOrder.Value)
+                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has running records out of ActivationOrder (§14.3.5).");
+                    lastOrder = r.ActivationOrder.Value;
+                }
+            }
+        }
+
         // §14.4.1 and §14.6: every check a world save needs, before anything is created. Throws on the first fault.
         private static List<PlannedInstance> CheckWorldSave(WorldSave save, LoadedScene current, UgasWorld clock,
             Func<string, GameplayControllerConfig> configurations, Func<string, bool> scenes)
         {
             if (save.Version != WorldSave.CurrentVersion)
                 throw new SnapshotRefusedException("unsupported-version", $"World save version {save.Version} is not supported (this runtime reads {WorldSave.CurrentVersion}).");
-            if (double.IsNaN(save.Time) || double.IsInfinity(save.Time) || save.Time < 0)
-                throw new SnapshotRefusedException("malformed", $"World save Time {save.Time} is not a time (§14.6: never negative).");
+            CheckWorldSaveForm(save);
 
             string held = LoadedScene.SceneNameOfDefinition(current.Definition);
             if (string.IsNullOrEmpty(save.Scene) || save.Scene != held)
@@ -489,23 +535,10 @@ namespace Jbltx.Ugas.Scene
                 foreach (var p in current.Definition.Placements)
                     if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
 
-            var ids = new HashSet<string>();
             var playerIndices = new Dictionary<int, string>();
-            var orders = new HashSet<long>();
             var plan = new List<PlannedInstance>(save.Instances.Count);
             foreach (var entry in save.Instances)
             {
-                if (entry == null || string.IsNullOrEmpty(entry.InstanceId))
-                    throw new SnapshotRefusedException("malformed", "World save lists an instance with no InstanceId (§14.6).");
-                if (!ids.Add(entry.InstanceId))
-                    throw new SnapshotRefusedException("malformed", $"World save lists InstanceId '{entry.InstanceId}' twice (§14.4.1).");
-                if (entry.Snapshot == null)
-                    throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has no Snapshot (§14.6).");
-                if (entry.Snapshot.OwnerActorId != entry.InstanceId)
-                    throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' holds a snapshot of '{entry.Snapshot.OwnerActorId}' (§14.6).");
-                if (entry.Rotation.HasValue && !entry.Position.HasValue)
-                    throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a Rotation and no Position (§14.4.1).");
-
                 var planned = new PlannedInstance();
                 if (!string.IsNullOrEmpty(entry.Controller))
                 {
@@ -535,30 +568,6 @@ namespace Jbltx.Ugas.Scene
                     && reserved.TryGetValue(planned.Placement.PlayerIndex, out var holder) && !ReferenceEquals(holder, current))
                     throw new InvalidOperationException($"World save entry '{entry.InstanceId}' is the placement of PlayerIndex {planned.Placement.PlayerIndex}, which another scene loaded into this world holds (§11.9, §18.2): unload it first.");
 
-                long? lastOrder = null;
-                bool sawWaiting = false;
-                foreach (var r in entry.Snapshot.ActiveEffects)
-                {
-                    // gc_snapshot.json: every record has its Handle; a load ranks and binds records by it.
-                    if (r.Handle <= 0)
-                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has an effect record with no Handle (§14.3).");
-                    if (!IsRunning(r))
-                    {
-                        sawWaiting = true;
-                        if (r.ActivationOrder != null)
-                            throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a waiting record with an ActivationOrder (§14.3.5).");
-                        continue;
-                    }
-                    if (sawWaiting)
-                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a running record after a waiting one (§14.3.5).");
-                    if (r.ActivationOrder == null)
-                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a running record with no ActivationOrder (§14.3.5).");
-                    if (!orders.Add(r.ActivationOrder.Value))
-                        throw new SnapshotRefusedException("malformed", $"World save uses ActivationOrder {r.ActivationOrder.Value} twice (§14.3.5).");
-                    if (lastOrder.HasValue && r.ActivationOrder.Value < lastOrder.Value)
-                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has running records out of ActivationOrder (§14.3.5).");
-                    lastOrder = r.ActivationOrder.Value;
-                }
                 // The memberships, bound by Name to the regions of the scene the world holds (§14.2, §14.4 step 4).
                 var memberships = new GCSnapshot();
                 memberships.ActiveEffects.AddRange(entry.Snapshot.ActiveEffects);

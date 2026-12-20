@@ -1655,7 +1655,7 @@ namespace Jbltx.Ugas.Runtime
 
             foreach (var set in _sets.Values)
                 foreach (var attr in set.Attributes)
-                    snapshot.Attributes.Add(new AttributeState { Set = set.Name, Name = attr.Name, BaseValue = attr.BaseValue });
+                    snapshot.Attributes.Add(new AttributeState { Set = set.Name, Name = attr.Name, BaseValue = attr.BaseValue, CurrentValue = attr.CurrentValue });
 
             var active = _effects.ActiveEffects;
             for (int i = 0; i < active.Count; i++)
@@ -2050,10 +2050,12 @@ namespace Jbltx.Ugas.Runtime
                 throw new SnapshotRefusedException("unsupported-version", $"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
             var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
+            ValidateRecordOrder(snapshot);
             var queues = ValidateQueues(snapshot, effectHandles);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
+            ValidateRecordContent(snapshot);
             ValidateSourceLastValues(snapshot);
             ValidateRegions(snapshot, effectHandles);
 
@@ -2833,6 +2835,98 @@ namespace Jbltx.Ugas.Runtime
             var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
             foreach (var attr in reads) if (values.TryGetValue(attr, out var v)) kept[attr] = v;
             return kept;
+        }
+
+        /// <summary>
+        /// The check of §14.4.1 that needs only the document and the game data, as an offline advance makes it (§14.5):
+        /// every rule a load checks except those that need the GC restored into (its identity, the sets and attributes it
+        /// registers, a Base Value for each of them, the regions of its world) and except <c>value-mismatch</c> and
+        /// <c>dependency-cycle</c>, which need a restored world. A region that is not resolved is refused only when
+        /// <paramref name="regionsResolved"/> is true (a world save, which names its scene).
+        /// </summary>
+        /// <exception cref="SnapshotRefusedException">The document is refused with its §14.4.1 reason.</exception>
+        internal static void CheckDocument(GCSnapshot snapshot, bool regionsResolved)
+        {
+            if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
+                throw new SnapshotRefusedException("unsupported-version", $"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
+            var effectHandles = PlanEffectHandles(snapshot, out _);
+            ValidateRecordOrder(snapshot);
+            ValidateQueues(snapshot, effectHandles);
+            ValidateGrantHandles(snapshot);
+            ValidateEffectHandles(snapshot);
+            foreach (var r in snapshot.ActiveEffects)
+                if (r.Effect == null)
+                    throw new SnapshotRefusedException("unknown-reference", "Snapshot record names an effect the data does not have (§14.4.1).");
+            ValidateRecordContent(snapshot);
+            ValidateSourceLastValues(snapshot);
+            if (snapshot.Regions.Count == 0) return;
+            var handles = new HashSet<int>(effectHandles);
+            var seen = new HashSet<string>();
+            foreach (var m in snapshot.Regions)
+            {
+                if (m.Region == null)
+                {
+                    if (regionsResolved)
+                        throw new SnapshotRefusedException("unknown-reference", "Snapshot names a region that is not a region of the scene (§14.4.1).");
+                }
+                else if (!seen.Add(m.Region.Name))
+                    throw new SnapshotRefusedException("malformed", $"Snapshot lists region '{m.Region.Name}' twice (§14.4.1).");
+                if (m.AppliedEffects == null) continue;
+                foreach (var h in m.AppliedEffects)
+                    if (!handles.Contains(h))
+                        throw new SnapshotRefusedException("malformed", $"Snapshot region names effect handle {h}, which no record has (§14.4.1).");
+            }
+        }
+
+        // §14.3, §14.3.5, §14.4.1 (malformed): the running records come before the waiting ones; a waiting record has no
+        // period progress and no ActivationOrder; the running records carry an ActivationOrder all or none, ascending.
+        private static void ValidateRecordOrder(GCSnapshot snapshot)
+        {
+            bool sawWaiting = false;
+            int ranked = 0, running = 0;
+            long? lastOrder = null;
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                bool waiting = r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0;
+                if (waiting)
+                {
+                    sawWaiting = true;
+                    if (r.ActivationOrder != null)
+                        throw new SnapshotRefusedException("malformed", "Snapshot waiting record carries an ActivationOrder (§14.3.5, §14.4.1).");
+                    if (r.PeriodElapsed != 0 || r.ExecutionCount != 0)
+                        throw new SnapshotRefusedException("malformed", "Snapshot waiting record has period progress (§14.3.4, §14.4.1).");
+                    continue;
+                }
+                if (sawWaiting)
+                    throw new SnapshotRefusedException("malformed", "Snapshot lists a running record after a waiting one (§14.3, §14.4.1).");
+                running++;
+                if (r.ActivationOrder is long order)
+                {
+                    ranked++;
+                    if (lastOrder.HasValue && order <= lastOrder.Value)
+                        throw new SnapshotRefusedException("malformed", "Snapshot ActivationOrder values repeat or do not ascend along its running records (§14.3.5, §14.4.1).");
+                    lastOrder = order;
+                }
+            }
+            if (ranked != 0 && ranked != running)
+                throw new SnapshotRefusedException("malformed", "Snapshot carries an ActivationOrder on some but not all of its running records (§14.3.5, §14.4.1).");
+        }
+
+        // §14.4.1 (content-mismatch): a record agrees with the definition it names.
+        private static void ValidateRecordContent(GCSnapshot snapshot)
+        {
+            var merged = new HashSet<GameplayEffectDefinition>();
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                var e = r.Effect;
+                if (e == null) continue;
+                if (e.DurationPolicy == DurationPolicy.Instant || (e.DurationPolicy == DurationPolicy.HasDuration) != r.HasDuration)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has another DurationPolicy than its effect (§14.4.1).");
+                if (e.IsPeriodic && !(r.PeriodElapsed >= 0 && r.PeriodElapsed < e.Period.Period))
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has a PeriodElapsed that is not below its Period (§14.4.1).");
+                if (e.ExecutionPolicy == ExecutionPolicy.RunInMerge && !merged.Add(e))
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot holds two records of RunInMerge effect '{e.EffectName}' (§14.4.1).");
+            }
         }
 
         // §14.4.1: a record whose instigator is another GC must keep every Attribute its effect reads by a late

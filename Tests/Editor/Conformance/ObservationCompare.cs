@@ -60,6 +60,33 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Exact(x["outcome"], o, "outcome", where, failures);
                     if (x.TryGetValue("reason", out var reason)) Exact(reason, o, "reason", where, failures);
                     break;
+                case "advance":
+                    Exact(x["outcome"], o, "outcome", where, failures);
+                    if (x.TryGetValue("reason", out var why)) Exact(why, o, "reason", where, failures);
+                    else if ((string)x["outcome"] == "refused" && o.ContainsKey("reason"))
+                        failures.Add($"{where} reason: expected none, got {Show(o["reason"])}");
+                    if (x.TryGetValue("issues_grant_handles", out var issues)) Exact(issues, o, "issues_grant_handles", where, failures);
+                    break;
+                case "missed":
+                {
+                    // One entry per instance, in order; first_at and period within the tolerance, the rest exactly.
+                    var expected = (List<object>)x["list"];
+                    var got = o.TryGetValue("list", out var g) ? g as List<object> : null;
+                    bool same = got != null && got.Count == expected.Count;
+                    for (int i = 0; same && i < expected.Count; i++)
+                    {
+                        var e = (Dictionary<string, object>)expected[i];
+                        var h = (Dictionary<string, object>)got[i];
+                        foreach (var kv in e)
+                        {
+                            h.TryGetValue(kv.Key, out var v);
+                            bool loose = kv.Key == "first_at" || kv.Key == "period";
+                            if (!NumberEquals(kv.Value, v, loose ? Tolerance : 0)) same = false;
+                        }
+                    }
+                    if (!same) failures.Add($"{where} missed: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
+                    break;
+                }
                 case "ungrant":
                     Exact(x["removed"], o, "removed", where, failures);
                     break;

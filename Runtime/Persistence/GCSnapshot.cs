@@ -34,8 +34,11 @@ namespace Jbltx.Ugas.Persistence
         /// <summary>The snapshotted controller's identity.</summary>
         public string OwnerActorId;
 
-        /// <summary>Game/wall-clock time at capture; the reference point for offline advancement (§14.5).</summary>
-        public double CaptureTimestamp;
+        /// <summary>
+        /// The title's clock reading at capture, not tick time: the reference point for offline advancement (§14.5).
+        /// Null: none. An advance writes the reading it is given, or removes it.
+        /// </summary>
+        public double? CaptureTimestamp;
 
         public readonly List<AttributeState> Attributes = new List<AttributeState>();
         public readonly List<ActiveEffectRecord> ActiveEffects = new List<ActiveEffectRecord>();
@@ -88,6 +91,12 @@ namespace Jbltx.Ugas.Persistence
         public string Set;
         public string Name;
         public float BaseValue;
+
+        /// <summary>
+        /// The Current Value at capture, a copy a load may compare (§14.2, §14.4 step 6); null: none. An advance in
+        /// which a record ended or started removes every copy of the document (§14.5).
+        /// </summary>
+        public float? CurrentValue;
     }
 
     /// <summary>

@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Persistence;
+using Jbltx.Ugas.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// Offline duration advancement of a lone snapshot (SPEC §14.5): the advanced document has the structure of live
+    /// play and the Base Values of the capture, and the executions of the gap are listed, not performed.
+    /// </summary>
+    [TestFixture]
+    public class OfflineAdvanceTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private UgasController Controller()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100f, Category = AttributeCategory.Statistic },
+                new AttributeDefinition { Name = "Armor", DefaultBaseValue = 0f, Category = AttributeCategory.Statistic },
+            });
+            var go = new GameObject("gc");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            return gc;
+        }
+
+        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, float period, bool onApplication,
+            ExecutionPolicy execution, string attribute, float amount)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, policy == DurationPolicy.HasDuration ? MagnitudeDefinition.Scalable(duration) : default,
+                period > 0 ? new PeriodDefinition { Period = period, ExecuteOnApplication = onApplication } : default,
+                execution, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(amount) } },
+                null, null, null);
+            return e;
+        }
+
+        [Test]
+        public void ExecutionsOfTheGap_AreListed_NotPerformed()
+        {
+            var gc = Controller();
+            var poison = Effect("Poison", DurationPolicy.HasDuration, 10f, 1f, false, ExecutionPolicy.RunInParallel, "Health", -5f);
+            gc.ApplyEffect(poison, 1);
+            gc.Tick(2.5f);
+            var saved = gc.CaptureSnapshot();
+            Assert.That(saved.Attributes.Find(a => a.Name == "Health").CurrentValue, Is.EqualTo(90f), "a capture writes the CurrentValue copy");
+
+            var advanced = OfflineAdvance.Advance(saved, 5, 1600, out var missed);
+
+            Assert.That(missed, Has.Count.EqualTo(1));
+            Assert.That(missed[0].FirstAt, Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(missed[0].Count, Is.EqualTo(5));
+            Assert.That(missed[0].OnApplication, Is.False);
+            Assert.That(missed[0].Owner, Is.EqualTo(saved.OwnerActorId));
+            var r = advanced.ActiveEffects[0];
+            Assert.That(r.RemainingDuration, Is.EqualTo(2.5).Within(1e-9));
+            Assert.That(r.PeriodElapsed, Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(r.ExecutionCount, Is.EqualTo(2), "no listed execution is counted");
+            Assert.That(advanced.Attributes.Find(a => a.Name == "Health").BaseValue, Is.EqualTo(90f), "Base Values are those of the capture");
+            Assert.That(advanced.Attributes.Find(a => a.Name == "Health").CurrentValue, Is.EqualTo(90f), "no record ended or started: the copy stays");
+            Assert.That(advanced.CaptureTimestamp, Is.EqualTo(1600));
+            Assert.That(saved.ActiveEffects[0].RemainingDuration, Is.EqualTo(7.5).Within(1e-9), "the source document is not changed");
+        }
+
+        [Test]
+        public void AWaitingRecord_StartsWhenItsPredecessorExpires_AndExecutesOnApplication()
+        {
+            var gc = Controller();
+            var burn = Effect("Burn", DurationPolicy.HasDuration, 3f, 1f, true, ExecutionPolicy.RunInSequence, "Health", -5f);
+            gc.ApplyEffect(burn, 1);
+            gc.ApplyEffect(burn, 1);
+            gc.Tick(1f);
+            var saved = gc.CaptureSnapshot();
+
+            var advanced = OfflineAdvance.Advance(saved, 3, null, out var missed);
+
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(missed[0].FirstAt, Is.EqualTo(1).Within(1e-9));
+            Assert.That(missed[0].Count, Is.EqualTo(2));
+            Assert.That(missed[1].FirstAt, Is.EqualTo(2).Within(1e-9));
+            Assert.That(missed[1].Count, Is.EqualTo(2));
+            Assert.That(missed[1].OnApplication, Is.True);
+            Assert.That(advanced.ActiveEffects, Has.Count.EqualTo(1));
+            var r = advanced.ActiveEffects[0];
+            Assert.That(r.ExecutionPolicyState?.QueueIndex, Is.EqualTo(0));
+            Assert.That(r.RemainingDuration, Is.EqualTo(2).Within(1e-9));
+            Assert.That(r.PeriodElapsed, Is.EqualTo(0).Within(1e-9), "an execution was due at the end of the gap");
+            Assert.That(advanced.Attributes.TrueForAll(a => a.CurrentValue == null), "a record ended: every copy is removed");
+            Assert.That(advanced.CaptureTimestamp, Is.Null);
+
+            // The advanced document loads, and the next execution is a whole period later.
+            gc.RestoreSnapshot(advanced);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(90f));
+            gc.Tick(0.5f);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(90f));
+            gc.Tick(1f);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(85f));
+        }
+
+        [Test]
+        public void AnInfinitePeriodicEffect_OverThirtyDays_IsOneEntry()
+        {
+            var gc = Controller();
+            var regen = Effect("Regen", DurationPolicy.Infinite, 0f, 1f, false, ExecutionPolicy.RunInParallel, "Health", 1f);
+            gc.ApplyEffect(regen, 1);
+            gc.Tick(0.5f);
+            var advanced = OfflineAdvance.Advance(gc.CaptureSnapshot(), 2592000, null, out var missed);
+            Assert.That(missed, Has.Count.EqualTo(1));
+            Assert.That(missed[0].Count, Is.EqualTo(2592000));
+            Assert.That(advanced.ActiveEffects[0].PeriodElapsed, Is.EqualTo(0.5).Within(1e-6));
+        }
+
+        [Test]
+        public void AnAdvanceByZero_ChangesNothing()
+        {
+            var gc = Controller();
+            var shield = Effect("Shield", DurationPolicy.HasDuration, 3f, 0f, false, ExecutionPolicy.RunInParallel, "Armor", 20f);
+            gc.ApplyEffect(shield, 1);
+            var saved = gc.CaptureSnapshot();
+            saved.CaptureTimestamp = 1000;
+            var same = OfflineAdvance.Advance(saved, 0, 2000, out var missed);
+            Assert.That(missed, Is.Empty);
+            Assert.That(same.CaptureTimestamp, Is.EqualTo(1000));
+            Assert.That(same.ActiveEffects[0].RemainingDuration, Is.EqualTo(3).Within(1e-9));
+            Assert.That(same.Attributes.Find(a => a.Name == "Armor").CurrentValue, Is.EqualTo(20f));
+        }
+
+        [Test]
+        public void ANegativeOrInfiniteElapsed_IsRefused()
+        {
+            var gc = Controller();
+            var saved = gc.CaptureSnapshot();
+            Assert.Throws<ArgumentOutOfRangeException>(() => OfflineAdvance.Advance(saved, -1, null, out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OfflineAdvance.Advance(saved, double.PositiveInfinity, null, out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OfflineAdvance.Advance(saved, double.NaN, null, out _));
+        }
+
+        [Test]
+        public void AnInvalidDocument_IsRefusedAsALoadRefusesIt()
+        {
+            var gc = Controller();
+            var shield = Effect("Shield", DurationPolicy.HasDuration, 3f, 0f, false, ExecutionPolicy.RunInParallel, "Armor", 20f);
+            gc.ApplyEffect(shield, 1);
+            var saved = gc.CaptureSnapshot();
+            var r = saved.ActiveEffects[0];
+            r.HasDuration = false;
+            saved.ActiveEffects[0] = r;
+            var e = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(saved, 1, null, out _));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+        }
+    }
+}

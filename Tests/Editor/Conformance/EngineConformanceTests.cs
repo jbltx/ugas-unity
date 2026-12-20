@@ -33,7 +33,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E57-a-destruction-does-not-reorder-the-others"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
 
             // Kept source values (draft.22)
-            ["E61-an-advance-refuses-a-record-without-the-kept-source-value"] = "the runtime has no offline advance (§14.5): no advance outcome is observed",
 
             // Random streams of several controllers and of activations, world saves (draft.24)
             ["E62-an-activation-seeds-its-effects"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
@@ -48,12 +47,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E78-a-world-save-holds-each-controllers-streams-and-a-load-continues-them"] = "the runtime has no per-controller or per-effect streams (§9.5, §14.3.6): a world save holds no Stream, and its draws depend on how time is split",
             ["E79-an-instance-loaded-without-a-stream-has-the-stream-of-its-seed"] = "the runtime has no per-controller or per-effect streams (§9.5, §14.3.6): a world save holds no Stream, and its draws depend on how time is split",
             ["E80-a-world-load-puts-a-played-world-back-at-its-save"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the destroyed instance keeps running until the load",
-            ["E83-an-advance-removes-the-copies-of-every-snapshot"] = "the runtime has no offline advance (§14.5): an `advance` of a world save is not made",
-            ["E84-records-that-start-in-the-gap-rank-across-controllers-as-live"] = "the runtime has no offline advance (§14.5): an `advance` of a world save is not made",
-            ["E85-the-list-of-a-world-save-is-one-list-in-activation-order"] = "the runtime has no offline advance (§14.5): an `advance` of a world save is not made",
-            ["E86-a-region-effect-that-expires-in-the-gap-leaves-its-membership"] = "the runtime has no offline advance (§14.5): an `advance` of a world save is not made",
             ["E97-a-cycle-across-two-controllers-refuses-the-world-load"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the world save is loaded",
-            ["E99-an-advance-of-a-world-save-checks-each-instance-against-its-configuration"] = "the runtime has no offline advance (§14.5): an `advance` of a world save is not made",
 
             // Area applications, scene unload (draft.25)
             ["E102-an-area-application-is-made-target-by-target"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",

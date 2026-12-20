@@ -12,9 +12,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
     /// Maps the runtime's in-memory <see cref="GCSnapshot"/> to and from a <c>GCSnapshot</c> document of
     /// <c>schemas/gc_snapshot.json</c> (§14.2) for the core series S. The runtime has no document format of its
     /// own yet, so this is the harness's serializer: it writes what the runtime captured and reads what the runtime
-    /// can restore. It checks nothing that §14.4.1 asks a load to check; a document it cannot express in the runtime's
-    /// snapshot (an unknown name, a missing field) is reported as refused with no reason, and the runtime refuses
-    /// the rest without a §14.4.1 reason either.
+    /// can restore. An effect or ability name the data does not have is refused as <c>unknown-reference</c> (§14.4.1),
+    /// since the in-memory snapshot holds definitions, not names; the runtime makes every other check. A document it
+    /// cannot otherwise express in the runtime's snapshot (a missing field) is reported as refused with no reason.
     /// </summary>
     internal static class SnapshotDocument
     {
@@ -34,7 +34,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// null for one controller, which is <see cref="Owner"/>.</param>
         /// <param name="inWorldSave">The snapshot of a world save (§14.6): its owner and instigators are the InstanceIds
         /// the runtime wrote, and every running record carries its ActivationOrder (§14.3.5).</param>
-        public static Dictionary<string, object> Write(UgasController gc, GCSnapshot snap, Func<UgasController, string> idOf = null, bool inWorldSave = false)
+        /// <param name="activationOrder">A lone snapshot whose running records carry their ActivationOrder: a document
+        /// written in the scenario with them, or advanced from one (§14.3.5, §14.5). A lone capture writes none.</param>
+        public static Dictionary<string, object> Write(UgasController gc, GCSnapshot snap, Func<UgasController, string> idOf = null, bool inWorldSave = false,
+            bool activationOrder = false)
         {
             var doc = new Dictionary<string, object>
             {
@@ -53,7 +56,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     bySet[a.Set] = attrs;
                     sets.Add(new Dictionary<string, object> { ["Name"] = a.Set, ["Attributes"] = attrs });
                 }
-                attrs.Add(new Dictionary<string, object> { ["Name"] = a.Name, ["BaseValue"] = (double)a.BaseValue });
+                var attr = new Dictionary<string, object> { ["Name"] = a.Name, ["BaseValue"] = (double)a.BaseValue };
+                // The CurrentValue copy a capture writes (§14.2), unless an advance removed it (§14.5).
+                if (a.CurrentValue is float current) attr["CurrentValue"] = (double)current;
+                attrs.Add(attr);
             }
             doc["AttributeSets"] = sets;
 
@@ -88,7 +94,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     foreach (var kv in r.SourceLastValues) kept[kv.Key] = (double)kv.Value;
                     d["SourceLastValues"] = kept;
                 }
-                if (inWorldSave && r.ActivationOrder is long order && (!r.ExecutionPolicyState.HasValue || r.ExecutionPolicyState.Value.QueueIndex == 0))
+                if ((inWorldSave || activationOrder) && r.ActivationOrder is long order && (!r.ExecutionPolicyState.HasValue || r.ExecutionPolicyState.Value.QueueIndex == 0))
                     d["ActivationOrder"] = order;
                 if (r.HasDuration) d["RemainingDuration"] = r.RemainingDuration;
                 if (r.Effect.IsPeriodic)
@@ -146,6 +152,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
                 doc["Regions"] = regions;
             }
+            if (snap.CaptureTimestamp is double timestamp) doc["CaptureTimestamp"] = timestamp;
             if (snap.LastEffectHandle != 0) doc["LastEffectHandle"] = snap.LastEffectHandle.ToString(CultureInfo.InvariantCulture);
             if (snap.LastGrantHandle != 0) doc["LastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
             return doc;
@@ -193,6 +200,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         Set = setName,
                         Name = (string)Required(am, "Name", $"an attribute of set '{setName}'"),
                         BaseValue = (float)Scenario.Num(Required(am, "BaseValue", $"an attribute of set '{setName}'")),
+                        CurrentValue = am.TryGetValue("CurrentValue", out var cv) && cv != null ? (float)Scenario.Num(cv) : (float?)null,
                     });
                 }
             }
@@ -203,7 +211,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var r = (Dictionary<string, object>)o;
                 string name = (string)Required(r, "EffectClass", "a record");
                 var effect = world.Effects.TryGetValue(name, out var def) ? def : gc?.ResolveEffect(name);
-                if (effect == null) throw new Unmappable($"no effect named '{name}'");
+                // The document names an effect the data does not have (§14.4.1).
+                if (effect == null) throw new SnapshotRefusedException("unknown-reference", $"no effect named '{name}'");
                 var record = new ActiveEffectRecord
                 {
                     Handle = (int)HandleNumber(Required(r, "Handle", $"record '{name}'")),
@@ -214,11 +223,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     InstanceCount = 1,
                     InstigatorId = instigator,
                 };
-                if (inWorldSave)
-                {
-                    if (r.TryGetValue("InstigatorGC", out var named) && named is string namedGc) record.InstigatorInstanceId = namedGc;
-                    if (r.TryGetValue("ActivationOrder", out var ao) && ao != null) record.ActivationOrder = (long)Scenario.Num(ao);
-                }
+                if (inWorldSave && r.TryGetValue("InstigatorGC", out var named) && named is string namedGc) record.InstigatorInstanceId = namedGc;
+                // §14.3.5: optional in a lone snapshot, for all its running records or none; a restore of one does not read it.
+                if (r.TryGetValue("ActivationOrder", out var ao) && ao != null) record.ActivationOrder = (long)Scenario.Num(ao);
                 // §14.3.2: InstigatorGC names the owner (self-applied) or another GC, which is bound when it exists.
                 if (r.TryGetValue("InstigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != snap.OwnerActorId)
                 {
@@ -263,7 +270,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 var g = (Dictionary<string, object>)o;
                 string name = (string)Required(g, "AbilityClass", "a grant");
-                if (!world.Abilities.TryGetValue(name, out var ability)) throw new Unmappable($"no ability named '{name}'");
+                if (!world.Abilities.TryGetValue(name, out var ability)) throw new SnapshotRefusedException("unknown-reference", $"no ability named '{name}'");
                 snap.GrantedAbilities.Add(new AbilityGrant
                 {
                     Ability = ability,
@@ -287,6 +294,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     snap.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
                 }
             }
+            if (doc.TryGetValue("CaptureTimestamp", out var ts) && ts != null) snap.CaptureTimestamp = Scenario.Num(ts);
             if (doc.TryGetValue("LastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
             if (doc.TryGetValue("LastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);
             return snap;
