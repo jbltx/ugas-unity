@@ -379,10 +379,11 @@ namespace Jbltx.Ugas.Persistence
                 foreach (var x in collected)
                     if (!x.Ended && GameplayEffectsSystem.InInstant(x.NextExecutionAt, t, limit))
                     {
-                        if (x.Count == 0) x.FirstAt = x.NextExecutionAt;
-                        if (x.Period <= GameplayEffectsSystem.TimeResolution(t)) throw UnresolvedPeriod(x.Period, t, elapsed);
+                        double at = x.NextExecutionAt;
+                        if (x.Count == 0) x.FirstAt = at;
                         x.Scheduled++;
                         x.Count++;
+                        if (!(x.NextExecutionAt > at)) throw UnresolvedPeriod(x.Period, at, elapsed);
                     }
                 foreach (var x in collected)
                     if (!x.Ended && GameplayEffectsSystem.InInstant(x.End, t, limit)) Expire(x);
@@ -415,7 +416,7 @@ namespace Jbltx.Ugas.Persistence
             now = target;
             for (int pass = 0; DueAt(now); pass++)
             {
-                if (pass >= MaxCorrection) throw TooManyExecutions(elapsed);
+                if (pass >= MaxCloseInstantPasses) throw UnsettledInstant(now, elapsed);
                 // Once no expiry is due here, each pass runs one execution of every instance still due: the passes
                 // decide nothing but the counts, which are taken at once.
                 bool expiry = false;
@@ -425,7 +426,12 @@ namespace Jbltx.Ugas.Persistence
                 {
                     foreach (var x in runs)
                         if (!x.Ended && x.Period > 0)
+                        {
+                            long before = x.Scheduled;
                             Take(x, k => GameplayEffectsSystem.InInstant(Due(x, k), now, double.PositiveInfinity), elapsed);
+                            // Live play's capture gives up past that many passes (UgasWorld.CloseInstant).
+                            if (x.Scheduled - before > MaxCloseInstantPasses - pass) throw UnsettledInstant(now, elapsed);
+                        }
                     break;
                 }
                 Instant(now, double.PositiveInfinity);
@@ -507,18 +513,22 @@ namespace Jbltx.Ugas.Persistence
         // Well under long.MaxValue, so the count, its adjustment by one or two and the execution on application fit.
         private const double MaxCount = 1L << 62;
 
-        // The steps a count may move from its estimate: rounding moves it by a few, even where the period is near the
-        // clock term; far more means the comparison no longer resolves the period, and the advance is refused.
-        private const int MaxCorrection = 1 << 20;
+        // The passes live play's capture makes to close the instant at the end of the gap before it gives up
+        // (UgasWorld.MaxCloseInstantPasses): one execution of each instance due per pass.
+        private const int MaxCloseInstantPasses = 1000;
 
         private static ArgumentOutOfRangeException TooManyExecutions(double elapsed) =>
             new ArgumentOutOfRangeException("elapsed", elapsed, $"An offline advance lists at most {MaxCount} executions of one instance (§14.5).");
 
-        // A period at or below the time resolution of the clock it runs at: its executions are not told apart, and live
-        // play cannot close an instant that holds them (UgasWorld.CloseInstant gives up). The ratio is not supported.
+        // A period that no longer moves the deadline at the clock it runs at: live play would run that execution forever.
         private static ArgumentOutOfRangeException UnresolvedPeriod(double period, double clock, double elapsed) =>
             new ArgumentOutOfRangeException("elapsed", elapsed,
-                $"A period of {period} is at or below the time resolution at clock {clock}; an offline advance does not support that period to resolution ratio (§14.5).");
+                $"A period of {period} does not advance a deadline at clock {clock}; an offline advance cannot settle it (§14.5).");
+
+        // The instant at the end of the gap holds more executions of one instance than live play's capture closes.
+        private static ArgumentOutOfRangeException UnsettledInstant(double clock, double elapsed) =>
+            new ArgumentOutOfRangeException("elapsed", elapsed,
+                $"The instant at clock {clock} holds more executions than a capture closes in {MaxCloseInstantPasses} passes; live play could not capture it (§14.5).");
 
         // A running record of the document, restored at the load's clock (GameplayEffectsSystem.RestoreActive).
         private static Running Restored(Slot slot, double now)
@@ -556,40 +566,75 @@ namespace Jbltx.Ugas.Persistence
             return x;
         }
 
-        // Counts at once the executions each processed in an instant of its own: an execution whose instant reaches no
-        // other event (another instance's next execution or expiry, its own expiry, the gap's end) decides nothing but
-        // its count, as in live play. The search stops at the first execution whose instant could hold another event,
-        // so the instant loop processes that boundary, and every instant after it, exactly as live play groups it.
+        // Counts at once, per instance, the executions due before a cut C ahead of the next structural event (an
+        // expiry, which may promote a record, or the gap's end). Between structural events the running instances are
+        // fixed, and how executions group into instants changes no count, except where an instant reaches past the cut:
+        // an instant opened at a skipped execution d holds every event due by d + TimeResolution(d), so the cut is taken
+        // where that reach of every skipped execution ends before the first execution left of another instance (an
+        // instant holds one execution of each instance). The instant loop then
+        // processes every instant from the cut exactly as live play groups them. The cost is per structural event and
+        // instance (with a few tries for the cut), not per execution.
         private static void SkipExecutions(List<Running> runs, double target, double elapsed)
         {
+            double limit = double.PositiveInfinity;
+            foreach (var y in runs)
+                if (!y.Ended && y.End < limit) limit = y.End;
+            var periodic = new List<Running>();
             foreach (var x in runs)
+                if (!x.Ended && x.Period > 0) periodic.Add(x);
+            if (periodic.Count == 0) return;
+            var until = new long[periodic.Count];
+            var next = new double[periodic.Count];
+            double cut = double.PositiveInfinity;
+            for (int attempt = 0; attempt < MaxCutAttempts; attempt++)
             {
-                if (x.Ended || !(x.Period > 0)) continue;
-                double limit = x.End;
-                foreach (var y in runs)
+                // The earliest execution left, and the earliest of another instance: an instant holds one execution
+                // of each instance, so a skipped instant can absorb only another instance's execution.
+                double first = double.PositiveInfinity, second = double.PositiveInfinity;
+                int owner = -1;
+                for (int i = 0; i < periodic.Count; i++)
                 {
-                    if (y == x || y.Ended) continue;
-                    if (y.End < limit) limit = y.End;
-                    double next = y.NextExecutionAt;
-                    if (next < limit) limit = next;
+                    var x = periodic[i];
+                    until[i] = Find(x, k =>
+                    {
+                        double d = Due(x, k);
+                        return d < cut && d + GameplayEffectsSystem.TimeResolution(d) < limit && GameplayEffectsSystem.BeforeTarget(d, target);
+                    }, elapsed);
+                    next[i] = Due(x, until[i]);
+                    if (next[i] < first) { second = first; first = next[i]; owner = i; }
+                    else if (next[i] < second) second = next[i];
                 }
-                // Live play processes the execution due at d in the instant at d, which holds every event due by
-                // d + TimeResolution(d) (GameplayEffectsSystem.InInstant); monotone in the execution's index.
-                bool Alone(long k)
+                double latest = double.NegativeInfinity;
+                for (int i = 0; i < periodic.Count; i++)
                 {
-                    double d = Due(x, k);
-                    return d + GameplayEffectsSystem.TimeResolution(d) < limit && GameplayEffectsSystem.BeforeTarget(d, target);
+                    var x = periodic[i];
+                    if (until[i] == x.Scheduled) continue;
+                    double last = Due(x, until[i] - 1);
+                    if (last + GameplayEffectsSystem.TimeResolution(last) >= (i == owner ? second : first)) latest = Math.Max(latest, last);
                 }
-                Take(x, Alone, elapsed);
+                if (double.IsNegativeInfinity(latest))
+                {
+                    for (int i = 0; i < periodic.Count; i++) Commit(periodic[i], until[i], elapsed);
+                    return;
+                }
+                // A skipped instant would reach another instance's execution left: cut before the latest that does.
+                cut = latest;
             }
+            // No cut found: the instant loop processes the next instant as live play does, and tries again after it.
         }
+
+        // The tries for a cut before the instant loop processes one instant of its own.
+        private const int MaxCutAttempts = 16;
 
         // Counts the executions of x from its next one while `due` holds of their index (monotone), doubling then
         // bisecting: bounded whatever the ratio of the period to the clock.
-        private static void Take(Running x, Func<long, bool> due, double elapsed)
+        private static void Take(Running x, Func<long, bool> due, double elapsed) => Commit(x, Find(x, due, elapsed), elapsed);
+
+        // The index of x's first execution from its next one for which `due` fails.
+        private static long Find(Running x, Func<long, bool> due, double elapsed)
         {
             long from = x.Scheduled;
-            if (!due(from)) return;
+            if (!due(from)) return from;
             long room = (long)MaxCount - x.Count;
             long lo = from, step = 1;
             while (true)
@@ -605,8 +650,16 @@ namespace Jbltx.Ugas.Persistence
                 long mid = lo + (hi - lo) / 2;
                 if (due(mid)) lo = mid; else hi = mid;
             }
+            return hi;
+        }
+
+        // Lists x's executions up to index `hi` (excluded).
+        private static void Commit(Running x, long hi, double elapsed)
+        {
+            long from = x.Scheduled;
+            if (hi == from) return;
             double last = Due(x, hi - 1);
-            if (x.Period <= GameplayEffectsSystem.TimeResolution(last)) throw UnresolvedPeriod(x.Period, last, elapsed);
+            if (!(Due(x, hi) > last)) throw UnresolvedPeriod(x.Period, last, elapsed);
             if (x.Count == 0) x.FirstAt = x.NextExecutionAt;
             x.Count += hi - from;
             x.Scheduled = hi;

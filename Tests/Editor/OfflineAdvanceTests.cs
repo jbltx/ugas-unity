@@ -219,6 +219,80 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void APeriodAtTheTimeResolution_AdvancesAsLivePlayRunsIt()
+        {
+            // Live play captures this record (the instant at 0 runs one execution, the next is due at 2e-15) and
+            // advances it: the advance lists what live play performs instead of refusing the period.
+            var gc = Controller();
+            var fast = Effect("Fast", DurationPolicy.Infinite, 0f, 1e-15, false, ExecutionPolicy.RunInParallel, "Health", -1f);
+            gc.ApplyEffect(fast, 1);
+            var saved = gc.CaptureSnapshot();
+            double gap = 1e-14; // what Tick(1e-14f) advances the clock by (GameplayEffectsSystem.ToTime)
+
+            OfflineAdvance.Advance(saved, gap, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(1e-14f);
+            live.CaptureSnapshot();
+            long executed = (long)Math.Round(before - live.GetBaseValue("Health"));
+
+            Assert.That(executed, Is.GreaterThan(0));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        private GCSnapshot SharedPhase(int effects)
+        {
+            var gc = Controller();
+            for (int i = 0; i < effects; i++)
+                gc.ApplyEffect(Effect("R" + i, DurationPolicy.Infinite, 0f, 1.0 / 60, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            return gc.CaptureSnapshot();
+        }
+
+        [TestCase(2)]
+        [TestCase(5)]
+        public void PeriodicEffectsSharingAPeriodAndPhase_AdvanceAsLivePlayCounts(int effects)
+        {
+            var saved = SharedPhase(effects);
+
+            OfflineAdvance.Advance(saved, 60, null, out var missed);
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(60f);
+            live.CaptureSnapshot();
+            long executed = (long)Math.Round(before - live.GetBaseValue("Health"));
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            Assert.That(missed, Has.Count.EqualTo(effects));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [TestCase(2)]
+        [TestCase(5)]
+        [Timeout(60000)]
+        public void PeriodicEffectsSharingAPeriodAndPhase_AdvanceThirtyDaysQuickly(int effects)
+        {
+            // Each instance's next execution is due with the others': the advance counts them per instance between
+            // expiries, not one instant at a time (155 million instants).
+            var saved = SharedPhase(effects);
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 2592000, null, out var missed);
+            watch.Stop();
+            TestContext.Progress.WriteLine($"{effects} effects, 30 days at 60 Hz: {watch.Elapsed.TotalMilliseconds:F1} ms");
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(effects));
+            foreach (var m in missed) Assert.That(m.Count, Is.EqualTo(2592000L * 60));
+        }
+
+        [Test]
         public void AWaitingRecord_StartsWhenItsPredecessorExpires_AndExecutesOnApplication()
         {
             var gc = Controller();
