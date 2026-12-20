@@ -121,6 +121,14 @@ namespace Jbltx.Ugas.Abilities
                         GetString(def.Params, "InputID", GetString(def.Params, "Action", GetString(def.Params, "InputAction", null))),
                         def.TickInterval,
                         def.Priority);
+                case "WaitAny":
+                {
+                    // §10.8: Params.Tasks holds the children (encoded by AbilityTaskDefinition.EncodeTasks).
+                    var defs = AbilityTaskDefinition.DecodeTasks(GetString(def.Params, "Tasks", null));
+                    var children = new List<IAbilityTask>(defs.Count);
+                    for (int i = 0; i < defs.Count; i++) children.Add(Create(defs[i], ctx));
+                    return new WaitAnyTask(children, def.TickInterval, def.Priority);
+                }
                 default:
                     return new NoOpTask(def.Type, def.TickInterval, def.Priority);
             }
