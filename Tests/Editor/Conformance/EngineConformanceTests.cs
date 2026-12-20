@@ -26,11 +26,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             // Controller destruction (draft.22)
             ["E38-removal-cancels-the-activation-before-the-effect-tags-leave"] = "the runtime has no WaitAny task (§10.7), so Strike's wait on a delay or on Item.Sword leaving completes at once and Hit lands at 2",
-            ["E53-a-destroyed-controller-removes-its-queue-and-starts-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
-            ["E54-a-live-source-keeps-its-value-after-the-attempts-are-cancelled"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
-            ["E55-a-supplied-target-that-no-longer-exists"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
-            ["E56-calls-on-a-destroyed-controller-change-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
-            ["E57-a-destruction-does-not-reorder-the-others"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
+            ["E53-a-destroyed-controller-removes-its-queue-and-starts-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the controller's effects or reject later calls on it",
+            ["E54-a-live-source-keeps-its-value-after-the-attempts-are-cancelled"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the controller's effects or reject later calls on it",
+            ["E56-calls-on-a-destroyed-controller-change-nothing"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the controller's effects or reject later calls on it",
 
             // Kept source values (draft.22)
 
@@ -46,7 +44,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): the caster's ability effects stay in the save",
             ["E78-a-world-save-holds-each-controllers-streams-and-a-load-continues-them"] = "the runtime has no per-controller or per-effect streams (§9.5, §14.3.6): a world save holds no Stream, and its draws depend on how time is split",
             ["E79-an-instance-loaded-without-a-stream-has-the-stream-of-its-seed"] = "the runtime has no per-controller or per-effect streams (§9.5, §14.3.6): a world save holds no Stream, and its draws depend on how time is split",
-            ["E80-a-world-load-puts-a-played-world-back-at-its-save"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the destroyed instance keeps running until the load",
+            ["E80-a-world-load-puts-a-played-world-back-at-its-save"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the instance as §4.3 does before the load",
             ["E97-a-cycle-across-two-controllers-refuses-the-world-load"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the world save is loaded",
 
             // Area applications, scene unload (draft.25)
@@ -67,9 +65,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E116-the-controller-applied-to-is-not-tested"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
             ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
 
-            // Removal on application and expiration effects (draft.27, draft.28)
+            // Removal on application (draft.27)
             ["E123-a-cost-that-removes-effects-refuses-the-grant"] = "the runtime does not refuse a configuration grant whose `Cost` or `Cooldown` effect lists `RemoveEffectsWithTags` (§8.3, authoring error since draft.27): the grant is made and activates, as for E110",
-            ["E124-an-expiry-applies-with-the-instigator-it-carries-or-with-none"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

@@ -70,15 +70,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["S74-an-unknown-profile-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
             ["S75-a-stream-state-above-64-bits-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
             ["S76-an-advance-leaves-every-stream-as-saved"] = "the advance lists the executions and leaves the record as saved, but the runtime's snapshot keeps no controller or effect Stream (§14.3.6)",
-
-            // Expiration effects (series F, draft.28)
-            ["S77-an-advance-lists-the-expiration-effects-and-applies-none"] = "the runtime's offline advance returns the missed executions only, not `MissedEvents { Executions, Expirations }` (§14.5, draft.28)",
-            ["F01-immune-after-the-stun"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
-            ["F02-expiry-only"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
-            ["F03-the-level-is-the-instances"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
-            ["F04-execution-expiry-then-application"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
-            ["F05-listed-order-and-a-failure-stops-no-other"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
-            ["F06-the-successor-starts-first"] = "the runtime does not apply `ExpirationEffects` (§9.2, draft.28): an expiry applies nothing",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();

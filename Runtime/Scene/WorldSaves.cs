@@ -56,6 +56,7 @@ namespace Jbltx.Ugas.Scene
         {
             if (gc == null) throw new ArgumentNullException(nameof(gc));
             gc.transform.position = position;
+            gc.HasAnchor = true;
             for (int i = 0; i < _entries.Count; i++)
             {
                 if (!ReferenceEquals(_entries[i].Gc, gc) || _entries[i].Anchored) continue;

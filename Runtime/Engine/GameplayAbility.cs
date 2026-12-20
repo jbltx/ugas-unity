@@ -301,8 +301,8 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Commit phase (§8): apply Cost (Instant) + Cooldown (durational) effects, grant owned tags.</summary>
         protected virtual void Commit(IUgasRuntime runtime)
         {
-            if (Definition.Cost != null) runtime.ApplyEffect(Definition.Cost, Level);
-            if (Definition.Cooldown != null) runtime.ApplyEffect(Definition.Cooldown, Level);
+            if (Definition.Cost != null) ApplyCommitEffect(runtime, Definition.Cost, null);
+            if (Definition.Cooldown != null) ApplyCommitEffect(runtime, Definition.Cooldown, null);
             for (int i = 0; i < _activationOwned.Count; i++) runtime.OwnedTags.AddTag(_activationOwned[i]);
         }
 
@@ -310,9 +310,16 @@ namespace Jbltx.Ugas.Runtime
         protected virtual void Commit(IUgasRuntime runtime, IReadOnlyDictionary<string, float> setByCaller)
         {
             if (!(runtime is UgasController gc)) { Commit(runtime); return; }
-            if (Definition.Cost != null) gc.ApplyEffect(Definition.Cost, Level, null, setByCaller);
-            if (Definition.Cooldown != null) gc.ApplyEffect(Definition.Cooldown, Level, null, setByCaller);
+            if (Definition.Cost != null) ApplyCommitEffect(gc, Definition.Cost, setByCaller);
+            if (Definition.Cooldown != null) ApplyCommitEffect(gc, Definition.Cooldown, setByCaller);
             for (int i = 0; i < _activationOwned.Count; i++) runtime.OwnedTags.AddTag(_activationOwned[i]);
+        }
+
+        // §8.4, §9.9: a Commit's application carries this ability as its SourceAbility.
+        private void ApplyCommitEffect(IUgasRuntime runtime, GameplayEffectDefinition effect, IReadOnlyDictionary<string, float> setByCaller)
+        {
+            if (runtime is UgasController gc) gc.ApplyEffect(effect, Level, null, setByCaller, Definition.AbilityName);
+            else runtime.ApplyEffect(effect, Level);
         }
 
         /// <summary>True while this ability holds every one of its ActivationOwnedTags (false when it has none).</summary>
@@ -331,7 +338,7 @@ namespace Jbltx.Ugas.Runtime
             // Spatial/targeted tasks (§10.3/§17.3) need the instigator + its spatial provider; others ignore it.
             var instigator = runtime as UgasController;
             var ctx = new AbilityTaskContext(instigator, instigator != null ? instigator.SpatialProvider : null, Level,
-                ActivationTarget, Definition.MaxRange);
+                ActivationTarget, Definition.MaxRange, Definition.AbilityName);
 
             var tasks = Definition.Tasks;
             for (int i = 0; i < tasks.Count; i++)

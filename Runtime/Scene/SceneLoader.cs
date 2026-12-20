@@ -58,6 +58,7 @@ namespace Jbltx.Ugas.Scene
             _spawned.Add(gc);
             if (!string.IsNullOrEmpty(id)) _instances[id] = gc;
             _entries.Add(new Entry { Id = id, Gc = gc, Placement = placement, Controller = controller, Anchored = anchored });
+            if (gc != null) gc.HasAnchor = anchored;
         }
 
         // Staged only: control is handed over by ApplyPlayers once the whole scene has loaded, so a load that

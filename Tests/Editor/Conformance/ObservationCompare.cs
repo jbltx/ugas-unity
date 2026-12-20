@@ -96,9 +96,28 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                     }
                     if (!same) failures.Add($"{where} missed: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
-                    // draft.28 (§14.5): the missed expirations, a list this runtime's advance does not return yet.
-                    if (x.TryGetValue("expirations", out var exp) && !(o.TryGetValue("expirations", out var ge) && ge is List<object>))
-                        failures.Add($"{where} missed: expected the expirations {MiniJson.Write(exp)}, got none");
+                    // draft.28 (§14.5): the missed expirations, in order; `at` within the tolerance, the rest exactly.
+                    if (x.TryGetValue("expirations", out var exp))
+                    {
+                        var expectedExp = (List<object>)exp;
+                        var gotExp = o.TryGetValue("expirations", out var ge) ? ge as List<object> : null;
+                        bool sameExp = gotExp != null && gotExp.Count == expectedExp.Count;
+                        for (int i = 0; sameExp && i < expectedExp.Count; i++)
+                        {
+                            var e = (Dictionary<string, object>)expectedExp[i];
+                            var h = (Dictionary<string, object>)gotExp[i];
+                            foreach (var kv in e)
+                            {
+                                h.TryGetValue(kv.Key, out var v);
+                                if (kv.Key == "effects")
+                                {
+                                    if (MiniJson.Write(kv.Value) != MiniJson.Write(v)) sameExp = false;
+                                }
+                                else if (!NumberEquals(kv.Value, v, kv.Key == "at" ? Tolerance : 0)) sameExp = false;
+                            }
+                        }
+                        if (!sameExp) failures.Add($"{where} missed: expected the expirations {MiniJson.Write(expectedExp)}, got {MiniJson.Write(gotExp)}");
+                    }
                     break;
                 }
                 case "ungrant":

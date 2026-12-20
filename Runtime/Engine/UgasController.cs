@@ -928,6 +928,7 @@ namespace Jbltx.Ugas.Runtime
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured;
             public bool PendingCapture, NoInstigator;
+            public string SourceAbility;
             public IReadOnlyDictionary<string, float> KeptSourceValues;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
@@ -935,6 +936,7 @@ namespace Jbltx.Ugas.Runtime
                 InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt, ExpiresAtError = a.ExpiresAtError,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
                 PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues, NoInstigator = a.NoInstigator,
+                SourceAbility = a.SourceAbility,
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -949,6 +951,7 @@ namespace Jbltx.Ugas.Runtime
                 a.PendingCapture = PendingCapture;
                 a.KeptSourceValues = KeptSourceValues;
                 a.NoInstigator = NoInstigator;
+                a.SourceAbility = SourceAbility;
                 a.Source = Source;
                 // A source destroyed during the commit stays destroyed: keep the values it had when destroyed
                 // (§9.4.2, §14.3.2), whether or not the record was still subscribed to it then.
@@ -1382,7 +1385,8 @@ namespace Jbltx.Ugas.Runtime
         // As ApplyEffect, but `instance` gets the committed instance's Serial (0 for none) even when an
         // OnEffectEvent subscriber throws while the application's events are delivered.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null)
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null,
+            GameplayEffectsSystem.ApplyContext context = default)
         {
             instance = 0;
             EnsureInitialized();
@@ -1391,7 +1395,72 @@ namespace Jbltx.Ugas.Runtime
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied, context);
+        }
+
+        // An application an ability's Commit or task makes: `sourceAbility` is the ability's Name (§8.4, §10.8, §9.9).
+        internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, string sourceAbility)
+            => ApplyEffect(effect, level, source, setByCaller, out _, null,
+                new GameplayEffectsSystem.ApplyContext { SourceAbility = sourceAbility });
+
+        /// <summary>
+        /// Whether this GC has an anchor (§17.1): true unless it is an instance of a loaded world placed with no position
+        /// and given none since (§14.6 rule 9). An area application made to a GC without one, with no supplied origin, is
+        /// not made (§17.3 "Origin and direction").
+        /// </summary>
+        public bool HasAnchor { get; internal set; } = true;
+
+        // §9.2 rule 8: the (effect, entry) pairs already reported, so a name that is gone is reported once per controller.
+        private HashSet<(string, string)> _unknownExpirationEntries;
+
+        /// <summary>
+        /// §9.2: applies the <c>ExpirationEffects</c> of an instance of <paramref name="expired"/> that just expired on this
+        /// controller, once its expiry is complete. Each listed name is applied in order as an ordinary application (§9.1),
+        /// with the Level, SetByCaller magnitudes and instigator the instance held; with no instigator when it had none
+        /// (a region's, §17.4) or when that instigator no longer exists (§4.3). One that fails stops no other. Returns the
+        /// first failure of a notification, rethrown by the caller once every entry is done.
+        /// </summary>
+        /// <remarks>This runtime is the authority (§13.7): it makes these applications. A client's prediction does not.</remarks>
+        internal System.Runtime.ExceptionServices.ExceptionDispatchInfo ApplyExpirationEffects(GameplayEffectDefinition expired, int level,
+            IUgasRuntime source, bool noInstigator, IReadOnlyDictionary<string, float> setByCaller, string sourceAbility)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            var listed = expired.ExpirationEffects;
+            for (int i = 0; i < listed.Count; i++)
+            {
+                if (!Exists || _effects.Departed) break;   // §4.3: a destroyed GC is applied nothing
+                var effect = ResolveEffect(listed[i]);
+                if (effect == null)
+                {
+                    // §9.2 rule 8: an authoring error; the entry applies nothing.
+                    if ((_unknownExpirationEntries ??= new HashSet<(string, string)>()).Add((expired.EffectName, listed[i])))
+                        Debug.LogWarning($"UGAS: effect '{expired.EffectName}' lists '{listed[i]}' in ExpirationEffects, which names no registered effect; the entry applies nothing (§9.2).");
+                    continue;
+                }
+                // §9.2 rule 4: an instigator that no longer exists (destroyed, or only its kept values left, §14.3.2) is
+                // none: a Source read then reads this controller (§9.4.2). Read again for each entry: an earlier entry's
+                // callback may have destroyed it.
+                bool none = noInstigator || source is KeptSourceValues || (source is UgasController src && !src.Exists);
+                var context = new GameplayEffectsSystem.ApplyContext { SourceAbility = sourceAbility, ByExpiry = true, NoInstigator = none };
+                try
+                {
+                    if (effect.HasArea)
+                    {
+                        // §9.2 rule 3: an area application made to this controller, by its instigator; none without one
+                        // (§17.3 rule 1). It supplies no WorldOrigin, so the origin is this controller's anchor, and it is
+                        // not made when this controller has none (§17.3 "Origin and direction").
+                        if (none || !HasAnchor) continue;
+                        var instigator = source as UgasController ?? this;
+                        var provider = instigator.SpatialProvider ?? SpatialProvider;
+                        if (provider != null) instigator.ApplyAreaEffect(effect, transform.position, provider, level, setByCaller, context);
+                        continue;
+                    }
+                    ApplyEffect(effect, level, none ? null : source, setByCaller, out _, null, context);
+                }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            return first;
         }
 
         // §14.3.2: a source an application reads late is told when it is destroyed, also when no recalculation
@@ -1479,6 +1548,12 @@ namespace Jbltx.Ugas.Runtime
         /// </remarks>
         public IReadOnlyList<UgasController> ApplyAreaEffect(
             GameplayEffectDefinition effect, Vector3 origin, ISpatialQueryProvider provider, int level = 1)
+            => ApplyAreaEffect(effect, origin, provider, level, null, default);
+
+        // As ApplyAreaEffect, with the application's SetByCaller magnitudes (for the radius and each target) and its
+        // context, which each instance it makes takes as it is inserted (§9.2 rules 4 and 7).
+        internal IReadOnlyList<UgasController> ApplyAreaEffect(GameplayEffectDefinition effect, Vector3 origin, ISpatialQueryProvider provider,
+            int level, IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context)
         {
             EnsureInitialized();
             if (effect == null || provider == null || !effect.HasArea)
@@ -1487,7 +1562,8 @@ namespace Jbltx.Ugas.Runtime
             var area = effect.Area;
             // §9.4.2: a radius naming a curve this controller cannot resolve fails the application.
             if (!CanResolveCurve(area.Radius)) return Array.Empty<UgasController>();
-            float radius = ResolveMagnitude(area.Radius, level);
+            if (!HasAnchor && area.Shape == AreaShape.Cone) return Array.Empty<UgasController>();   // §17.3: no facing
+            float radius = ResolveMagnitude(area.Radius, level, null, setByCaller);
             var filter = new SpatialFilter
             {
                 // Matched by name against each candidate's own registry (§7) — sound across registries; see SpatialFilter.
@@ -1507,7 +1583,7 @@ namespace Jbltx.Ugas.Runtime
             // source, so Source-scaled magnitudes (e.g. damage from the caster's WeaponDamage) resolve
             // against it, not the target (§9.4.2).
             var targets = new List<UgasController>(hits);
-            for (int i = 0; i < targets.Count; i++) targets[i].ApplyEffect(effect, level, this);
+            for (int i = 0; i < targets.Count; i++) targets[i].ApplyEffect(effect, level, this, setByCaller, out _, null, context);
             return targets;
         }
 
@@ -1685,6 +1761,7 @@ namespace Jbltx.Ugas.Runtime
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
                     InstigatorIsOther = CaptureProvenance(ae, out var aeLast),
                     NoInstigator = ae.NoInstigator,
+                    SourceAbility = ae.SourceAbility,
                     SourceLastValues = aeLast,
                     SetByCaller = ae.SetByCaller,
                     CapturedMagnitudes = (float[])ae.Captured?.Clone(),
@@ -1732,6 +1809,7 @@ namespace Jbltx.Ugas.Runtime
                     Source = q.Source,
                     InstigatorIsOther = CaptureProvenance(q, out var qLast),
                     NoInstigator = q.NoInstigator,
+                    SourceAbility = q.SourceAbility,
                     SourceLastValues = qLast,
                     SetByCaller = q.SetByCaller,
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
@@ -2212,6 +2290,8 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var r = snapshot.ActiveEffects[i];
                     if (r.Effect != null && (r.InstigatorIsOther ? IsGoneWithoutKeptValues(r) : r.NoInstigator)) _effects.MarkNoInstigator(effectHandles[i]);
+                    // §14.3.2: the ability that applied it, as saved.
+                    if (r.Effect != null && r.SourceAbility != null) _effects.SetSourceAbility(effectHandles[i], r.SourceAbility);
                 }
 
                 // 4 (memberships). The GC is a member of the regions the snapshot lists, and of no other (§14.4 step 4).

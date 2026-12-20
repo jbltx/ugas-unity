@@ -33,10 +33,39 @@ namespace Jbltx.Ugas.Persistence
     }
 
     /// <summary>
+    /// An instance that expired in the gap of an offline advance and whose effect lists <c>ExpirationEffects</c> (SPEC §9.2,
+    /// §14.5 <c>MissedExpiration</c>): the applications its expiry would have made, listed and not made.
+    /// </summary>
+    public sealed class MissedExpiration
+    {
+        /// <summary>The <c>OwnerActorID</c> of the snapshot that held the instance.</summary>
+        public string Owner;
+
+        /// <summary>The instance, as its record was in the document before the advance.</summary>
+        public ActiveEffectRecord Record;
+
+        /// <summary>Tick time after the capture of its expiry (0 &lt; At &lt;= elapsed).</summary>
+        public double At;
+
+        /// <summary>The names its effect's <c>ExpirationEffects</c> lists that the game data has, in listed order.</summary>
+        public List<string> Effects;
+    }
+
+    /// <summary>What an offline advance lists and does not perform (SPEC §14.5 <c>MissedEvents</c>).</summary>
+    public sealed class MissedEvents
+    {
+        /// <summary>The executions of the gap, one entry per instance, in the order the instances became active.</summary>
+        public List<MissedExecutions> Executions = new List<MissedExecutions>();
+
+        /// <summary>The expiries of the gap whose effect lists <c>ExpirationEffects</c>, in the order they were processed.</summary>
+        public List<MissedExpiration> Expirations = new List<MissedExpiration>();
+    }
+
+    /// <summary>
     /// Offline duration advancement (SPEC §14.5): advances a saved document by the time that passed between the save and
     /// the load, before the load. The advanced document is what a capture would write of a world loaded from the document
     /// and run for <c>elapsed</c> with no call from the host, except that no periodic execution is performed: each is
-    /// listed instead. Base Values, <c>ExecutionCount</c> and every <c>Stream</c> stay as saved, and no event is emitted.
+    /// listed instead, and no expiration effect (§9.2) is applied: each is listed too. Base Values, <c>ExecutionCount</c> and every <c>Stream</c> stay as saved, and no event is emitted.
     /// </summary>
     /// <remarks>
     /// This runtime performs none of the listed executions: what to do with the list is the title's decision (a reward of
@@ -52,22 +81,27 @@ namespace Jbltx.Ugas.Persistence
         /// <param name="elapsed">The gap since the capture, already converted to tick time by the title: finite, not negative.</param>
         /// <param name="timestamp">The title's clock reading for the advanced document, written as its
         /// <c>CaptureTimestamp</c>; null removes it. An advance by 0 leaves it as saved.</param>
-        /// <param name="missed">The executions of the gap, one entry per instance, in the order the instances became active.</param>
+        /// <param name="missed">The executions of the gap, one entry per instance, in the order the instances became active, and
+        /// the expiries whose <c>ExpirationEffects</c> were not applied, in the order they were processed.</param>
+        /// <param name="knownEffect">Whether the game data has an effect of a name, for the <c>Effects</c> of each
+        /// <see cref="MissedExpiration"/> (§14.5): the game data's lookup, the one that gives each record its effect. A listed
+        /// name it does not have is left out, and a record whose names are all unknown is not listed. Required.</param>
         /// <returns>The advanced document.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="elapsed"/> is negative or not finite: refused, with
         /// no reason of §14.4.1.</exception>
         /// <exception cref="SnapshotRefusedException">The document fails the check of §14.4.1 (except
         /// <c>value-mismatch</c> and <c>dependency-cycle</c>). A lone snapshot does not say which GC it is for, so its
         /// owner, the attributes that GC registers and the regions of its world are not checked: the load checks them.</exception>
-        public static GCSnapshot Advance(GCSnapshot snapshot, double elapsed, double? timestamp, out List<MissedExecutions> missed)
+        public static GCSnapshot Advance(GCSnapshot snapshot, double elapsed, double? timestamp, out MissedEvents missed, Func<string, bool> knownEffect)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            if (knownEffect == null) throw new ArgumentNullException(nameof(knownEffect));
             CheckElapsed(elapsed);
             UgasController.CheckDocument(snapshot, regionsResolved: false);
             var copy = Clone(snapshot);
-            missed = new List<MissedExecutions>();
+            missed = new MissedEvents();
             if (elapsed == 0) return copy;
-            Run(new List<GCSnapshot> { copy }, worldSave: false, elapsed, origin: 0.0, timestamp, missed);
+            Run(new List<GCSnapshot> { copy }, worldSave: false, elapsed, origin: 0.0, timestamp, missed, knownEffect);
             return copy;
         }
 
@@ -80,7 +114,9 @@ namespace Jbltx.Ugas.Persistence
         /// <param name="timestamp">The clock reading written on the save and each of its snapshots; null removes it.</param>
         /// <param name="scene">The scene definition of the data named <see cref="WorldSave.Scene"/>, or null when the data has none.</param>
         /// <param name="configurations">The controller configuration of a <c>Name</c>, or null when the data has none.</param>
-        /// <param name="missed">The executions of the gap, one list for the save, in the order the instances became active.</param>
+        /// <param name="missed">The executions and the expirations of the gap, each one list for the save.</param>
+        /// <param name="knownEffect">Whether the game data has an effect of a name: the lookup that gives each record its
+        /// effect. A listed name it does not have is left out (§14.5).</param>
         /// <returns>The advanced world save, its <c>Time</c> increased by <paramref name="elapsed"/>.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="elapsed"/> is negative or not finite.</exception>
         /// <exception cref="ArgumentException"><paramref name="scene"/> is a scene other than the one the save names: a
@@ -88,12 +124,13 @@ namespace Jbltx.Ugas.Persistence
         /// <exception cref="SnapshotRefusedException">The save fails the check a world load makes (§14.4.1), except
         /// <c>value-mismatch</c> and <c>dependency-cycle</c>; each instance is checked against its configuration.</exception>
         public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, SceneDefinition scene,
-            Func<string, GameplayControllerConfig> configurations, out List<MissedExecutions> missed)
+            Func<string, GameplayControllerConfig> configurations, out MissedEvents missed, Func<string, bool> knownEffect)
         {
             if (save == null) throw new ArgumentNullException(nameof(save));
+            if (knownEffect == null) throw new ArgumentNullException(nameof(knownEffect));
             if (scene != null && !string.IsNullOrEmpty(save.Scene) && LoadedScene.SceneNameOfDefinition(scene) != save.Scene)
                 throw new ArgumentException($"World save names scene '{save.Scene}'; the scene given is '{LoadedScene.SceneNameOfDefinition(scene)}' (§14.5).", nameof(scene));
-            return Advance(save, elapsed, timestamp, n => scene, configurations, out missed);
+            return Advance(save, elapsed, timestamp, n => scene, configurations, out missed, knownEffect);
         }
 
         /// <summary>
@@ -102,10 +139,11 @@ namespace Jbltx.Ugas.Persistence
         /// <param name="scenes">The scene definition of a scene name, or null when the data has none
         /// (refused as <c>unknown-reference</c>).</param>
         public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, Func<string, SceneDefinition> scenes,
-            Func<string, GameplayControllerConfig> configurations, out List<MissedExecutions> missed)
+            Func<string, GameplayControllerConfig> configurations, out MissedEvents missed, Func<string, bool> knownEffect)
         {
             if (save == null) throw new ArgumentNullException(nameof(save));
             if (scenes == null) throw new ArgumentNullException(nameof(scenes));
+            if (knownEffect == null) throw new ArgumentNullException(nameof(knownEffect));
             CheckElapsed(elapsed);
             CheckWorldSave(save, scenes, configurations);
             var copy = new WorldSave
@@ -126,7 +164,7 @@ namespace Jbltx.Ugas.Persistence
                     Rotation = e.Rotation,
                     Snapshot = Clone(e.Snapshot),
                 });
-            missed = new List<MissedExecutions>();
+            missed = new MissedEvents();
             if (elapsed == 0) return copy;
             var snapshots = new List<GCSnapshot>();
             foreach (var e in copy.Instances) snapshots.Add(e.Snapshot);
@@ -134,7 +172,7 @@ namespace Jbltx.Ugas.Persistence
             double clock = save.Time + elapsed;
             if (double.IsInfinity(clock))
                 throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, $"World save Time {save.Time} advanced by {elapsed} is not a finite clock (§14.5, §14.6).");
-            Run(snapshots, worldSave: true, elapsed, origin: save.Time, timestamp, missed);
+            Run(snapshots, worldSave: true, elapsed, origin: save.Time, timestamp, missed, knownEffect);
             copy.Time = clock;
             copy.CaptureTimestamp = timestamp;
             return copy;
@@ -257,7 +295,8 @@ namespace Jbltx.Ugas.Persistence
                 : double.PositiveInfinity;
         }
 
-        private static void Run(List<GCSnapshot> snapshots, bool worldSave, double elapsed, double origin, double? timestamp, List<MissedExecutions> missed)
+        private static void Run(List<GCSnapshot> snapshots, bool worldSave, double elapsed, double origin, double? timestamp, MissedEvents events,
+            Func<string, bool> knownEffect)
         {
             // The records of each snapshot, and the order the running ones keep in it.
             var slots = new Dictionary<GCSnapshot, List<Slot>>();
@@ -336,7 +375,8 @@ namespace Jbltx.Ugas.Persistence
                 // Dropped with its GrantHandles: those grants are gone (§9.8); its handle leaves every membership.
                 foreach (var m in s.Regions) m.AppliedEffects?.RemoveAll(h => h == x.Slot.Record.Handle);
                 var next = FirstWaiting(slots[s], x.Slot.Record.Effect);
-                if (next == null) return;
+                // §9.2, §14.5: its ExpirationEffects are listed, after the hand-over, and not applied.
+                if (next == null) { ListExpiration(x); return; }
                 // The hand-over (§9.6): it starts at x's exact end, behind every record that runs in its snapshot.
                 next.Waiting = false;
                 runningOrder[s].Add(next);
@@ -369,6 +409,23 @@ namespace Jbltx.Ugas.Persistence
                 record.GrantHandles = held;
                 next.Record = record;
                 runs.Add(Promoted(next, new Deadline(x.End, x.EndError)));
+                ListExpiration(x);
+            }
+
+            void ListExpiration(Running x)
+            {
+                var listed = x.Slot.Record.Effect != null ? x.Slot.Record.Effect.ExpirationEffects : null;
+                if (listed == null || listed.Count == 0) return;
+                var names = new List<string>(listed.Count);
+                foreach (var n in listed) if (knownEffect(n)) names.Add(n);
+                if (names.Count == 0) return;   // every entry is unknown: it applies nothing (§9.2 rule 8)
+                events.Expirations.Add(new MissedExpiration
+                {
+                    Owner = x.Slot.Snapshot.OwnerActorId,
+                    Record = x.Slot.Saved,
+                    At = x.End - origin,
+                    Effects = names,
+                });
             }
 
             // One instant (UgasWorld.ProcessInstant): the events collected at its start, so a record promoted in it
@@ -442,7 +499,7 @@ namespace Jbltx.Ugas.Persistence
             {
                 var record = x.Slot.Record;
                 if (x.Count > 0)
-                    missed.Add(new MissedExecutions
+                    events.Executions.Add(new MissedExecutions
                     {
                         Owner = x.Slot.Snapshot.OwnerActorId,
                         Record = x.Slot.Saved,
