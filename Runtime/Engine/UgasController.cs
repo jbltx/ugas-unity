@@ -103,6 +103,9 @@ namespace Jbltx.Ugas.Runtime
 
         // Set once the GameObject is destroyed: no attempt can commit afterwards (§8.8.3).
         private bool _destroyed;
+
+        // The world this controller was on before it was destroyed (its own world if it never left one).
+        internal UgasWorld DepartedWorld => _effects == null ? null : _effects.LeftWorld ?? _effects.World;
         private Dictionary<string, float> _valuesAtDestroy;
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.

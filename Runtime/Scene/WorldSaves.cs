@@ -94,25 +94,19 @@ namespace Jbltx.Ugas.Scene
         /// <remarks>Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.</remarks>
         public WorldSave CaptureWorld(double? captureTimestamp = null)
         {
-            UgasWorld clock = null;
-            var alive = new List<Entry>();
-            foreach (var e in _entries)
-            {
-                if (e.Gc == null) continue; // destroyed: no longer in the world
-                alive.Add(e);
-                var world = e.Gc.Effects.World;
-                if (clock == null) clock = world;
-                else if (clock != world)
-                    throw new InvalidOperationException("A world capture needs every instance on one clock (§9.3 rule 4): add them to one UgasWorld.");
-            }
-            if (clock != null) _clock = clock;
-            else clock = _clock;
+            var clock = SharedClock(out _);
             if (clock != null)
             {
                 if (!clock.CanReplaceMembers)
                     throw new InvalidOperationException("A world capture cannot run while an effects operation is in progress (§14.2).");
                 clock.CloseInstant();
             }
+            // Collected once the instant is closed: a callback it ran may have spawned an instance, set an anchor or
+            // destroyed one, and the entries describe the same settled state as the snapshots.
+            var settled = SharedClock(out var alive);
+            if (settled != null && clock != null && settled != clock)
+                throw new InvalidOperationException("A world capture needs every instance on one clock (§9.3 rule 4): add them to one UgasWorld.");
+            clock ??= settled;
 
             var idOf = new Dictionary<UgasController, string>();
             foreach (var e in alive) idOf[e.Gc] = e.Id;
@@ -150,6 +144,30 @@ namespace Jbltx.Ugas.Scene
                 save.Instances.Add(saved);
             }
             return save;
+        }
+
+        // The one clock every live instance is on (§9.3 rule 4), and those instances in creation order. A world with no
+        // instance left reads the clock it was last seen on: the one its instances shared, kept by each as it departed.
+        private UgasWorld SharedClock(out List<Entry> alive)
+        {
+            UgasWorld clock = null;
+            alive = new List<Entry>();
+            foreach (var e in _entries)
+            {
+                if (e.Gc == null)
+                {
+                    // Destroyed: no longer in the world, but it tells which clock the world is on.
+                    if (_clock == null && !ReferenceEquals(e.Gc, null)) _clock = e.Gc.DepartedWorld;
+                    continue;
+                }
+                alive.Add(e);
+                var world = e.Gc.Effects.World;
+                if (clock == null) clock = world;
+                else if (clock != world)
+                    throw new InvalidOperationException("A world capture needs every instance on one clock (§9.3 rule 4): add them to one UgasWorld.");
+            }
+            if (clock != null) _clock = clock;
+            return clock ?? _clock;
         }
 
         // The world this scene held is replaced by a world load: nothing of it is left here, and Unload does nothing.
@@ -268,25 +286,24 @@ namespace Jbltx.Ugas.Scene
                 throw;
             }
 
-            // Commit. Every GC the world held ends (§4.3): no effect event and no cue notification; its region
-            // memberships go with no exit, and no player controls it.
+            // Commit. From here the load cannot be refused: every step runs to the end, and a listener that throws
+            // (a tag, control, region or WorldLoaded handler, a destroy callback) is logged, never a load failure, so
+            // the world is never left between the old instances and the new ones and the scene is always returned.
+            // Every GC the world held ends (§4.3): no effect event and no cue notification; its region memberships go
+            // with no exit, and no player controls it.
             var world = current.World;
             var players = current.LocalPlayers;
             var ending = new List<UgasController>();
             foreach (var gc in current.Instances) if (gc != null) ending.Add(gc);
-            foreach (var gc in current.Instances)
-            {
-                try { players?.Release(gc); }
-                catch (Exception e) { Debug.LogException(e); }
-            }
+            foreach (var gc in current.Instances) Committed(() => players?.Release(gc));
             foreach (var gc in ending)
             {
-                world?.Unregister(gc);
-                foreach (var region in current.Regions) region.DetachEndingMember(gc);
+                Committed(() => world?.Unregister(gc));
+                foreach (var region in current.Regions) Committed(() => region.DetachEndingMember(gc));
             }
             clock.ReplaceMembersForWorldLoad(staged, save.Time);
-            foreach (var gc in ending) DestroyController(gc);
-            ReleasePlayerIndices(world, current);
+            foreach (var gc in ending) Committed(() => DestroyController(gc));
+            Committed(() => ReleasePlayerIndices(world, current));
 
             var next = new LoadedScene(world, players) { Definition = current.Definition, _clock = clock };
             foreach (var region in current.Regions) next.AddRegion(region);
@@ -301,7 +318,7 @@ namespace Jbltx.Ugas.Scene
                 var placement = plan[i].Placement;
                 next.AddInstance(entry.InstanceId, gc, placement, placement == null ? entry.Controller : null, entry.Position.HasValue);
                 // Rule 9: the anchor of the entry, and none without a Position, placement or not.
-                if (entry.Position.HasValue) world?.Register(gc);
+                if (entry.Position.HasValue) Committed(() => world?.Register(gc));
                 if (placement != null && placement.HasPlayerIndex)
                 {
                     next.AddPlayer(placement.PlayerIndex, gc);
@@ -310,13 +327,23 @@ namespace Jbltx.Ugas.Scene
             }
             // The memberships come from the snapshots, bound to the regions of the scene; nothing is evaluated (§18.3).
             for (int i = 0; i < plan.Count; i++)
-                if (plan[i].Memberships.Regions.Count > 0)
-                    created[i].RestoreRegionMembershipsForWorldLoad(plan[i].Memberships);
+            {
+                var gc = created[i];
+                var memberships = plan[i].Memberships;
+                if (memberships.Regions.Count > 0) Committed(() => gc.RestoreRegionMembershipsForWorldLoad(memberships));
+            }
 
             // Rule 7: each local player controls the placement its PlayerIndex names, a change of GC for every player.
-            next.ApplyPlayers();
-            clock.RaiseWorldLoaded(next);
+            Committed(next.ApplyPlayers);
+            Committed(() => clock.RaiseWorldLoaded(next));
             return next;
+        }
+
+        // A step of a committed world load: what it throws is a listener's error, logged, and the load goes on.
+        private static void Committed(Action step)
+        {
+            try { step(); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         private struct PlannedInstance

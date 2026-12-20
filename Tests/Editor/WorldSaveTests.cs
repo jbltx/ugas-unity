@@ -369,5 +369,62 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(next.Instance("a"), Is.Not.Null);
             Assert.That(later, Is.EqualTo(1), "every listener is told");
         }
+
+        [Test]
+        public void AThrowingTagListenerOfALoadedGcDoesNotFailTheCommittedLoad()
+        {
+            // The listener throws while a restored membership regenerates its tag, after the old world has ended.
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            world.Tick();
+            var save = scene.CaptureWorld();
+            int loaded = 0;
+            clock.WorldLoaded += _ => loaded++;
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("boom"));
+
+            LoadedScene next = null;
+            Assert.DoesNotThrow(() => next = SceneLoader.LoadWorld(save, scene, clock, n => n == "Soldier" ? _config : null, n => n == "Camp",
+                (id, gc) => { if (id == "a") gc.OwnedTags.OnTagChanged += (_, present) => { if (present && gc.OwnedTags.HasTag("Zone.Z")) throw new InvalidOperationException("boom"); }; }));
+            _scenes.Add(next);
+            Assert.That(next.Instance("a"), Is.Not.Null);
+            Assert.That(next.Instance("b"), Is.Not.Null);
+            Assert.That(next.Instance("a").OwnedTags.HasTag("Zone.Z"), Is.True, "the membership is restored");
+            Assert.That(loaded, Is.EqualTo(1), "WorldLoaded is raised");
+        }
+
+        [Test]
+        public void ACaptureWritesTheEntriesTheClosedInstantLeft()
+        {
+            // An expiry the capture's CloseInstant processes gives b an anchor: the save writes it.
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var b = scene.Instance("b");
+            b.ApplyEffect(_buff, 1);
+            bool expired = false;
+            b.Effects.OnEffectEvent += ev =>
+            {
+                if (ev.Kind != EffectEventKind.Expired) return;
+                expired = true;
+                scene.SetAnchor(b, new Vector3(4, 0, 0));
+            };
+            clock.Tick(10f);
+            Assert.That(expired, Is.False, "the expiry is still due at Now");
+
+            var save = scene.CaptureWorld();
+            var saved = save.Instances.Find(x => x.InstanceId == "b");
+            Assert.That(expired, Is.True, "the capture closed the instant");
+            Assert.That(saved.Position, Is.EqualTo(new Vector3(4, 0, 0)), "the anchor set by the closed instant is written");
+        }
+
+        [Test]
+        public void AWorldWhoseInstancesWereAllDestroyedBeforeItsFirstCaptureWritesItsClock()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            clock.Tick(3f);
+            foreach (var gc in new List<UgasController>(scene.Instances)) Object.DestroyImmediate(gc.gameObject);
+            Assert.That(scene.CaptureWorld().Time, Is.EqualTo(3.0).Within(1e-9));
+        }
     }
 }

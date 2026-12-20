@@ -157,6 +157,7 @@ namespace Jbltx.Ugas.Runtime
         {
             system.Departed = true;
             if (system.World != this) return;
+            system.LeftWorld = this;
             if (OperationInProgress || InWaitContinuation) { if (!_departing.Contains(system)) _departing.Add(system); }
             else Remove(system);
         }

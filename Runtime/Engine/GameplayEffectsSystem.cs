@@ -324,6 +324,8 @@ namespace Jbltx.Ugas.Runtime
         // Set when the owning controller is destroyed: the world no longer advances this system, even
         // while its removal from the world waits for an in-flight operation to settle.
         internal bool Departed;
+        // The shared world a destroyed controller left, so a scene with no instance left still knows its clock.
+        internal UgasWorld LeftWorld;
 
         internal void BeginOp() => _opDepth++;
 
