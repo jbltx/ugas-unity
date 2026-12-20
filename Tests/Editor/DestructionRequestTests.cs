@@ -362,5 +362,90 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(observer.OwnedTags.HasTag("State.Perceiving"), Is.False, "a destroyed GC holds no tag");
         }
+    
+        [Test]
+        public void ADestroyedController_IsReleasedByItsPlayer_AndItsRouterHasNoOwner()
+        {
+            var gc = Controller("Health", 100f);
+            var players = new Jbltx.Ugas.Input.UgasLocalPlayers();
+            players.SetControlled(0, gc);
+            var changes = new List<UgasController>();
+            players.ControlChanged += (index, previous, current) => changes.Add(current);
+            var router = new Jbltx.Ugas.Input.UgasInputRouter(players, 0);
+            var direct = new Jbltx.Ugas.Input.UgasInputRouter(gc);
+
+            gc.RequestDestroy();
+
+            Assert.That(players.GetControlled(0), Is.Null, "a destroyed GC is released (§4.3)");
+            Assert.That(changes, Is.EqualTo(new UgasController[] { null }), "the release is notified");
+            Assert.That(router.Owner, Is.Null);
+            Assert.That(direct.Owner, Is.Null);
+        }
+
+        [Test]
+        public void ARequestFromAnApplication_IsCarriedOut_WhenASubscriberMovesTheControllerToAnotherWorld()
+        {
+            var gc = Controller("Health", 100f);
+            var calc = new RequestDestroyCalc();
+            gc.RegisterExecution("RequestDestroy", calc);
+            var hit = Effect("Hit", DurationPolicy.Instant, null, default);
+            hit.SetExecutionClass("RequestDestroy");
+            var other = new UgasWorld();
+            bool moved = false;
+            gc.Effects.OnEffectEvent += e => { if (!moved) { moved = true; other.Add(gc); } };
+
+            gc.ApplyEffect(hit);
+
+            Assert.That(moved, Is.True);
+            Assert.That(gc.IsDestroyed, Is.True, "the world that queued the request drains it");
+        }
+
+        [Test]
+        public void CleanupTasks_RunAfterTheHostDestroyedTheGameObject()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 0f);
+            var boost = Effect("GE_Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f));
+            mage.RegisterEffect(boost);
+            Grant(mage, "GA_Focus",
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Boost"),
+                Task("WaitDelay", "Duration", "10"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Boost"));
+            Assert.That(mage.TryActivateAbilityByName("GA_Focus"), Is.True);
+            var regen = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(regen);
+            regen.Populate("Regen", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition
+                    {
+                        Attribute = "Health", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Source, Coefficient = 1f },
+                    },
+                }, null, null, null);
+            ally.ApplyEffect(regen, 1, mage, null);
+
+            Object.DestroyImmediate(mage.gameObject);
+            HostTeardown(mage);
+            ally.Tick(1.5f);
+
+            Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(30f), "the cleanup task removed the boost before the cut");
+        }
+
+        [Test]
+        public void TheRestoreEntryPoints_AreRefusedOnADestroyedController()
+        {
+            var gc = Controller("Health", 100f);
+            var buff = Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed");
+            var wait = Effect("Wait", DurationPolicy.HasDuration, "Health", MagnitudeDefinition.Scalable(10f), ExecutionPolicy.RunInSequence, 5f);
+            gc.RequestDestroy();
+
+            Assert.Catch(() => gc.Effects.RestoreActive(buff, 1, false, 0, 0, 0, 1));
+            Assert.Catch(() => gc.Effects.RestoreQueued(wait, 1, 5));
+
+            Assert.That(gc.Effects.ActiveEffects.Count + gc.Effects.QueuedEffects.Count, Is.Zero);
+            Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.False);
+            Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(100f));
+        }
     }
 }

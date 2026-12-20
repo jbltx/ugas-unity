@@ -28,13 +28,13 @@ namespace Jbltx.Ugas.Input
         public UgasController GetControlled(int playerIndex)
         {
             if (!_controlled.TryGetValue(playerIndex, out var gc)) return null;
-            if (gc != null) return gc;
-            // Destroyed GC: the player controls nothing, and handlers learn it like any release.
+            if (!(gc is null) && !gc.IsDestroyed) return gc;
+            // Destroyed GC (§4.3, a destruction request or a host teardown): the player controls nothing, and handlers learn it like any release.
             Commit(playerIndex, null);
             Dispatch();
             // A handler may have given the player a replacement; read the mapping once more. A replacement
             // that is itself destroyed is not chased here (no loop): the next lookup releases it.
-            return _controlled.TryGetValue(playerIndex, out var replacement) && replacement != null ? replacement : null;
+            return _controlled.TryGetValue(playerIndex, out var replacement) && !(replacement is null) && !replacement.IsDestroyed ? replacement : null;
         }
 
         /// <summary>The index of the player controlling <paramref name="gc"/>, or -1 when none does.</summary>

@@ -412,8 +412,10 @@ namespace Jbltx.Ugas.Runtime
         internal void EndOp()
         {
             if (!CloseOp()) return;
+            // A subscriber may move the controller to another world during the flush: the requests stay in this one.
+            var world = World;
             try { FlushHeld(); }
-            finally { World?.DrainSettled(); }
+            finally { world?.DrainSettled(); }
         }
 
         // Closes one level of the operation. True when this closed the last level and the held events are now
@@ -623,6 +625,14 @@ namespace Jbltx.Ugas.Runtime
 
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
         internal UgasController Gate => _runtime as UgasController;
+
+        // §4.3, §14.4.1: a restore into a destroyed GC is refused and changes nothing.
+        private void ThrowIfDestroyed(string operation)
+        {
+            var gc = Gate;
+            if (!(gc is null) && gc.IsDestroyed)
+                throw new SnapshotRefusedException("unknown-reference", operation + " into a destroyed controller (§4.3).");
+        }
 
         // §14.3.2: every path that makes an instance active or queued (apply, merge, RestoreActive, RestoreQueued;
         // promotion moves an instance already tracked) registers its source here, so the source keeps its values
@@ -1435,6 +1445,7 @@ namespace Jbltx.Ugas.Runtime
             Jbltx.Ugas.Prediction.UgasRandom? stream = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
+            ThrowIfDestroyed(nameof(RestoreActive));
             if (effect == null) return;
             TrackLateSource(effect, source);
             ClaimRestoredHandle(handle);
@@ -1534,6 +1545,7 @@ namespace Jbltx.Ugas.Runtime
             float[] captured = null, int handle = 0, Jbltx.Ugas.Prediction.UgasRandom? stream = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
+            ThrowIfDestroyed(nameof(RestoreQueued));
             if (effect == null) return;
             TrackLateSource(effect, source);
             ClaimRestoredHandle(handle);
