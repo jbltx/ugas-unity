@@ -33,9 +33,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E57-a-destruction-does-not-reorder-the-others"] = "the runtime has no §4.3 destruction request: a `destroy` entry is not made, so the controller keeps running and later calls on it are not rejected",
 
             // Kept source values (draft.22)
-            ["E59-a-record-without-the-kept-source-value-is-refused"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the load is not refused for a missing one, and a refusal carries no §14.4.1 reason",
-            ["E60-a-loaded-record-reads-the-kept-source-value"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): a loaded record reads the live source, not the kept value",
-            ["E61-an-advance-refuses-a-record-without-the-kept-source-value"] = "the runtime has no offline advance (§14.5) and no SourceLastValues (§14.3.2): no advance outcome is observed",
+            ["E61-an-advance-refuses-a-record-without-the-kept-source-value"] = "the runtime has no offline advance (§14.5): no advance outcome is observed",
 
             // Random streams of several controllers and of activations, world saves (draft.24)
             ["E62-an-activation-seeds-its-effects"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
@@ -75,7 +73,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E97-a-cycle-across-two-controllers-refuses-the-world-load"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
             ["E98-the-copies-of-a-world-save-are-checked-once-the-world-is-restored"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
             ["E99-an-advance-of-a-world-save-checks-each-instance-against-its-configuration"] = "the runtime has no world save (§14.6): a scene scenario's `save`, `restore`, `load` and `advance` are not made",
-            ["E101-a-restored-record-is-linked-to-the-instigator-that-exists"] = "the runtime's snapshot has no SourceLastValues (§14.3.2): the saved record does not keep the value it reads of its instigator",
 
             // Area applications, scene unload (draft.25)
             ["E102-an-area-application-is-made-target-by-target"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",

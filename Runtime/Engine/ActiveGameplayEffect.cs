@@ -88,6 +88,18 @@ namespace Jbltx.Ugas.Runtime
         public float[] Captured;
 
         /// <summary>
+        /// §14.3.2: the values of the instigator's attributes this instance reads by a late <c>Source</c> read, kept
+        /// when that instigator (another GC) was destroyed, so a later capture can still write them. Null = none kept.
+        /// </summary>
+        internal IReadOnlyDictionary<string, float> KeptSourceValues;
+
+        /// <summary>
+        /// §14.3.2: the instance has no instigator, set when a region's application made or last merged into it
+        /// (§17.4). Any other application into it clears it. A self-applied instance with no Source is not this.
+        /// </summary>
+        internal bool NoInstigator;
+
+        /// <summary>
         /// Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
         /// when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
         /// </summary>
@@ -111,13 +123,6 @@ namespace Jbltx.Ugas.Runtime
             Captured[index] = value;
         }
 
-        /// <summary>
-        /// How many of this instance's applications (§9.6: its creation plus every merge) a §17.4 region made.
-        /// An instance only regions refer to is derived from occupancy and, like runtime-generated effects
-        /// (§9.7), is neither serialized nor cleared by a restore (§14.4 step 4). An instance that an
-        /// independent application also refers to (a RunInMerge merge either way) is persisted state.
-        /// </summary>
-        internal int RegionApplications;
 
         // §9.8: the handles of the grants this instance holds, in declaration order (refused entries skipped).
         // Empty while it waits in a RunInSequence queue and once it has ended.
@@ -126,11 +131,12 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>The grants this running instance holds (§9.8), in declaration order; empty when it holds none.</summary>
         public IReadOnlyList<AbilitySpecHandle> GrantHandles => HeldGrants;
 
-        /// <summary>Whether every application of this instance was a region's.</summary>
-        internal bool RegionApplied => RegionApplications > 0 && RegionApplications >= InstanceCount;
-
-        /// <summary>Whether this instance is derived state that a §14 snapshot leaves out.</summary>
-        internal bool IsDerived => RegionApplied || (Definition != null && Definition.IsGenerated);
+        /// <summary>
+        /// Whether this instance is derived state that a §14 snapshot leaves out: a runtime-generated effect (§9.7),
+        /// regenerated from its source on load. An instance a region applied is saved like any other and listed in
+        /// the snapshot's region memberships (§14.2).
+        /// </summary>
+        internal bool IsDerived => Definition != null && Definition.IsGenerated;
 
         public bool IsInfinite => Definition != null && Definition.DurationPolicy == DurationPolicy.Infinite;
         public bool IsPeriodic => Definition != null && Definition.IsPeriodic;
@@ -157,8 +163,9 @@ namespace Jbltx.Ugas.Runtime
             Source = null;
             SetByCaller = null;
             Captured = null;
+            KeptSourceValues = null;
+            NoInstigator = false;
             PendingCapture = false;
-            RegionApplications = 0;
             HeldGrants.Clear();
         }
     }

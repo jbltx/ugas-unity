@@ -61,6 +61,25 @@ namespace Jbltx.Ugas.Persistence
         /// they are deliberately excluded here to avoid double-granting a ref-counted tag.
         /// </summary>
         public readonly List<string> OwnedTags = new List<string>();
+
+        /// <summary>
+        /// §14.2 region memberships: the regions the controller is a member of, in the order the regions were
+        /// placed (§18.3), each with the handles of the saved instances it applied. Empty: a member of none.
+        /// </summary>
+        public readonly List<RegionMembership> Regions = new List<RegionMembership>();
+    }
+
+    /// <summary>A region the controller is a member of, and the instances it applied to it (SPEC §14.2 <c>RegionMembership</c>).</summary>
+    public struct RegionMembership
+    {
+        /// <summary>The region. This in-memory snapshot holds the live region; a document names it by <c>Name</c> (§17.4).</summary>
+        public Jbltx.Ugas.Spatial.SpatialRegion Region;
+
+        /// <summary>
+        /// Handles of the saved instances the region applied that are still running or waiting, in the order it
+        /// applied them. The region's generated <c>GrantedTags</c> effect is not listed: it is regenerated (§14.2).
+        /// </summary>
+        public List<int> AppliedEffects;
     }
 
     /// <summary>A restored attribute's authoritative base value (§14.2).</summary>
@@ -122,6 +141,29 @@ namespace Jbltx.Ugas.Persistence
         /// </summary>
         public int InstigatorId;
         public IUgasRuntime Source;
+
+        /// <summary>
+        /// §14.3.2: the instance's instigator is another GC, whether or not it still exists. A restore binds
+        /// <see cref="Source"/> when that GC still exists, and otherwise restores the instance with no instigator,
+        /// reading every late <c>Source</c> read from <see cref="SourceLastValues"/>. False for a self-applied
+        /// instance and for one with no instigator (a region applied it, §17.4).
+        /// </summary>
+        public bool InstigatorIsOther;
+
+        /// <summary>
+        /// §14.3.2: the instance has no instigator (a region applied it, or last merged into it, §17.4); a document
+        /// omits its <c>InstigatorGC</c>. False with no <see cref="InstigatorIsOther"/>: self-applied.
+        /// </summary>
+        public bool NoInstigator;
+
+        /// <summary>
+        /// §14.3.2 <c>SourceLastValues</c>: for each Attribute the effect reads from its instigator by a late
+        /// <c>Source</c> read (a live <c>Source</c> magnitude, or one evaluated at a periodic execution, §9.4.2), its
+        /// value at the capture, or the kept value once the instigator no longer exists. Written when
+        /// <see cref="InstigatorIsOther"/> and the effect makes such a read; a restore refuses such a record that
+        /// lacks one (<c>content-mismatch</c>, §14.4.1). Null or empty: none.
+        /// </summary>
+        public IReadOnlyDictionary<string, float> SourceLastValues;
 
         /// <summary>Per-application SetByCaller magnitudes (§9.4.2), so a durational SetByCaller effect resolves
         /// to the same values after restore instead of falling back to the static magnitude.</summary>

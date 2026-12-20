@@ -66,8 +66,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     ["DurationPolicy"] = r.HasDuration ? "HasDuration" : "Infinite",
                     ["Level"] = Math.Max(1, r.Level),
                 };
-                if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
+                // §14.3.2: another GC is named while it exists; one that no longer exists is not named. A region's
+                // instance has no instigator unless another application (the owner's or another GC's) has since merged into it.
+                if (r.InstigatorIsOther)
+                {
+                    if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
+                }
+                else if (r.NoInstigator) { }
+                else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
                 else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
+                if (r.SourceLastValues != null && r.SourceLastValues.Count > 0)
+                {
+                    var kept = new Dictionary<string, object>();
+                    foreach (var kv in r.SourceLastValues) kept[kv.Key] = (double)kv.Value;
+                    d["SourceLastValues"] = kept;
+                }
                 if (r.HasDuration) d["RemainingDuration"] = r.RemainingDuration;
                 if (r.Effect.IsPeriodic)
                     d["PeriodicState"] = new Dictionary<string, object>
@@ -112,6 +125,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 grants.Add(gd);
             }
             doc["GrantedAbilities"] = grants;
+            // §14.2 region memberships, by region Name (§17.4).
+            if (snap.Regions.Count > 0)
+            {
+                var regions = new List<object>();
+                foreach (var m in snap.Regions)
+                {
+                    var applied = new List<object>();
+                    if (m.AppliedEffects != null) foreach (var h in m.AppliedEffects) applied.Add(h.ToString(CultureInfo.InvariantCulture));
+                    regions.Add(new Dictionary<string, object> { ["Region"] = m.Region.Definition.RegionName, ["AppliedEffects"] = applied });
+                }
+                doc["Regions"] = regions;
+            }
             if (snap.LastEffectHandle != 0) doc["LastEffectHandle"] = snap.LastEffectHandle.ToString(CultureInfo.InvariantCulture);
             if (snap.LastGrantHandle != 0) doc["LastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
             return doc;
@@ -127,7 +152,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static AbilitySpecHandle GrantHandle(object text) =>
             (AbilitySpecHandle)GrantHandleCtor.Invoke(new object[] { HandleNumber(text) });
 
-        public static GCSnapshot Read(Dictionary<string, object> doc, World world, UgasController gc)
+        /// <param name="controllerById">The live controller a document's <c>InstigatorGC</c> names, or null when it names
+        /// none (§14.3.2); null for a world of one controller.</param>
+        /// <param name="regionByName">The live region a document's <c>Regions</c> entry names (§17.4); a document with
+        /// memberships and no resolver is unmappable rather than read without them.</param>
+        public static GCSnapshot Read(Dictionary<string, object> doc, World world, UgasController gc,
+            Func<string, UgasController> controllerById = null, Func<string, Jbltx.Ugas.Spatial.SpatialRegion> regionByName = null)
         {
             int version = (int)Scenario.Num(Required(doc, "Version", "the document"));
             var snap = new GCSnapshot
@@ -171,6 +201,23 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     InstanceCount = 1,
                     InstigatorId = instigator,
                 };
+                // §14.3.2: InstigatorGC names the owner (self-applied) or another GC, which is bound when it exists.
+                if (r.TryGetValue("InstigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != snap.OwnerActorId)
+                {
+                    record.InstigatorIsOther = true;
+                    var other = controllerById?.Invoke(instigatorGc);
+                    if (other != null && other != gc) record.Source = other;
+                }
+                if (r.TryGetValue("SourceLastValues", out var sl) && sl is Dictionary<string, object> lastValues && lastValues.Count > 0)
+                {
+                    var values = new Dictionary<string, float>();
+                    foreach (var kv in lastValues) values[kv.Key] = (float)Scenario.Num(kv.Value);
+                    record.SourceLastValues = values;
+                    // An instigator that no longer exists is not named (Write): kept values still mark another GC.
+                    if (!r.ContainsKey("InstigatorGC")) record.InstigatorIsOther = true;
+                }
+                // §14.3.2: absent InstigatorGC with no kept values: the instance has none, never read as self-applied.
+                else if (!r.ContainsKey("InstigatorGC")) record.NoInstigator = true;
                 if (r.TryGetValue("PeriodicState", out var ps))
                 {
                     var p = (Dictionary<string, object>)ps;
@@ -206,6 +253,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
                     Handle = g.TryGetValue("Handle", out var gh) ? GrantHandle(gh) : AbilitySpecHandle.Invalid,
                 });
+            }
+            // §14.2 region memberships, by region Name (§17.4).
+            if (doc.TryGetValue("Regions", out var rg) && rg is List<object> memberships && memberships.Count > 0)
+            {
+                if (regionByName == null) throw new Unmappable("the document lists region memberships and no region resolver was given");
+                foreach (var o in memberships)
+                {
+                    var m = (Dictionary<string, object>)o;
+                    string regionName = (string)Required(m, "Region", "a Regions entry");
+                    var region = regionByName(regionName) ?? throw new Unmappable($"no region named '{regionName}'");
+                    var applied = new List<int>();
+                    foreach (var h in List(Required(m, "AppliedEffects", $"region '{regionName}'"))) applied.Add((int)HandleNumber(h));
+                    snap.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
+                }
             }
             if (doc.TryGetValue("LastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
             if (doc.TryGetValue("LastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);

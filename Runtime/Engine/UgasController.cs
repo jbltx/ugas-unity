@@ -98,8 +98,35 @@ namespace Jbltx.Ugas.Runtime
             };
         }
 
+        /// <summary>The regions this controller is a member of (§17.4), kept by the regions; a snapshot saves them (§14.2).</summary>
+        internal readonly List<SpatialRegion> RegionMemberships = new List<SpatialRegion>();
+
         // Set once the GameObject is destroyed: no attempt can commit afterwards (§8.8.3).
         private bool _destroyed;
+        private Dictionary<string, float> _valuesAtDestroy;
+
+        // The late Source reads of `effect` as this controller held them when destroyed; null when none.
+        // An Attribute it never registered reads zero (§9.4.2), and that read is kept too.
+        private IReadOnlyDictionary<string, float> ValuesAtDestroy(GameplayEffectDefinition effect)
+        {
+            // Unity can skip OnDestroy (Edit Mode, a never-active GameObject): take the values from the attribute
+            // data this controller still holds.
+            if (_valuesAtDestroy == null && this == null) _valuesAtDestroy = CurrentValues();
+            if (_valuesAtDestroy == null) return null;
+            var reads = LateSourceReads(effect);
+            if (reads.Count == 0) return null;
+            var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
+            foreach (var attr in reads) kept[attr] = _valuesAtDestroy.TryGetValue(attr, out var v) ? v : 0f;
+            return kept;
+        }
+
+        private Dictionary<string, float> CurrentValues()
+        {
+            var values = new Dictionary<string, float>(StringComparer.Ordinal);
+            foreach (var set in _sets.Values)
+                foreach (var attr in set.Attributes) values[attr.Name] = attr.CurrentValue;
+            return values;
+        }
 
         // Set once a destroyed controller released its live dependents (deferred past an in-flight commit).
         private bool _liveReleased;
@@ -110,6 +137,8 @@ namespace Jbltx.Ugas.Runtime
         {
             if (_destroyed) return;
             _destroyed = true;
+            // §14.3.2: the values a rolled-back commit may need to keep for a record it restores to this source.
+            _valuesAtDestroy = CurrentValues();
             // During a commit the attributes may still roll back: dependents keep the settled value.
             if (_committing) _afterCommit.Add(ReleaseLiveDependents);
             else ReleaseLiveDependents();
@@ -867,13 +896,14 @@ namespace Jbltx.Ugas.Runtime
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured;
-            public bool PendingCapture;
+            public bool PendingCapture, NoInstigator;
+            public IReadOnlyDictionary<string, float> KeptSourceValues;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
                 InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
-                PendingCapture = a.PendingCapture,
+                PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues, NoInstigator = a.NoInstigator,
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -882,10 +912,16 @@ namespace Jbltx.Ugas.Runtime
                 a.Level = Level;
                 a.Duration = Duration;
                 a.ExpiresAt = ExpiresAt;
-                a.Source = Source;
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
                 a.PendingCapture = PendingCapture;
+                a.KeptSourceValues = KeptSourceValues;
+                a.NoInstigator = NoInstigator;
+                a.Source = Source;
+                // A source destroyed during the commit stays destroyed: keep the values it had when destroyed
+                // (§9.4.2, §14.3.2), whether or not the record was still subscribed to it then.
+                if (a.KeptSourceValues == null && Source is UgasController c && !c.Exists)
+                    a.KeptSourceValues = c.ValuesAtDestroy(a.Definition);
             }
         }
 
@@ -1314,7 +1350,7 @@ namespace Jbltx.Ugas.Runtime
         // As ApplyEffect, but `instance` gets the committed instance's Serial (0 for none) even when an
         // OnEffectEvent subscriber throws while the application's events are delivered.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, bool regionApplication = false)
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null)
         {
             instance = 0;
             EnsureInitialized();
@@ -1323,7 +1359,17 @@ namespace Jbltx.Ugas.Runtime
                 _effects.NotifyRejected(effect);
                 return null;
             }
-            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplication);
+            return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied);
+        }
+
+        // §14.3.2: a source an application reads late is told when it is destroyed, also when no recalculation
+        // follows the application (e.g. a queued RunInSequence instance, or a periodic effect with only Add
+        // modifiers); SyncLiveSources prunes it later. Called by GameplayEffectsSystem for every application API.
+        internal void TrackLateSource(GameplayEffectDefinition effect, IUgasRuntime source)
+        {
+            if (!_destroyed && source is UgasController src && src != this && !src._liveReleased && HasLateSourceReads(effect)
+                && _lateSources.Add(src))
+                src._lateReaders.Add(this);
         }
 
         // §9: an effect applies only while the owner currently owns every ApplicationRequiredTag
@@ -1568,6 +1614,10 @@ namespace Jbltx.Ugas.Runtime
             // Refuse before touching any state, so the caller can catch it and the enclosing operation carries on.
             if (_effects.OperationInProgress)
                 throw new UgasException("CaptureSnapshot was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation), where the current instant is not settled (§14.3.1). Capture after the outer call returns, or from a post-commit event callback.");
+            // A region entry or exit is not settled: mid-entry the membership lists only the instances applied so far,
+            // and a restore would skip the rest; mid-exit it is gone while instances remain (§14.4, §17.4). Refused.
+            if (RegionTransitions > 0)
+                throw new UgasException("CaptureSnapshot cannot run while a region entry or exit on this controller is in progress. Capture after the region evaluation returns.");
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
             _effects.CloseInstant();
@@ -1581,8 +1631,8 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < active.Count; i++)
             {
                 var ae = active[i];
-                // Generated effects (§9.7) are re-created from the configuration, and region-applied ones by the
-                // next region evaluation; neither is serialized (§4.3, §14, §17.4).
+                // Generated effects (§9.7) are re-created from their source on load, so they are not serialized
+                // (§14.2). An instance a region applied is a record like any other (§14.3).
                 if (ae.IsDerived) continue;
                 _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
@@ -1597,6 +1647,9 @@ namespace Jbltx.Ugas.Runtime
                     InstanceCount = ae.InstanceCount,
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
+                    InstigatorIsOther = CaptureProvenance(ae, out var aeLast),
+                    NoInstigator = ae.NoInstigator,
+                    SourceLastValues = aeLast,
                     SetByCaller = ae.SetByCaller,
                     CapturedMagnitudes = (float[])ae.Captured?.Clone(),
                     ExecutionPolicyState = ae.Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence
@@ -1608,8 +1661,6 @@ namespace Jbltx.Ugas.Runtime
             // §14.3.4: waiting RunInSequence instances are serialized too, one record each, numbered after
             // their running instance (QueueIndex 0) in queue order. They have not started: full duration,
             // no period progress.
-            // A key whose running instance is region-applied (not serialized) starts at its first independent
-            // waiting instance, which takes QueueIndex 0: it is what runs once the region's instance is gone.
             var queued = _effects.QueuedEffects;
             var nextIndex = new Dictionary<GameplayEffectDefinition, int>();
             ulong nextGrant = _lastGrantHandle;
@@ -1622,7 +1673,7 @@ namespace Jbltx.Ugas.Runtime
                 if (q.IsDerived) continue;
                 int index = nextIndex.TryGetValue(q.Definition, out int last) ? last + 1 : 0;
                 nextIndex[q.Definition] = index;
-                // A waiting instance saved at QueueIndex 0 (its region-applied head is not saved) is a running record:
+                // A waiting instance saved at QueueIndex 0 (its head is generated, so not saved) is a running record:
                 // it makes its grants then, under handles above the sequence, as one that starts during an advance
                 // gap does (§14.4.1, §14.5); the saved LastGrantHandle moves past them.
                 List<AbilitySpecHandle> heldOnLoad = null;
@@ -1642,6 +1693,9 @@ namespace Jbltx.Ugas.Runtime
                     InstanceCount = 1,
                     InstigatorId = q.InstigatorId,
                     Source = q.Source,
+                    InstigatorIsOther = CaptureProvenance(q, out var qLast),
+                    NoInstigator = q.NoInstigator,
+                    SourceLastValues = qLast,
                     SetByCaller = q.SetByCaller,
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
                     ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = index },
@@ -1654,6 +1708,23 @@ namespace Jbltx.Ugas.Runtime
                 if (ability.HeldByEffect == 0) snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
             snapshot.LastGrantHandle = nextGrant;
             snapshot.LastEffectHandle = _effects.LastHandle;
+
+            // §14.2 region memberships, in placement order, with the saved instances each region applied.
+            var savedHandles = new HashSet<int>();
+            foreach (var r in snapshot.ActiveEffects) savedHandles.Add(r.Handle);
+            var memberOf = new List<SpatialRegion>(RegionMemberships);
+            memberOf.Sort((x, y) => x.PlacementOrder.CompareTo(y.PlacementOrder));
+            foreach (var region in memberOf)
+            {
+                if (region.IsReleased) continue;
+                var applied = new List<int>();
+                foreach (var serial in region.InstancesAppliedTo(this))
+                {
+                    int h = _effects.HandleOfInstance(serial);
+                    if (h > 0 && savedHandles.Contains(h)) applied.Add(h);
+                }
+                snapshot.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
+            }
 
             // Directly-granted (loose) tags: owned explicit tags NOT contributed by an active effect's
             // GrantedTags (§14.2 / §7) — lifecycle, class, faction, quest flags. Effect-granted tags are
@@ -1816,7 +1887,8 @@ namespace Jbltx.Ugas.Runtime
             // A retained instance above the saved sequence raises it (BeginRestoreHandles), so its handle counts too.
             foreach (var a in _effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
             foreach (var a in _effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
-            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count >= int.MaxValue)
+            // Each listed membership may regenerate its region's GrantedTags effect (§14.4 step 4), under a new handle.
+            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count + snapshot.Regions.Count >= int.MaxValue)
                 throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
 
             ulong grants = snapshot.LastGrantHandle;
@@ -1910,8 +1982,14 @@ namespace Jbltx.Ugas.Runtime
             finally { EndTx(); }
         }
 
+        // The region entries and exits (§17.4) in progress on this controller; a capture or restore is refused while any is.
+        internal int RegionTransitions;
+
         // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
         private bool _restoring;
+
+        /// <summary>Whether a restore on this controller is in progress; a region does not enter it meanwhile (§14.4 step 4).</summary>
+        internal bool IsRestoring => _restoring;
 
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
@@ -1925,6 +2003,10 @@ namespace Jbltx.Ugas.Runtime
             // reuse its handle before its cues stop, so it is refused too.
             if (_effects != null && _effects.EndingEffects.Count > 0)
                 throw new UgasException("RestoreSnapshot cannot run while an effect on this controller is being removed.");
+            // A restore started from a handler of a region entry or exit would replace the membership the region
+            // is applying or removing, so it is refused too.
+            if (RegionTransitions > 0)
+                throw new UgasException("RestoreSnapshot cannot run while a region entry or exit on this controller is in progress.");
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
@@ -1933,6 +2015,8 @@ namespace Jbltx.Ugas.Runtime
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
+            ValidateSourceLastValues(snapshot);
+            ValidateRegions(snapshot, effectHandles);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -1946,6 +2030,9 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 _effects.ClearForRestore();
+                // Leave the regions the snapshot does not list before the handle sequence is reset, so their
+                // generated effects (kept by ClearForRestore) do not raise it (§14.4 step 4).
+                DropUnlistedRegionMemberships(snapshot);
                 // The restored state owns its saved handles (§14.4 step 2): retained instances step off them.
                 _effects.BeginRestoreHandles(new HashSet<int>(effectHandles), lastEffect);
 
@@ -1984,7 +2071,7 @@ namespace Jbltx.Ugas.Runtime
                     // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
                     int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                        instanceCount, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
+                        instanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
                 }
 
                 // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -1996,7 +2083,7 @@ namespace Jbltx.Ugas.Runtime
                             ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
                             : 0.0;
                         // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
-                        _effects.RestoreQueued(r.Effect, r.Level, duration, r.Source, r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
+                        _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
                     }
                 // Retained instances taken off a saved handle take new ones above the restored sequence.
                 _effects.EndRestoreHandles();
@@ -2005,6 +2092,17 @@ namespace Jbltx.Ugas.Runtime
                 // them: give each such queue its head now, once every handle is final, so no event or cue sees a
                 // temporary handle.
                 _effects.PromoteHeadlessQueues();
+
+                // §14.3.2: a record with no instigator restores as one, so a later capture writes none.
+                // So does one whose instigator, another GC, no longer exists and left no kept values to read.
+                for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+                {
+                    var r = snapshot.ActiveEffects[i];
+                    if (r.Effect != null && (r.InstigatorIsOther ? IsGoneWithoutKeptValues(r) : r.NoInstigator)) _effects.MarkNoInstigator(effectHandles[i]);
+                }
+
+                // 4 (memberships). The GC is a member of the regions the snapshot lists, and of no other (§14.4 step 4).
+                RestoreRegionMemberships(snapshot);
 
                 // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
                 // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.
@@ -2024,6 +2122,59 @@ namespace Jbltx.Ugas.Runtime
                 try { EndTx(); }
                 finally { if (restored) _effects.StartRestoredCues(); }
             }
+        }
+
+        // §14.4.1: a region listed twice, or an AppliedEffects handle no record has, is malformed; a region that is
+        // not one of the world's (gone, or released) is an unknown reference. Checked before anything changes.
+        private static void ValidateRegions(GCSnapshot snapshot, int[] effectHandles)
+        {
+            if (snapshot.Regions.Count == 0) return;
+            var handles = new HashSet<int>(effectHandles);
+            var seen = new HashSet<SpatialRegion>();
+            foreach (var m in snapshot.Regions)
+            {
+                if (m.Region == null || m.Region.IsReleased)
+                    throw new SnapshotRefusedException("unknown-reference", "Snapshot names a region that is not a region of the world (§14.4.1).");
+                if (!seen.Add(m.Region))
+                    throw new SnapshotRefusedException("malformed", $"Snapshot lists region '{m.Region.Definition.RegionName}' twice (§14.4.1).");
+                if (m.AppliedEffects == null) continue;
+                foreach (var h in m.AppliedEffects)
+                    if (!handles.Contains(h))
+                        throw new SnapshotRefusedException("malformed", $"Snapshot region '{m.Region.Definition.RegionName}' names effect handle {h}, which no record has (§14.4.1).");
+            }
+        }
+
+        // §14.4 step 4: the GC is a member of the regions the snapshot lists and of no other. A region it is
+        // listed in takes the restored instances it names as the instances it applied, and its GrantedTags effect is
+        // generated again; no region is evaluated and nothing else is applied.
+        private void DropUnlistedRegionMemberships(GCSnapshot snapshot)
+        {
+            var listed = new HashSet<SpatialRegion>();
+            foreach (var m in snapshot.Regions) listed.Add(m.Region);
+            foreach (var region in new List<SpatialRegion>(RegionMemberships))
+                if (!listed.Contains(region)) region.DropMemberForRestore(this);
+        }
+
+        private void RestoreRegionMemberships(GCSnapshot snapshot)
+        {
+            // A region dropped before the handle reset may have been re-entered by a restore-time callback.
+            DropUnlistedRegionMemberships(snapshot);
+            // A callback that throws while one membership regenerates its tags does not leave the later ones unbound:
+            // every restored instance keeps a region that removes it, then the first exception is rethrown.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            foreach (var m in snapshot.Regions)
+            {
+                var serials = new List<long>();
+                if (m.AppliedEffects != null)
+                    foreach (var h in m.AppliedEffects)
+                    {
+                        long serial = _effects.SerialOfHandle(h);
+                        if (serial != 0) serials.Add(serial);
+                    }
+                try { m.Region.RestoreMember(this, serials, _instanceId); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         // ---- IUgasRuntime ----
@@ -2236,6 +2387,12 @@ namespace Jbltx.Ugas.Runtime
         // Source controllers this controller is subscribed to, and a scratch set for the next subscription.
         private HashSet<UgasController> _liveSources = new HashSet<UgasController>();
         private HashSet<UgasController> _liveSourcesNext = new HashSet<UgasController>();
+        // §14.3.2: controllers holding an instance (active or queued) with a late Source read of this one, whatever
+        // its modifier operation, and the sources this controller holds such instances of. A destroyed source tells
+        // each of them, so they keep the values they read for a later capture.
+        private readonly HashSet<UgasController> _lateReaders = new HashSet<UgasController>();
+        private HashSet<UgasController> _lateSources = new HashSet<UgasController>();
+        private HashSet<UgasController> _lateSourcesNext = new HashSet<UgasController>();
         private readonly List<UgasController> _notifyScratch = new List<UgasController>();
 
         // Propagation of live changes across controllers (§9.4.2) runs as one worklist, not as nested
@@ -2287,6 +2444,27 @@ namespace Jbltx.Ugas.Runtime
             foreach (var src in _liveSourcesNext) src._liveDependents.Add(this);
             (_liveSources, _liveSourcesNext) = (_liveSourcesNext, _liveSources);
             _liveSourcesNext.Clear(); // drop references to former sources so they are not kept reachable
+
+            _lateSourcesNext.Clear();
+            if (!_destroyed)
+            {
+                AddLateSources(_effects.ActiveEffects);
+                AddLateSources(_effects.QueuedEffects);
+            }
+            foreach (var src in _lateSources) if (!_lateSourcesNext.Contains(src)) src._lateReaders.Remove(this);
+            foreach (var src in _lateSourcesNext) src._lateReaders.Add(this);
+            (_lateSources, _lateSourcesNext) = (_lateSourcesNext, _lateSources);
+            _lateSourcesNext.Clear();
+        }
+
+        private void AddLateSources(IReadOnlyList<ActiveGameplayEffect> instances)
+        {
+            for (int e = 0; e < instances.Count; e++)
+            {
+                var rec = instances[e];
+                if (!(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
+                if (!_lateSourcesNext.Contains(src) && HasLateSourceReads(rec.Definition)) _lateSourcesNext.Add(src);
+            }
         }
 
         // A Current Value of this controller changed: every controller whose live magnitudes read it recalculates.
@@ -2485,12 +2663,16 @@ namespace Jbltx.Ugas.Runtime
             _liveReleased = true;
             foreach (var src in _liveSources) src._liveDependents.Remove(this);
             _liveSources.Clear();
-            if (_liveDependents.Count == 0) return;
+            foreach (var src in _lateSources) src._lateReaders.Remove(this);
+            _lateSources.Clear();
+            if (_liveDependents.Count == 0 && _lateReaders.Count == 0) return;
             _notifyScratch.Clear();
             _notifyScratch.AddRange(_liveDependents);
+            foreach (var r in _lateReaders) if (!_liveDependents.Contains(r)) _notifyScratch.Add(r);
             for (int i = 0; i < _notifyScratch.Count; i++) _notifyScratch[i].FreezeLiveMagnitudesFrom(this);
             _notifyScratch.Clear();
             _liveDependents.Clear();
+            _lateReaders.Clear();
         }
 
         private void FreezeLiveMagnitudesFrom(UgasController source)
@@ -2512,8 +2694,122 @@ namespace Jbltx.Ugas.Runtime
                     rec.Capture(m, mods.Count, ResolveMagnitude(mag, rec.Level, rec.Source, rec.SetByCaller));
                 }
             }
+            // §14.3.2: keep the values the instances read of the source, so a later capture still writes them.
+            for (int e = 0; e < active.Count; e++)
+                if (ReferenceEquals(active[e].Source, source)) active[e].KeptSourceValues = ReadLateSourceValues(active[e].Definition, source);
+            var queued = _effects.QueuedEffects;
+            for (int e = 0; e < queued.Count; e++)
+                if (ReferenceEquals(queued[e].Source, source)) queued[e].KeptSourceValues = ReadLateSourceValues(queued[e].Definition, source);
             _liveSources.Remove(source);
+            _lateSources.Remove(source);
         }
+
+        // ---- Kept source values (§14.3.2) ----
+
+        /// <summary>
+        /// §14.3.2: the Attributes <paramref name="effect"/> reads from its instigator by a late <c>Source</c> read
+        /// (§9.4.2): a live (non-Snapshot) <c>Source</c> magnitude on a modifier held as a Current-Value modifier, and
+        /// any <c>Source</c> magnitude of a modifier a periodic execution writes, evaluated at each execution.
+        /// </summary>
+        internal static List<string> LateSourceReads(GameplayEffectDefinition effect)
+        {
+            var reads = new List<string>();
+            if (effect == null) return reads;
+            bool periodic = effect.IsPeriodic;
+            var mods = effect.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source) continue;
+                if (IsHeldAsCurrentValue(mods[i].Operation, periodic) && mag.Snapshot) continue;
+                if (!string.IsNullOrEmpty(mag.BackingAttribute) && !reads.Contains(mag.BackingAttribute)) reads.Add(mag.BackingAttribute);
+            }
+            return reads;
+        }
+
+        // Whether LateSourceReads(effect) is non-empty, without allocating.
+        private static bool HasLateSourceReads(GameplayEffectDefinition effect)
+        {
+            if (effect == null) return false;
+            bool periodic = effect.IsPeriodic;
+            var mods = effect.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.AttributeBased || mag.Source != MagnitudeSource.Source) continue;
+                if (IsHeldAsCurrentValue(mods[i].Operation, periodic) && mag.Snapshot) continue;
+                if (!string.IsNullOrEmpty(mag.BackingAttribute)) return true;
+            }
+            return false;
+        }
+
+        // The current values of the late Source reads of `effect` on `source`; null when the effect makes none.
+        private static Dictionary<string, float> ReadLateSourceValues(GameplayEffectDefinition effect, IUgasRuntime source)
+        {
+            var reads = LateSourceReads(effect);
+            if (reads.Count == 0) return null;
+            var values = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
+            foreach (var attr in reads) values[attr] = source.GetCurrentValue(attr);
+            return values;
+        }
+
+        /// <summary>Whether this controller still exists: not destroyed (§4.3).</summary>
+        internal bool Exists => this != null && !_destroyed;
+
+        // §14.3.2 at capture: whether the instance's instigator is another GC, and the values it reads of it — live
+        // from an instigator that exists, kept otherwise.
+        private bool CaptureProvenance(ActiveGameplayEffect a, out IReadOnlyDictionary<string, float> lastValues)
+        {
+            lastValues = null;
+            if (a.Source is KeptSourceValues kept)
+            {
+                lastValues = Restrict(a.Definition, kept.Values);
+                return true;
+            }
+            if (!(a.Source is UgasController other) || ReferenceEquals(other, this)) return false;
+            if (other.Exists) lastValues = ReadLateSourceValues(a.Definition, other);
+            // An instigator already destroyed when it applied was never tracked: use the values it had then.
+            else lastValues = a.KeptSourceValues != null ? Restrict(a.Definition, a.KeptSourceValues) : other.ValuesAtDestroy(a.Definition);
+            return true;
+        }
+
+        private static IReadOnlyDictionary<string, float> Restrict(GameplayEffectDefinition effect, IReadOnlyDictionary<string, float> values)
+        {
+            var reads = LateSourceReads(effect);
+            if (reads.Count == 0) return null;
+            var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
+            foreach (var attr in reads) if (values.TryGetValue(attr, out var v)) kept[attr] = v;
+            return kept;
+        }
+
+        // §14.4.1: a record whose instigator is another GC must keep every Attribute its effect reads by a late
+        // Source read, whether that GC still exists or not (content-mismatch). Checked before anything changes.
+        private static void ValidateSourceLastValues(GCSnapshot snapshot)
+        {
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Effect == null || !r.InstigatorIsOther) continue;
+                foreach (var attr in LateSourceReads(r.Effect))
+                    if (r.SourceLastValues == null || !r.SourceLastValues.ContainsKey(attr))
+                        throw new SnapshotRefusedException("content-mismatch",
+                            $"Snapshot record of '{r.Effect.EffectName}' has another GC as its instigator and no SourceLastValues entry for '{attr}', which its effect reads (§14.3.2, §14.4.1).");
+            }
+        }
+
+        // §14.3.2 at restore: an instigator that still exists is bound again and read live; one that no longer
+        // exists leaves the instance with no instigator, its late Source reads reading the kept values.
+        private static IUgasRuntime RestoredSource(in ActiveEffectRecord r)
+        {
+            if (!r.InstigatorIsOther) return r.Source;
+            if (r.Source is UgasController c && c.Exists) return c;
+            if (r.Source is KeptSourceValues) return r.Source;
+            return r.SourceLastValues != null && r.SourceLastValues.Count > 0 ? new KeptSourceValues(r.SourceLastValues) : null;
+        }
+
+        // Whether RestoredSource(r) leaves another GC's record with no instigator and nothing kept.
+        private static bool IsGoneWithoutKeptValues(in ActiveEffectRecord r)
+            => r.InstigatorIsOther && !(r.Source is UgasController c && c.Exists) && !(r.Source is KeptSourceValues)
+               && (r.SourceLastValues == null || r.SourceLastValues.Count == 0);
 
         private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();
 
