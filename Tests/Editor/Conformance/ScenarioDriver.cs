@@ -77,6 +77,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
 
             public double At(int i) => Events[i].DueTime + Offsets[i];
+
+            // A restore sends no Add (§14.4): name the cue effects by the records it left, so their Remove is named too.
+            public void RefreshCueEffects()
+            {
+                _cueEffects.Clear();
+                foreach (var a in Gc.Effects.ActiveEffects) _cueEffects[a.Handle] = a.Definition.EffectName;
+            }
         }
 
         public static List<object> Run(Scenario s, World world, StepMode mode)
@@ -415,6 +422,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             if (snap == null)
                                 throw new InvalidOperationException($"{s.Id}: restore of '{entry.Restore}', which no earlier save wrote");
                             gc.RestoreSnapshot(snap);
+                            live.Find(l => l.Gc == gc)?.RefreshCueEffects();
                         }
                         else if (entry.Advance != null)
                         {
@@ -427,7 +435,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             // A refusal is an exception; a SnapshotRefusedException carries its §14.4.1 reason.
                             // Any throw is a refusal here, so one load never aborts the rest of the scenario.
                             var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
-                            try { gc.RestoreSnapshot(SnapshotDocument.Read(entry.Load, world, gc, id => live.Find(l => l.Id == id)?.Gc)); }
+                            try
+                            {
+                                gc.RestoreSnapshot(SnapshotDocument.Read(entry.Load, world, gc, id => live.Find(l => l.Id == id)?.Gc));
+                                live.Find(l => l.Gc == gc)?.RefreshCueEffects();
+                            }
                             catch (SnapshotRefusedException e) { outcome["outcome"] = "refused"; outcome["reason"] = e.Reason; }
                             catch (Exception) { outcome["outcome"] = "refused"; }
                             for (int i = 0; i < s.Expect.Count; i++)
