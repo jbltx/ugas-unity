@@ -264,7 +264,7 @@ namespace Jbltx.Ugas.Runtime
 
         private void RaiseCue(string tag, CueNotifyType type, int handle)
         {
-            if (type == CueNotifyType.Execute) { Raise(() => OnCue?.Invoke(tag, type, handle)); return; }
+            // Add, Remove and Execute share one ordered queue, so an Execute cannot overtake an Add still queued.
             QueueCue(tag, type, handle);
             DrainCues();
         }
@@ -1376,16 +1376,6 @@ namespace Jbltx.Ugas.Runtime
 
             var endedDef = active.Definition;
             int endedHandle = active.Handle;
-            // §9.8 rule 4: its grants' attempts are cancelled and its grants removed before its modifiers and tags.
-            // A throwing cancel callback must not skip the rest of the teardown: it is rethrown once that is done.
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo grantFail = null;
-            _ending.Add(active);
-            try { Gate?.ReleaseEffectGrants(active); }
-            catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-            _ending.Remove(active);
-            var granted = endedDef.GrantedTags;
-            for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
-
             // §12: stop the effect's looping cues as it ends (handle captured before the record is pooled).
             // An instance a restore holds off its saved handle (BeginRestoreHandles) ends its loops under that handle.
             int cueHandle = endedHandle;
@@ -1395,14 +1385,25 @@ namespace Jbltx.Ugas.Runtime
                 if (moved >= 0) { cueHandle = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
             }
             // §12.4: Remove only for the tags whose count this end takes 1 → 0.
-            // All of them are decided before any callback runs; an instance that never counted its tags sends none.
+            // Decided as it leaves the counted set, before its teardown callbacks run (queued now, drained after
+            // them), so a callback's own count changes queue behind it. An instance that never counted sends none.
             if (!active.CuesPending)
             {
                 var removeCues = DistinctCues(endedDef);
                 for (int i = 0; i < removeCues.Count; i++)
                     if (!OtherInstanceCarries(removeCues[i], active)) QueueCue(removeCues[i], CueNotifyType.Remove, cueHandle);
-                DrainCues();
             }
+
+            // §9.8 rule 4: its grants' attempts are cancelled and its grants removed before its modifiers and tags.
+            // A throwing cancel callback must not skip the rest of the teardown: it is rethrown once that is done.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo grantFail = null;
+            _ending.Add(active);
+            try { Gate?.ReleaseEffectGrants(active); }
+            catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            _ending.Remove(active);
+            var granted = endedDef.GrantedTags;
+            for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
+            DrainCues();
 
             Return(active);
 

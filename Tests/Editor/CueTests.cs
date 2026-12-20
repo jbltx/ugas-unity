@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Runtime;
@@ -398,6 +399,86 @@ namespace Jbltx.Ugas.Tests.Editor
             };
             gc.ApplyEffect(Cues("GE_Trigger", DurationPolicy.Instant, default));
             Assert.That(sent, Is.EqualTo(new[] { "Remove " + glow, "Add " + glow, "Remove " + glow }));
+        }
+
+        // A Glow carrier that grants an ability with a pending attempt: removing it cancels the attempt, so a
+        // cancel callback runs during its teardown.
+        private GameplayEffectDefinition GrantingCarrier(UgasController gc, string cue)
+        {
+            var strike = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(strike);
+            strike.Populate("Strike", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            }, null, null);
+            var e = Cues("GE_Granting", DurationPolicy.Infinite, default, cue);
+            e.SetGrantedAbilities(new List<EffectAbilityGrant> { new EffectAbilityGrant { Ability = strike } });
+            return e;
+        }
+
+        // §12.4: the 1 -> 0 is decided as the instance leaves the counted set, before its grant teardown callbacks.
+        // A cancel callback removing the other carrier sends no second Remove.
+        [Test]
+        public void GrantCancelCallbackRemovingAnotherCarrier_SendsOneRemove()
+        {
+            var gc = Actor();
+            var glow = "GameplayCue.Glow";
+            int a = gc.ApplyEffect(GrantingCarrier(gc, glow)).Handle;
+            int b = gc.ApplyEffect(Cues("GE_B", DurationPolicy.Infinite, default, glow)).Handle;
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle);
+            var sent = Record(gc);
+            bool done = false;
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (done || (e != ActivationEvent.Cancelled && e != ActivationEvent.Ended)) return;
+                done = true;
+                gc.RemoveEffect(b);
+            };
+            gc.RemoveEffect(a);
+            Assert.That(done, Is.True);
+            Assert.That(sent, Is.EqualTo(new[] { "Remove " + glow }));
+        }
+
+        // §12.4: a cancel callback applying a new carrier as the last one ends: Remove (1 -> 0) then Add (0 -> 1).
+        [Test]
+        public void GrantCancelCallbackApplyingACarrier_SendsRemoveThenAdd()
+        {
+            var gc = Actor();
+            var glow = "GameplayCue.Glow";
+            var cDef = Cues("GE_C", DurationPolicy.Infinite, default, glow);
+            int a = gc.ApplyEffect(GrantingCarrier(gc, glow)).Handle;
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle);
+            var sent = Record(gc);
+            bool done = false;
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (done || (e != ActivationEvent.Cancelled && e != ActivationEvent.Ended)) return;
+                done = true;
+                gc.ApplyEffect(cDef);
+            };
+            gc.RemoveEffect(a);
+            Assert.That(done, Is.True);
+            Assert.That(sent, Is.EqualTo(new[] { "Remove " + glow, "Add " + glow }));
+        }
+
+        // §12.4: Execute goes through the same ordered queue: an Add callback applying a periodic effect with
+        // ExecuteOnApplication sends its Add before its Execute.
+        [Test]
+        public void AddCallbackApplyingPeriodicExecuteOnApplication_SendsAddBeforeExecute()
+        {
+            var gc = Actor();
+            var sent = Record(gc);
+            var tick = Cues("GE_Tick", DurationPolicy.Infinite,
+                new PeriodDefinition { Period = 1f, ExecuteOnApplication = true }, "GameplayCue.Y");
+            bool done = false;
+            gc.OnGameplayCue += ev =>
+            {
+                if (done || ev.Type != CueNotifyType.Add || ev.CueTag != "GameplayCue.X") return;
+                done = true;
+                gc.ApplyEffect(tick);
+            };
+            gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, "GameplayCue.X"));
+            Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.X", "Add GameplayCue.Y", "Execute GameplayCue.Y" }));
         }
     }
 }
