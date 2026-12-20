@@ -1208,5 +1208,44 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(_trace, Is.EqualTo(new[] { "Pending:Q", "Accepted:Q", "Ended:Q" }));
         }
+
+        // Review PR 129, P1: a synchronous Commit that throws through the commit gate is undone as the asynchronous
+        // path undoes it: the cost, the cooldown and the stream draws roll back, and the ability returns to Granted.
+        [Test]
+        public void SyncCommit_PurgeAppliedByCostExecution_Throws_RollsBackAndResetsTheAbility()
+        {
+            var debuff = Held("Debuff", "Debuff");
+            var debuffHandle = _gc.ApplyEffect(debuff).Handle;
+            var purge = Make<GameplayEffectDefinition>();
+            purge.Populate("Purge", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            purge.SetRemoveEffectsWithTags(new List<string> { "Debuff" });
+            _gc.RegisterExecution("ApplyPurge", new ApplyCalc { Effect = purge });
+            _gc.GetAbility("Spell").Definition.Cost.SetExecutionClass("ApplyPurge");
+            var draws = _gc.ControllerStream.Draws;
+            Assert.Throws<System.InvalidOperationException>(() => _gc.TryActivateAbilityByName("Spell"));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.GetAbility("Spell").ActivationStream, Is.Null);
+            Assert.That(_gc.ControllerStream.Draws, Is.EqualTo(draws));
+            AssertNothingCommitted();
+            Assert.That(_gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(_gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(debuffHandle));
+        }
+
+        // Review PR 129, P2: a restore ends an activation silently (§14.4): releasing its ActivationOwnedTags
+        // publishes no tag change.
+        [Test]
+        public void Restore_EndingAnActivation_ReleasesItsOwnedTagsSilently()
+        {
+            var snapshot = _gc.CaptureSnapshot();
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
+            Assert.That(HoldsOwnedTag, Is.True);
+            var owned = _gc.OwnedTags.Registry.Find("Active.Spell");
+            var changes = new List<bool>();
+            _gc.OwnedTags.OnTagChanged += (tag, added) => { if (tag.Equals(owned)) changes.Add(added); };
+            _gc.RestoreSnapshot(snapshot);
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(HoldsOwnedTag, Is.False);
+            Assert.That(changes, Is.Empty);
+        }
     }
 }

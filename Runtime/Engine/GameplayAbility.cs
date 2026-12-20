@@ -185,7 +185,7 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>
         /// §14.4: a restore ends the activation in progress with no event and runs no task: its tasks are dropped, its
-        /// ActivationOwnedTags are released and its activation stream ends (§9.5 rule 3). <see cref="Ended"/> is not
+        /// ActivationOwnedTags are released with no tag-change notification and its activation stream ends (§9.5 rule 3). <see cref="Ended"/> is not
         /// invoked. A pending attempt goes back to Granted. Returns whether the ability was active.
         /// </summary>
         internal bool EndForRestore()
@@ -202,7 +202,7 @@ namespace Jbltx.Ugas.Runtime
             _currentTaskIndex = -1;
             _run++;
             if (Runtime != null)
-                for (int i = 0; i < _activationOwned.Count; i++) Runtime.OwnedTags.RemoveTag(_activationOwned[i]);
+                for (int i = 0; i < _activationOwned.Count; i++) Runtime.OwnedTags.RemoveTagSilently(_activationOwned[i]);
             Runtime = null;
             ActivationTarget = null;
             ActivationStream = null;
@@ -275,13 +275,20 @@ namespace Jbltx.Ugas.Runtime
             }
             catch
             {
-                // No rollback on this path: what the commit applied is kept, so the waits it met still complete.
-                // The commit's exception wins over one from a continuation.
-                effects?.ReleaseConditions(false);
-                try { gc?.SettleSyncCommit(); }
-                catch (Exception) { }
-                try { effects?.CheckConditionWaits(); }
-                catch (Exception) { }
+                // §8.4: a Commit that throws (a refusal of the commit gate, §8.8.3) is undone as on the asynchronous
+                // path: everything it did rolls back, its draws included (§9.5 rule 3), and the ability is Granted again.
+                // The commit's exception wins over one from the settle.
+                try { if (gc != null && mark != null) gc.RollBackSyncCommit(mark); }
+                finally
+                {
+                    effects?.ReleaseConditions(false);
+                    try { gc?.SettleSyncCommit(); }
+                    catch (Exception) { }
+                    EndActivationStream();
+                    Runtime = null;
+                    ActivationTarget = null;
+                    if (State == AbilityState.Activating) State = AbilityState.Granted;
+                }
                 throw;
             }
             if (gc != null && mark != null && !gc.SyncCommitKept(this, mark))
