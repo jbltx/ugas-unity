@@ -338,6 +338,33 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(cooldownSeen, Is.True);
         }
 
+        // Review PR 129: a direct GameplayAbility.TryActivate(gc) commits in a transaction as the controller path
+        // does, so a cost-event subscriber that activates another ability runs after the commit settles.
+        [Test]
+        public void DirectTryActivate_CostEventSubscriberActivatingAnother_RunsAfterTheCommit()
+        {
+            _gc.GrantAbility(Ability("Other", 1));
+            bool? nested = null;
+            _gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "Spell.Cost" && nested == null) nested = _gc.TryActivateAbility(_gc.GetAbility("Other").Handle);
+            };
+            Assert.DoesNotThrow(() => Assert.That(_gc.GetAbility("Spell").TryActivate(_gc), Is.True));
+            Assert.That(nested, Is.True);
+            Assert.That(State, Is.EqualTo(AbilityState.Active));
+        }
+
+        // Review PR 129: a direct TryActivate records the refusal of its cooldown, and fails with nothing spent.
+        [Test]
+        public void DirectTryActivate_RefusedCooldownApplication_FailsWithNothingSpent()
+        {
+            _gc.GetAbility("Spell").Definition.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            _gc.GrantTag("State.NoCooldown");
+            Assert.That(_gc.GetAbility("Spell").TryActivate(_gc), Is.False);
+            Assert.That(Mana, Is.EqualTo(100f));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+        }
+
         // Review PR 69, finding 1: a cooldown at its MaxInstances cap fails the commit up front, nothing spent.
         [Test]
         public void Grant_CooldownThatGrantsNoTag_IsRefused()

@@ -222,7 +222,8 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>Granted → Activating → Active on success; back to Granted on failure.</summary>
-        public bool TryActivate(IUgasRuntime runtime) => TryActivate(runtime, null);
+        public bool TryActivate(IUgasRuntime runtime) =>
+            runtime is UgasController gc ? gc.TryActivateDirect(this) : TryActivate(runtime, null);
 
         /// <summary>
         /// As <see cref="TryActivate(IUgasRuntime)"/>; <paramref name="afterCommit"/> runs once the commit is done

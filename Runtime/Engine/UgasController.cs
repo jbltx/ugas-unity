@@ -712,6 +712,16 @@ namespace Jbltx.Ugas.Runtime
             finally { EndTx(); }
         }
 
+        // A direct GameplayAbility.TryActivate(this): its Commit runs in a transaction, as TryActivateGrant's does, so
+        // effect events wait for the commit to settle and refused costs and cooldowns are recorded.
+        internal bool TryActivateDirect(GameplayAbility ability)
+        {
+            ThrowIfCommitting(nameof(GameplayAbility.TryActivate));
+            BeginTx();
+            try { return ability.TryActivate(this, null); }
+            finally { EndTx(); }
+        }
+
         // ---- §8.8 asynchronous activation ----
 
         private readonly Dictionary<string, ActivationAttempt> _attempts = new Dictionary<string, ActivationAttempt>(StringComparer.Ordinal);
