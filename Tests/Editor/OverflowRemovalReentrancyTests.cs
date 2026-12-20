@@ -195,6 +195,20 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.GetTagCount("Debuff"), Is.EqualTo(0));
         }
 
+        // Review PR 121: a throwing OnEffectExecuted after an Instant commit still runs its removals (§9.1).
+        [Test]
+        public void RemoveEffectsWithTags_RunsWhenOnEffectExecutedThrows()
+        {
+            var gc = NewController();
+            var purge = Purge();
+            gc.ApplyEffect(Effect("Debuff", DurationPolicy.Infinite, granted: "Debuff"));
+            gc.Effects.OnEffectExecuted += (def, _) => { if (def == purge) throw new InvalidOperationException("executed"); };
+
+            Assert.Throws<InvalidOperationException>(() => gc.ApplyEffect(purge));
+
+            Assert.That(gc.OwnedTags.GetTagCount("Debuff"), Is.EqualTo(0));
+        }
+
         [Test]
         public void RemoveEffectsWithTags_RemovesEveryTargetWhenOneRemoveCueThrows()
         {

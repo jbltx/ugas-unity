@@ -757,11 +757,20 @@ namespace Jbltx.Ugas.Runtime
             // A notification failure once the new instance is in must not skip the replacement: rethrown after it.
             try { made = ApplyBelowCap(effect, level, instigatorId, source, setByCaller, duration, existing, ref instance, regionApplied); }
             catch (Exception e) when (instance != 0) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-            finally { if (replaced != null) _replacing.Remove(replacedSerial); }
+            catch { if (replaced != null) _replacing.Remove(replacedSerial); throw; }
             // §9.6 ReplaceOldest: the new instance is made first, then the instance that was the oldest before the
             // application is removed as RemoveActiveGameplayEffect removes it, in the same operation.
             if (replaced != null)
             {
+                // §10.7 rule 9: the waits the application met complete before the removal, as before the §9.1
+                // removals; the oldest stays reserved meanwhile so a nested application does not pick it again.
+                if (instance != 0)
+                {
+                    try { AfterEvent(); }
+                    catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    finally { _replacing.Remove(replacedSerial); }
+                }
+                else _replacing.Remove(replacedSerial);
                 if (replaced.Serial == replacedSerial && (_active.Contains(replaced) || _pending.Contains(replaced)))
                 {
                     try { RemoveEffectCore(replaced.Handle); }
@@ -1772,14 +1781,19 @@ namespace Jbltx.Ugas.Runtime
             }
 
             _runtime.RecalculateAttributes();
-            Raise(() => OnEffectExecuted?.Invoke(effect, level));
+            // The writes have committed: a throwing subscriber is returned like a cue failure, not thrown, so the
+            // caller still finishes the application (its cues, its §9.1 removals) before rethrowing it.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo notifyFail = null;
+            try { Raise(() => OnEffectExecuted?.Invoke(effect, level)); }
+            catch (Exception e) { notifyFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
 
             // §12: an instant execution or a periodic tick fires burst cues.
             var cues = DistinctCues(effect);
             // Add, Remove and Execute share one ordered queue, so an Execute cannot overtake an Add still queued.
             // All are queued before any is delivered, so a throwing subscriber drops none.
             for (int i = 0; i < cues.Count; i++) QueueCue(cues[i], CueNotifyType.Execute, -1);
-            return DrainCuesCaptured();
+            var cueFail = DrainCuesCaptured();
+            return notifyFail ?? cueFail;
         }
 
         private ActiveGameplayEffect Rent()
