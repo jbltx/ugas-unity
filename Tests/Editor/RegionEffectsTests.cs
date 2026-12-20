@@ -159,6 +159,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             var loaded = Actor("B", new Vector3(20, 0, 0)); // outside, and never evaluated
             world.Register(loaded);
+            snapshot.OwnerActorId = loaded.name; // the save is loaded into another controller, so it names that one (§14.4.1)
             loaded.RestoreSnapshot(snapshot);
 
             Assert.That(ActiveNames(loaded), Is.EqualTo(new[] { "GE_Mud", "GE_Generated_RegionGrantedTags" }),
@@ -205,6 +206,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             gc.RestoreSnapshot(before);
             var fresh = Actor("B", new Vector3(50, 0, 0));
+            before.OwnerActorId = fresh.name; // the save is loaded into another controller, so it names that one (§14.4.1)
             fresh.RestoreSnapshot(before);
 
             var fx = Effect("GE_Buff", DurationPolicy.Infinite);
@@ -749,6 +751,7 @@ namespace Jbltx.Ugas.Tests.Editor
             world.AddRegion(Region("Glow", 5f, new List<GameplayEffectDefinition> { glow }), Vector3.zero);
             world.Tick();
 
+            snapshot.OwnerActorId = gc.name; // the save is loaded into another controller, so it names that one (§14.4.1)
             gc.RestoreSnapshot(snapshot);
             // A restore sends no cue (§14.4): the host takes the loops from GetActiveCues (§12.4).
             live.Clear();
@@ -793,6 +796,7 @@ namespace Jbltx.Ugas.Tests.Editor
             world.Tick(); // A on 1, B on 2
             Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.Glow" }), "the second carrier sends no Add");
 
+            snapshot.OwnerActorId = gc.name; // the save is loaded into another controller, so it names that one (§14.4.1)
             gc.RestoreSnapshot(snapshot); // A folds into 2, B into 1
             Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.Glow" }), "a restore sends no cue (§14.4)");
             Assert.That(gc.Effects.GetActiveCues().Select(c => c.Tag), Is.EqualTo(new[] { "GameplayCue.Glow" }),

@@ -185,7 +185,7 @@ namespace Jbltx.Ugas.Persistence
         }
 
         // §14.5: a world save's advance checks it as the world load does: its form, each snapshot, and each instance
-        // against the configuration it is created from (its sets, their attributes, a Base Value for each) and the
+        // against the configuration it is created from (the sets it lists, their attributes, a Base Value for each) and the
         // regions of the save's scene.
         private static void CheckWorldSave(WorldSave save, Func<string, SceneDefinition> scenes, Func<string, GameplayControllerConfig> configurations)
         {
@@ -220,6 +220,10 @@ namespace Jbltx.Ugas.Persistence
                     foreach (var a in set.Attributes) names.Add(a.Name);
                     registered[set.SetName] = names;
                 }
+                if (snapshot.AttributeSets != null)
+                    foreach (var setName in snapshot.AttributeSets)
+                        if (setName == null || !registered.ContainsKey(setName))
+                            throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' lists Attribute Set '{setName}', which its configuration does not register (§14.4.1).");
                 var given = new HashSet<string>();
                 foreach (var a in snapshot.Attributes)
                 {
@@ -248,6 +252,7 @@ namespace Jbltx.Ugas.Persistence
                 LastEffectHandle = s.LastEffectHandle,
             };
             copy.Attributes.AddRange(s.Attributes);
+            if (s.AttributeSets != null) copy.AttributeSets = new List<string>(s.AttributeSets);
             foreach (var r in s.ActiveEffects) copy.ActiveEffects.Add(CloneRecord(r));
             copy.GrantedAbilities.AddRange(s.GrantedAbilities);
             copy.OwnedTags.AddRange(s.OwnedTags);
@@ -259,6 +264,9 @@ namespace Jbltx.Ugas.Persistence
         private static ActiveEffectRecord CloneRecord(ActiveEffectRecord r)
         {
             if (r.GrantHandles != null) r.GrantHandles = new List<AbilitySpecHandle>(r.GrantHandles);
+            // A copy is of a checked document, and an advance may start a waiting record: its PeriodicState is the
+            // advance's to write, so the copy no longer states it.
+            r.HasPeriodicState = null;
             return r;
         }
 

@@ -372,7 +372,7 @@ namespace Jbltx.Ugas.Tests.Editor
             using (var world = new Conformance.World())
             {
                 world.Effects[anthem.EffectName] = anthem;
-                fresh.RestoreSnapshot(Conformance.SnapshotDocument.Read(doc, world, fresh, _ => null));
+                fresh.RestoreSnapshot(Conformance.SnapshotDocument.Read(doc, world, fresh, id => id == "ally" ? fresh : null));
             }
 
             Assert.That(fresh.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f), "50 + 2 x the kept Charisma 25");

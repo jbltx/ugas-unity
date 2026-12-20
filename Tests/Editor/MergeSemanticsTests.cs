@@ -124,6 +124,7 @@ namespace Jbltx.Ugas.Tests.Editor
             });
 
             var gc = NewController();
+            v1.Attributes.AddRange(gc.CaptureSnapshot().Attributes); // a Base Value for each registered attribute (§14.4.1)
             gc.RestoreSnapshot(v1);
 
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));

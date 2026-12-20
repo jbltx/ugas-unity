@@ -614,6 +614,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(records.ConvertAll(r => r.SourceAbility), Is.EqualTo(new[] { "GA_Rally", null }));
             var copy = Gc("copy");
             Register(copy, after, buff, cooldown);
+            saved.OwnerActorId = copy.name; // the save is loaded into another controller, so it names that one (§14.4.1)
             copy.RestoreSnapshot(saved);
             var restored = new List<ActiveGameplayEffect>(copy.Effects.ActiveEffects).FindAll(e => e.Definition == after);
             Assert.That(restored.ConvertAll(e => e.SourceAbility), Is.EqualTo(new[] { "GA_Rally", null }));

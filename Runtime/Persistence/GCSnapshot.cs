@@ -41,6 +41,13 @@ namespace Jbltx.Ugas.Persistence
         public double? CaptureTimestamp;
 
         public readonly List<AttributeState> Attributes = new List<AttributeState>();
+
+        /// <summary>
+        /// The names of the Attribute Sets the document lists (§14.2 <c>AttributeSets</c>), an empty set included, which
+        /// <see cref="Attributes"/> cannot show. A restore refuses a set the controller does not register
+        /// (<c>unknown-reference</c>, §14.4.1). Null: not stated, and only the sets of <see cref="Attributes"/> are checked.
+        /// </summary>
+        public List<string> AttributeSets;
         public readonly List<ActiveEffectRecord> ActiveEffects = new List<ActiveEffectRecord>();
         public readonly List<AbilityGrant> GrantedAbilities = new List<AbilityGrant>();
 
@@ -129,6 +136,13 @@ namespace Jbltx.Ugas.Persistence
 
         /// <summary>Total periodic executions fired so far (§14.3.3).</summary>
         public int ExecutionCount;
+
+        /// <summary>
+        /// Whether the document holds a <c>PeriodicState</c> for the record (§14.3.3). A load refuses one on an effect
+        /// without a Period, and a running record of a periodic effect without one (<c>content-mismatch</c>, §14.4.1).
+        /// Null: not stated (a record built in code), and neither is checked.
+        /// </summary>
+        public bool? HasPeriodicState;
 
         /// <summary>
         /// v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and

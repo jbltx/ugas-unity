@@ -34,15 +34,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Curves (series M, draft.19)
 
             // Saves and restores (series S, draft.20)
-            ["S25-an-unknown-attribute-is-refused"] = "the load is accepted: RestoreSnapshot skips an attribute it does not register (unknown-reference)",
-            ["S27-a-period-that-is-gone-is-refused"] = "the load is accepted: the runtime does not check PeriodicState against the effect's Period (content-mismatch)",
-            ["S29-a-missing-base-value-is-refused"] = "the load is accepted: the runtime does not require a Base Value for every registered attribute (content-mismatch)",
-            ["S30-a-current-value-that-does-not-come-back-is-refused"] = "the load is accepted: the runtime does not check a written CurrentValue against the restored one (value-mismatch)",
-            ["S35-a-missing-required-field-is-refused"] = "no schema validation on load: refused only when the harness needs the missing field, and with no §14.4.1 reason (malformed)",
-            ["S36-a-snapshot-of-another-controller-is-refused"] = "the load is accepted: the runtime does not check OwnerActorID (content-mismatch)",
-            ["S37-an-unknown-attribute-set-is-refused"] = "the load is accepted: RestoreSnapshot looks attributes up by name and ignores the set (unknown-reference)",
-            ["S39-a-periodic-record-without-its-state-is-refused"] = "the load is accepted: the runtime does not require PeriodicState on a periodic record (malformed)",
-            ["S43-a-magnitude-that-cannot-be-evaluated-is-refused"] = "the load is accepted: the runtime does not evaluate magnitudes before it changes state (value-mismatch)",
+            ["S30-a-current-value-that-does-not-come-back-is-refused"] = "the load is accepted: a value-mismatch check needs the restored Current Values before anything changes, and the runtime computes them only by restoring (no side-effect-free evaluation of a document, §14.4 step 6)",
 
             // Configuration and effect grants (series G, draft.21)
 
@@ -59,7 +51,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["D08-a-periodic-execution-writes-modifiers-then-results"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
 
             // Offline advance (series S, draft.22)
-            ["S68-the-advance-of-a-snapshot-of-another-controller"] = "the advance is made and not refused; the load of the same document is accepted: RestoreSnapshot does not check OwnerActorID (unknown-reference)",
             ["S69-a-roll-continues-after-a-load"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6), and its rolls come from one (Seed, Sub) stream per execution, so a load does not continue them",
 
             // Saved streams (series S, draft.23)

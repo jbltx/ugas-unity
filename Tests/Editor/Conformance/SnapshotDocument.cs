@@ -181,19 +181,29 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             Func<string, UgasController> controllerById = null, Func<string, Jbltx.Ugas.Spatial.SpatialRegion> regionByName = null,
             bool inWorldSave = false)
         {
+            // §14.2: a document without a field the schema gc_snapshot requires is refused as malformed (§14.4.1).
+            foreach (var field in RequiredFields)
+                if (!doc.TryGetValue(field, out var v) || v == null)
+                    throw new SnapshotRefusedException("malformed", $"the document has no {field} (§14.2)");
             int version = (int)Scenario.Num(Required(doc, "Version", "the document"));
+            string owner = Required(doc, "OwnerActorID", "the document") as string;
+            // The document names the controller by its scenario id; the runtime knows it by its own identity.
+            var ownerGc = gc != null ? controllerById?.Invoke(owner) : null;
+            bool ofGc = gc != null && (ownerGc != null ? ownerGc == gc : owner == Owner);
             var snap = new GCSnapshot
             {
                 // The runtime numbers its own in-memory format: this specification's Version 1 is the one it reads
                 // now; any other is passed on, and the runtime refuses what it does not read.
                 Version = version == DocumentVersion ? GCSnapshot.CurrentVersion : version,
-                OwnerActorId = Required(doc, "OwnerActorID", "the document") as string,
+                OwnerActorId = ofGc ? gc.name : owner,
+                AttributeSets = new List<string>(),
             };
 
             foreach (var o in List(Required(doc, "AttributeSets", "the document")))
             {
                 var set = (Dictionary<string, object>)o;
                 string setName = (string)Required(set, "Name", "an AttributeSets entry");
+                snap.AttributeSets.Add(setName);
                 foreach (var a in List(Required(set, "Attributes", $"set '{setName}'")))
                 {
                     var am = (Dictionary<string, object>)a;
@@ -229,7 +239,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 // §14.3.5: optional in a lone snapshot, for all its running records or none; a restore of one does not read it.
                 if (r.TryGetValue("ActivationOrder", out var ao) && ao != null) record.ActivationOrder = (long)Scenario.Num(ao);
                 // §14.3.2: InstigatorGC names the owner (self-applied) or another GC, which is bound when it exists.
-                if (r.TryGetValue("InstigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != snap.OwnerActorId)
+                if (r.TryGetValue("InstigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != owner)
                 {
                     record.InstigatorIsOther = true;
                     var other = controllerById?.Invoke(instigatorGc);
@@ -246,6 +256,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
                 // §14.3.2: absent InstigatorGC with no kept values: the instance has none, never read as self-applied.
                 else if (!r.ContainsKey("InstigatorGC")) record.NoInstigator = true;
+                record.HasPeriodicState = r.ContainsKey("PeriodicState");
                 if (r.TryGetValue("PeriodicState", out var ps))
                 {
                     var p = (Dictionary<string, object>)ps;
@@ -302,6 +313,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             if (doc.TryGetValue("LastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);
             return snap;
         }
+
+        private static readonly string[] RequiredFields = { "Version", "OwnerActorID", "AttributeSets", "ActiveEffects", "GrantedAbilities" };
 
         private static object Required(Dictionary<string, object> d, string key, string where) =>
             d.TryGetValue(key, out var v) && v != null ? v : throw new Unmappable($"{where} has no {key}");
