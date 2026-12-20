@@ -68,6 +68,31 @@ namespace Jbltx.Ugas.Tests.Editor
             public float Calculate(MagnitudeCalculationContext c) => c.TargetAttribute("Strength") * 3f;
         }
 
+        private sealed class ThrowingMMC : IMagnitudeCalculation
+        {
+            public float Calculate(MagnitudeCalculationContext c) => throw new System.InvalidOperationException("mmc");
+        }
+
+        // Review PR 121: an Instant purge whose first magnitude throws never commits, so it removes nothing (§9.1).
+        [Test]
+        public void InstantPurge_ThrowingMagnitude_KeepsExistingEffects()
+        {
+            var gc = Controller();
+            var debuff = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(debuff);
+            debuff.Populate("GE_Debuff", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), new List<string> { "Debuff" }, null, null);
+            gc.ApplyEffect(debuff);
+
+            var purge = CustomCalcEffect("GE_Purge", DurationPolicy.Instant, "MMC_Throw", 0f);
+            purge.SetRemoveEffectsWithTags(new List<string> { "Debuff" });
+            gc.RegisterMagnitudeCalculation("MMC_Throw", new ThrowingMMC());
+
+            Assert.Throws<System.InvalidOperationException>(() => gc.ApplyEffect(purge));
+            Assert.That(gc.OwnedTags.GetTagCount("Debuff"), Is.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+        }
+
         [Test]
         public void CustomCalculation_MMC_ComputesFromSourceLevelAndSetByCaller()
         {

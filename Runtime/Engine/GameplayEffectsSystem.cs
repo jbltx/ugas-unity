@@ -683,8 +683,10 @@ namespace Jbltx.Ugas.Runtime
 
             if (effect.DurationPolicy == DurationPolicy.Instant)
             {
-                applied = true;
+                // Execute throws on a calculation failure before it commits; only a notification failure after
+                // the commit comes back as execFail, and then the application counts as applied (§9.1 removals).
                 var execFail = Execute(effect, level, source, setByCaller);
+                applied = true;
                 Emit(EffectEventKind.Applied, effect, 0, Now);
                 execFail?.Throw();
                 return null;
