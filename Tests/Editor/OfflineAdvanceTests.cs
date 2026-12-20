@@ -239,6 +239,65 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void AnAdvancedVersion1SequenceRecord_GetsItsExecutionPolicyState_AndLoads()
+        {
+            var gc = Controller();
+            var seq = Effect("Seq", DurationPolicy.HasDuration, 5f, 0f, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            gc.ApplyEffect(seq, 1);
+            var saved = gc.CaptureSnapshot();
+            saved.Version = 1;
+            var r = saved.ActiveEffects[0];
+            r.ExecutionPolicyState = null; // v1 predates §14.3.4
+            r.Stacks = 1;
+            saved.ActiveEffects[0] = r;
+
+            var advanced = OfflineAdvance.Advance(saved, 1, null, out _);
+
+            Assert.That(advanced.ActiveEffects[0].ExecutionPolicyState?.QueueIndex, Is.EqualTo(0));
+            Assert.DoesNotThrow(() => OfflineAdvance.Advance(advanced, 1, null, out _));
+            Assert.DoesNotThrow(() => Controller().RestoreSnapshot(advanced));
+        }
+
+        [Test]
+        public void Version1RecordsWithoutHandles_TakeTheHandlesARestoreGives_BeforeTheGap()
+        {
+            var gc = Controller();
+            var seq = Effect("Seq", DurationPolicy.HasDuration, 5f, 0f, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            gc.ApplyEffect(seq, 1);
+            gc.ApplyEffect(seq, 1);
+            var saved = gc.CaptureSnapshot();
+            saved.Version = 1;
+            saved.LastEffectHandle = 0;
+            for (int i = 0; i < saved.ActiveEffects.Count; i++)
+            {
+                var r = saved.ActiveEffects[i];
+                r.Handle = 0;
+                r.Stacks = 1;
+                saved.ActiveEffects[i] = r;
+            }
+
+            var advanced = OfflineAdvance.Advance(saved, 5, null, out _);
+
+            Assert.That(advanced.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(advanced.ActiveEffects[0].Handle, Is.EqualTo(2), "the successor keeps the handle a restore gives it");
+            Assert.That(advanced.LastEffectHandle, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ExhaustedHandleSequences_AreRefusedAsTheLoadRefusesThem()
+        {
+            var saved = Controller().CaptureSnapshot();
+            saved.LastEffectHandle = int.MaxValue;
+            var e = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(saved, 1, null, out _));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+
+            saved = Controller().CaptureSnapshot();
+            saved.LastGrantHandle = ulong.MaxValue;
+            e = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(saved, 1, null, out _));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+        }
+
+        [Test]
         public void APromotionWithNoActivationOrderLeft_IsACallerError_NotWrapped()
         {
             var gc = Controller();

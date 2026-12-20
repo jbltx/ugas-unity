@@ -262,20 +262,17 @@ namespace Jbltx.Ugas.Persistence
             var runs = new List<Running>();
             foreach (var s in snapshots)
             {
+                // The records as given, for the list; then the document is read as the current version, as a restore
+                // reads it (handles, timings, counts, sequence state), before anything is simulated.
+                var given = new List<ActiveEffectRecord>();
+                foreach (var r in s.ActiveEffects) given.Add(CloneRecord(r));
+                UgasController.MigrateToCurrentVersion(s);
                 var list = new List<Slot>();
                 var order = new List<Slot>();
                 for (int i = 0; i < s.ActiveEffects.Count; i++)
                 {
                     var r = s.ActiveEffects[i];
-                    var saved = CloneRecord(r);
-                    if (s.Version == 1)
-                    {
-                        // v1 stored floats: widen them as a restore does (GameplayEffectsSystem.ToTime), so expiries,
-                        // promotions and executions fall where they would after a restore.
-                        if (r.HasDuration) r.RemainingDuration = GameplayEffectsSystem.ToTime((float)r.RemainingDuration);
-                        r.PeriodElapsed = GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
-                        s.ActiveEffects[i] = r;
-                    }
+                    var saved = given[i];
                     bool waiting = r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0;
                     var slot = new Slot
                     {
@@ -385,13 +382,24 @@ namespace Jbltx.Ugas.Persistence
                     double phase = record.PeriodElapsed;
                     bool onApplication = x.Started && effect.Period.ExecuteOnApplication;
                     // Due times come from the schedule and are compared as instants: x.Start + k * period - phase.
-                    double estimate = Math.Max(0.0, Math.Floor((stop - x.Start + phase) / period) - 1.0);
+                    // The estimate counts the tolerance too: a clock term that swamps the period would otherwise leave
+                    // the correction below with no end.
+                    double estimate = Math.Max(0.0, Math.Floor((stop + tol - x.Start + phase) / period) - 1.0);
                     // MissedExecutions.Count is a long: a gap of more executions than it holds is refused.
                     if (estimate >= MaxCount)
-                        throw new ArgumentOutOfRangeException("elapsed", elapsed, $"An offline advance lists at most {MaxCount} executions of one instance (§14.5).");
+                        throw TooManyExecutions(elapsed);
                     long n = (long)estimate;
-                    while (n > 0 && !(x.Start + n * period - phase <= stop + tol)) n--;
-                    while (x.Start + (n + 1) * period - phase <= stop + tol) n++;
+                    // Each correction is bounded: a few steps from the estimate, never past MaxCount.
+                    for (int steps = 0; n > 0 && !(x.Start + n * period - phase <= stop + tol); steps++)
+                    {
+                        if (steps >= MaxCorrection) throw TooManyExecutions(elapsed);
+                        n--;
+                    }
+                    for (int steps = 0; x.Start + (n + 1) * period - phase <= stop + tol; steps++)
+                    {
+                        if (steps >= MaxCorrection || n + 1 >= (long)MaxCount) throw TooManyExecutions(elapsed);
+                        n++;
+                    }
                     long count = n + (onApplication ? 1 : 0);
                     if (count > 0)
                         missed.Add(new MissedExecutions
@@ -455,20 +463,6 @@ namespace Jbltx.Ugas.Persistence
                         records.Add(r);
                     }
                 }
-                // The advanced document is the one a capture writes (§14.5, §14.2): in the current version. A v1
-                // snapshot's timings are already widened above; its counts migrate as a restore migrates them.
-                if (s.Version == 1)
-                {
-                    for (int i = 0; i < records.Count; i++)
-                    {
-                        var r = records[i];
-                        r.InstanceCount = r.Stacks;
-                        r.Stacks = 0;
-                        r.ExecutionCount = Math.Max(0, r.ExecutionCount - UgasController.OnApplicationExecutions(r.Effect));
-                        records[i] = r;
-                    }
-                    s.Version = GCSnapshot.CurrentVersion;
-                }
                 s.ActiveEffects.Clear();
                 s.ActiveEffects.AddRange(records);
                 // The last handles, as given or defaulted, past the grant handles the advance issued; 0 stays absent.
@@ -491,6 +485,13 @@ namespace Jbltx.Ugas.Persistence
 
         // Well under long.MaxValue, so the count, its adjustment by one or two and the execution on application fit.
         private const double MaxCount = 1L << 62;
+
+        // The steps a count may move from its estimate: rounding moves it by a few, even where the period is near the
+        // clock term; far more means the comparison no longer resolves the period, and the advance is refused.
+        private const int MaxCorrection = 1 << 20;
+
+        private static ArgumentOutOfRangeException TooManyExecutions(double elapsed) =>
+            new ArgumentOutOfRangeException("elapsed", elapsed, $"An offline advance lists at most {MaxCount} executions of one instance (§14.5).");
 
         private static Running NewRun(Slot slot, double start)
         {
