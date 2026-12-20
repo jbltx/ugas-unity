@@ -42,7 +42,7 @@ namespace Jbltx.Ugas.Tests.Editor
             return gc;
         }
 
-        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, float period, bool onApplication,
+        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, double period, bool onApplication,
             ExecutionPolicy execution, string attribute, float amount)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
@@ -80,6 +80,30 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(advanced.Attributes.Find(a => a.Name == "Health").CurrentValue, Is.EqualTo(90f), "no record ended or started: the copy stays");
             Assert.That(advanced.CaptureTimestamp, Is.EqualTo(1600));
             Assert.That(saved.ActiveEffects[0].RemainingDuration, Is.EqualTo(7.5).Within(1e-9), "the source document is not changed");
+        }
+
+        [Test]
+        public void LivePlay_AndTheAdvance_CountTheSameExecutions_NearAnExpiry()
+        {
+            // The last execution falls 3e-10 after the expiry: one clock-only resolution (§9.3 rule 7) must decide it
+            // the same way live and in the advance (#118).
+            var gc = Controller();
+            var burn = Effect("Burn", DurationPolicy.HasDuration, 3f, 1.0000000001, false, ExecutionPolicy.RunInSequence, "Health", -5f);
+            gc.ApplyEffect(burn, 1);
+            gc.ApplyEffect(burn, 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 7, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(7f);
+            long executed = (long)Math.Round((before - live.GetBaseValue("Health")) / 5f);
+
+            Assert.That(executed, Is.EqualTo(advanced));
         }
 
         [Test]

@@ -139,18 +139,14 @@ namespace Jbltx.Ugas.Runtime
             return (double)(decimal)value;
         }
 
-        // Two due times are the same instant when they differ by at most the instance's resolution:
-        // 1e-9 of its shortest interval (the Period if periodic, else the Duration), plus 1e-15 of the
-        // clock (at least 1e-15) for double rounding of absolute times. The clock term is a few ulps
-        // (about 9 at any magnitude), so events that are distinct on one clock stay distinct when a
-        // snapshot is restored onto an older one. It is fixed for the instance's whole run: it does not
-        // depend on elapsed time or execution count. The clock itself belongs to the UgasWorld (§9.3 rule 4).
+        // The effects clock's time resolution (§9.3 rule 7): two due times are the same instant when they differ by at
+        // most 1e-15 of the clock (at least 1e-15), a few ulps of double rounding at any magnitude. It scales only with
+        // the clock: never with an effect's interval, how long it has been active or its execution count. Live play
+        // and OfflineAdvance both use this one function, so they decide every near-coincidence alike. The clock itself
+        // belongs to the UgasWorld (§9.3 rule 4).
+        internal static double TimeResolution(double clock) => 1e-15 * Math.Max(1.0, Math.Abs(clock));
 
-        internal static double InstantTolerance(ActiveGameplayEffect a, double t)
-        {
-            double scale = a.Period > 0 ? a.Period : (a.HasDuration ? a.Duration : 0.0);
-            return 1e-9 * scale + 1e-15 * Math.Max(1.0, Math.Abs(t));
-        }
+        internal static double InstantTolerance(ActiveGameplayEffect a, double t) => TimeResolution(t);
 
         // An event is in the instant at `at` when due <= at + tol; it belongs to `target` instead (and
         // stays pending) when due + tol >= target. Pass +Infinity as target when nothing is deferred.

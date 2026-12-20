@@ -245,10 +245,10 @@ namespace Jbltx.Ugas.Persistence
             public bool Ended;
         }
 
-        // One resolution for the whole document (§14.5, §9.3 rule 7): the runtime's clock term, 1e-15 of the clock (at
-        // least 1e-15), evaluated once at the clock the advance compares at. It depends on no record: not on how long
-        // an instance has been active nor on its interval, so two records of one document compare times alike.
-        private static double Tolerance(double clock) => 1e-15 * Math.Max(1.0, Math.Abs(clock));
+        // One resolution for the whole document (§14.5, §9.3 rule 7): the live scheduler's own
+        // GameplayEffectsSystem.TimeResolution, evaluated once at the clock the advance compares at. It depends on no
+        // record: not on how long an instance has been active nor on its interval, so two records compare times alike.
+        private static double Tolerance(double clock) => GameplayEffectsSystem.TimeResolution(clock);
 
         private static void Run(List<GCSnapshot> snapshots, bool worldSave, double elapsed, double clock, double? timestamp, List<MissedExecutions> missed)
         {

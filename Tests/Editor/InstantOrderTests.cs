@@ -467,14 +467,13 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         // Only RemainingDuration is normalized when an expiry coincides with one of its own executions: A's
-        // expiry moves 5e-10 later, onto its execution, past B's execution 2.5e-10 after the original
-        // expiry. A's execution and expiry stay in one instant, but B's execution now lands inside it,
-        // between them. Documented in the README: only an expiry coinciding with its own execution is
-        // guaranteed to survive a restore; other coincidences across effects may separate or reorder.
+        // expiry is written as an exact offset from its execution, so after the restore the two stay in one
+        // instant, ahead of B's execution. The resolution is clock-only (§9.3 rule 7), so a Period a few
+        // 1e-10 past the Duration no longer counts as coincident (#118).
         [Test]
         public void Snapshot_Restore_KeepsACoincidentExpiryWithItsOwnExecution()
         {
-            var effectA = Effect("A", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f, period: 1.0000000005);
+            var effectA = Effect("A", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f, period: 1.0);
             var effectB = Effect("B", DurationPolicy.Infinite, "Health", -1f, period: 0.00100000025);
 
             List<string> Run(bool restore)
@@ -501,7 +500,7 @@ namespace Jbltx.Ugas.Tests.Editor
             }
 
             Assert.That(Run(false), Is.EqualTo(new[] { "Executed:A", "Expired:A", "Executed:B" }), "uninterrupted");
-            Assert.That(Run(true), Is.EqualTo(new[] { "Executed:A", "Executed:B", "Expired:A" }), "restored: A's execution and expiry stay in one instant");
+            Assert.That(Run(true), Is.EqualTo(new[] { "Executed:A", "Expired:A", "Executed:B" }), "restored: A's execution and expiry stay in one instant");
         }
 
         // A restore onto an aged clock must not merge events that were distinct on the capturing clock: the
