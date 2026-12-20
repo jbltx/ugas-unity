@@ -26,7 +26,7 @@ namespace Jbltx.Ugas.Persistence
 
         /// <summary>The listed executions: <c>Count</c> executions of the instance's schedule (§9.3 rule 1), the first at
         /// <see cref="FirstAt"/>, each next one <see cref="Period"/> later. At least 1.</summary>
-        public int Count;
+        public long Count;
 
         /// <summary>True: the first listed execution is the execution on application of a record that started in the gap.</summary>
         public bool OnApplication;
@@ -353,7 +353,7 @@ namespace Jbltx.Ugas.Persistence
                             Owner = x.Slot.Snapshot.OwnerActorId,
                             Record = x.Slot.Saved,
                             Period = period,
-                            Count = (int)Math.Min(count, int.MaxValue),
+                            Count = count,
                             OnApplication = onApplication,
                             FirstAt = onApplication ? x.Start : x.Start + period - phase,
                         });
