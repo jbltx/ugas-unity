@@ -157,6 +157,46 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void GrantAbility_CostThatRemovesEffects_IsRefused_InvalidHandle()
+        {
+            var gc = Gc();
+            var spend = Effect("Spend", DurationPolicy.Instant, 0f, ExecutionPolicy.RunInParallel);
+            spend.SetRemoveEffectsWithTags(new List<string> { "State.Charged" });
+            var broken = Ability("Discharge");
+            broken.BindEffects(spend, null); // a Cost that lists RemoveEffectsWithTags (§8.3)
+            string refused = null;
+            gc.OnGrantRefused += (ability, reason) => refused = ability;
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Discharge'"));
+            var handle = gc.GrantAbility(broken);
+
+            Assert.That(handle.IsValid, Is.False);
+            Assert.That(refused, Is.EqualTo("Discharge"));
+            Assert.That(gc.GetGrantedAbilities(), Is.Empty);
+            Assert.That(gc.GrantAbility(Ability("Known")).IsValid, Is.True);
+        }
+
+        [Test]
+        public void CostOrCooldownWithArea_IsRefused()
+        {
+            var area = new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(5f) };
+            var burst = Effect("Burst", DurationPolicy.Instant, 0f, ExecutionPolicy.RunInParallel);
+            burst.SetArea(area);
+            var nova = Ability("Nova");
+            nova.BindEffects(burst, null);
+            var frost = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(frost);
+            frost.Populate("Frost", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(5f), default,
+                ExecutionPolicy.RunInParallel, 0, new List<ModifierDefinition>(), new List<string> { "Cooldown.Chill" }, null, null);
+            frost.SetArea(area);
+            var chill = Ability("Chill");
+            chill.BindEffects(null, frost);
+
+            Assert.That(UgasController.GrantRefusal(nova), Does.Contain("Area"));
+            Assert.That(UgasController.GrantRefusal(chill), Does.Contain("Area"));
+        }
+
+        [Test]
         public void RefusedEntry_MakesNoGrant_TheOthersAreGranted()
         {
             var gc = Gc();

@@ -7,6 +7,7 @@ using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Jbltx.Ugas.Tests.Editor
 {
@@ -339,21 +340,18 @@ namespace Jbltx.Ugas.Tests.Editor
 
         // Review PR 69, finding 1: a cooldown at its MaxInstances cap fails the commit up front, nothing spent.
         [Test]
-        public void Resolve_CooldownAtMaxInstances_RejectsWithNothingSpent()
+        public void Grant_CooldownThatGrantsNoTag_IsRefused()
         {
-            // A cooldown that grants no tag, so only its MaxInstances cap can refuse it.
+            // §8.3, §4.3: a cooldown that grants no Cooldown.* tag is an authoring error, so the grant is refused
+            // (its MaxInstances cap can no longer decide a commit: a tagged cooldown is rejected by its tag first).
             var def = Ability("Capped", 10);
             var cooldown = Make<GameplayEffectDefinition>();
             cooldown.Populate("Capped.Cooldown", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
             cooldown.SetMaxInstances(1);
             def.BindEffects(def.Cost, cooldown);
-            _gc.GrantAbility(def);
-            _gc.ApplyEffect(cooldown);
-            _gc.BeginActivation("A", "Capped");
-            Assert.That(_gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
-            Assert.That(Mana, Is.EqualTo(100f));
-            Assert.That(_gc.OwnedTags.HasTag("Active.Capped"), Is.False);
-            Assert.That(_gc.GetAbility("Capped").State, Is.EqualTo(AbilityState.Granted));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Capped'"));
+            Assert.That(_gc.GrantAbility(def).IsValid, Is.False);
+            Assert.That(_gc.GetAbility("Capped"), Is.Null);
         }
 
         // §9.1: a cooldown whose Duration is not finite and > 0 fails its application, so the commit fails, nothing spent.

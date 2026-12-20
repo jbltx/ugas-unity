@@ -363,6 +363,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
                 so.SetGrantedAbilities(grants);
             }
+            // §17.3: an Area makes every application of the effect an area application.
+            if (e.TryGetValue("Area", out var areaObj) && areaObj is Dictionary<string, object> area)
+            {
+                so.SetArea(new AreaDefinition
+                {
+                    Enabled = true,
+                    Shape = area.TryGetValue("Shape", out var shape) ? (AreaShape)Enum.Parse(typeof(AreaShape), (string)shape) : AreaShape.Sphere,
+                    Radius = InlineMagnitude(world, name, area["Radius"]),
+                    HalfAngleDeg = area.TryGetValue("HalfAngleDeg", out var half) ? (float)Scenario.Num(half) : 0f,
+                    MaxTargets = area.TryGetValue("MaxTargets", out var cap) ? (int)Scenario.Num(cap) : 0,
+                    Affiliation = area.TryGetValue("Affiliation", out var aff)
+                        ? (Jbltx.Ugas.Spatial.Affiliation)Enum.Parse(typeof(Jbltx.Ugas.Spatial.Affiliation), (string)aff)
+                        : Jbltx.Ugas.Spatial.Affiliation.ExcludeSelf,
+                });
+            }
             if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
             if (e.TryGetValue("OverflowPolicy", out var overflow))
                 so.SetOverflowPolicy((OverflowPolicy)Enum.Parse(typeof(OverflowPolicy), (string)overflow));

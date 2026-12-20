@@ -802,10 +802,10 @@ namespace Jbltx.Ugas.Tests.Editor
         public void ThrowingContinuationReleasedByTheCommit_StillFinishesTheActivation()
         {
             var gc = Owner();
-            Effect(gc, "GE_CD", DurationPolicy.HasDuration, duration: 5f, grants: "State.CD");
+            Effect(gc, "GE_CD", DurationPolicy.HasDuration, duration: 5f, grants: "Cooldown.CD");
             var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
             _spawned.Add(so);
-            so.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("State.CD") }, null, null);
+            so.Populate("GA_W", default, new List<AbilityTaskDefinition> { TagAdded("Cooldown.CD") }, null, null);
             var waiter = new ThrowOnEnd(so);
             waiter.Grant(gc);
             Assert.That(waiter.TryActivate(gc), Is.True);
@@ -817,7 +817,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(attempt.Outcome, Is.EqualTo(ActivationOutcome.Accepted));
             Assert.That(attempt.Phase, Is.EqualTo(ActivationPhase.Active));
             Assert.That(ability.State, Is.EqualTo(AbilityState.Active));
-            Assert.That(gc.OwnedTags.HasTag("State.CD"), Is.True);
+            Assert.That(gc.OwnedTags.HasTag("Cooldown.CD"), Is.True);
         }
 
         // ---- rule 2: instantaneous tasks ----

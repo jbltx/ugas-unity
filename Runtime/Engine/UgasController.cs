@@ -356,6 +356,15 @@ namespace Jbltx.Ugas.Runtime
             if (ability == null) throw new ArgumentNullException(nameof(ability));
             EnsureInitialized();
             ThrowIfCommitting(nameof(GrantAbility));
+            // §4.3, §8.3: an ability the runtime may not grant is refused: no grant, the ability and the reason are
+            // reported, and the handle is invalid. The rest of the controller is unaffected.
+            string why = GrantRefusal(ability);
+            if (why != null)
+            {
+                Debug.LogWarning($"UGAS: '{name}' does not grant '{ability.AbilityName}': {why} (§4.3).");
+                OnGrantRefused?.Invoke(ability.AbilityName, why);
+                return AbilitySpecHandle.Invalid;
+            }
             return GrantAbilityCore(ability, level, inputId, AbilitySpecHandle.Invalid);
         }
 
@@ -383,24 +392,29 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Raised when the runtime refuses to grant an ability an effect's <c>GrantedAbilities</c> entry names
-        /// (§9.8 rule 7, §8.3): the ability's name and the reason. The effect is applied without that grant.
+        /// Raised when the runtime refuses to grant an ability (§8.3): one an effect's <c>GrantedAbilities</c> entry
+        /// names (§9.8 rule 7; the effect is applied without that grant), or one <see cref="GrantAbility"/> or the
+        /// configuration grants (§4.3; no grant is made). Carries the ability's name and the reason.
         /// </summary>
         public event Action<string, string> OnGrantRefused;
 
         /// <summary>
         /// Why <paramref name="ability"/> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
-        /// effect that is not durational or grants no <c>Cooldown.*</c> tag, or either one that lists <c>RemoveEffectsWithTags</c>), or null when it may.
+        /// effect that is not durational or grants no <c>Cooldown.*</c> tag, or either one that lists <c>RemoveEffectsWithTags</c> or declares an Area), or null when it may.
         /// </summary>
         public static string GrantRefusal(GameplayAbilityDefinition ability)
         {
             if (ability == null) return "the ability is not known";
             var cost = ability.Cost;
+            if (cost != null && cost.HasArea)
+                return $"its Cost effect '{cost.EffectName}' declares an Area (§8.3, §17.3)";
             if (cost != null && cost.DurationPolicy != DurationPolicy.Instant)
                 return $"its Cost effect '{cost.EffectName}' is not Instant (§8.3)";
             if (cost != null && cost.RemoveEffectsWithTags.Count > 0)
                 return $"its Cost effect '{cost.EffectName}' lists RemoveEffectsWithTags (§8.3)";
             var cooldown = ability.Cooldown;
+            if (cooldown != null && cooldown.HasArea)
+                return $"its Cooldown effect '{cooldown.EffectName}' declares an Area (§8.3, §17.3)";
             if (cooldown != null && cooldown.RemoveEffectsWithTags.Count > 0)
                 return $"its Cooldown effect '{cooldown.EffectName}' lists RemoveEffectsWithTags (§8.3)";
             if (cooldown != null)
