@@ -39,6 +39,26 @@ namespace Jbltx.Ugas.Definitions
 
         [Tooltip("Tick scheduling priority when the per-frame budget is exhausted; higher ticks first.")]
         public int Priority;
+
+        [Serializable]
+        private struct TaskList
+        {
+            public List<AbilityTaskDefinition> Tasks;
+        }
+
+        /// <summary>
+        /// Encodes task definitions as one param value: the <c>Tasks</c> param of a <c>WaitAny</c> (§10.8), whose
+        /// children are task definitions. A child's own <c>Tasks</c> param nests the same way.
+        /// </summary>
+        public static string EncodeTasks(IEnumerable<AbilityTaskDefinition> tasks)
+            => JsonUtility.ToJson(new TaskList { Tasks = tasks != null ? new List<AbilityTaskDefinition>(tasks) : new List<AbilityTaskDefinition>() });
+
+        /// <summary>Decodes a value written by <see cref="EncodeTasks"/>; an empty or absent value is no task.</summary>
+        public static List<AbilityTaskDefinition> DecodeTasks(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return new List<AbilityTaskDefinition>();
+            return JsonUtility.FromJson<TaskList>(value).Tasks ?? new List<AbilityTaskDefinition>();
+        }
     }
 
     /// <summary>

@@ -262,6 +262,43 @@ namespace Jbltx.Ugas.Editor
 
         // ---- Gameplay ability ----
 
+        // An ability's Tasks, or the children of a WaitAny (§10.8), whose Params.Tasks is kept encoded
+        // (AbilityTaskDefinition.EncodeTasks) so a nested WaitAny keeps its own children.
+        private static List<AbilityTaskDefinition> Tasks(YamlSequence ts)
+        {
+            var tasks = new List<AbilityTaskDefinition>();
+            if (ts == null) return tasks;
+            foreach (var item in ts.Items)
+            {
+                if (!(item is YamlMapping tm)) continue;
+                var task = new AbilityTaskDefinition
+                {
+                    Type = Str(tm.Get("Type")),
+                    TickInterval = F(tm, "TickInterval"),
+                    Priority = I(tm, "Priority"),
+                    Params = new List<TaskParam>()
+                };
+                if (tm.Get("Params") is YamlMapping pm)
+                {
+                    foreach (var key in pm.Keys)
+                    {
+                        var v = pm.Children[key];
+                        string value;
+                        if (key == "Tasks" && v is YamlSequence children)
+                            value = AbilityTaskDefinition.EncodeTasks(Tasks(children));
+                        else
+                            // A list param (RequireTags, ExcludeTags) is kept as its items joined by ','.
+                            value = v is YamlScalar sc ? sc.Raw
+                                : v is YamlSequence seq ? string.Join(",", seq.Items.ConvertAll(i => (i as YamlScalar)?.Raw))
+                                : v?.ToString();
+                        task.Params.Add(new TaskParam { Key = key, Value = value });
+                    }
+                }
+                tasks.Add(task);
+            }
+            return tasks;
+        }
+
         public static void PopulateAbility(GameplayAbilityDefinition so, YamlMapping m)
         {
             var tagSet = new AbilityTagSet
@@ -285,36 +322,7 @@ namespace Jbltx.Ugas.Editor
                 tagSet.ActivationOwnedTags = StrList(t.Get("ActivationOwnedTags"));
             }
 
-            var tasks = new List<AbilityTaskDefinition>();
-            if (m.Get("Tasks") is YamlSequence ts)
-            {
-                foreach (var item in ts.Items)
-                {
-                    if (item is YamlMapping tm)
-                    {
-                        var task = new AbilityTaskDefinition
-                        {
-                            Type = Str(tm.Get("Type")),
-                            TickInterval = F(tm, "TickInterval"),
-                            Priority = I(tm, "Priority"),
-                            Params = new List<TaskParam>()
-                        };
-                        if (tm.Get("Params") is YamlMapping pm)
-                        {
-                            foreach (var key in pm.Keys)
-                            {
-                                var v = pm.Children[key];
-                                // A list param (RequireTags, ExcludeTags) is kept as its items joined by ','.
-                                string value = v is YamlScalar sc ? sc.Raw
-                                    : v is YamlSequence seq ? string.Join(",", seq.Items.ConvertAll(i => (i as YamlScalar)?.Raw))
-                                    : v?.ToString();
-                                task.Params.Add(new TaskParam { Key = key, Value = value });
-                            }
-                        }
-                        tasks.Add(task);
-                    }
-                }
-            }
+            var tasks = Tasks(m.Get("Tasks") as YamlSequence);
 
             string display = null, desc = null;
             if (m.Get("Metadata") is YamlMapping meta)

@@ -15,7 +15,7 @@ Runtime/                         Jbltx.Ugas.Runtime (always compiled)
 │   ├── ActiveGameplayEffect (pooled) / GameplayEffectsSystem (§9)
 │   ├── GameplayAbility (lifecycle, §8)
 │   └── UgasController
-├── Abilities/                   AbilityState machine + IAbilityTask (§8/§10)
+├── Abilities/                   AbilityState machine + IAbilityTask and the core tasks, WaitAny included (§8/§10)
 └── Networking/                  Non-goal stub (§13)
 
 Dots/                            Jbltx.Ugas.Dots (compiled ONLY when com.unity.entities present)

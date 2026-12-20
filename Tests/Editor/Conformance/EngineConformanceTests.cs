@@ -25,7 +25,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Effect grants (draft.21, §9.8): grant handles, InputID fan-out and RemoveAbility(handle) are in; effects grant nothing yet
 
             // Controller destruction (draft.22)
-            ["E38-removal-cancels-the-activation-before-the-effect-tags-leave"] = "the runtime has no WaitAny task (§10.7), so Strike's wait on a delay or on Item.Sword leaving completes at once and Hit lands at 2",
 
             // Kept source values (draft.22)
 
