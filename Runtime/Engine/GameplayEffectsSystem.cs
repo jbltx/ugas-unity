@@ -945,8 +945,9 @@ namespace Jbltx.Ugas.Runtime
         /// §14.3 record fields: it expires <paramref name="remainingDuration"/> after <see cref="Now"/>, and
         /// its scheduled execution j (j = 1, 2, …) is due at Now + <paramref name="timeToNextExecution"/>
         /// + (j − 1) × Period, computed from that anchor and never accumulated. Pass Period − PeriodElapsed
-        /// as <paramref name="timeToNextExecution"/>. Tags are re-granted, then attributes recompute. It
-        /// does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
+        /// as <paramref name="timeToNextExecution"/>. <paramref name="executionCount"/> is the saved
+        /// ExecutionCount, which leaves the execution on application out (§14.3.3). Tags are re-granted, then
+        /// attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
@@ -961,6 +962,8 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle)) return;
+                // A running instance of an effect that executes on application has made that execution (§14.3.3).
+                if (effect.IsPeriodic && effect.Period.ExecuteOnApplication) executionCount = Math.Max(0, executionCount) + 1;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;

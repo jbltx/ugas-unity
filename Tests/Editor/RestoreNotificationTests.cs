@@ -114,6 +114,16 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.CaptureSnapshot().ActiveEffects[0].ExecutionCount, Is.EqualTo(1));
         }
 
+        // §14.3.3: the public per-effect restore takes the saved ExecutionCount too, so it round-trips.
+        [Test]
+        public void RestoreActive_TakesTheSavedExecutionCount_ForAnEffectThatExecutesOnApplication()
+        {
+            var regen = Effect("Regen", period: 2, onApplication: true);
+            var gc = Gc();
+            gc.Effects.RestoreActive(regen, 1, false, -1.0, 1.0, 1, 1);
+            Assert.That(gc.CaptureSnapshot().ActiveEffects[0].ExecutionCount, Is.EqualTo(1));
+        }
+
         [Test]
         public void Restore_AQueuePositionOnAParallelEffect_IsRefusedAsContentMismatch()
         {

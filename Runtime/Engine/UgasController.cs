@@ -2075,9 +2075,10 @@ namespace Jbltx.Ugas.Runtime
                     }
                     // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
                     int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
-                    // §14.3.3: a running instance of an effect that executes on application has made that execution
-                    // (a v1 snapshot counted it already).
-                    int executions = r.ExecutionCount + (snapshot.Version >= 2 ? OnApplicationExecutions(r.Effect) : 0);
+                    // §14.3.3: RestoreActive takes the saved count; a v1 snapshot counted the execution on application.
+                    int executions = snapshot.Version == 1
+                        ? Math.Max(0, r.ExecutionCount - OnApplicationExecutions(r.Effect))
+                        : r.ExecutionCount;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, executions,
                         instanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
                 }
