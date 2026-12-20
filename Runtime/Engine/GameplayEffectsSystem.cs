@@ -573,6 +573,9 @@ namespace Jbltx.Ugas.Runtime
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
             instance = 0;
+            // §8.4/§8.8.3: a commit cannot stage removals, and its rollback cannot restore a removed record, so an
+            // application that removes other instances (§9.1) is refused while an ability commit is in progress.
+            if (effect.RemoveEffectsWithTags.Count > 0) Gate?.ThrowIfCommitting("An application with RemoveEffectsWithTags");
             if (effect.DurationPolicy != DurationPolicy.Instant) TrackLateSource(effect, source);
             BeginOp();
             try
@@ -727,7 +730,16 @@ namespace Jbltx.Ugas.Runtime
                     case OverflowPolicy.RefreshDuration:
                         return Refresh(effect, duration, ref instance, regionApplied);
                     case OverflowPolicy.ReplaceOldest:
+                        // §8.4/§8.8.3: the replacement is a removal a rollback cannot restore.
+                        Gate?.ThrowIfCommitting("A ReplaceOldest application at MaxInstances");
                         replaced = Oldest(effect);
+                        // §9.6: an instance an outer application is already replacing is not chosen again; with
+                        // none left to replace, the application fails as at the cap.
+                        if (replaced == null)
+                        {
+                            Emit(EffectEventKind.Rejected, effect, 0, Now);
+                            return null;
+                        }
                         break;
                     default:
                         Emit(EffectEventKind.Rejected, effect, 0, Now);
@@ -737,17 +749,22 @@ namespace Jbltx.Ugas.Runtime
 
             // Pooled records are reused: a callback may end the oldest and give its record to another instance.
             long replacedSerial = replaced != null ? replaced.Serial : 0;
+            if (replaced != null) _replacing.Add(replacedSerial);
             ActiveGameplayEffect made = null;
             System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
             // A notification failure once the new instance is in must not skip the replacement: rethrown after it.
             try { made = ApplyBelowCap(effect, level, instigatorId, source, setByCaller, duration, existing, ref instance, regionApplied); }
             catch (Exception e) when (instance != 0) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            finally { if (replaced != null) _replacing.Remove(replacedSerial); }
             // §9.6 ReplaceOldest: the new instance is made first, then the instance that was the oldest before the
             // application is removed as RemoveActiveGameplayEffect removes it, in the same operation.
-            if (replaced != null && replaced.Serial == replacedSerial && (_active.Contains(replaced) || _pending.Contains(replaced)))
+            if (replaced != null)
             {
-                try { RemoveEffectCore(replaced.Handle); }
-                catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (replaced.Serial == replacedSerial && (_active.Contains(replaced) || _pending.Contains(replaced)))
+                {
+                    try { RemoveEffectCore(replaced.Handle); }
+                    catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
             }
             fail?.Throw();
             return made;
@@ -755,16 +772,22 @@ namespace Jbltx.Ugas.Runtime
 
         // §9.6: the oldest instance of a key: the running ones in the order they became active, then the waiting ones
         // in the order they were applied.
-        private ActiveGameplayEffect Oldest(GameplayEffectDefinition effect)
+        // Instances being replaced by an application still in progress are skipped (`skipReplacing`).
+        private ActiveGameplayEffect Oldest(GameplayEffectDefinition effect, bool skipReplacing = true)
         {
             ActiveGameplayEffect oldest = null;
             for (int i = 0; i < _active.Count; i++)
-                if (_active[i].Definition == effect && (oldest == null || _active[i].ActivationOrder < oldest.ActivationOrder))
+                if (_active[i].Definition == effect && (!skipReplacing || !_replacing.Contains(_active[i].Serial))
+                    && (oldest == null || _active[i].ActivationOrder < oldest.ActivationOrder))
                     oldest = _active[i];
             if (oldest != null) return oldest;
-            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Definition == effect) return _pending[i];
+            for (int i = 0; i < _pending.Count; i++)
+                if (_pending[i].Definition == effect && (!skipReplacing || !_replacing.Contains(_pending[i].Serial))) return _pending[i];
             return null;
         }
+
+        // §9.6 ReplaceOldest: serials of the instances an in-progress application will remove once its new one is in.
+        private readonly HashSet<long> _replacing = new HashSet<long>();
 
         // §9.6 RefreshDuration: no instance is made; each running instance ends at max(its end, now + Duration), an
         // Infinite one stays infinite, a waiting one is unchanged. Nothing else changes, no tag event or cue is sent,
@@ -778,7 +801,7 @@ namespace Jbltx.Ugas.Runtime
                 var end = Deadline.At(Now).Plus(duration);
                 if (end.Value > a.ExpiresAt) SetExpiry(a, end);
             }
-            var oldest = Oldest(effect);
+            var oldest = Oldest(effect, false);
             instance = oldest.Serial;
             regionApplied?.Add(oldest.Serial);
             Emit(EffectEventKind.Refreshed, effect, oldest.Handle, Now);

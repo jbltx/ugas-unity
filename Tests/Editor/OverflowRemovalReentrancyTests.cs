@@ -84,6 +84,30 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.GetTagCount("Status.Replacing"), Is.EqualTo(1));
         }
 
+        // Review PR 121, finding 2: a nested replacement does not pick the instance the outer one is replacing.
+        [Test]
+        public void ReplaceOldest_NestedReplacementKeepsMaxInstances()
+        {
+            var gc = NewController();
+            var e = Replacing(period: new PeriodDefinition { Period = 1.0, ExecuteOnApplication = true });
+            gc.ApplyEffect(e);
+            bool reapplied = false;
+            gc.Effects.OnEffectExecuted += (def, _) =>
+            {
+                if (def != e || reapplied) return;
+                reapplied = true;
+                gc.ApplyEffect(e);
+            };
+
+            gc.ApplyEffect(e);
+
+            Assert.That(reapplied, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count(a => a.Definition == e), Is.EqualTo(1));
+            Assert.That(gc.OwnedTags.GetTagCount("Status.Replacing"), Is.EqualTo(1));
+            gc.ApplyEffect(e);
+            Assert.That(gc.Effects.ActiveEffects.Count(a => a.Definition == e), Is.EqualTo(1));
+        }
+
         [Test]
         public void ReplaceOldest_RemovesTheOldestWhenANotificationThrows()
         {

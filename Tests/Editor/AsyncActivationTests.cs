@@ -487,6 +487,57 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(effectEvents, Is.Empty);
         }
 
+        private GameplayEffectDefinition Held(string name, string granted)
+        {
+            var e = Make<GameplayEffectDefinition>();
+            e.Populate(name, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
+                new List<string> { granted }, null, null);
+            return e;
+        }
+
+        // Review PR 121, finding 1: a commit cannot stage removals (§8.4), so an application made inside it that
+        // would remove other instances (§9.1 RemoveEffectsWithTags) fails the commit, and the rollback leaves the
+        // instances it would have removed in place.
+        [Test]
+        public void Commit_PurgeAppliedByCostExecution_RollsBackWithItsTargetsIntact()
+        {
+            var debuff = Held("Debuff", "Debuff");
+            var debuffHandle = _gc.ApplyEffect(debuff).Handle;
+            var purge = Make<GameplayEffectDefinition>();
+            purge.Populate("Purge", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            purge.SetRemoveEffectsWithTags(new List<string> { "Debuff" });
+            _gc.RegisterExecution("ApplyPurge", new ApplyCalc { Effect = purge });
+            _gc.GetAbility("Spell").Definition.Cost.SetExecutionClass("ApplyPurge");
+            _gc.BeginActivation("A", "Spell");
+            try { _gc.ResolveActivation("A", true); } catch (System.InvalidOperationException) { }
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(_gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(_gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(debuffHandle));
+            Assert.That(_gc.Effects.ActiveEffects[0].Definition, Is.EqualTo(debuff));
+            Assert.That(_gc.OwnedTags.GetTagCount("Debuff"), Is.EqualTo(1));
+        }
+
+        // Review PR 121, finding 1: the same for a §9.6 ReplaceOldest application at MaxInstances.
+        [Test]
+        public void Commit_ReplaceOldestAppliedByCostExecution_RollsBackWithTheOldestIntact()
+        {
+            var stack = Held("Stack", "Status.Stack");
+            stack.SetMaxInstances(1);
+            stack.SetOverflowPolicy(OverflowPolicy.ReplaceOldest);
+            var oldestHandle = _gc.ApplyEffect(stack).Handle;
+            _gc.RegisterExecution("ApplyStack", new ApplyCalc { Effect = stack });
+            _gc.GetAbility("Spell").Definition.Cost.SetExecutionClass("ApplyStack");
+            _gc.BeginActivation("A", "Spell");
+            try { _gc.ResolveActivation("A", true); } catch (System.InvalidOperationException) { }
+            Assert.That(_gc.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            AssertNothingCommitted();
+            Assert.That(_gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(_gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(oldestHandle));
+            Assert.That(_gc.Effects.ActiveEffects[0].Definition, Is.EqualTo(stack));
+            Assert.That(_gc.OwnedTags.GetTagCount("Status.Stack"), Is.EqualTo(1));
+        }
+
         private sealed class ThrowCalc : IExecutionCalculation
         {
             public void Execute(ExecutionContext context) => throw new System.InvalidOperationException("calc");
