@@ -55,10 +55,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             doc["AttributeSets"] = sets;
 
-            // §14.3.2: an instance a region applied has no instigator.
-            var regionApplied = new HashSet<int>();
-            foreach (var m in snap.Regions) if (m.AppliedEffects != null) regionApplied.UnionWith(m.AppliedEffects);
-
             var records = new List<object>();
             for (int i = 0; i < snap.ActiveEffects.Count; i++)
             {
@@ -71,12 +67,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     ["Level"] = Math.Max(1, r.Level),
                 };
                 // §14.3.2: another GC is named while it exists; one that no longer exists is not named. A region's
-                // instance has no instigator unless another GC has since merged into it and is now its instigator.
+                // instance has no instigator unless another application (the owner's or another GC's) has since merged into it.
                 if (r.InstigatorIsOther)
                 {
                     if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 }
-                else if (r.Source == null && regionApplied.Contains(r.Handle)) { }
+                else if (r.NoInstigator) { }
                 else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
                 else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 if (r.SourceLastValues != null && r.SourceLastValues.Count > 0)
@@ -220,6 +216,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     // An instigator that no longer exists is not named (Write): kept values still mark another GC.
                     if (!r.ContainsKey("InstigatorGC")) record.InstigatorIsOther = true;
                 }
+                // §14.3.2: absent InstigatorGC with no kept values: the instance has none, never read as self-applied.
+                else if (!r.ContainsKey("InstigatorGC")) record.NoInstigator = true;
                 if (r.TryGetValue("PeriodicState", out var ps))
                 {
                     var p = (Dictionary<string, object>)ps;

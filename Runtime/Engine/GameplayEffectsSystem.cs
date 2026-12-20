@@ -617,6 +617,7 @@ namespace Jbltx.Ugas.Runtime
                         regionApplied?.Add(existing.Serial);
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
+                        existing.NoInstigator = regionApplied != null;
                         existing.SetByCaller = setByCaller;
                         // §9.6: the instance takes this application's Level, which its curve magnitudes (and
                         // later periodic executions) then read.
@@ -645,6 +646,7 @@ namespace Jbltx.Ugas.Runtime
                         // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
             // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
+                        queued.NoInstigator = regionApplied != null;
                         _pending.Add(queued);
                         instance = queued.Serial;
                         regionApplied?.Add(queued.Serial);
@@ -754,6 +756,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Now);
+            active.NoInstigator = regionApplied != null;
             active.ActivationOrder = World.NextActivationOrder();
             _active.Add(active);
             // Report the instance now: the tag, execution and cue callbacks below may throw or pool the record.
@@ -1180,6 +1183,13 @@ namespace Jbltx.Ugas.Runtime
         /// of a membership the snapshot does not list), as <see cref="ClearForRestore"/> removes the replaced state:
         /// no effect event.
         /// </summary>
+        /// <summary>§14.3.2: marks the restored instance under <paramref name="handle"/> as having no instigator.</summary>
+        internal void MarkNoInstigator(int handle)
+        {
+            foreach (var a in _active) if (a.Handle == handle) { a.NoInstigator = true; return; }
+            foreach (var a in _pending) if (a.Handle == handle) { a.NoInstigator = true; return; }
+        }
+
         internal void DropGeneratedForRestore(long serial)
         {
             int i = _active.FindIndex(x => x.Serial == serial);

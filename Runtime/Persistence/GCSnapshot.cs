@@ -151,6 +151,12 @@ namespace Jbltx.Ugas.Persistence
         public bool InstigatorIsOther;
 
         /// <summary>
+        /// §14.3.2: the instance has no instigator (a region applied it, or last merged into it, §17.4); a document
+        /// omits its <c>InstigatorGC</c>. False with no <see cref="InstigatorIsOther"/>: self-applied.
+        /// </summary>
+        public bool NoInstigator;
+
+        /// <summary>
         /// §14.3.2 <c>SourceLastValues</c>: for each Attribute the effect reads from its instigator by a late
         /// <c>Source</c> read (a live <c>Source</c> magnitude, or one evaluated at a periodic execution, §9.4.2), its
         /// value at the capture, or the kept value once the instigator no longer exists. Written when

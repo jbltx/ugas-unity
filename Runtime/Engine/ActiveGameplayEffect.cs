@@ -94,6 +94,12 @@ namespace Jbltx.Ugas.Runtime
         internal IReadOnlyDictionary<string, float> KeptSourceValues;
 
         /// <summary>
+        /// §14.3.2: the instance has no instigator, set when a region's application made or last merged into it
+        /// (§17.4). Any other application into it clears it. A self-applied instance with no Source is not this.
+        /// </summary>
+        internal bool NoInstigator;
+
+        /// <summary>
         /// Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
         /// when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
         /// </summary>
@@ -158,6 +164,7 @@ namespace Jbltx.Ugas.Runtime
             SetByCaller = null;
             Captured = null;
             KeptSourceValues = null;
+            NoInstigator = false;
             PendingCapture = false;
             HeldGrants.Clear();
         }

@@ -879,14 +879,14 @@ namespace Jbltx.Ugas.Runtime
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured;
-            public bool PendingCapture;
+            public bool PendingCapture, NoInstigator;
             public IReadOnlyDictionary<string, float> KeptSourceValues;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
                 InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
-                PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues,
+                PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues, NoInstigator = a.NoInstigator,
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -899,6 +899,7 @@ namespace Jbltx.Ugas.Runtime
                 a.Captured = (float[])Captured?.Clone();
                 a.PendingCapture = PendingCapture;
                 a.KeptSourceValues = KeptSourceValues;
+                a.NoInstigator = NoInstigator;
                 a.Source = Source;
                 // A source destroyed during the commit stays destroyed: keep the values it had when destroyed
                 // (§9.4.2, §14.3.2), whether or not the record was still subscribed to it then.
@@ -1630,6 +1631,7 @@ namespace Jbltx.Ugas.Runtime
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
                     InstigatorIsOther = CaptureProvenance(ae, out var aeLast),
+                    NoInstigator = ae.NoInstigator,
                     SourceLastValues = aeLast,
                     SetByCaller = ae.SetByCaller,
                     CapturedMagnitudes = (float[])ae.Captured?.Clone(),
@@ -1675,6 +1677,7 @@ namespace Jbltx.Ugas.Runtime
                     InstigatorId = q.InstigatorId,
                     Source = q.Source,
                     InstigatorIsOther = CaptureProvenance(q, out var qLast),
+                    NoInstigator = q.NoInstigator,
                     SourceLastValues = qLast,
                     SetByCaller = q.SetByCaller,
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
@@ -2069,6 +2072,9 @@ namespace Jbltx.Ugas.Runtime
                 // them: give each such queue its head now, once every handle is final, so no event or cue sees a
                 // temporary handle.
                 _effects.PromoteHeadlessQueues();
+
+                // §14.3.2: a record with no instigator restores as one, so a later capture writes none.
+                foreach (var r in snapshot.ActiveEffects) if (r.NoInstigator && !r.InstigatorIsOther) _effects.MarkNoInstigator(r.Handle);
 
                 // 4 (memberships). The GC is a member of the regions the snapshot lists, and of no other (§14.4 step 4).
                 RestoreRegionMemberships(snapshot);
@@ -2732,7 +2738,8 @@ namespace Jbltx.Ugas.Runtime
             }
             if (!(a.Source is UgasController other) || ReferenceEquals(other, this)) return false;
             if (other.Exists) lastValues = ReadLateSourceValues(a.Definition, other);
-            else lastValues = a.KeptSourceValues != null ? Restrict(a.Definition, a.KeptSourceValues) : null;
+            // An instigator already destroyed when it applied was never tracked: use the values it had then.
+            else lastValues = a.KeptSourceValues != null ? Restrict(a.Definition, a.KeptSourceValues) : other.ValuesAtDestroy(a.Definition);
             return true;
         }
 

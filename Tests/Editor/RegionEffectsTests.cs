@@ -1006,6 +1006,93 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
+        private sealed class ReleaseOnTagMagnitude : IMagnitudeCalculation
+        {
+            public UgasController Gc;
+            public UgasSpatialWorld World;
+            public SpatialRegion Region;
+            public bool Armed, Released;
+
+            public float Calculate(MagnitudeCalculationContext c)
+            {
+                if (Armed && !Released && Gc.OwnedTags.HasTag("State.Muddy")) { Released = true; World.RemoveRegion(Region); }
+                return 1f;
+            }
+        }
+
+        // A region released by a callback during a restore, before its restored instances are bound, still takes
+        // them away: no restored region effect stays without its membership.
+        [Test]
+        public void RegionReleasedDuringRestore_RemovesItsRestoredInstances()
+        {
+            var gc = Actor("A", new Vector3(50f, 0f, 0f));
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Stats", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Attack", DefaultBaseValue = 1f, Category = AttributeCategory.Statistic } });
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+            var mmc = new ReleaseOnTagMagnitude { Gc = gc, World = world, Region = region };
+            gc.RegisterMagnitudeCalculation("ReleaseOnTag", mmc);
+            var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(custom);
+            custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "ReleaseOnTag" } } },
+                null, null, null);
+            gc.ApplyEffect(custom);
+            gc.transform.position = Vector3.zero;
+            world.Tick();
+            var snap = gc.CaptureSnapshot();
+            gc.transform.position = new Vector3(50f, 0f, 0f);
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.False, "precondition: exited");
+
+            mmc.Armed = true;
+            gc.RestoreSnapshot(snap);
+
+            Assert.That(mmc.Released, Is.True, "precondition: the recalculation released the region");
+            Assert.That(ActiveNames(gc), Has.No.Member("GE_Mud"), "the released region's restored instance is removed");
+            Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.False);
+        }
+
+        // Self-application into a region's RunInMerge instance names the owner; the region's own instance names no
+        // instigator; both survive a document round trip.
+        [Test]
+        public void SnapshotDocument_KeepsSelfVersusNoInstigator_OfARegionMergeInstance()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(mud);
+            mud.Populate("GE_Mud", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInMerge, 0, null, new List<string> { "State.Muddy" }, null, null);
+            var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+            world.Tick();
+            System.Func<UgasController, string> id = c => "A";
+            object InstigatorOf(Dictionary<string, object> doc) =>
+                ((Dictionary<string, object>)((List<object>)doc["ActiveEffects"]).Find(o => (string)((Dictionary<string, object>)o)["EffectClass"] == "GE_Mud"))
+                    .TryGetValue("InstigatorGC", out var ig) ? ig : null;
+
+            Assert.That(InstigatorOf(Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), id)), Is.Null, "a region's instance has no instigator");
+            var none = Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), id);
+
+            gc.ApplyEffect(mud);
+            var doc = Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), id);
+            Assert.That(InstigatorOf(doc), Is.EqualTo("A"), "the owner merged into it: self-applied");
+
+            using (var defs = new Conformance.World())
+            {
+                defs.Effects[mud.EffectName] = mud;
+                gc.RestoreSnapshot(Conformance.SnapshotDocument.Read(doc, defs, gc, null, n => n == "Mud" ? region : null));
+                Assert.That(InstigatorOf(Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), id)), Is.EqualTo("A"), "self survives a round trip");
+                gc.RestoreSnapshot(Conformance.SnapshotDocument.Read(none, defs, gc, null, n => n == "Mud" ? region : null));
+                Assert.That(InstigatorOf(Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), id)), Is.Null, "no instigator survives a round trip");
+            }
+        }
+
         // A restored membership tracks its regenerated GrantedTags instance, even when the recalculation that
         // follows applies another effect.
         [Test]

@@ -318,7 +318,18 @@ namespace Jbltx.Ugas.Spatial
         /// </summary>
         internal void RestoreMember(UgasController gc, IReadOnlyList<long> restored, int instigatorId)
         {
-            if (_released || gc == null) return;
+            if (gc == null) return;
+            if (_released)
+            {
+                // Released by a callback during the restore (before its instances were bound): its instances go, as
+                // Release removes them from every member.
+                ExceptionDispatchInfo first = null;
+                gc.RegionTransitions++;
+                try { RemoveApplied(gc, new List<long>(restored), ref first); }
+                finally { if ((object)gc != null) gc.RegionTransitions--; }
+                first?.Throw();
+                return;
+            }
             long tags = 0;
             if (_applied.TryGetValue(gc, out var old) && _grantedTagsEffect != null)
                 foreach (var serial in old)

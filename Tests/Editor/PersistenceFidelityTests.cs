@@ -249,6 +249,25 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
         }
 
+        // An application whose instigator was already destroyed keeps that instigator's values from its destruction,
+        // so the runtime's own capture loads.
+        [Test]
+        public void Capture_OfAnApplicationFromAnAlreadyDestroyedSource_KeepsItsValues()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Kill(bard);
+            ally.ApplyEffect(Anthem(), 1, bard);
+
+            var snap = ally.CaptureSnapshot();
+            var record = snap.ActiveEffects[0];
+            Assert.That(record.InstigatorIsOther, Is.True);
+            Assert.That(record.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f));
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+        }
+
         // A document record of a destroyed instigator names no InstigatorGC but keeps its SourceLastValues: read back,
         // it still marks another GC, so the kept values are read.
         [Test]
