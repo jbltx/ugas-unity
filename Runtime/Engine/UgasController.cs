@@ -2579,6 +2579,7 @@ namespace Jbltx.Ugas.Runtime
             NormalizeForLoad(snapshot);
             effectHandles = PlanEffectHandles(snapshot, out lastEffect);
             queues = ValidateQueues(snapshot, effectHandles);
+            ValidateDependencyCycle(snapshot);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -3260,6 +3261,8 @@ namespace Jbltx.Ugas.Runtime
                     if (def.Max.Enabled && def.Max.IsReference) Follow(c, def.Max.AttributeReference);
 
                     if (c._destroyed || c._effects == null) continue;
+                    // A restore replaces every record of the GC it restores into: only the candidate edges stand there.
+                    if (c == s_cycleRestoring) continue;
                     FollowRecords(c, a, c._effects.ActiveEffects, replacing, Follow);
                     // §9.4.2: a queued instance's live magnitudes stand from the moment it is queued.
                     FollowRecords(c, a, c._effects.QueuedEffects, replacing, Follow);
@@ -3270,6 +3273,50 @@ namespace Jbltx.Ugas.Runtime
             {
                 stack.Clear();
                 visited.Clear();
+            }
+        }
+
+        // The GC whose records a restore replaces while ValidateDependencyCycle runs; null otherwise.
+        private static UgasController s_cycleRestoring;
+
+        // §14.4, §14.4.1: the live magnitudes of the restored running and waiting instances, with the bounds and the
+        // live dependencies of the rest of the world, must form no cycle (§9.4.2). The world is checked as it would be
+        // after the restore: this GC's records replaced by the snapshot's, the other GCs as they stand, transitively.
+        // In a world load each instance is restored in turn into the staged world, so the last restore of a cycle's
+        // members finds it and the load is refused before it commits. Checked before anything changes.
+        private void ValidateDependencyCycle(GCSnapshot snapshot)
+        {
+            var added = s_cycleAdded;
+            added.Clear();
+            try
+            {
+                foreach (var r in snapshot.ActiveEffects)
+                {
+                    var e = r.Effect;
+                    if (e == null || e.DurationPolicy == DurationPolicy.Instant) continue;
+                    bool periodic = e.IsPeriodic;
+                    var source = RestoredSource(r);
+                    var mods = e.Modifiers;
+                    for (int m = 0; m < mods.Count; m++)
+                    {
+                        var mod = mods[m];
+                        if (FindAttribute(mod.Attribute) == null || !IsLiveCandidate(mod, periodic)) continue;
+                        // A magnitude frozen when its source was destroyed is no longer a dependency.
+                        if (r.CapturedMagnitudes != null && m < r.CapturedMagnitudes.Length && !float.IsNaN(r.CapturedMagnitudes[m])) continue;
+                        var to = LiveBackingController(mod.Magnitude, source, this);
+                        if (to != null) added.Add(new DependencyEdge(this, mod.Attribute, to, mod.Magnitude.BackingAttribute));
+                    }
+                }
+                s_cycleRestoring = this;
+                for (int i = 0; i < added.Count; i++)
+                    if (Reaches(added[i].To, added[i].ToAttribute, this, added[i].FromAttribute, null))
+                        throw new SnapshotRefusedException("dependency-cycle",
+                            $"Snapshot's live magnitudes form a dependency cycle through '{name}.{added[i].FromAttribute}' (§9.4.2, §14.4.1).");
+            }
+            finally
+            {
+                s_cycleRestoring = null;
+                added.Clear();
             }
         }
 

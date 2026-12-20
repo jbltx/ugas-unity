@@ -33,11 +33,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Kept source values (draft.22)
 
             // Random streams of several controllers and of activations, world saves (draft.24)
-            ["E69-a-saved-state-with-a-cycle-is-refused"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the document is loaded",
             ["E76-source-and-target-captures-of-one-name-are-saved-apart"] = "the runtime's snapshot keeps the captured magnitudes, not the attribute values they were read from (§14.3 CapturedAttributes): a saved record has no `CapturedAttributes`",
             ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): the caster's ability effects stay in the save",
             ["E80-a-world-load-puts-a-played-world-back-at-its-save"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the instance as §4.3 does before the load",
-            ["E97-a-cycle-across-two-controllers-refuses-the-world-load"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the world save is loaded",
 
             // Area applications, scene unload (draft.25)
             ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
