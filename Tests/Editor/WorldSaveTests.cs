@@ -687,5 +687,59 @@ namespace Jbltx.Ugas.Tests.Editor
             foreach (var gc in new List<UgasController>(scene.Instances)) Object.DestroyImmediate(gc.gameObject);
             Assert.That(scene.CaptureWorld().Time, Is.EqualTo(7.0).Within(1e-9));
         }
+
+        [Test]
+        public void ACaptureOfTheSceneALoadIsReplacingIsRefused()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            Exception during = null;
+            WorldSave captured = null;
+            var next = SceneLoader.LoadWorld(save, scene, clock, n => n == "Soldier" ? _config : null, n => n == "Camp",
+                (id, gc) => { if (during == null && captured == null) { try { captured = scene.CaptureWorld(); } catch (Exception e) { during = e; } } });
+            _scenes.Add(next);
+            Assert.That(captured, Is.Null, "no empty save of the replaced scene");
+            Assert.That(during, Is.InstanceOf<InvalidOperationException>());
+        }
+
+        [Test]
+        public void ACaptureWithNoLoadedSceneIsRefusedAndLeavesTheClock()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            clock.Tick(1f);
+            scene.Unload();
+            Assert.Throws<InvalidOperationException>(() => scene.CaptureWorld());
+            Assert.That(clock.Now, Is.EqualTo(1.0).Within(1e-9));
+        }
+
+        [Test]
+        public void AControllerCannotBeSpawnedUnderASecondIdentity()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            Assert.Throws<ArgumentException>(() => scene.AddSpawned("c", scene.Instance("a"), "Soldier", false));
+            Assert.That(scene.CaptureWorld().Instances.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ASnapshotWithRunningRecordsOutOfActivationOrderIsRefused()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            a.ApplyEffect(_buff);
+            a.ApplyEffect(_buff);
+            var save = scene.CaptureWorld();
+            var fx = save.Instances[0].Snapshot.ActiveEffects;
+            Assert.That(fx.Count, Is.EqualTo(2));
+            var r0 = fx[0]; var r1 = fx[1];
+            (r0.ActivationOrder, r1.ActivationOrder) = (r1.ActivationOrder, r0.ActivationOrder);
+            fx[0] = r0; fx[1] = r1;
+            var e = Assert.Throws<SnapshotRefusedException>(() => Load(save, scene, clock));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+            Assert.That(a != null, Is.True, "a refused load changes nothing");
+        }
 }
 }

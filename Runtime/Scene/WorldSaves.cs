@@ -81,6 +81,9 @@ namespace Jbltx.Ugas.Scene
             foreach (var e in _entries)
                 if (e.Id == instanceId && e.Gc != null)
                     throw new ArgumentException($"Instance '{instanceId}' is already in this world (§14.6).", nameof(instanceId));
+            foreach (var e in _entries)
+                if (ReferenceEquals(e.Gc, gc))
+                    throw new ArgumentException($"This controller is already in this world as instance '{e.Id}' (§14.6).", nameof(gc));
             AddInstance(instanceId, gc, null, controller, anchored);
             if (anchored) _world?.Register(gc);
         }
@@ -95,6 +98,11 @@ namespace Jbltx.Ugas.Scene
         /// <remarks>Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.</remarks>
         public WorldSave CaptureWorld(double? captureTimestamp = null)
         {
+            // A capture of a scene a world load is replacing would read its handed-over, empty world.
+            ThrowIfWorldLoadCommitting("A world capture");
+            // §14.2: a capture with no loaded scene is refused and leaves the clock untouched.
+            if (Definition == null)
+                throw new InvalidOperationException("A world capture needs a loaded scene (§14.2, §14.6).");
             var clock = SharedClock(out _);
             if (clock != null)
             {
@@ -503,16 +511,29 @@ namespace Jbltx.Ugas.Scene
                     && reserved.TryGetValue(planned.Placement.PlayerIndex, out var holder) && !ReferenceEquals(holder, current))
                     throw new InvalidOperationException($"World save entry '{entry.InstanceId}' is the placement of PlayerIndex {planned.Placement.PlayerIndex}, which another scene loaded into this world holds (§11.9, §18.2): unload it first.");
 
+                long? lastOrder = null;
+                bool sawWaiting = false;
                 foreach (var r in entry.Snapshot.ActiveEffects)
                 {
                     // gc_snapshot.json: every record has its Handle; a load ranks and binds records by it.
                     if (r.Handle <= 0)
                         throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has an effect record with no Handle (§14.3).");
-                    if (!IsRunning(r)) continue;
+                    if (!IsRunning(r))
+                    {
+                        sawWaiting = true;
+                        if (r.ActivationOrder != null)
+                            throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a waiting record with an ActivationOrder (§14.3.5).");
+                        continue;
+                    }
+                    if (sawWaiting)
+                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a running record after a waiting one (§14.3.5).");
                     if (r.ActivationOrder == null)
                         throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a running record with no ActivationOrder (§14.3.5).");
                     if (!orders.Add(r.ActivationOrder.Value))
                         throw new SnapshotRefusedException("malformed", $"World save uses ActivationOrder {r.ActivationOrder.Value} twice (§14.3.5).");
+                    if (lastOrder.HasValue && r.ActivationOrder.Value < lastOrder.Value)
+                        throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has running records out of ActivationOrder (§14.3.5).");
+                    lastOrder = r.ActivationOrder.Value;
                 }
                 // The memberships, bound by Name to the regions of the scene the world holds (§14.2, §14.4 step 4).
                 var memberships = new GCSnapshot();
