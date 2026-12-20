@@ -678,14 +678,14 @@ namespace Jbltx.Ugas.Runtime
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             instance = 0;
-            if (Gate != null && Gate.RefusesApplication(effect, source)) return null;
+            if (Gate is not null && Gate.RefusesApplication(effect, source)) return null;
             // The context is this application's: a nested application a callback makes has its own, and this one's is
             // back once that returns.
             var outer = _context;
             // §9.5 rule 3: an application of an effect with an execution holds a stream. The controller draws it before
             // the tests of §9.1; an application made on this system directly draws it here, from the target's
             // controller stream.
-            if (effect.HasExecution && !context.Seeded && Gate != null)
+            if (effect.HasExecution && !context.Seeded && Gate is not null)
             {
                 context.Stream = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                 context.Seeded = true;
@@ -1253,7 +1253,7 @@ namespace Jbltx.Ugas.Runtime
         {
             // §8.8.3/§9.5: mid-commit a removal is queued until the commit settles (a rollback cannot restore a
             // returned record); true when the handle is live now.
-            if (Gate != null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
+            if (Gate is not null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
             BeginOp();
             try
             {
@@ -1528,7 +1528,7 @@ namespace Jbltx.Ugas.Runtime
                 a.StreamValue = st;
                 a.HasStreamValue = true;
             }
-            else if (Gate != null)
+            else if (Gate is not null)
             {
                 a.StreamValue = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                 a.HasStreamValue = true;
@@ -2112,14 +2112,14 @@ namespace Jbltx.Ugas.Runtime
         {
             if (holder != null)
             {
-                if (!holder.HasStreamValue && Gate != null)
+                if (!holder.HasStreamValue && Gate is not null)
                 {
                     holder.StreamValue = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                     holder.HasStreamValue = true;
                 }
                 return holder.StreamValue;
             }
-            if (!_context.Seeded && Gate != null)
+            if (!_context.Seeded && Gate is not null)
             {
                 _context.Stream = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                 _context.Seeded = true;

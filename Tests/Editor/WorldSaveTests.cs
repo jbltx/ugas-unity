@@ -517,6 +517,25 @@ namespace Jbltx.Ugas.Tests.Editor
         }
     
         [Test]
+        public void AReleaseListenerThatRequestsDestroy_DuringALoad_EmitsNothing()
+        {
+            var clock = new UgasWorld();
+            var players = new Jbltx.Ugas.Input.UgasLocalPlayers();
+            var scene = Setup(clock, new UgasSpatialWorld(), null, players);
+            var a = scene.Instance("a");
+            players.SetControlled(0, a);
+            var save = scene.CaptureWorld();
+            a.ApplyEffect(_buff);
+            int effectEvents = 0;
+            a.Effects.OnEffectEvent += _ => effectEvents++;
+            players.ControlChanged += (_, previous, __) => { if (ReferenceEquals(previous, a)) a.RequestDestroy(); };
+
+            Load(save, scene, clock);
+
+            Assert.That(effectEvents, Is.Zero, "the old GC ended silently before the release was notified");
+        }
+
+        [Test]
         public void AControlChangedListenerThatSpawnsDoesNotAbortTheCommit()
         {
             var clock = new UgasWorld();

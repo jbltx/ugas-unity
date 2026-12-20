@@ -447,5 +447,101 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.False);
             Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(100f));
         }
-    }
+    
+        private static MagnitudeDefinition LivePower() => new MagnitudeDefinition
+        {
+            Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Source, Coefficient = 1f,
+        };
+
+        [Test]
+        public void AQueuedSuccessor_ReadsTheSourceValueKeptAtTheDestruction_WhenItStarts()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 50f);
+            mage.ApplyEffect(Effect("Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f)));
+            var aura = Effect("Aura", DurationPolicy.HasDuration, "Health", LivePower(), ExecutionPolicy.RunInSequence, 2f);
+            ally.ApplyEffect(aura, 1, mage, null);
+            ally.ApplyEffect(aura, 1, mage, null);
+            Assert.That(ally.Effects.QueuedEffects.Count, Is.EqualTo(1));
+
+            mage.RequestDestroy();
+            ally.Tick(2.5f);
+
+            Assert.That(ally.Effects.QueuedEffects.Count, Is.Zero, "the successor started");
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(90f), "the successor reads Power 40, the value at the cut");
+        }
+
+        [Test]
+        public void ARequestFromACleanupTaskOfADirectEnd_WaitsForTheRemainingCleanupTasks()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 50f);
+            mage.RegisterEffect(Effect("GE_Mark", DurationPolicy.Infinite, null, default, tag: "State.Marked"));
+            mage.RegisterEffect(Effect("GE_Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f)));
+            var ability = Grant(mage, "GA_Focus",
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Mark"),
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Boost"),
+                Task("WaitDelay", "Duration", "10"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Mark"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Boost"));
+            Assert.That(mage.TryActivateAbilityByName("GA_Focus"), Is.True);
+            ally.ApplyEffect(Effect("Aura", DurationPolicy.Infinite, "Health", LivePower()), 1, mage, null);
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(90f));
+            mage.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Removed) mage.RequestDestroy(); };
+
+            ability.EndAbility();
+
+            Assert.That(mage.IsDestroyed, Is.True);
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(80f), "every cleanup task ran before the cut");
+        }
+
+        [Test]
+        public void TheCachedEffectsSystem_RefusesAnApplication_AfterTheHostDestroyedTheGameObject()
+        {
+            var gc = Controller("Health", 100f);
+            var effects = gc.Effects;
+            var buff = Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed");
+            Object.DestroyImmediate(gc.gameObject);
+            HostTeardown(gc);
+
+            Assert.That(effects.ApplyEffect(buff), Is.Null);
+            Assert.That(effects.ActiveEffects.Count, Is.Zero);
+        }
+
+        [Test]
+        public void AStandaloneAbility_CannotActivateOnADestroyedController()
+        {
+            var gc = Controller("Health", 100f);
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_Wait", default, new List<AbilityTaskDefinition> { Task("WaitDelay", "Duration", "10") }, null, null);
+            var ability = new GameplayAbility(so);
+            ability.Grant(gc);
+            gc.RequestDestroy();
+
+            Assert.That(ability.TryActivate(gc), Is.False);
+            Assert.That(ability.State, Is.Not.EqualTo(AbilityState.Active));
+        }
+
+        [Test]
+        public void ARegionEntryCallback_ThatDestroysAnotherHit_DoesNotEnterIt()
+        {
+            var first = Controller("Health", 1f);
+            var second = Controller("Health", 1f);
+            var world = new Jbltx.Ugas.Spatial.UgasSpatialWorld();
+            world.Register(first);
+            world.Register(second);
+            var def = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(def);
+            def.Populate("Zone", RegionShape.Sphere, 5f, new List<string> { "Zone.In" });
+            var region = world.AddRegion(def, Vector3.zero);
+            first.Effects.OnEffectEvent += _ => second.RequestDestroy();
+
+            world.Tick();
+
+            Assert.That(second.IsDestroyed, Is.True);
+            Assert.That(region.Occupants, Has.No.Member(second));
+            Assert.That(second.OwnedTags.HasTag("Zone.In"), Is.False, "a destroyed GC holds no tag");
+        }
+}
 }

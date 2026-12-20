@@ -820,9 +820,20 @@ namespace Jbltx.Ugas.Runtime
 
         // A direct GameplayAbility.TryActivate(this): its Commit runs in a transaction, as TryActivateGrant's does, so
         // effect events wait for the commit to settle and refused costs and cooldowns are recorded.
+        // §4.3: an ability end runs as one operation of this GC, so a destruction one of its cleanup tasks requests
+        // is carried out once every cleanup task has run.
+        internal void RunAbilityEnd(Action end)
+        {
+            BeginTx();
+            try { end(); }
+            finally { EndTx(); }
+        }
+
         internal bool TryActivateDirect(GameplayAbility ability)
         {
             ThrowIfCommitting(nameof(GameplayAbility.TryActivate));
+            // §4.3: from the start of its cleanup a destroyed GC refuses every activation.
+            if (_closed) return false;
             BeginTx();
             try { return ability.TryActivate(this, null); }
             finally { EndTx(); }
@@ -3896,9 +3907,11 @@ namespace Jbltx.Ugas.Runtime
 
                     // §9.4.2: a Snapshot magnitude (or one frozen when its source was destroyed) keeps its
                     // captured value; any other is re-evaluated, so a live one follows its backing attribute.
+                    // §4.3 step 2: a source destroyed since the application (a queued successor promoted after the cut)
+                    // is read through the values it had at the cut.
                     float magnitude = rec.TryGetCaptured(m, out float captured)
                         ? captured
-                        : ResolveMagnitude(mod.Magnitude, rec.Level, rec.Source, rec.SetByCaller);
+                        : ResolveMagnitude(mod.Magnitude, rec.Level, LiveSourceOf(rec), rec.SetByCaller);
                     int channelId = _channels.GetOrAdd(mod.Channel);
 
                     // §9.6: a merged instance's modifiers are present once, however many applications it holds.
@@ -3909,6 +3922,10 @@ namespace Jbltx.Ugas.Runtime
             }
             return count;
         }
+
+        private static IUgasRuntime LiveSourceOf(ActiveGameplayEffect rec)
+            => rec.KeptSourceValues != null && rec.Source is UgasController gone && !gone.Exists
+                ? new KeptSourceValues(rec.KeptSourceValues) : rec.Source;
 
         private void PreInternChannels()
         {

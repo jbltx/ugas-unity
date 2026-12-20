@@ -324,30 +324,29 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>Active → Ending → Granted.</summary>
-        public void EndAbility()
-        {
-            // Mid-commit (§8.8.3) an end is queued until the commit settles, like every lifecycle request.
-            if (Runtime is UgasController gc && gc.DeferWhileCommitting(EndAbility)) return;
-            if (State != AbilityState.Active) return;
-            State = AbilityState.Ending;
-            // A throwing cleanup task or callback does not leave the ability Ending: the end finishes, then it is rethrown.
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
-            try { OnEnd(false); }
-            catch (Exception e) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-            try { FinishEnding(); }
-            catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-            fail?.Throw();
-        }
+        public void EndAbility() => End(false);
 
         /// <summary>Active → Ending → Granted (cancellation).</summary>
-        public void CancelAbility()
+        public void CancelAbility() => End(true);
+
+        private void End(bool cancelled)
         {
-            if (Runtime is UgasController gc && gc.DeferWhileCommitting(CancelAbility)) return;
+            var gc = Runtime as UgasController;
+            // Mid-commit (§8.8.3) an end is queued until the commit settles, like every lifecycle request.
+            if (gc is not null && gc.DeferWhileCommitting(cancelled ? CancelAbility : EndAbility)) return;
             if (State != AbilityState.Active) return;
+            // §4.3: the whole end is one operation of the controller, so a destruction a cleanup task's callback
+            // requests is carried out once every cleanup task has run.
+            if (gc is not null) gc.RunAbilityEnd(() => RunEnd(cancelled));
+            else RunEnd(cancelled);
+        }
+
+        private void RunEnd(bool cancelled)
+        {
             State = AbilityState.Ending;
             // A throwing cleanup task or callback does not leave the ability Ending: the end finishes, then it is rethrown.
             System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
-            try { OnEnd(true); }
+            try { OnEnd(cancelled); }
             catch (Exception e) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             try { FinishEnding(); }
             catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }

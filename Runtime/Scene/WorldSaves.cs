@@ -380,9 +380,10 @@ namespace Jbltx.Ugas.Scene
             var regions = new List<SpatialRegion>(current.Regions);
             var ending = new List<UgasController>();
             foreach (var gc in instances) if (gc != null) ending.Add(gc);
-            foreach (var gc in instances) Committed(() => players?.Release(gc));
-            // §14.6: every old GC ends at the load call, silently; Unity's later teardown of it does nothing (§4.3).
+            // §14.6: every old GC ends at the load call, silently, before any listener runs; a destruction request a
+            // release listener makes then does nothing, and Unity's later teardown of it does nothing either (§4.3).
             foreach (var gc in ending) Committed(gc.EndForWorldLoad);
+            foreach (var gc in instances) Committed(() => players?.Release(gc));
             foreach (var gc in ending)
             {
                 Committed(() => world?.Unregister(gc));
