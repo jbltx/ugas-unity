@@ -380,6 +380,7 @@ namespace Jbltx.Ugas.Persistence
                     if (!x.Ended && GameplayEffectsSystem.InInstant(x.NextExecutionAt, t, limit))
                     {
                         if (x.Count == 0) x.FirstAt = x.NextExecutionAt;
+                        if (x.Period <= GameplayEffectsSystem.TimeResolution(t)) throw UnresolvedPeriod(x.Period, t, elapsed);
                         x.Scheduled++;
                         x.Count++;
                     }
@@ -415,6 +416,18 @@ namespace Jbltx.Ugas.Persistence
             for (int pass = 0; DueAt(now); pass++)
             {
                 if (pass >= MaxCorrection) throw TooManyExecutions(elapsed);
+                // Once no expiry is due here, each pass runs one execution of every instance still due: the passes
+                // decide nothing but the counts, which are taken at once.
+                bool expiry = false;
+                foreach (var x in runs)
+                    if (!x.Ended && GameplayEffectsSystem.InInstant(x.End, now, double.PositiveInfinity)) expiry = true;
+                if (!expiry)
+                {
+                    foreach (var x in runs)
+                        if (!x.Ended && x.Period > 0)
+                            Take(x, k => GameplayEffectsSystem.InInstant(Due(x, k), now, double.PositiveInfinity), elapsed);
+                    break;
+                }
                 Instant(now, double.PositiveInfinity);
             }
 
@@ -501,6 +514,12 @@ namespace Jbltx.Ugas.Persistence
         private static ArgumentOutOfRangeException TooManyExecutions(double elapsed) =>
             new ArgumentOutOfRangeException("elapsed", elapsed, $"An offline advance lists at most {MaxCount} executions of one instance (§14.5).");
 
+        // A period at or below the time resolution of the clock it runs at: its executions are not told apart, and live
+        // play cannot close an instant that holds them (UgasWorld.CloseInstant gives up). The ratio is not supported.
+        private static ArgumentOutOfRangeException UnresolvedPeriod(double period, double clock, double elapsed) =>
+            new ArgumentOutOfRangeException("elapsed", elapsed,
+                $"A period of {period} is at or below the time resolution at clock {clock}; an offline advance does not support that period to resolution ratio (§14.5).");
+
         // A running record of the document, restored at the load's clock (GameplayEffectsSystem.RestoreActive).
         private static Running Restored(Slot slot, double now)
         {
@@ -537,39 +556,60 @@ namespace Jbltx.Ugas.Persistence
             return x;
         }
 
-        // Counts at once the executions due well before the next expiry (or the gap's end): no other event is near
-        // them, so the instants they are processed in decide nothing the advance writes. The ones near an event are
-        // left to the instant loop, which groups them as live play does.
+        // Counts at once the executions each processed in an instant of its own: an execution whose instant reaches no
+        // other event (another instance's next execution or expiry, its own expiry, the gap's end) decides nothing but
+        // its count, as in live play. The search stops at the first execution whose instant could hold another event,
+        // so the instant loop processes that boundary, and every instant after it, exactly as live play groups it.
         private static void SkipExecutions(List<Running> runs, double target, double elapsed)
         {
-            double bound = target;
-            foreach (var x in runs)
-                if (!x.Ended && x.End < bound && GameplayEffectsSystem.BeforeTarget(x.End, target)) bound = x.End;
-            bound -= 4 * GameplayEffectsSystem.TimeResolution(bound);
             foreach (var x in runs)
             {
                 if (x.Ended || !(x.Period > 0)) continue;
-                double first = x.NextExecutionAt;
-                if (!(first < bound)) continue;
-                // The estimate, then a few steps to the exact deadlines: the executions due before the bound.
-                double estimate = Math.Floor((bound - first) / x.Period);
-                if (!(estimate < MaxCount) || x.Count + estimate >= MaxCount) throw TooManyExecutions(elapsed);
-                long k = x.Scheduled + Math.Max(0L, (long)estimate);
-                for (int steps = 0; k > x.Scheduled && !(Due(x, k - 1) < bound); steps++)
+                double limit = x.End;
+                foreach (var y in runs)
                 {
-                    if (steps >= MaxCorrection) throw TooManyExecutions(elapsed);
-                    k--;
+                    if (y == x || y.Ended) continue;
+                    if (y.End < limit) limit = y.End;
+                    double next = y.NextExecutionAt;
+                    if (next < limit) limit = next;
                 }
-                for (int steps = 0; Due(x, k) < bound; steps++)
+                // Live play processes the execution due at d in the instant at d, which holds every event due by
+                // d + TimeResolution(d) (GameplayEffectsSystem.InInstant); monotone in the execution's index.
+                bool Alone(long k)
                 {
-                    if (steps >= MaxCorrection || x.Count + (k - x.Scheduled) >= (long)MaxCount) throw TooManyExecutions(elapsed);
-                    k++;
+                    double d = Due(x, k);
+                    return d + GameplayEffectsSystem.TimeResolution(d) < limit && GameplayEffectsSystem.BeforeTarget(d, target);
                 }
-                if (k == x.Scheduled) continue;
-                if (x.Count == 0) x.FirstAt = first;
-                x.Count += k - x.Scheduled;
-                x.Scheduled = k;
+                Take(x, Alone, elapsed);
             }
+        }
+
+        // Counts the executions of x from its next one while `due` holds of their index (monotone), doubling then
+        // bisecting: bounded whatever the ratio of the period to the clock.
+        private static void Take(Running x, Func<long, bool> due, double elapsed)
+        {
+            long from = x.Scheduled;
+            if (!due(from)) return;
+            long room = (long)MaxCount - x.Count;
+            long lo = from, step = 1;
+            while (true)
+            {
+                if (step >= room - (lo - from)) throw TooManyExecutions(elapsed);
+                if (!due(lo + step)) break;
+                lo += step;
+                step *= 2;
+            }
+            long hi = lo + step;
+            while (hi - lo > 1)
+            {
+                long mid = lo + (hi - lo) / 2;
+                if (due(mid)) lo = mid; else hi = mid;
+            }
+            double last = Due(x, hi - 1);
+            if (x.Period <= GameplayEffectsSystem.TimeResolution(last)) throw UnresolvedPeriod(x.Period, last, elapsed);
+            if (x.Count == 0) x.FirstAt = x.NextExecutionAt;
+            x.Count += hi - from;
+            x.Scheduled = hi;
         }
 
         private static double Due(Running x, long scheduled) =>

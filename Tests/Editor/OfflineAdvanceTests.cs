@@ -163,6 +163,62 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void LivePlay_AndTheAdvance_GroupAClusterOfExecutions_IntoTheSameInstants()
+        {
+            // Eight deadlines 4u apart chain instants of two executions each; the last one reaches the successor's
+            // expiry together with its execution. Skipping part of the chain would shift the instants and let the
+            // expiry suppress that execution.
+            double u = Math.Pow(2, -52);
+            var gc = Controller();
+            for (int i = 0; i < 8; i++)
+                gc.ApplyEffect(Effect("I" + i, DurationPolicy.Infinite, 0f, 1 + 4 * i * u, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            var seq = Effect("S", DurationPolicy.HasDuration, 0.5f, 0.5 + 4 * u, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            gc.ApplyEffect(seq, 1);
+            gc.ApplyEffect(seq, 1);
+            var saved = gc.CaptureSnapshot();
+            for (int i = 0; i < saved.ActiveEffects.Count; i++)
+            {
+                var r = saved.ActiveEffects[i];
+                if (r.Effect != seq) continue;
+                r.RemainingDuration = r.ExecutionPolicyState.Value.QueueIndex == 0 ? 0.5 + 30 * u : 0.5;
+                saved.ActiveEffects[i] = r;
+            }
+
+            OfflineAdvance.Advance(saved, 1.1f, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) if (m.Record.Effect == seq) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            live.Tick(1.1f);
+            long executed = (long)Math.Round(live.GetBaseValue("Armor"));
+
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [TestCase(1e-24)]
+        [TestCase(1e-22)]
+        public void APeriodAtOrBelowTheTimeResolution_IsRefusedQuickly(double period)
+        {
+            // Live play cannot capture such a record (its instant never closes); the advance refuses the ratio at once
+            // instead of counting executions it cannot tell apart.
+            var gc = Controller();
+            var slow = Effect("Slow", DurationPolicy.Infinite, 0f, 1.0, false, ExecutionPolicy.RunInParallel, "Health", -1f);
+            gc.ApplyEffect(slow, 1);
+            var saved = gc.CaptureSnapshot();
+            var r = saved.ActiveEffects[0];
+            r.Effect = Effect("Fast", DurationPolicy.Infinite, 0f, period, false, ExecutionPolicy.RunInParallel, "Health", -1f);
+            r.PeriodElapsed = 0;
+            saved.ActiveEffects[0] = r;
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var refusal = Assert.Throws<ArgumentOutOfRangeException>(() => OfflineAdvance.Advance(saved, 1e-6, null, out _));
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(2));
+            Assert.That(refusal.ParamName, Is.EqualTo("elapsed"));
+        }
+
+        [Test]
         public void AWaitingRecord_StartsWhenItsPredecessorExpires_AndExecutesOnApplication()
         {
             var gc = Controller();
