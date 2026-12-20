@@ -306,9 +306,16 @@ namespace Jbltx.Ugas.Runtime
 
         // Runs the queued loop notifications in order. Every one runs even if one throws; the first failure is
         // rethrown once the queue is empty.
-        private void DrainCues()
+        private void DrainCues() => DrainCuesCaptured()?.Throw();
+
+        // While > 0 a removal is tearing an instance down: its Remove stays queued until its tags and grants are
+        // released, so a nested operation's drain cannot deliver it early.
+        private int _cueHold;
+
+        // As DrainCues, but returns the first subscriber failure instead of throwing it.
+        private System.Runtime.ExceptionServices.ExceptionDispatchInfo DrainCuesCaptured()
         {
-            if (_drainingCues) return;
+            if (_drainingCues || _cueHold > 0) return null;
             _drainingCues = true;
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             try
@@ -322,7 +329,7 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
             finally { _drainingCues = false; }
-            first?.Throw();
+            return first;
         }
 
         // Loop notifications waiting in the event buffer, with their cue tag: a later one of the same tag waits
@@ -361,14 +368,15 @@ namespace Jbltx.Ugas.Runtime
 
         // §12.4: an instance that started running counts its cue tags now and queues an Add for each it took 0 → 1,
         // all decided before any callback runs. If a callback ended it first, it never counted and sends nothing.
-        private void StartLoopCues(ActiveGameplayEffect record, long serial, int handle)
+        // A subscriber failure is returned, not thrown, so the caller finishes the application first.
+        private System.Runtime.ExceptionServices.ExceptionDispatchInfo StartLoopCues(ActiveGameplayEffect record, long serial, int handle)
         {
-            if (record.Serial != serial || record.Handle != handle || !record.CuesPending || !_active.Contains(record)) return;
+            if (record.Serial != serial || record.Handle != handle || !record.CuesPending || !_active.Contains(record)) return null;
             record.CuesPending = false;
             var cues = DistinctCues(record.Definition);
             for (int i = 0; i < cues.Count; i++)
                 if (!OtherInstanceCarries(cues[i], record)) QueueCue(cues[i], CueNotifyType.Add, handle);
-            DrainCues();
+            return DrainCuesCaptured();
         }
 
         /// <summary>
@@ -823,7 +831,9 @@ namespace Jbltx.Ugas.Runtime
 
             // §12.4: the instance's Add comes right after its application, before its execution on application.
             long serial = instance;
-            StartLoopCues(active, serial, active.Handle);
+            // Its held modifiers are in the Current Values an Add handler reads.
+            _runtime.RecalculateAttributes();
+            var cueFail = StartLoopCues(active, serial, active.Handle);
 
             if (active.IsPeriodic && effect.Period.ExecuteOnApplication && active.Serial == serial && _active.Contains(active))
             {
@@ -836,6 +846,8 @@ namespace Jbltx.Ugas.Runtime
             }
 
             _runtime.RecalculateAttributes();
+            // A throwing Add subscriber does not skip the execution on application: rethrown once it is done.
+            cueFail?.Throw();
             return active;
         }
 
@@ -1398,11 +1410,13 @@ namespace Jbltx.Ugas.Runtime
             // A throwing cancel callback must not skip the rest of the teardown: it is rethrown once that is done.
             System.Runtime.ExceptionServices.ExceptionDispatchInfo grantFail = null;
             _ending.Add(active);
+            _cueHold++;
             try { Gate?.ReleaseEffectGrants(active); }
             catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             _ending.Remove(active);
             var granted = endedDef.GrantedTags;
-            for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]);
+            try { for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]); }
+            finally { _cueHold--; }
             DrainCues();
 
             Return(active);
@@ -1480,7 +1494,12 @@ namespace Jbltx.Ugas.Runtime
             // it to another handle (a restore).
             bool Live() => next.Serial == serial && _active.Contains(next);
             // §12.4: the promoted successor sends its Add as it starts, before its execution on application.
-            if (startCues && Live()) StartLoopCues(next, serial, next.Handle);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo cueFail = null;
+            if (startCues && Live())
+            {
+                _runtime.RecalculateAttributes();
+                cueFail = StartLoopCues(next, serial, next.Handle);
+            }
             if (next.IsPeriodic && def.Period.ExecuteOnApplication && Live())
             {
                 // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.
@@ -1489,6 +1508,7 @@ namespace Jbltx.Ugas.Runtime
                 Execute(def, next.Level, next.Source);
                 next.ExecutionCount++;
             }
+            if (cueFail != null) { _runtime.RecalculateAttributes(); cueFail.Throw(); }
             return true;
         }
 

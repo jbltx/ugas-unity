@@ -3,6 +3,7 @@ using System.Linq;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -479,6 +480,80 @@ namespace Jbltx.Ugas.Tests.Editor
             };
             gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, "GameplayCue.X"));
             Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.X", "Add GameplayCue.Y", "Execute GameplayCue.Y" }));
+        }
+
+        // §12.4: a cue handler observes the committed application. A periodic effect with ExecuteOnApplication holds
+        // a +100% Multiply: its Add sees Health already doubled.
+        [Test]
+        public void PeriodicAdd_SeesHeldModifiersRecalculated()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Test", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100f, Category = AttributeCategory.Statistic },
+            });
+            var gc = Actor();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Mul", DurationPolicy.Infinite, default,
+                new PeriodDefinition { Period = 1f, ExecuteOnApplication = true }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(1f) },
+                }, null, null, new List<string> { "GameplayCue.Mul" });
+            float seen = float.NaN;
+            gc.OnGameplayCue += ev => { if (ev.Type == CueNotifyType.Add) seen = gc.GetCurrentValue("Health"); };
+            gc.ApplyEffect(e);
+            Assert.That(seen, Is.EqualTo(200f).Within(1e-4f));
+        }
+
+        // §12.4: a Remove is delivered once the removal has released the instance's tags, even when a grant cancel
+        // callback runs a nested application (whose own drain must not deliver it early).
+        [Test]
+        public void GrantCancelCallbackApplying_DoesNotDeliverRemoveBeforeTagsAreReleased()
+        {
+            var gc = Actor();
+            var glow = "GameplayCue.Glow";
+            var strike = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(strike);
+            strike.Populate("Strike", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            }, null, null);
+            var aDef = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(aDef);
+            aDef.Populate("GE_A", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), new List<string> { "State.Glowing" }, null, new List<string> { glow });
+            aDef.SetGrantedAbilities(new List<EffectAbilityGrant> { new EffectAbilityGrant { Ability = strike } });
+            var other = Cues("GE_O", DurationPolicy.Infinite, default, "GameplayCue.Other");
+            int a = gc.ApplyEffect(aDef).Handle;
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle);
+            bool? tagAtRemove = null;
+            gc.OnGameplayCue += ev => { if (ev.Type == CueNotifyType.Remove && ev.CueTag == glow) tagAtRemove = gc.OwnedTags.HasTag("State.Glowing"); };
+            bool done = false;
+            gc.OnActivationAttempt += (attempt, ev) =>
+            {
+                if (done || (ev != ActivationEvent.Cancelled && ev != ActivationEvent.Ended)) return;
+                done = true;
+                gc.ApplyEffect(other);
+            };
+            gc.RemoveEffect(a);
+            Assert.That(done, Is.True);
+            Assert.That(tagAtRemove, Is.False);
+        }
+
+        // A throwing Add subscriber does not skip the execution on application: it completes, then the failure is rethrown.
+        [Test]
+        public void ThrowingAddSubscriber_DoesNotSkipExecutionOnApplication()
+        {
+            var gc = Actor();
+            gc.OnGameplayCue += ev => { if (ev.Type == CueNotifyType.Add) throw new System.InvalidOperationException("boom"); };
+            Assert.Throws<System.InvalidOperationException>(() => gc.ApplyEffect(Cues("GE_Tick", DurationPolicy.Infinite,
+                new PeriodDefinition { Period = 1f, ExecuteOnApplication = true }, "GameplayCue.Tick")));
+            Assert.That(gc.Effects.ActiveEffects, Has.Count.EqualTo(1));
+            Assert.That(gc.Effects.ActiveEffects[0].ExecutionCount, Is.EqualTo(1));
         }
     }
 }
