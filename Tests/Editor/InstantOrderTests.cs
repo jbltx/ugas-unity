@@ -467,14 +467,13 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         // Only RemainingDuration is normalized when an expiry coincides with one of its own executions: A's
-        // expiry moves 5e-10 later, onto its execution, past B's execution 2.5e-10 after the original
-        // expiry. A's execution and expiry stay in one instant, but B's execution now lands inside it,
-        // between them. Documented in the README: only an expiry coinciding with its own execution is
-        // guaranteed to survive a restore; other coincidences across effects may separate or reorder.
+        // expiry is written as an exact offset from its execution, so after the restore the two stay in one
+        // instant, ahead of B's execution. The resolution is clock-only (§9.3 rule 7), so a Period a few
+        // 1e-10 past the Duration no longer counts as coincident (#118).
         [Test]
         public void Snapshot_Restore_KeepsACoincidentExpiryWithItsOwnExecution()
         {
-            var effectA = Effect("A", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f, period: 1.0000000005);
+            var effectA = Effect("A", DurationPolicy.HasDuration, "MaxHealth", 50f, duration: 1f, period: 1.0);
             var effectB = Effect("B", DurationPolicy.Infinite, "Health", -1f, period: 0.00100000025);
 
             List<string> Run(bool restore)
@@ -501,7 +500,7 @@ namespace Jbltx.Ugas.Tests.Editor
             }
 
             Assert.That(Run(false), Is.EqualTo(new[] { "Executed:A", "Expired:A", "Executed:B" }), "uninterrupted");
-            Assert.That(Run(true), Is.EqualTo(new[] { "Executed:A", "Executed:B", "Expired:A" }), "restored: A's execution and expiry stay in one instant");
+            Assert.That(Run(true), Is.EqualTo(new[] { "Executed:A", "Expired:A", "Executed:B" }), "restored: A's execution and expiry stay in one instant");
         }
 
         // A restore onto an aged clock must not merge events that were distinct on the capturing clock: the
@@ -609,5 +608,73 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(blip);
             Assert.Throws<UgasException>(() => gc.Effects.CloseInstant());
         }
-    }
+
+        // Review: a chain of 100 RunInSequence instances of 0.1 ends at 10 whatever the tick partition; chained
+        // deadlines must not drift by repeated float addition (§9.3 rules 3 and 7).
+        [Test]
+        public void RunInSequenceChain_ExpiresAlikeForOneTickAndManyTicks()
+        {
+            var one = NewController();
+            var many = NewController();
+            var seqOne = Effect("Seq", DurationPolicy.HasDuration, "MaxHealth", 1f, duration: 0.1f,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            var seqMany = Effect("Seq", DurationPolicy.HasDuration, "MaxHealth", 1f, duration: 0.1f,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            int expiredOne = 0, expiredMany = 0;
+            one.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredOne++; };
+            many.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredMany++; };
+            for (int i = 0; i < 100; i++) { one.ApplyEffect(seqOne); many.ApplyEffect(seqMany); }
+
+            one.Tick(10f);
+            for (int i = 0; i < 100; i++) many.Tick(0.1f);
+
+            Assert.That(expiredMany, Is.EqualTo(expiredOne));
+            Assert.That(many.GetCurrentValue("MaxHealth"), Is.EqualTo(one.GetCurrentValue("MaxHealth")));
+            Assert.That(expiredOne, Is.EqualTo(99), "the last instance expires at 10, the end of the tick: still pending");
+        }
+    
+        // Review: periodic RunInSequence instances (duration = period = 0.1) execute at their end, so the instant of
+        // each expiry is processed at the execution's due time. Promotion must still start the successor from the
+        // predecessor's compensated end, so the chain ends alike for one tick and many (§9.3 rules 3 and 7).
+        [Test]
+        public void PeriodicRunInSequenceChain_ExpiresAlikeForOneTickAndManyTicks()
+        {
+            var one = NewController();
+            var many = NewController();
+            var seqOne = Effect("Seq", DurationPolicy.HasDuration, "Health", -0.5f, duration: 0.1f, period: 0.1,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            var seqMany = Effect("Seq", DurationPolicy.HasDuration, "Health", -0.5f, duration: 0.1f, period: 0.1,
+                executionPolicy: ExecutionPolicy.RunInSequence);
+            int expiredOne = 0, expiredMany = 0, execOne = 0, execMany = 0;
+            one.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredOne++; if (e.Kind == EffectEventKind.Executed) execOne++; };
+            many.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Expired) expiredMany++; if (e.Kind == EffectEventKind.Executed) execMany++; };
+            for (int i = 0; i < 100; i++) { one.ApplyEffect(seqOne); many.ApplyEffect(seqMany); }
+
+            one.Tick(10f);
+            for (int i = 0; i < 100; i++) many.Tick(0.1f);
+
+            Assert.That(expiredMany, Is.EqualTo(expiredOne));
+            Assert.That(execMany, Is.EqualTo(execOne));
+            Assert.That(expiredOne, Is.EqualTo(99), "the last instance expires at 10, the end of the tick: still pending");
+        }
+
+        // Periodic execution deadlines are absolute (activation + k * period): one tick and many execute alike.
+        [Test]
+        public void LongPeriodic_ExecutesAlikeForOneTickAndManyTicks()
+        {
+            var one = NewController();
+            var many = NewController();
+            int execOne = 0, execMany = 0;
+            one.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Executed) execOne++; };
+            many.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Executed) execMany++; };
+            one.ApplyEffect(Effect("Tick", DurationPolicy.Infinite, "Health", -0.1f, period: 0.1));
+            many.ApplyEffect(Effect("Tick", DurationPolicy.Infinite, "Health", -0.1f, period: 0.1));
+
+            one.Tick(10f);
+            for (int i = 0; i < 100; i++) many.Tick(0.1f);
+
+            Assert.That(execMany, Is.EqualTo(execOne));
+            Assert.That(execOne, Is.EqualTo(99), "the execution at 10 is at the end of the tick: still pending");
+        }
+}
 }

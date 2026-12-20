@@ -12,7 +12,7 @@ namespace Jbltx.Ugas.Runtime
             public int Seq;       // this wait's id (CancelWait)
             public long Order;    // when it began waiting, world-wide (§10.7 rule 8)
             public double Due;    // +Infinity for a condition wait
-            public double Scale;  // the wait's duration: its same-instant tolerance (§9.3 rule 7)
+            public double DueError; // Due's rounding error (see Deadline): a wait chained from this one starts there
             public Func<bool> Condition;
             public Action OnDone;
         }
@@ -38,7 +38,11 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal int ScheduleWait(double duration, Action onDue)
         {
-            var w = new Wait { Seq = _nextWaitSeq++, Order = World.NextWaitOrder(), Due = Now + duration, Scale = duration, OnDone = onDue };
+            // Inside a timed wait's continuation, Now is that wait's deadline: start from its compensated value, so a
+            // chain of waits ends where the exact sum of their durations rounds, however the clock was split into
+            // ticks (§10.7 rule 7, §9.3 rule 7).
+            var due = (World.RunningWaitDue ?? Deadline.At(Now)).Plus(duration);
+            var w = new Wait { Seq = _nextWaitSeq++, Order = World.NextWaitOrder(), Due = due.Value, DueError = due.Error, OnDone = onDue };
             _waits.Add(w);
             return w.Seq;
         }
@@ -73,9 +77,9 @@ namespace Jbltx.Ugas.Runtime
         private static bool WaitInInstant(Wait w, double at, double target)
         {
             if (double.IsInfinity(w.Due)) return false;
-            double tol = 1e-9 * w.Scale + 1e-15 * Math.Max(1.0, Math.Abs(at));
+            double tol = TimeResolution(at);
             return w.Due <= at + tol
-                && (double.IsPositiveInfinity(target) || w.Due + 1e-9 * w.Scale + 1e-15 * Math.Max(1.0, Math.Abs(target)) < target);
+                && (double.IsPositiveInfinity(target) || w.Due + TimeResolution(target) < target);
         }
 
         internal bool AnyWaitDueAt(double t)
@@ -90,7 +94,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 var w = _waits[i];
                 if (double.IsInfinity(w.Due)) continue;
-                if (w.Due < due && w.Due + 1e-9 * w.Scale + 1e-15 * Math.Max(1.0, Math.Abs(target)) < target) due = w.Due;
+                if (w.Due < due && w.Due + TimeResolution(target) < target) due = w.Due;
             }
         }
 
@@ -113,8 +117,10 @@ namespace Jbltx.Ugas.Runtime
             if (next == null) return;
             _waits.Remove(next);
             World.WaitDepth++;
+            var outer = World.RunningWaitDue;
+            World.RunningWaitDue = new Deadline(next.Due, next.DueError);
             try { next.OnDone(); }
-            finally { World.WaitDepth--; }
+            finally { World.WaitDepth--; World.RunningWaitDue = outer; }
             AfterEvent();
         }
 

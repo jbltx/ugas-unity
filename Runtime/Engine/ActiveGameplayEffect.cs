@@ -31,8 +31,14 @@ namespace Jbltx.Ugas.Runtime
         // Absolute schedule on the effects clock (§9.3 rule 1: the schedule runs from activation).
         /// <summary>When this instance became active (or, after a v1 snapshot migration, its schedule anchor).</summary>
         public double ActivatedAt;
+        // The rounding error of ActivatedAt when a RunInSequence successor starts at its predecessor's compensated
+        // end: its periodic executions and its expiry are summed from the exact start (see Deadline).
+        internal double ActivatedAtError;
         /// <summary>When a HasDuration instance ends; +Infinity for Infinite or not-yet-active (queued) instances.</summary>
         public double ExpiresAt = double.PositiveInfinity;
+        // The rounding error of ExpiresAt (exact expiry ~ ExpiresAt + ExpiresAtError) when it ends a chain of
+        // RunInSequence durations: a successor starts from the exact sum, so the chain does not drift (§9.3 rule 7).
+        internal double ExpiresAtError;
         /// <summary>The period in tick-time units, 0 when not periodic.</summary>
         public double Period;
         /// <summary>Scheduled periodic executions performed so far (excludes ExecuteOnApplication).</summary>
@@ -51,11 +57,16 @@ namespace Jbltx.Ugas.Runtime
             get
             {
                 if (!(Period > 0)) return double.PositiveInfinity;
-                return double.IsNaN(FirstExecutionAt)
-                    ? ActivatedAt + (ScheduledExecutions + 1) * Period
-                    : FirstExecutionAt + ScheduledExecutions * Period;
+                return ExecutionDueAt(new Deadline(ActivatedAt, ActivatedAtError), FirstExecutionAt, ScheduledExecutions, Period);
             }
         }
+
+        // When the scheduled execution after `scheduled` ones is due: from the restored first execution's time when
+        // there is one, else from the compensated start. OfflineAdvance schedules its records with it too.
+        internal static double ExecutionDueAt(Deadline start, double firstExecutionAt, long scheduled, double period) =>
+            double.IsNaN(firstExecutionAt)
+                ? start.PlusTimes(scheduled + 1L, period).Value
+                : Deadline.At(firstExecutionAt).PlusTimes(scheduled, period).Value;
 
         /// <summary>Time left at <paramref name="now"/> (HasDuration); negative means Infinite/none.</summary>
         public double RemainingAt(double now) => HasDuration ? ExpiresAt - now : -1.0;
@@ -152,7 +163,9 @@ namespace Jbltx.Ugas.Runtime
             Level = 1;
             HasDuration = false;
             ActivatedAt = 0;
+            ActivatedAtError = 0;
             ExpiresAt = double.PositiveInfinity;
+            ExpiresAtError = 0;
             Period = 0;
             ScheduledExecutions = 0;
             Duration = 0;

@@ -919,7 +919,7 @@ namespace Jbltx.Ugas.Runtime
         private struct RecordState
         {
             public int InstanceCount, Level;
-            public double Duration, ExpiresAt;
+            public double Duration, ExpiresAt, ExpiresAtError;
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured;
@@ -928,7 +928,7 @@ namespace Jbltx.Ugas.Runtime
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
-                InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
+                InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt, ExpiresAtError = a.ExpiresAtError,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
                 PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues, NoInstigator = a.NoInstigator,
             };
@@ -939,6 +939,7 @@ namespace Jbltx.Ugas.Runtime
                 a.Level = Level;
                 a.Duration = Duration;
                 a.ExpiresAt = ExpiresAt;
+                a.ExpiresAtError = ExpiresAtError;
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
                 a.PendingCapture = PendingCapture;

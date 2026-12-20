@@ -4,6 +4,8 @@ using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Scene;
+using Jbltx.Ugas.Spatial;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -18,10 +20,13 @@ namespace Jbltx.Ugas.Tests.Editor
     public class OfflineAdvanceTests
     {
         private readonly List<Object> _spawned = new List<Object>();
+        private readonly List<LoadedScene> _scenes = new List<LoadedScene>();
 
         [TearDown]
         public void TearDown()
         {
+            foreach (var s in _scenes) s.Unload();
+            _scenes.Clear();
             foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
             _spawned.Clear();
         }
@@ -42,7 +47,7 @@ namespace Jbltx.Ugas.Tests.Editor
             return gc;
         }
 
-        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, float period, bool onApplication,
+        private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, double period, bool onApplication,
             ExecutionPolicy execution, string attribute, float amount)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
@@ -80,6 +85,538 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(advanced.Attributes.Find(a => a.Name == "Health").CurrentValue, Is.EqualTo(90f), "no record ended or started: the copy stays");
             Assert.That(advanced.CaptureTimestamp, Is.EqualTo(1600));
             Assert.That(saved.ActiveEffects[0].RemainingDuration, Is.EqualTo(7.5).Within(1e-9), "the source document is not changed");
+        }
+
+        [TestCase(7f)]
+        [TestCase(1000000f)]
+        public void LivePlay_AndTheAdvance_CountTheSameExecutions_NearAnExpiry(float gap)
+        {
+            // The last execution falls 3e-10 after the expiry: one clock-only resolution (§9.3 rule 7), at the clock of
+            // the expiry, must decide it the same way live and in the advance, however long the gap (#118).
+            var gc = Controller();
+            var burn = Effect("Burn", DurationPolicy.HasDuration, 3f, 1.0000000001, false, ExecutionPolicy.RunInSequence, "Health", -5f);
+            gc.ApplyEffect(burn, 1);
+            gc.ApplyEffect(burn, 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, gap, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(gap);
+            long executed = (long)Math.Round((before - live.GetBaseValue("Health")) / 5f);
+
+            Assert.That(executed, Is.EqualTo(advanced));
+        }
+
+        [Test]
+        public void LivePlay_AndTheAdvance_PromoteQueuesInTheSameOrder_AfterALongChain()
+        {
+            // A 151-record chain of 0.2 ends where the exact sum, 30.2, rounds; its 151st record starts at 30, the
+            // instant the other queue's second record starts: both start in one instant, the older queue first.
+            var gc = Controller();
+            var shortQueue = Effect("Short", DurationPolicy.HasDuration, 0.2f, 0.2, true, ExecutionPolicy.RunInSequence, "Health", -1f);
+            var longQueue = Effect("Long", DurationPolicy.HasDuration, 30f, 30.0, true, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            shortQueue.name = "Short";
+            longQueue.name = "Long";
+            gc.ApplyEffect(longQueue, 1);
+            gc.ApplyEffect(longQueue, 1);
+            for (int i = 0; i < 151; i++) gc.ApplyEffect(shortQueue, 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 1000000f, null, out var missed);
+            var advanced = new List<string>();
+            foreach (var m in missed) if (m.OnApplication) advanced.Add(m.Record.Effect.name);
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            var started = new List<string>();
+            live.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Applied) started.Add(e.EffectName); };
+            live.Tick(1000000f);
+
+            Assert.That(advanced, Is.EqualTo(started));
+        }
+
+        [Test]
+        public void LivePlay_AndTheAdvance_CountExecutions_AgainstTheInstantAnExpiryIsProcessedIn()
+        {
+            // B's expiry opens an instant that holds A's second expiry but not A's last execution: live play performs
+            // one execution of A, and the advance lists one.
+            var gc = Controller();
+            var b = Effect("B", DurationPolicy.HasDuration, 2f, 0, false, ExecutionPolicy.RunInParallel, "Armor", 1f);
+            var a = Effect("A", DurationPolicy.HasDuration, 1f, 1.0000000000000007, false, ExecutionPolicy.RunInSequence, "Health", -5f);
+            gc.ApplyEffect(b, 1);
+            gc.Tick(1e-15f);
+            gc.ApplyEffect(a, 1);
+            gc.ApplyEffect(a, 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 3, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(3f);
+            long executed = (long)Math.Round((before - live.GetBaseValue("Health")) / 5f);
+
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [Test]
+        public void LivePlay_AndTheAdvance_GroupAClusterOfExecutions_IntoTheSameInstants()
+        {
+            // Eight deadlines 4u apart chain instants of two executions each; the last one reaches the successor's
+            // expiry together with its execution. Skipping part of the chain would shift the instants and let the
+            // expiry suppress that execution.
+            double u = Math.Pow(2, -52);
+            var gc = Controller();
+            for (int i = 0; i < 8; i++)
+                gc.ApplyEffect(Effect("I" + i, DurationPolicy.Infinite, 0f, 1 + 4 * i * u, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            var seq = Effect("S", DurationPolicy.HasDuration, 0.5f, 0.5 + 4 * u, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            gc.ApplyEffect(seq, 1);
+            gc.ApplyEffect(seq, 1);
+            var saved = gc.CaptureSnapshot();
+            for (int i = 0; i < saved.ActiveEffects.Count; i++)
+            {
+                var r = saved.ActiveEffects[i];
+                if (r.Effect != seq) continue;
+                r.RemainingDuration = r.ExecutionPolicyState.Value.QueueIndex == 0 ? 0.5 + 30 * u : 0.5;
+                saved.ActiveEffects[i] = r;
+            }
+
+            OfflineAdvance.Advance(saved, 1.1f, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) if (m.Record.Effect == seq) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            live.Tick(1.1f);
+            long executed = (long)Math.Round(live.GetBaseValue("Armor"));
+
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [TestCase(1e-24)]
+        [TestCase(1e-22)]
+        public void APeriodAtOrBelowTheTimeResolution_IsRefusedQuickly(double period)
+        {
+            // Live play cannot capture such a record (its instant never closes); the advance refuses the ratio at once
+            // instead of counting executions it cannot tell apart.
+            var gc = Controller();
+            var slow = Effect("Slow", DurationPolicy.Infinite, 0f, 1.0, false, ExecutionPolicy.RunInParallel, "Health", -1f);
+            gc.ApplyEffect(slow, 1);
+            var saved = gc.CaptureSnapshot();
+            var r = saved.ActiveEffects[0];
+            r.Effect = Effect("Fast", DurationPolicy.Infinite, 0f, period, false, ExecutionPolicy.RunInParallel, "Health", -1f);
+            r.PeriodElapsed = 0;
+            saved.ActiveEffects[0] = r;
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var refusal = Assert.Throws<ArgumentOutOfRangeException>(() => OfflineAdvance.Advance(saved, 1e-6, null, out _));
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(2));
+            Assert.That(refusal.ParamName, Is.EqualTo("elapsed"));
+        }
+
+        [Test]
+        public void APeriodAtTheTimeResolution_AdvancesAsLivePlayRunsIt()
+        {
+            // Live play captures this record (the instant at 0 runs one execution, the next is due at 2e-15) and
+            // advances it: the advance lists what live play performs instead of refusing the period.
+            var gc = Controller();
+            var fast = Effect("Fast", DurationPolicy.Infinite, 0f, 1e-15, false, ExecutionPolicy.RunInParallel, "Health", -1f);
+            gc.ApplyEffect(fast, 1);
+            var saved = gc.CaptureSnapshot();
+            double gap = 1e-14; // what Tick(1e-14f) advances the clock by (GameplayEffectsSystem.ToTime)
+
+            OfflineAdvance.Advance(saved, gap, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(1e-14f);
+            live.CaptureSnapshot();
+            long executed = (long)Math.Round(before - live.GetBaseValue("Health"));
+
+            Assert.That(executed, Is.GreaterThan(0));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        private GCSnapshot SharedPhase(int effects)
+        {
+            var gc = Controller();
+            for (int i = 0; i < effects; i++)
+                gc.ApplyEffect(Effect("R" + i, DurationPolicy.Infinite, 0f, 1.0 / 60, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            return gc.CaptureSnapshot();
+        }
+
+        [TestCase(2)]
+        [TestCase(5)]
+        public void PeriodicEffectsSharingAPeriodAndPhase_AdvanceAsLivePlayCounts(int effects)
+        {
+            var saved = SharedPhase(effects);
+
+            OfflineAdvance.Advance(saved, 60, null, out var missed);
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(60f);
+            live.CaptureSnapshot();
+            long executed = (long)Math.Round(before - live.GetBaseValue("Health"));
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            Assert.That(missed, Has.Count.EqualTo(effects));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [TestCase(2)]
+        [TestCase(5)]
+        [Timeout(60000)]
+        public void PeriodicEffectsSharingAPeriodAndPhase_AdvanceThirtyDaysQuickly(int effects)
+        {
+            // Each instance's next execution is due with the others': the advance counts them per instance between
+            // expiries, not one instant at a time (155 million instants).
+            var saved = SharedPhase(effects);
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 2592000, null, out var missed);
+            watch.Stop();
+            TestContext.Progress.WriteLine($"{effects} effects, 30 days at 60 Hz: {watch.Elapsed.TotalMilliseconds:F1} ms");
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(effects));
+            foreach (var m in missed) Assert.That(m.Count, Is.EqualTo(2592000L * 60));
+        }
+
+        // A world of one instance "a" on `clock`, with `effect` applied to it, saved at `time` with no time of its period
+        // elapsed; the scene and configuration a load and an advance take.
+        private WorldSave SavedWorld(UgasWorld clock, GameplayEffectDefinition effect, double time,
+            out LoadedScene scene, out SceneDefinition definition, out GameplayControllerConfig config)
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100f, Category = AttributeCategory.Statistic },
+                new AttributeDefinition { Name = "Armor", DefaultBaseValue = 0f, Category = AttributeCategory.Statistic },
+            });
+            config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
+            _spawned.Add(config);
+            config.SetAttributeSets(new List<AttributeSetDefinition> { set });
+            config.Populate(new List<string>(), new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, "Unit");
+            definition = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(definition);
+            definition.Populate("Camp", new List<ScenePlacement> { new ScenePlacement { Controller = config, InstanceId = "a", HasPosition = false } },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            scene = SceneLoader.Load(definition, new UgasSpatialWorld(), null, (p, gc) => clock.Add(gc));
+            _scenes.Add(scene);
+            scene.Instance("a").ApplyEffect(effect, 1);
+            var save = scene.CaptureWorld();
+            save.Time = time;
+            var r = save.Instances[0].Snapshot.ActiveEffects[0];
+            r.PeriodElapsed = 0;
+            save.Instances[0].Snapshot.ActiveEffects[0] = r;
+            return save;
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DeadlinesThatRoundToOneClock_AdvanceAsLivePlayRunsThem()
+        {
+            // At clock 100 a period of 1e-15 is below the clock's spacing: several deadlines round to the same clock,
+            // and later ones move it again. Live play runs each in an instant of its own; the advance must not refuse it.
+            var clock = new UgasWorld();
+            var fast = Effect("Fast", DurationPolicy.Infinite, 0f, 1e-15, false, ExecutionPolicy.RunInParallel, "Armor", 1f);
+            var save = SavedWorld(clock, fast, 100, out var scene, out var definition, out var config);
+
+            OfflineAdvance.Advance(save, 1e-12, null, definition, n => config, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = SceneLoader.LoadWorld(save, scene, clock, n => config);
+            _scenes.Add(live);
+            float before = live.Instance("a").GetBaseValue("Armor");
+            clock.Tick(1e-12f);
+            live.CaptureWorld();
+            long executed = (long)Math.Round(live.Instance("a").GetBaseValue("Armor") - before);
+
+            Assert.That(executed, Is.GreaterThan(1));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        private GCSnapshot Dense(float duration)
+        {
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(duration > 0
+                ? Effect("B", DurationPolicy.HasDuration, duration, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f)
+                : Effect("B", DurationPolicy.Infinite, 0f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            return gc.CaptureSnapshot();
+        }
+
+        [TestCase(0f)]
+        [TestCase(5e-13f)]
+        [Timeout(60000)]
+        public void DenseSchedulesSharingAPeriodAndPhase_AdvanceAsLivePlayCounts(float duration)
+        {
+            // Every instant holds one execution of each instance and reaches the next ones; with an expiry in the gap,
+            // the instant it is processed in decides the last execution it allows.
+            var saved = Dense(duration);
+
+            OfflineAdvance.Advance(saved, 1e-12, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Armor");
+            live.Tick(1e-12f);
+            live.CaptureSnapshot();
+            long executed = (long)Math.Round(live.GetBaseValue("Armor") - before);
+
+            Assert.That(executed, Is.GreaterThan(5000));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [TestCase(0f)]
+        [TestCase(5e-7f)]
+        [Timeout(60000)]
+        public void DenseSchedulesSharingAPeriodAndPhase_AdvanceQuickly(float duration)
+        {
+            // Ten billion executions of each instance: counted in batches, never one instant at a time.
+            var saved = Dense(duration);
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 1e-6, null, out var missed);
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(missed[0].Count, Is.GreaterThan(9_999_999_000L));
+            if (duration == 0f) Assert.That(missed[1].Count, Is.EqualTo(missed[0].Count));
+            else Assert.That(missed[1].Count, Is.InRange(4_999_999_000L, 5_000_001_000L));
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesBesideASlowerEffect_AdvanceQuickly()
+        {
+            // The dense pair runs in rounds while the slower instance, due at 1, waits: billions of instants of the
+            // pair are counted in batches though the slower one takes no part in their rounds.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("B", DurationPolicy.HasDuration, 5e-7f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("C", DurationPolicy.Infinite, 0f, 1.0, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 1e-6, null, out var missed);
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(missed[0].Count, Is.GreaterThan(9_999_999_000L));
+            Assert.That(missed[1].Count, Is.InRange(4_999_999_000L, 5_000_001_000L));
+        }
+
+        [Test]
+        public void DenseSchedulesBesideASlowerEffect_AdvanceAsLivePlayCounts()
+        {
+            // The slower instance's executions fall inside the dense run: each is processed in the instant live play
+            // gives it, and the dense rounds resume after it.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("B", DurationPolicy.HasDuration, 5e-13f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("C", DurationPolicy.Infinite, 0f, 1.37e-13, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 1e-12, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Armor");
+            live.Tick(1e-12f);
+            live.CaptureSnapshot();
+            long executed = (long)Math.Round(live.GetBaseValue("Armor") - before);
+
+            Assert.That(executed, Is.GreaterThan(5000));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        private GCSnapshot UnequalDense(float duration)
+        {
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("B", DurationPolicy.HasDuration, duration, 1.1e-16, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            return gc.CaptureSnapshot();
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesOfUnequalPeriods_AdvanceAsLivePlayCounts()
+        {
+            // B keeps step with A for about a hundred instants, then falls behind and runs in the instants its dues
+            // reach; its expiry decides its last execution.
+            var saved = UnequalDense(5e-13f);
+
+            OfflineAdvance.Advance(saved, 1e-12, null, out var missed);
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float armor = live.GetBaseValue("Armor"), health = live.GetBaseValue("Health");
+            live.Tick(1e-12f);
+            live.CaptureSnapshot();
+            long a = (long)Math.Round(live.GetBaseValue("Armor") - armor);
+            long b = (long)Math.Round(health - live.GetBaseValue("Health"));
+
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(b, Is.GreaterThan(4000));
+            Assert.That(missed[0].Count, Is.EqualTo(a));
+            Assert.That(missed[1].Count, Is.EqualTo(b));
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesOfUnequalPeriods_AdvanceQuickly()
+        {
+            // Billions of instants with one expiry: counted in a few batches, not one instant at a time.
+            var saved = UnequalDense(5e-7f);
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 1e-6, null, out var missed);
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(missed[0].Count, Is.InRange(9_999_999_000L, 10_000_001_000L));
+            Assert.That(missed[1].Count, Is.InRange((long)(5e-7f / 1.1e-16) - 1000, (long)(5e-7f / 1.1e-16) + 1000));
+        }
+
+        // A world at clock 100, where the clock's spacing u is 2^-46 and an instant reaches about 7u: A infinite with a
+        // period of 1.25u, B with a period of 1.5u and `remaining` u left; both with no time of their period elapsed.
+        // Advances the save by `gap` u and runs it live: the executions of A and B each way.
+        private void RoundingClock(double remaining, double gap, out List<MissedExecutions> missed, out long a, out long b)
+        {
+            double u = Math.Pow(2, -46);
+            var clock = new UgasWorld();
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition>
+            {
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100000f, Category = AttributeCategory.Statistic },
+                new AttributeDefinition { Name = "Armor", DefaultBaseValue = 0f, Category = AttributeCategory.Statistic },
+            });
+            var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
+            _spawned.Add(config);
+            config.SetAttributeSets(new List<AttributeSetDefinition> { set });
+            config.Populate(new List<string>(), new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, "Unit");
+            var definition = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(definition);
+            definition.Populate("Camp", new List<ScenePlacement> { new ScenePlacement { Controller = config, InstanceId = "a", HasPosition = false } },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            var scene = SceneLoader.Load(definition, new UgasSpatialWorld(), null, (p, gc) => clock.Add(gc));
+            _scenes.Add(scene);
+            scene.Instance("a").ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1.25 * u, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            scene.Instance("a").ApplyEffect(Effect("B", DurationPolicy.HasDuration, 1f, 1.5 * u, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            var save = scene.CaptureWorld();
+            save.Time = 100;
+            var records = save.Instances[0].Snapshot.ActiveEffects;
+            for (int i = 0; i < records.Count; i++)
+            {
+                var r = records[i];
+                r.PeriodElapsed = 0;
+                if (r.HasDuration) r.RemainingDuration = remaining * u;
+                records[i] = r;
+            }
+
+            OfflineAdvance.Advance(save, gap * u, null, definition, n => config, out missed);
+
+            var live = SceneLoader.LoadWorld(save, scene, clock, n => config);
+            _scenes.Add(live);
+            var gcLive = live.Instance("a");
+            float armor = gcLive.GetBaseValue("Armor"), health = gcLive.GetBaseValue("Health");
+            clock.Tick((float)(gap * u));
+            live.CaptureWorld();
+            a = (long)Math.Round(gcLive.GetBaseValue("Armor") - armor);
+            b = (long)Math.Round(health - gcLive.GetBaseValue("Health"));
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DeadlinesAndReachesThatRoundApart_AdvanceAsLivePlayRunsThem()
+        {
+            // Deadlines of 1.25u and 1.5u and their reaches round independently, so whether the next instant holds B is
+            // no monotone function of how many instants are skipped. The advance runs what live play runs.
+            RoundingClock(42, 100, out var missed, out long a, out long b);
+
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(b, Is.EqualTo(27), "live play");
+            Assert.That(missed[0].Count, Is.EqualTo(a), "A");
+            Assert.That(missed[1].Count, Is.EqualTo(b), "B");
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesAboveClockOne_AdvanceAsLivePlayCounts()
+        {
+            // Thousands of instants where an instant reaches only a few ulps of the clock: the batches the advance takes
+            // there group the executions as live play does.
+            RoundingClock(3000, 6000, out var missed, out long a, out long b);
+
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(b, Is.GreaterThan(1500));
+            Assert.That(missed[0].Count, Is.EqualTo(a), "A");
+            Assert.That(missed[1].Count, Is.EqualTo(b), "B");
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesAboveClockOne_BesideASlowerEffect_AdvanceQuickly()
+        {
+            // A and B share a period of 1e-14, below an instant's reach past clock 10; C runs once a second. Two
+            // thousand trillion instants, counted in batches between C's executions and B's expiry.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-14, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("B", DurationPolicy.HasDuration, 10f, 1e-14, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("C", DurationPolicy.Infinite, 0f, 1.0, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 20, null, out var missed);
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(3));
+            Assert.That((double)missed[0].Count, Is.EqualTo(2e15).Within(2e6));
+            Assert.That((double)missed[1].Count, Is.EqualTo(1e15).Within(1e6));
+            Assert.That(missed[2].Count, Is.EqualTo(20));
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void ACountBelowTheLimit_IsNotRefusedByTheSearchProbe()
+        {
+            // About 3e18 executions, under the 2^62 a count holds: the search's last probe passes the limit, but the
+            // count does not.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("Fast", DurationPolicy.HasDuration, 3000f, 1e-15, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 4000, null, out var missed);
+
+            Assert.That(missed, Has.Count.EqualTo(1));
+            Assert.That((double)missed[0].Count, Is.EqualTo(3e18).Within(1e16));
         }
 
         [Test]
@@ -374,7 +911,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void TwoRecordsOfOneDocument_CompareTimesWithOneResolution()
+        public void TwoRecordsOfOneDocument_CompareTimesAtTheSameResolution()
         {
             var gc = Controller();
             // Both end at 10. The periodic one has a long Period; the other is 1e-6 from its expiry at the end of the gap.
@@ -385,7 +922,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             var advanced = OfflineAdvance.Advance(gc.CaptureSnapshot(), 10 - 1e-6, null, out _);
 
-            Assert.That(advanced.ActiveEffects, Has.Count.EqualTo(2), "neither ends before its expiry: one resolution, of the clock");
+            Assert.That(advanced.ActiveEffects, Has.Count.EqualTo(2), "neither ends before its expiry: both compare at the resolution of the same clock");
             foreach (var x in advanced.ActiveEffects) Assert.That(x.RemainingDuration, Is.EqualTo(1e-6).Within(1e-9));
             var ended = OfflineAdvance.Advance(gc.CaptureSnapshot(), 10, null, out _);
             Assert.That(ended.ActiveEffects, Is.Empty, "both end at their expiry");
