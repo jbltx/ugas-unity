@@ -53,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.26 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.28 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
@@ -83,9 +83,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   periodic effect's `Execute` on application before its `Add`, and lists `GetActiveCues` per instance (§12.4):
   `Q03`–`Q06`, `Q08` and `Q10` are listed in `KnownFailures`.
 - `SceneLoader.Load` refuses a scene with two regions of one `Name` as an authoring error (§18.5).
+- Conformance driver (draft.27, draft.28): a `state` check's `has_tags`, `cues` and `active_cues` entries that
+  leave out `effect` or `level`, and the effect fields `OverflowPolicy`, `EffectTags`, `RemoveEffectsWithTags` and
+  `ExpirationEffects`. `ExpirationEffects` (§9.2) are read but not applied, and the offline advance does not return
+  `Expirations` (§14.5): series F, `S77` and `E124` are listed in `KnownFailures`. A configuration grant whose `Cost`
+  or `Cooldown` lists `RemoveEffectsWithTags` is not refused yet: `E123` is listed too.
 
 ### Added
 
+- §9.6: `OverflowPolicy` on a Gameplay Effect. At `MaxInstances`, `RefreshDuration` makes no instance and moves the
+  end of every running instance to the later of its end and now plus the new duration (a `Refreshed` event), and
+  `ReplaceOldest` makes the new instance, then removes the oldest one. `Reject` stays the default.
+- §9.1: `EffectTags` and `RemoveEffectsWithTags` on a Gameplay Effect. Each successful application removes, from its
+  target, the instances of other effects whose `GrantedTags` or `EffectTags` match a listed tag, waiting ones first.
+  An effect grant of an ability whose `Cost` or `Cooldown` lists it is refused (§8.3).
 - §14.5: offline duration advancement. `OfflineAdvance.Advance` advances a lone `GCSnapshot`, or a `WorldSave` as one
   document, by an elapsed tick time before the load: records expire and waiting records start as in live play (in
   activation order across controllers, with grant handles and `ActivationOrder`), and the scheduled executions of the

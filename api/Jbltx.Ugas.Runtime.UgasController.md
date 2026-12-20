@@ -729,7 +729,7 @@ public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int lev
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GrantRefusal_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_"></a> GrantRefusal\(GameplayAbilityDefinition\)
 
 Why <code class="paramref">ability</code> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
-effect that is not durational or grants no <code>Cooldown.*</code> tag), or null when it may.
+effect that is not durational or grants no <code>Cooldown.*</code> tag, or either one that lists <code>RemoveEffectsWithTags</code>), or null when it may.
 
 ```csharp
 public static string GrantRefusal(GameplayAbilityDefinition ability)

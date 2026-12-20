@@ -2614,6 +2614,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.EffectName
   nameWithType: GameplayEffectDefinition.EffectName
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.EffectTags
+  name: EffectTags
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags
+  commentId: P:Jbltx.Ugas.Definitions.GameplayEffectDefinition.EffectTags
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.EffectTags
+  nameWithType: GameplayEffectDefinition.EffectTags
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.EffectTags*
+  name: EffectTags
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.EffectTags
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.EffectTags
+  nameWithType: GameplayEffectDefinition.EffectTags
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExecutionClass
   name: ExecutionClass
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExecutionClass
@@ -2640,6 +2653,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExecutionPolicy
   nameWithType: GameplayEffectDefinition.ExecutionPolicy
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExpirationEffects
+  name: ExpirationEffects
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExpirationEffects
+  commentId: P:Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExpirationEffects
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExpirationEffects
+  nameWithType: GameplayEffectDefinition.ExpirationEffects
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExpirationEffects*
+  name: ExpirationEffects
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExpirationEffects_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExpirationEffects
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.ExpirationEffects
+  nameWithType: GameplayEffectDefinition.ExpirationEffects
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.GameplayCues
   name: GameplayCues
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GameplayCues
@@ -2757,6 +2783,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.Modifiers
   nameWithType: GameplayEffectDefinition.Modifiers
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.OverflowPolicy
+  name: OverflowPolicy
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_OverflowPolicy
+  commentId: P:Jbltx.Ugas.Definitions.GameplayEffectDefinition.OverflowPolicy
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.OverflowPolicy
+  nameWithType: GameplayEffectDefinition.OverflowPolicy
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.OverflowPolicy*
+  name: OverflowPolicy
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_OverflowPolicy_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.OverflowPolicy
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.OverflowPolicy
+  nameWithType: GameplayEffectDefinition.OverflowPolicy
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.Period
   name: Period
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_Period
@@ -2799,6 +2838,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.Priority
   nameWithType: GameplayEffectDefinition.Priority
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.RemoveEffectsWithTags
+  name: RemoveEffectsWithTags
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags
+  commentId: P:Jbltx.Ugas.Definitions.GameplayEffectDefinition.RemoveEffectsWithTags
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.RemoveEffectsWithTags
+  nameWithType: GameplayEffectDefinition.RemoveEffectsWithTags
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.RemoveEffectsWithTags*
+  name: RemoveEffectsWithTags
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.RemoveEffectsWithTags
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.RemoveEffectsWithTags
+  nameWithType: GameplayEffectDefinition.RemoveEffectsWithTags
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetApplicationBlockedTags(System.Collections.Generic.List{System.String})
   name: SetApplicationBlockedTags(List<string>)
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetApplicationBlockedTags_System_Collections_Generic_List_System_String__
@@ -2831,6 +2883,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetArea
   nameWithType: GameplayEffectDefinition.SetArea
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetEffectTags(System.Collections.Generic.List{System.String})
+  name: SetEffectTags(List<string>)
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetEffectTags_System_Collections_Generic_List_System_String__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetEffectTags(System.Collections.Generic.List{System.String})
+  name.vb: SetEffectTags(List(Of String))
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetEffectTags(System.Collections.Generic.List<string>)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetEffectTags(System.Collections.Generic.List(Of String))
+  nameWithType: GameplayEffectDefinition.SetEffectTags(List<string>)
+  nameWithType.vb: GameplayEffectDefinition.SetEffectTags(List(Of String))
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetEffectTags*
+  name: SetEffectTags
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetEffectTags_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetEffectTags
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetEffectTags
+  nameWithType: GameplayEffectDefinition.SetEffectTags
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExecutionClass(System.String)
   name: SetExecutionClass(string)
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetExecutionClass_System_String_
@@ -2847,6 +2915,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExecutionClass
   nameWithType: GameplayEffectDefinition.SetExecutionClass
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExpirationEffects(System.Collections.Generic.List{System.String})
+  name: SetExpirationEffects(List<string>)
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetExpirationEffects_System_Collections_Generic_List_System_String__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExpirationEffects(System.Collections.Generic.List{System.String})
+  name.vb: SetExpirationEffects(List(Of String))
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExpirationEffects(System.Collections.Generic.List<string>)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExpirationEffects(System.Collections.Generic.List(Of String))
+  nameWithType: GameplayEffectDefinition.SetExpirationEffects(List<string>)
+  nameWithType.vb: GameplayEffectDefinition.SetExpirationEffects(List(Of String))
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExpirationEffects*
+  name: SetExpirationEffects
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetExpirationEffects_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExpirationEffects
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetExpirationEffects
+  nameWithType: GameplayEffectDefinition.SetExpirationEffects
 - uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetGrantedAbilities(System.Collections.Generic.List{Jbltx.Ugas.Definitions.EffectAbilityGrant})
   name: SetGrantedAbilities(List<EffectAbilityGrant>)
   href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_EffectAbilityGrant__
@@ -2895,6 +2979,35 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetMetadata
   nameWithType: GameplayEffectDefinition.SetMetadata
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetOverflowPolicy(Jbltx.Ugas.Definitions.OverflowPolicy)
+  name: SetOverflowPolicy(OverflowPolicy)
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetOverflowPolicy_Jbltx_Ugas_Definitions_OverflowPolicy_
+  commentId: M:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetOverflowPolicy(Jbltx.Ugas.Definitions.OverflowPolicy)
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetOverflowPolicy(Jbltx.Ugas.Definitions.OverflowPolicy)
+  nameWithType: GameplayEffectDefinition.SetOverflowPolicy(OverflowPolicy)
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetOverflowPolicy*
+  name: SetOverflowPolicy
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetOverflowPolicy_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetOverflowPolicy
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetOverflowPolicy
+  nameWithType: GameplayEffectDefinition.SetOverflowPolicy
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetRemoveEffectsWithTags(System.Collections.Generic.List{System.String})
+  name: SetRemoveEffectsWithTags(List<string>)
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetRemoveEffectsWithTags_System_Collections_Generic_List_System_String__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetRemoveEffectsWithTags(System.Collections.Generic.List{System.String})
+  name.vb: SetRemoveEffectsWithTags(List(Of String))
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetRemoveEffectsWithTags(System.Collections.Generic.List<string>)
+  fullName.vb: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetRemoveEffectsWithTags(System.Collections.Generic.List(Of String))
+  nameWithType: GameplayEffectDefinition.SetRemoveEffectsWithTags(List<string>)
+  nameWithType.vb: GameplayEffectDefinition.SetRemoveEffectsWithTags(List(Of String))
+- uid: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetRemoveEffectsWithTags*
+  name: SetRemoveEffectsWithTags
+  href: api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetRemoveEffectsWithTags_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetRemoveEffectsWithTags
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayEffectDefinition.SetRemoveEffectsWithTags
+  nameWithType: GameplayEffectDefinition.SetRemoveEffectsWithTags
 - uid: Jbltx.Ugas.Definitions.GameplayTagRegistry
   name: GameplayTagRegistry
   href: api/Jbltx.Ugas.Definitions.GameplayTagRegistry.html
@@ -3332,6 +3445,30 @@ references:
   commentId: F:Jbltx.Ugas.Definitions.ModifierDefinition.Operation
   fullName: Jbltx.Ugas.Definitions.ModifierDefinition.Operation
   nameWithType: ModifierDefinition.Operation
+- uid: Jbltx.Ugas.Definitions.OverflowPolicy
+  name: OverflowPolicy
+  href: api/Jbltx.Ugas.Definitions.OverflowPolicy.html
+  commentId: T:Jbltx.Ugas.Definitions.OverflowPolicy
+  fullName: Jbltx.Ugas.Definitions.OverflowPolicy
+  nameWithType: OverflowPolicy
+- uid: Jbltx.Ugas.Definitions.OverflowPolicy.RefreshDuration
+  name: RefreshDuration
+  href: api/Jbltx.Ugas.Definitions.OverflowPolicy.html#Jbltx_Ugas_Definitions_OverflowPolicy_RefreshDuration
+  commentId: F:Jbltx.Ugas.Definitions.OverflowPolicy.RefreshDuration
+  fullName: Jbltx.Ugas.Definitions.OverflowPolicy.RefreshDuration
+  nameWithType: OverflowPolicy.RefreshDuration
+- uid: Jbltx.Ugas.Definitions.OverflowPolicy.Reject
+  name: Reject
+  href: api/Jbltx.Ugas.Definitions.OverflowPolicy.html#Jbltx_Ugas_Definitions_OverflowPolicy_Reject
+  commentId: F:Jbltx.Ugas.Definitions.OverflowPolicy.Reject
+  fullName: Jbltx.Ugas.Definitions.OverflowPolicy.Reject
+  nameWithType: OverflowPolicy.Reject
+- uid: Jbltx.Ugas.Definitions.OverflowPolicy.ReplaceOldest
+  name: ReplaceOldest
+  href: api/Jbltx.Ugas.Definitions.OverflowPolicy.html#Jbltx_Ugas_Definitions_OverflowPolicy_ReplaceOldest
+  commentId: F:Jbltx.Ugas.Definitions.OverflowPolicy.ReplaceOldest
+  fullName: Jbltx.Ugas.Definitions.OverflowPolicy.ReplaceOldest
+  nameWithType: OverflowPolicy.ReplaceOldest
 - uid: Jbltx.Ugas.Definitions.PerceptionDefinition
   name: PerceptionDefinition
   href: api/Jbltx.Ugas.Definitions.PerceptionDefinition.html
@@ -9001,6 +9138,12 @@ references:
   commentId: F:Jbltx.Ugas.Runtime.EffectEventKind.Queued
   fullName: Jbltx.Ugas.Runtime.EffectEventKind.Queued
   nameWithType: EffectEventKind.Queued
+- uid: Jbltx.Ugas.Runtime.EffectEventKind.Refreshed
+  name: Refreshed
+  href: api/Jbltx.Ugas.Runtime.EffectEventKind.html#Jbltx_Ugas_Runtime_EffectEventKind_Refreshed
+  commentId: F:Jbltx.Ugas.Runtime.EffectEventKind.Refreshed
+  fullName: Jbltx.Ugas.Runtime.EffectEventKind.Refreshed
+  nameWithType: EffectEventKind.Refreshed
 - uid: Jbltx.Ugas.Runtime.EffectEventKind.Rejected
   name: Rejected
   href: api/Jbltx.Ugas.Runtime.EffectEventKind.html#Jbltx_Ugas_Runtime_EffectEventKind_Rejected

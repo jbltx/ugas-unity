@@ -37,3 +37,7 @@ A RunInSequence application waits behind the running instance.
 <a id="Jbltx_Ugas_Runtime_EffectEventKind_Rejected"></a> `Rejected = 6` 
 
 The application failed and changed nothing (§9.1).
+
+<a id="Jbltx_Ugas_Runtime_EffectEventKind_Refreshed"></a> `Refreshed = 7` 
+
+An application at MaxInstances under RefreshDuration: no instance was made, the running ones were extended (§9.6).

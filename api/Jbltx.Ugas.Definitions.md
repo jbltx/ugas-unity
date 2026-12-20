@@ -178,6 +178,10 @@ Which gameplay controller a backing attribute is read from (SPEC §9).
 
 How a modifier/duration magnitude is computed (SPEC §9).
 
+ [OverflowPolicy](Jbltx.Ugas.Definitions.OverflowPolicy.md)
+
+What an application at an effect's MaxInstances does (SPEC §9.6).
+
  [RegionShape](Jbltx.Ugas.Definitions.RegionShape.md)
 
 The volume shape of a region (SPEC §17.4).

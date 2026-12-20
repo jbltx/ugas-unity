@@ -2169,6 +2169,10 @@ Which gameplay controller a backing attribute is read from (SPEC §9).
 
 How a modifier/duration magnitude is computed (SPEC §9).
 
+ [OverflowPolicy](api/Jbltx.Ugas.Definitions.OverflowPolicy.md)
+
+What an application at an effect's MaxInstances does (SPEC §9.6).
+
  [RegionShape](api/Jbltx.Ugas.Definitions.RegionShape.md)
 
 The volume shape of a region (SPEC §17.4).
@@ -3774,6 +3778,18 @@ public string EffectName { get; }
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags"></a> EffectTags
+
+§9.1: tags that describe the effect; matched by [RemoveEffectsWithTags](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags), never granted.
+
+```csharp
+public IReadOnlyList<string> EffectTags { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExecutionClass"></a> ExecutionClass
 
 The registered ExecCalc_* class run when this effect executes (§9.6); null/empty = none.
@@ -3795,6 +3811,18 @@ public ExecutionPolicy ExecutionPolicy { get; }
 #### Property Value
 
  [ExecutionPolicy](api/Jbltx.Ugas.Definitions.ExecutionPolicy.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExpirationEffects"></a> ExpirationEffects
+
+§9.2: the effects named here are applied when an instance expires. Read, not applied yet.
+
+```csharp
+public IReadOnlyList<string> ExpirationEffects { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_GameplayCues"></a> GameplayCues
 
@@ -3897,6 +3925,18 @@ public IReadOnlyList<ModifierDefinition> Modifiers { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[ModifierDefinition](api/Jbltx.Ugas.Definitions.ModifierDefinition.md)\>
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_OverflowPolicy"></a> OverflowPolicy
+
+§9.6: what an application at [MaxInstances](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_MaxInstances) does.
+
+```csharp
+public OverflowPolicy OverflowPolicy { get; }
+```
+
+#### Property Value
+
+ [OverflowPolicy](api/Jbltx.Ugas.Definitions.OverflowPolicy.md)
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_Period"></a> Period
 
 ```csharp
@@ -3916,6 +3956,19 @@ public int Priority { get; }
 #### Property Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags"></a> RemoveEffectsWithTags
+
+§9.1: each successful application removes, from its target, the instances of other effects whose
+[GrantedTags](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedTags) or [EffectTags](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags) match one of these tags (hierarchical, §7.3).
+
+```csharp
+public IReadOnlyList<string> RemoveEffectsWithTags { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ## Methods
 
@@ -4005,6 +4058,18 @@ public void SetArea(in AreaDefinition area)
 
 `area` [AreaDefinition](api/Jbltx.Ugas.Definitions.AreaDefinition.md)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetEffectTags_System_Collections_Generic_List_System_String__"></a> SetEffectTags\(List<string\>\)
+
+Sets [EffectTags](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags) (importer / authoring / tests).
+
+```csharp
+public void SetEffectTags(List<string> tags)
+```
+
+#### Parameters
+
+`tags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetExecutionClass_System_String_"></a> SetExecutionClass\(string\)
 
 Sets the execution class name (editor importer / authoring / tests).
@@ -4016,6 +4081,18 @@ public void SetExecutionClass(string executionClass)
 #### Parameters
 
 `executionClass` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetExpirationEffects_System_Collections_Generic_List_System_String__"></a> SetExpirationEffects\(List<string\>\)
+
+Sets [ExpirationEffects](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExpirationEffects) (importer / authoring / tests).
+
+```csharp
+public void SetExpirationEffects(List<string> names)
+```
+
+#### Parameters
+
+`names` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_EffectAbilityGrant__"></a> SetGrantedAbilities\(List<EffectAbilityGrant\>\)
 
@@ -4054,6 +4131,30 @@ public void SetMetadata(string displayName, string description)
 `displayName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `description` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetOverflowPolicy_Jbltx_Ugas_Definitions_OverflowPolicy_"></a> SetOverflowPolicy\(OverflowPolicy\)
+
+Sets [OverflowPolicy](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_OverflowPolicy) (importer / authoring / tests).
+
+```csharp
+public void SetOverflowPolicy(OverflowPolicy policy)
+```
+
+#### Parameters
+
+`policy` [OverflowPolicy](api/Jbltx.Ugas.Definitions.OverflowPolicy.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetRemoveEffectsWithTags_System_Collections_Generic_List_System_String__"></a> SetRemoveEffectsWithTags\(List<string\>\)
+
+Sets [RemoveEffectsWithTags](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags) (importer / authoring / tests).
+
+```csharp
+public void SetRemoveEffectsWithTags(List<string> tags)
+```
+
+#### Parameters
+
+`tags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ---
 
@@ -4652,6 +4753,34 @@ public ModifierOp Operation
 #### Field Value
 
  [ModifierOp](api/Jbltx.Ugas.Kernel.ModifierOp.md)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Definitions.OverflowPolicy.md -->
+
+# <a id="Jbltx_Ugas_Definitions_OverflowPolicy"></a> Enum OverflowPolicy
+
+Namespace: [Jbltx.Ugas.Definitions](api/Jbltx.Ugas.Definitions.md)  
+
+What an application at an effect's MaxInstances does (SPEC §9.6).
+
+```csharp
+public enum OverflowPolicy
+```
+
+## Fields
+
+<a id="Jbltx_Ugas_Definitions_OverflowPolicy_Reject"></a> `Reject = 0` 
+
+The application fails and changes nothing (§9.1 test 5).
+
+<a id="Jbltx_Ugas_Definitions_OverflowPolicy_RefreshDuration"></a> `RefreshDuration = 1` 
+
+No instance is made; every running instance ends at the later of its end and now + Duration.
+
+<a id="Jbltx_Ugas_Definitions_OverflowPolicy_ReplaceOldest"></a> `ReplaceOldest = 2` 
+
+The new instance is made, then the oldest instance is removed.
 
 ---
 
@@ -13229,6 +13358,10 @@ A RunInSequence application waits behind the running instance.
 
 The application failed and changed nothing (§9.1).
 
+<a id="Jbltx_Ugas_Runtime_EffectEventKind_Refreshed"></a> `Refreshed = 7` 
+
+An application at MaxInstances under RefreshDuration: no instance was made, the running ones were extended (§9.6).
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ExecutionContext.md -->
@@ -15777,7 +15910,7 @@ public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int lev
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GrantRefusal_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_"></a> GrantRefusal\(GameplayAbilityDefinition\)
 
 Why <code class="paramref">ability</code> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
-effect that is not durational or grants no <code>Cooldown.*</code> tag), or null when it may.
+effect that is not durational or grants no <code>Cooldown.*</code> tag, or either one that lists <code>RemoveEffectsWithTags</code>), or null when it may.
 
 ```csharp
 public static string GrantRefusal(GameplayAbilityDefinition ability)
@@ -16379,7 +16512,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.26"
+public const string Version = "1.0.0-draft.28"
 ```
 
 #### Field Value
@@ -19598,7 +19731,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.26 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.28 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
@@ -19628,9 +19761,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   periodic effect's `Execute` on application before its `Add`, and lists `GetActiveCues` per instance (§12.4):
   `Q03`–`Q06`, `Q08` and `Q10` are listed in `KnownFailures`.
 - `SceneLoader.Load` refuses a scene with two regions of one `Name` as an authoring error (§18.5).
+- Conformance driver (draft.27, draft.28): a `state` check's `has_tags`, `cues` and `active_cues` entries that
+  leave out `effect` or `level`, and the effect fields `OverflowPolicy`, `EffectTags`, `RemoveEffectsWithTags` and
+  `ExpirationEffects`. `ExpirationEffects` (§9.2) are read but not applied, and the offline advance does not return
+  `Expirations` (§14.5): series F, `S77` and `E124` are listed in `KnownFailures`. A configuration grant whose `Cost`
+  or `Cooldown` lists `RemoveEffectsWithTags` is not refused yet: `E123` is listed too.
 
 ### Added
 
+- §9.6: `OverflowPolicy` on a Gameplay Effect. At `MaxInstances`, `RefreshDuration` makes no instance and moves the
+  end of every running instance to the later of its end and now plus the new duration (a `Refreshed` event), and
+  `ReplaceOldest` makes the new instance, then removes the oldest one. `Reject` stays the default.
+- §9.1: `EffectTags` and `RemoveEffectsWithTags` on a Gameplay Effect. Each successful application removes, from its
+  target, the instances of other effects whose `GrantedTags` or `EffectTags` match a listed tag, waiting ones first.
+  An effect grant of an ability whose `Cost` or `Cooldown` lists it is refused (§8.3).
 - §14.5: offline duration advancement. `OfflineAdvance.Advance` advances a lone `GCSnapshot`, or a `WorldSave` as one
   document, by an elapsed tick time before the load: records expire and waiting records start as in live play (in
   activation order across controllers, with grant handles and `ActivationOrder`), and the scheduled executions of the

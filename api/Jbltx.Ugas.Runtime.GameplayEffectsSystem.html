@@ -492,7 +492,7 @@ Infinite effects are tracked and the live (pooled) record is returned. Returns n
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CaptureTiming_Jbltx_Ugas_Runtime_ActiveGameplayEffect_System_Double__System_Double__" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CaptureTiming(Jbltx.Ugas.Runtime.ActiveGameplayEffect,System.Double@,System.Double@)">
     <span dir="auto">CaptureTiming(ActiveGameplayEffect, out double, out double)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1144"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1317"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The §14.3 timing of an active instance at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a>: time left (HasDuration, else -1),
@@ -532,7 +532,7 @@ executions is written as exactly that execution's offset, so a restore keeps the
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.ClearForRestore">
     <span dir="auto">ClearForRestore()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L935"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1108"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clears the effect state a restore replaces (SPEC §14.4): every queued instance and every
@@ -561,7 +561,7 @@ stopped; nothing is promoted from a queue. The caller recomputes attributes afte
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_CloseInstant" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.CloseInstant">
     <span dir="auto">CloseInstant()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1299"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1472"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Processes every execution and expiry due at <a class="xref" href="Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now">Now</a> without advancing time. Call it
@@ -661,7 +661,7 @@ this list, once it has handled every notification sent before the restore.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_PromoteHeadlessQueues" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.PromoteHeadlessQueues">
     <span dir="auto">PromoteHeadlessQueues()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1541"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1714"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ends the queue staging of a restore (SPEC §14.3.4): a queue whose running instance a callback
@@ -690,7 +690,7 @@ promoted now, as if its predecessor had just ended.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RemoveEffect_System_Int32_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RemoveEffect(System.Int32)">
     <span dir="auto">RemoveEffect(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L858"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1031"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Removes an active effect by handle. Returns true if one was removed.</p>
@@ -727,7 +727,7 @@ promoted now, as if its predecessor had just ended.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Runtime.AbilitySpecHandle},System.Int32)">
     <span dir="auto">RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary&lt;string, float&gt;, float[], IReadOnlyList&lt;AbilitySpecHandle&gt;, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1047"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1220"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
@@ -791,7 +791,7 @@ attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the cu
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Int32)">
     <span dir="auto">RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary&lt;string, float&gt;, float[], int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1124"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1297"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
@@ -839,7 +839,7 @@ grants nothing until it is promoted. Call it in ascending QueueIndex after the r
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.StartRestoredCues">
     <span dir="auto">StartRestoredCues()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1029"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1202"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
@@ -868,7 +868,7 @@ against the restored Current Values, then marks the cues of every instance resto
 
   <h3 id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_Tick_System_Single_" data-uid="Jbltx.Ugas.Runtime.GameplayEffectsSystem.Tick(System.Single)">
     <span dir="auto">Tick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1290"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/GameplayEffectsSystem.cs/#L1463"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Advances the effects clock by <code class="paramref">deltaSeconds</code> (§9.3). First closes the current

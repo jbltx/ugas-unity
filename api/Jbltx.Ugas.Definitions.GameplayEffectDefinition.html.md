@@ -106,6 +106,18 @@ public string EffectName { get; }
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags"></a> EffectTags
+
+§9.1: tags that describe the effect; matched by [RemoveEffectsWithTags](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags), never granted.
+
+```csharp
+public IReadOnlyList<string> EffectTags { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExecutionClass"></a> ExecutionClass
 
 The registered ExecCalc_* class run when this effect executes (§9.6); null/empty = none.
@@ -127,6 +139,18 @@ public ExecutionPolicy ExecutionPolicy { get; }
 #### Property Value
 
  [ExecutionPolicy](Jbltx.Ugas.Definitions.ExecutionPolicy.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExpirationEffects"></a> ExpirationEffects
+
+§9.2: the effects named here are applied when an instance expires. Read, not applied yet.
+
+```csharp
+public IReadOnlyList<string> ExpirationEffects { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_GameplayCues"></a> GameplayCues
 
@@ -229,6 +253,18 @@ public IReadOnlyList<ModifierDefinition> Modifiers { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[ModifierDefinition](Jbltx.Ugas.Definitions.ModifierDefinition.md)\>
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_OverflowPolicy"></a> OverflowPolicy
+
+§9.6: what an application at [MaxInstances](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_MaxInstances) does.
+
+```csharp
+public OverflowPolicy OverflowPolicy { get; }
+```
+
+#### Property Value
+
+ [OverflowPolicy](Jbltx.Ugas.Definitions.OverflowPolicy.md)
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_Period"></a> Period
 
 ```csharp
@@ -248,6 +284,19 @@ public int Priority { get; }
 #### Property Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags"></a> RemoveEffectsWithTags
+
+§9.1: each successful application removes, from its target, the instances of other effects whose
+[GrantedTags](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_GrantedTags) or [EffectTags](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags) match one of these tags (hierarchical, §7.3).
+
+```csharp
+public IReadOnlyList<string> RemoveEffectsWithTags { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ## Methods
 
@@ -337,6 +386,18 @@ public void SetArea(in AreaDefinition area)
 
 `area` [AreaDefinition](Jbltx.Ugas.Definitions.AreaDefinition.md)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetEffectTags_System_Collections_Generic_List_System_String__"></a> SetEffectTags\(List<string\>\)
+
+Sets [EffectTags](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectTags) (importer / authoring / tests).
+
+```csharp
+public void SetEffectTags(List<string> tags)
+```
+
+#### Parameters
+
+`tags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetExecutionClass_System_String_"></a> SetExecutionClass\(string\)
 
 Sets the execution class name (editor importer / authoring / tests).
@@ -348,6 +409,18 @@ public void SetExecutionClass(string executionClass)
 #### Parameters
 
 `executionClass` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetExpirationEffects_System_Collections_Generic_List_System_String__"></a> SetExpirationEffects\(List<string\>\)
+
+Sets [ExpirationEffects](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_ExpirationEffects) (importer / authoring / tests).
+
+```csharp
+public void SetExpirationEffects(List<string> names)
+```
+
+#### Parameters
+
+`names` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetGrantedAbilities_System_Collections_Generic_List_Jbltx_Ugas_Definitions_EffectAbilityGrant__"></a> SetGrantedAbilities\(List<EffectAbilityGrant\>\)
 
@@ -386,3 +459,27 @@ public void SetMetadata(string displayName, string description)
 `displayName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `description` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetOverflowPolicy_Jbltx_Ugas_Definitions_OverflowPolicy_"></a> SetOverflowPolicy\(OverflowPolicy\)
+
+Sets [OverflowPolicy](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_OverflowPolicy) (importer / authoring / tests).
+
+```csharp
+public void SetOverflowPolicy(OverflowPolicy policy)
+```
+
+#### Parameters
+
+`policy` [OverflowPolicy](Jbltx.Ugas.Definitions.OverflowPolicy.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayEffectDefinition_SetRemoveEffectsWithTags_System_Collections_Generic_List_System_String__"></a> SetRemoveEffectsWithTags\(List<string\>\)
+
+Sets [RemoveEffectsWithTags](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md#Jbltx_Ugas_Definitions_GameplayEffectDefinition_RemoveEffectsWithTags) (importer / authoring / tests).
+
+```csharp
+public void SetRemoveEffectsWithTags(List<string> tags)
+```
+
+#### Parameters
+
+`tags` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
