@@ -266,7 +266,7 @@ namespace Jbltx.Ugas.Persistence
                 // reads it (handles, timings, counts, sequence state), before anything is simulated.
                 var given = new List<ActiveEffectRecord>();
                 foreach (var r in s.ActiveEffects) given.Add(CloneRecord(r));
-                UgasController.MigrateToCurrentVersion(s);
+                UgasController.NormalizeForLoad(s);
                 var list = new List<Slot>();
                 var order = new List<Slot>();
                 for (int i = 0; i < s.ActiveEffects.Count; i++)

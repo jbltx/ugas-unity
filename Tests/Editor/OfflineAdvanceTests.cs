@@ -284,6 +284,59 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void CurrentVersionRecordsWithoutHandles_TakeTheHandlesARestoreGives_BeforeTheGap()
+        {
+            var gc = Controller();
+            var seq = Effect("Seq", DurationPolicy.HasDuration, 5f, 0f, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            gc.ApplyEffect(seq, 1);
+            gc.ApplyEffect(seq, 1);
+            var saved = gc.CaptureSnapshot();
+            saved.LastEffectHandle = 0;
+            for (int i = 0; i < saved.ActiveEffects.Count; i++)
+            {
+                var r = saved.ActiveEffects[i];
+                r.Handle = 0;
+                saved.ActiveEffects[i] = r;
+            }
+
+            var advanced = OfflineAdvance.Advance(saved, 5, null, out _);
+
+            Assert.That(advanced.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(advanced.ActiveEffects[0].Handle, Is.EqualTo(2), "the successor keeps the handle a restore gives it");
+            Assert.That(advanced.LastEffectHandle, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void StandaloneGrantsWithoutHandles_TakeTheHandlesARestoreGives_BeforeAPromotion()
+        {
+            var gc = Controller();
+            var strike = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(strike);
+            strike.Populate("Strike", default, new List<AbilityTaskDefinition>(), null, null);
+            var dash = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(dash);
+            dash.Populate("Dash", default, new List<AbilityTaskDefinition>(), null, null);
+            var seq = Effect("Seq", DurationPolicy.HasDuration, 1f, 0f, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            seq.SetGrantedAbilities(new List<EffectAbilityGrant> { new EffectAbilityGrant { Ability = strike } });
+            gc.ApplyEffect(seq, 1);
+            gc.ApplyEffect(seq, 1);
+            gc.GrantAbility(dash);
+            var saved = gc.CaptureSnapshot();
+            Assert.That(saved.GrantedAbilities.Count, Is.EqualTo(1));
+            var g = saved.GrantedAbilities[0];
+            g.Handle = AbilitySpecHandle.Invalid; // an older record
+            saved.GrantedAbilities[0] = g;
+            saved.LastGrantHandle = 1;            // the head holds grant 1
+
+            var advanced = OfflineAdvance.Advance(saved, 1, null, out _);
+
+            Assert.That(advanced.GrantedAbilities[0].Handle.Value, Is.EqualTo(2UL), "a restore grants it above the sequence first");
+            Assert.That(advanced.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(advanced.ActiveEffects[0].GrantHandles[0].Value, Is.EqualTo(3UL), "the promotion grants above it");
+            Assert.That(advanced.LastGrantHandle, Is.EqualTo(3UL));
+        }
+
+        [Test]
         public void ExhaustedHandleSequences_AreRefusedAsTheLoadRefusesThem()
         {
             var saved = Controller().CaptureSnapshot();

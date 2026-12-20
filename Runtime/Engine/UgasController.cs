@@ -1952,20 +1952,45 @@ namespace Jbltx.Ugas.Runtime
         // snapshots) takes the next above the sequence. Returns the sequence after them: LastEffectHandle (absent: the
         // greatest saved handle), moved past the handles given to records without one.
         /// <summary>
-        /// Brings a checked version 1 snapshot to the current version in place, as a restore reads it (§14.4): each
-        /// record takes the handle PlanEffectHandles gives it and the sequence moves past them; float timings widen as
+        /// Reads a checked snapshot in place as a restore loads it (§14.4), so an offline advance and a restore cannot
+        /// drift. Any version: each record without a handle takes the one PlanEffectHandles gives it, and each grant
+        /// record without one the next above the grant sequence, as RestoreGrants grants it. Version 1 is then brought
+        /// to the current version: float timings widen as
         /// every float timing input does; Stacks become the InstanceCount; the execution on application leaves the
         /// ExecutionCount; a running RunInSequence record without an ExecutionPolicyState heads its queue (§14.3.4).
-        /// A snapshot of the current version is left as it is.
         /// </summary>
-        internal static void MigrateToCurrentVersion(GCSnapshot snapshot)
+        internal static void NormalizeForLoad(GCSnapshot snapshot)
         {
-            if (snapshot.Version != 1) return;
+            // Every version: a record without a Handle takes the one PlanEffectHandles gives it, and the sequence
+            // moves past them (§14.4 step 2).
             var handles = PlanEffectHandles(snapshot, out int last);
             for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
             {
                 var r = snapshot.ActiveEffects[i];
                 r.Handle = handles[i];
+                snapshot.ActiveEffects[i] = r;
+            }
+            snapshot.LastEffectHandle = last;
+            // Every version: a grant record without a handle is granted above the grant sequence, in record order,
+            // before any effect is applied, as RestoreGrants grants it (§14.4 step 3).
+            ulong greatest = 0;
+            foreach (var g in snapshot.GrantedAbilities)
+                if (g.Ability != null && g.Handle.IsValid && g.Handle.Value > greatest) greatest = g.Handle.Value;
+            foreach (var r in snapshot.ActiveEffects)
+                if (r.GrantHandles != null) foreach (var h in r.GrantHandles) if (h.Value > greatest) greatest = h.Value;
+            ulong lastGrant = snapshot.LastGrantHandle != 0 ? snapshot.LastGrantHandle : greatest;
+            for (int i = 0; i < snapshot.GrantedAbilities.Count; i++)
+            {
+                var g = snapshot.GrantedAbilities[i];
+                if (g.Ability == null || g.Handle.IsValid) continue;
+                g.Handle = new AbilitySpecHandle(++lastGrant);
+                snapshot.GrantedAbilities[i] = g;
+            }
+            snapshot.LastGrantHandle = lastGrant;
+            if (snapshot.Version != 1) return;
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
                 if (r.HasDuration) r.RemainingDuration = GameplayEffectsSystem.ToTime((float)r.RemainingDuration);
                 r.PeriodElapsed = GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
                 r.InstanceCount = r.Stacks;
@@ -1975,7 +2000,6 @@ namespace Jbltx.Ugas.Runtime
                     r.ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = 0 };
                 snapshot.ActiveEffects[i] = r;
             }
-            snapshot.LastEffectHandle = last;
             snapshot.Version = GCSnapshot.CurrentVersion;
             // A v1 queue it heads must read as one: two running records of one sequence effect cannot.
             ValidateQueues(snapshot, handles);
@@ -2097,13 +2121,12 @@ namespace Jbltx.Ugas.Runtime
             ValidateRecordContent(snapshot);
             ValidateSourceLastValues(snapshot);
             ValidateRegions(snapshot, effectHandles);
-            // An older snapshot is read as the current version it migrates to, the one way an offline advance reads it.
-            if (snapshot.Version == 1)
-            {
-                snapshot = OfflineAdvance.Clone(snapshot);
-                MigrateToCurrentVersion(snapshot);
-                queues = ValidateQueues(snapshot, effectHandles);
-            }
+            // The snapshot is read with its restore-time identities assigned and migrated to the current version, the
+            // one way an offline advance reads it; the caller's document is left as it is.
+            snapshot = OfflineAdvance.Clone(snapshot);
+            NormalizeForLoad(snapshot);
+            effectHandles = PlanEffectHandles(snapshot, out lastEffect);
+            queues = ValidateQueues(snapshot, effectHandles);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
