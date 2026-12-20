@@ -407,6 +407,70 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesBesideASlowerEffect_AdvanceQuickly()
+        {
+            // The dense pair runs in rounds while the slower instance, due at 1, waits: billions of instants of the
+            // pair are counted in batches though the slower one takes no part in their rounds.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("B", DurationPolicy.HasDuration, 5e-7f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("C", DurationPolicy.Infinite, 0f, 1.0, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 1e-6, null, out var missed);
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(missed[0].Count, Is.GreaterThan(9_999_999_000L));
+            Assert.That(missed[1].Count, Is.InRange(4_999_999_000L, 5_000_001_000L));
+        }
+
+        [Test]
+        public void DenseSchedulesBesideASlowerEffect_AdvanceAsLivePlayCounts()
+        {
+            // The slower instance's executions fall inside the dense run: each is processed in the instant live play
+            // gives it, and the dense rounds resume after it.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("B", DurationPolicy.HasDuration, 5e-13f, 1e-16, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("C", DurationPolicy.Infinite, 0f, 1.37e-13, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 1e-12, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Armor");
+            live.Tick(1e-12f);
+            live.CaptureSnapshot();
+            long executed = (long)Math.Round(live.GetBaseValue("Armor") - before);
+
+            Assert.That(executed, Is.GreaterThan(5000));
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void ACountBelowTheLimit_IsNotRefusedByTheSearchProbe()
+        {
+            // About 3e18 executions, under the 2^62 a count holds: the search's last probe passes the limit, but the
+            // count does not.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("Fast", DurationPolicy.HasDuration, 3000f, 1e-15, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 4000, null, out var missed);
+
+            Assert.That(missed, Has.Count.EqualTo(1));
+            Assert.That((double)missed[0].Count, Is.EqualTo(3e18).Within(1e16));
+        }
+
+        [Test]
         public void AWaitingRecord_StartsWhenItsPredecessorExpires_AndExecutesOnApplication()
         {
             var gc = Controller();

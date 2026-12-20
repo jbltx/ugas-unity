@@ -623,23 +623,34 @@ namespace Jbltx.Ugas.Persistence
                 // A skipped instant would reach another instance's execution left: cut before the latest that does.
                 cut = latest;
             }
-            // No cut found: the schedules are dense (each instant reaches the next execution of another instance).
-            Rounds(periodic, limit, target, elapsed, ref now);
+            // No cut found: some schedules are dense (each instant reaches the next execution of another instance).
+            // Batch the rounds of the instances due first, dropping the latest due ones until the rest run in rounds
+            // that reach none of the dropped instances: the work grows with the events of slower instances, not with
+            // the executions of the dense ones.
+            var order = new List<Running>(periodic);
+            var due = new Dictionary<Running, double>();
+            foreach (var x in order) due[x] = Due(x, x.Scheduled);
+            order.Sort((a, b) => due[a].CompareTo(due[b]));
+            for (int n = order.Count; n >= 1; n--)
+                if (Rounds(order.GetRange(0, n), order.GetRange(n, order.Count - n), limit, target, elapsed, ref now)) return;
         }
 
-        // Dense schedules: while every instant holds exactly one execution of every periodic instance and no expiry,
-        // live play runs them in rounds, one instant each, opened at the earliest of the round's executions. Takes the
-        // longest run of such rounds at once (doubling then bisecting); the instant loop processes what follows.
-        private static void Rounds(List<Running> periodic, double limit, double target, double elapsed, ref double now)
+        // Dense schedules: while every instant holds exactly one execution of every instance of `dense`, no execution
+        // of the `others` and no expiry, live play runs them in rounds, one instant each, opened at the earliest of the
+        // round's executions. Takes the longest run of such rounds at once (doubling then bisecting); the instant loop
+        // processes what follows. False when not even the first round qualifies.
+        private static bool Rounds(List<Running> dense, List<Running> others, double limit, double target, double elapsed, ref double now)
         {
             double start = now;
             long room = long.MaxValue;
-            foreach (var x in periodic) room = Math.Min(room, (long)MaxCount - x.Count);
+            foreach (var x in dense) room = Math.Min(room, (long)MaxCount - x.Count);
+            double other = double.PositiveInfinity;
+            foreach (var y in others) other = Math.Min(other, Due(y, y.Scheduled));
 
             double Opened(long r)
             {
                 double first = double.PositiveInfinity;
-                foreach (var x in periodic) first = Math.Min(first, Due(x, x.Scheduled + r));
+                foreach (var x in dense) first = Math.Min(first, Due(x, x.Scheduled + r));
                 return Math.Max(start, first);
             }
 
@@ -647,8 +658,8 @@ namespace Jbltx.Ugas.Persistence
             {
                 double t = Opened(r);
                 double reach = t + GameplayEffectsSystem.TimeResolution(t);
-                if (!(limit > reach)) return false;
-                foreach (var x in periodic)
+                if (!(limit > reach) || !(other > reach)) return false;
+                foreach (var x in dense)
                 {
                     double d = Due(x, x.Scheduled + r);
                     if (d > reach || !GameplayEffectsSystem.BeforeTarget(d, target)) return false;
@@ -656,16 +667,17 @@ namespace Jbltx.Ugas.Persistence
                 return true;
             }
 
-            if (!Round(0)) return;
-            long lo = 0, step = 1;
+            if (!Round(0)) return false;
+            // Rounds 0 to lo hold; at most `room` rounds fit a count, so the probe stops at round `room`.
+            long lo = 0, hi, step = 1;
             while (true)
             {
-                if (step >= room - lo) throw TooManyExecutions(elapsed);
-                if (!Round(lo + step)) break;
-                lo += step;
+                long probe = step >= room - lo ? room : lo + step;
+                if (!Round(probe)) { hi = probe; break; }
+                if (probe == room) throw TooManyExecutions(elapsed);
+                lo = probe;
                 step *= 2;
             }
-            long hi = lo + step;
             while (hi - lo > 1)
             {
                 long mid = lo + (hi - lo) / 2;
@@ -673,7 +685,8 @@ namespace Jbltx.Ugas.Persistence
             }
             // Rounds 0 to lo, then the clock of the last one.
             now = Opened(lo);
-            foreach (var x in periodic) Commit(x, x.Scheduled + lo + 1, elapsed);
+            foreach (var x in dense) Commit(x, x.Scheduled + lo + 1, elapsed);
+            return true;
         }
 
         // The tries for a cut before the instant loop processes one instant of its own.
@@ -688,16 +701,17 @@ namespace Jbltx.Ugas.Persistence
         {
             long from = x.Scheduled;
             if (!due(from)) return from;
-            long room = (long)MaxCount - x.Count;
-            long lo = from, step = 1;
+            // At most `room` executions fit the count: the probe stops at index from + room, whose being due refuses.
+            long max = from + ((long)MaxCount - x.Count);
+            long lo = from, hi, step = 1;
             while (true)
             {
-                if (step >= room - (lo - from)) throw TooManyExecutions(elapsed);
-                if (!due(lo + step)) break;
-                lo += step;
+                long probe = step >= max - lo ? max : lo + step;
+                if (!due(probe)) { hi = probe; break; }
+                if (probe == max) throw TooManyExecutions(elapsed);
+                lo = probe;
                 step *= 2;
             }
-            long hi = lo + step;
             while (hi - lo > 1)
             {
                 long mid = lo + (hi - lo) / 2;
