@@ -2182,14 +2182,22 @@ namespace Jbltx.Ugas.Runtime
                 }
 
                 // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
-                foreach (var queue in queues)
-                    for (int k = 1; k < queue.Count; k++)
-                    {
-                        var r = queue[k];
-                        double duration = r.HasDuration ? r.RemainingDuration : 0.0;
-                        // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
-                        _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
-                    }
+                // The document groups waiting records by queue (§14.3), but removals take them in the order they
+                // were applied (§9.1, §9.6 rule 5): handles are issued in application order, so the queues are
+                // merged by handle, each one still in QueueIndex order.
+                var next = new int[queues.Count];
+                for (int q = 0; q < queues.Count; q++) next[q] = 1;
+                while (true)
+                {
+                    int pick = -1;
+                    for (int q = 0; q < queues.Count; q++)
+                        if (next[q] < queues[q].Count && (pick < 0 || queues[q][next[q]].Handle < queues[pick][next[pick]].Handle)) pick = q;
+                    if (pick < 0) break;
+                    var r = queues[pick][next[pick]++];
+                    double duration = r.HasDuration ? r.RemainingDuration : 0.0;
+                    // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
+                    _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
+                }
                 // Retained instances taken off a saved handle take new ones above the restored sequence.
                 _effects.EndRestoreHandles();
                 // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before

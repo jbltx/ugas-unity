@@ -126,6 +126,47 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.GetTagCount("Status.Replacing"), Is.EqualTo(1));
         }
 
+        private GameplayEffectDefinition Sequence(string name)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(5f), default, ExecutionPolicy.RunInSequence, 0,
+                new List<ModifierDefinition>(), new List<string> { "Debuff." + name }, null, null);
+            return e;
+        }
+
+        private static List<int> PurgeRemovals(UgasController gc, GameplayEffectDefinition purge)
+        {
+            var removed = new List<int>();
+            gc.Effects.OnEffectEvent += ev => { if (ev.Kind == EffectEventKind.Removed) removed.Add(ev.Handle); };
+            gc.ApplyEffect(purge);
+            return removed;
+        }
+
+        // Review PR 121: a restore keeps the waiting instances of different queues in the order they were applied,
+        // so RemoveEffectsWithTags removes them in the same order as an uninterrupted run (§9.1, §14.3).
+        [Test]
+        public void RemoveEffectsWithTags_RemovesRestoredWaitingInstancesInApplicationOrder()
+        {
+            var a = Sequence("A");
+            var b = Sequence("B");
+            var purge = Purge();
+            var src = NewController();
+            src.ApplyEffect(a); // 1, runs
+            src.ApplyEffect(b); // 2, runs
+            src.ApplyEffect(b); // 3, waits
+            src.ApplyEffect(a); // 4, waits
+            var snapshot = src.CaptureSnapshot();
+
+            var dst = NewController();
+            dst.RestoreSnapshot(snapshot);
+
+            var uninterrupted = PurgeRemovals(src, purge);
+            var restored = PurgeRemovals(dst, purge);
+            Assert.That(uninterrupted.Take(2), Is.EqualTo(new[] { 3, 4 }));
+            Assert.That(restored, Is.EqualTo(uninterrupted));
+        }
+
         [Test]
         public void RemoveEffectsWithTags_NestedRejectionDoesNotFailTheOuterApplication()
         {
