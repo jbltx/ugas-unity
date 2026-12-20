@@ -29,7 +29,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Kept source values (draft.22)
 
             // Random streams of several controllers and of activations, world saves (draft.24)
-            ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): the caster's ability effects stay in the save",
+            ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): that needs a dry run of each attempt's cancellation cleanup tasks (§8.6, §10.7) across the world, to drop the records they would remove (Focus) and recompute the kept values other controllers read (SourceLastValues 40, not 45). The runtime can only cancel for real, which the scenario forbids (the capture changes nothing)",
 
             // Area applications, scene unload (draft.25)
         };
