@@ -415,6 +415,10 @@ namespace Jbltx.Ugas.Runtime
             else runtime.ApplyEffect(effect, Level);
         }
 
+        /// <summary>The ActivationOwnedTags this ability holds on its owner right now: all of them while Active, none otherwise.</summary>
+        internal IReadOnlyList<GameplayTag> HeldActivationOwnedTags
+            => State == AbilityState.Active && Runtime != null ? _activationOwned : (IReadOnlyList<GameplayTag>)System.Array.Empty<GameplayTag>();
+
         /// <summary>True while this ability holds every one of its ActivationOwnedTags (false when it has none).</summary>
         public bool HoldsActivationOwnedTags(IUgasRuntime runtime)
             => runtime != null && _activationOwned.Count > 0 && runtime.OwnedTags.HasAll(_activationOwned);

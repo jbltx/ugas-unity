@@ -1247,5 +1247,19 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(HoldsOwnedTag, Is.False);
             Assert.That(changes, Is.Empty);
         }
+
+        // Review PR 129, P2: a snapshot captured during an activation holds no ActivationOwnedTags (§14.2: as if the
+        // activation were cancelled), so the restore that ends the activation does not grant them back as loose tags.
+        [Test]
+        public void CaptureDuringActivation_ExcludesActivationOwnedTags_RestoreLeavesNoneStranded()
+        {
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
+            Assert.That(HoldsOwnedTag, Is.True);
+            var snapshot = _gc.CaptureSnapshot();
+            Assert.That(snapshot.OwnedTags, Does.Not.Contain("Active.Spell"));
+            _gc.RestoreSnapshot(snapshot);
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.OwnedTags.GetTagCount("Active.Spell"), Is.EqualTo(0));
+        }
     }
 }

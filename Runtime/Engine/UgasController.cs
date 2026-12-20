@@ -2202,10 +2202,22 @@ namespace Jbltx.Ugas.Runtime
                 var g = active[i].Definition.GrantedTags;
                 for (int j = 0; j < g.Count; j++) effectGranted.Add(g[j]);
             }
+            // An active ability's ActivationOwnedTags are its generated effect's (§8.1, §9.7), not saved: the save holds
+            // the state as if every activation in progress were cancelled (§14.2), and restore ends them (§14.4). A tag
+            // is loose only when it has a reference beyond those the active abilities hold.
+            var activationRefs = new Dictionary<GameplayTag, int>();
+            for (int i = 0; i < _grants.Count; i++)
+            {
+                var held = _grants[i].HeldActivationOwnedTags;
+                for (int j = 0; j < held.Count; j++)
+                    activationRefs[held[j]] = activationRefs.TryGetValue(held[j], out var n) ? n + 1 : 1;
+            }
             foreach (var tag in _ownedTags.ExplicitTags)
             {
                 var tagName = _tagRegistry.GetName(tag);
-                if (!string.IsNullOrEmpty(tagName) && !effectGranted.Contains(tagName)) snapshot.OwnedTags.Add(tagName);
+                if (string.IsNullOrEmpty(tagName) || effectGranted.Contains(tagName)) continue;
+                if (activationRefs.TryGetValue(tag, out var held) && _ownedTags.GetTagCount(tag) <= held) continue;
+                snapshot.OwnedTags.Add(tagName);
             }
 
             return snapshot;
