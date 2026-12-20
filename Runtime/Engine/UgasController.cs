@@ -1609,6 +1609,7 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             if (effect == null || provider == null || !effect.HasArea)
                 return Array.Empty<UgasController>();
+            ThrowIfAreaInCommit(this);
             // Made to this controller, by it, about the given point.
             var made = RunAreaApplication(this, effect, level, setByCaller, context, origin, provider);
             if (made == null) return Array.Empty<UgasController>();
@@ -1647,6 +1648,7 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context, Vector3? worldOrigin)
         {
             var instigator = context.NoInstigator ? null : source == null ? this : source as UgasController;
+            ThrowIfAreaInCommit(instigator);
             List<(UgasController, ActiveGameplayEffect)> made = null;
             if (instigator != null && Exists && !_effects.Departed && instigator.Exists && instigator.World == World
                 && (worldOrigin.HasValue || HasAnchor))
@@ -1657,6 +1659,17 @@ namespace Jbltx.Ugas.Runtime
                         worldOrigin ?? transform.position, provider);
             }
             return made == null ? AreaApplicationResult.NotMade : new AreaApplicationResult(true, made);
+        }
+
+        // §8.4/§8.8.3: a commit's rollback restores only its own GC, and an area application changes other GCs, so one
+        // made while any ability commit is in progress (from a Cost or Cooldown execution) is refused, made or not.
+        private void ThrowIfAreaInCommit(UgasController instigator)
+        {
+            const string op = "An area application";
+            ThrowIfCommitting(op);
+            instigator?.ThrowIfCommitting(op);
+            if (World != null && World.AnyCommitting())
+                throw new InvalidOperationException(op + " cannot run while an ability commit is in progress (§8.8.3); call it after the commit settles.");
         }
 
         // The query and the applications of an area application made to this GC by `instigator` about `origin`; null when
@@ -1691,6 +1704,7 @@ namespace Jbltx.Ugas.Runtime
             var targets = new List<UgasController>(hits);
             var made = new List<(UgasController, ActiveGameplayEffect)>(targets.Count);
             var serials = new long[targets.Count];
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo dispatchFail = null;
             // Rule 6: one application per target, in order, each whole before the next, in the instigator's name.
             for (int i = 0; i < targets.Count; i++)
             {
@@ -1700,6 +1714,9 @@ namespace Jbltx.Ugas.Runtime
                 if (t.Exists && !t._effects.Departed)
                     one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context);
                 made.Add((t, one));
+                // Its events are dispatched before the next begins, even inside an open operation (a tick, a task).
+                try { t._effects.DispatchHeldNow(); }
+                catch (Exception e) { dispatchFail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
             // A later target's subscriber may have removed an earlier instance; its pooled record may now be another effect's.
             for (int i = 0; i < made.Count; i++)
@@ -1707,6 +1724,7 @@ namespace Jbltx.Ugas.Runtime
                 var (t, one) = made[i];
                 if (one != null && !t._effects.IsLive(one, serials[i])) made[i] = (t, null);
             }
+            dispatchFail?.Throw();
             return made;
         }
 

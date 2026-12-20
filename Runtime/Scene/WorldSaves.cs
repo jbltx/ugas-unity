@@ -421,6 +421,9 @@ namespace Jbltx.Ugas.Scene
 
             // Rule 7: each local player controls the placement its PlayerIndex names, a change of GC for every player.
             Committed(next.ApplyPlayers);
+            // §17.6: refresh the index once every restored anchor is registered, so a grid provider's queries (a
+            // WorldLoaded handler's area application) see them and not the destroyed ones. This evaluates no region.
+            Committed(() => world?.Provider.Rebuild());
             Committed(() => clock.RaiseWorldLoaded(next));
             return next;
         }

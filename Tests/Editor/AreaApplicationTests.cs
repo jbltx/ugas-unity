@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor;
 using Jbltx.Ugas.Kernel;
@@ -194,6 +195,75 @@ namespace Jbltx.Ugas.Tests.Editor
                 "ExcludeSelf is relative to the instigator, so totem is a candidate");
             Assert.That(Health(totem), Is.EqualTo(100f), "totem refused its own application");
             Assert.That(Health(r1), Is.EqualTo(90f));
+        }
+    
+        private sealed class ApplyCalc : IExecutionCalculation
+        {
+            public GameplayEffectDefinition Effect;
+            public IUgasRuntime Source;
+            public void Execute(ExecutionContext context) => ((UgasController)context.Target).ApplyEffect(Effect, 1, Source ?? context.Target);
+        }
+
+        [Test]
+        public void AreaApplication_FromACostExecution_IsRefused_AndTheCommitRollsBack()
+        {
+            // Review PR 124, P1: a commit's rollback restores only its own GC (§8.4), so an area application made inside
+            // it, which would change other GCs, is refused and the attempt is rejected with the other targets untouched.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var other = Combatant("other", new Vector3(2, 0, 0), provider);
+            var cost = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(cost);
+            cost.Populate("Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            caster.RegisterExecution("ApplyBlast", new ApplyCalc { Effect = Blast(4f) });
+            cost.SetExecutionClass("ApplyBlast");
+            var ability = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(ability);
+            ability.Populate("Spell", new AbilityTagSet(), null, null, null);
+            ability.BindEffects(cost, null);
+            caster.GrantAbility(ability);
+
+            caster.BeginActivation("A", "Spell");
+            try { caster.ResolveActivation("A", true); } catch (System.InvalidOperationException) { }
+
+            Assert.That(caster.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(Health(other), Is.EqualTo(100f), "no target of a refused area application is hit");
+        }
+
+        private sealed class Ward : IExecutionCalculation
+        {
+            public GameplayEffectDefinition Effect;
+            public UgasController Instigator;
+            public void Execute(ExecutionContext context) => Instigator.ApplyEffectInArea(Effect, 1, Instigator);
+        }
+
+        [Test]
+        public void AreaApplication_InsideAWorldInstant_DispatchesEachTargetsEventsBeforeTheNext()
+        {
+            // Review PR 124, P2: each target's application is complete with its events dispatched before the next begins
+            // (§17.3 rule 6), also when the world holds every operation open while it processes an instant.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var a = Combatant("a", new Vector3(1, 0, 0), provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var blast = Blast(4f);
+            blast.SetApplicationBlockedTags(new List<string> { "State.Shielded" });
+            a.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "Blast" && e.Kind == EffectEventKind.Applied) b.GrantTag("State.Shielded");
+            };
+            caster.RegisterExecution("Ward", new Ward { Effect = blast, Instigator = caster });
+            var pulse = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(pulse);
+            pulse.Populate("Pulse", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1.5f), new PeriodDefinition { Period = 1.0 },
+                ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            pulse.SetExecutionClass("Ward");
+            caster.ApplyEffect(pulse);
+
+            _world.AdvanceEffects(1.2f);
+
+            Assert.That(Health(a), Is.EqualTo(90f));
+            Assert.That(Health(b), Is.EqualTo(100f), "a's Applied handler shielded b before b's turn");
         }
     }
 }

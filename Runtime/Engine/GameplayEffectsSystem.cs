@@ -433,6 +433,28 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        // §17.3 rule 6: dispatches the events held so far while an outer operation (a world instant, a task) stays
+        // open, so an area application's target is told of its application before the next target's begins. Held
+        // events run in order, as at the close of the operation; later events are held again. Not inside a caller-level
+        // batch (it may still roll back) or while this system is already flushing (the flush runs them in order).
+        internal void DispatchHeldNow()
+        {
+            if (_batchDepth > 0 || _flushing || _opDepth == 0) return;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            if (_settleBuffer.Count > 0)
+            {
+                try { FlushSettled(); }
+                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            if (_eventBuffer.Count > 0)
+            {
+                _flushing = true;
+                try { FlushHeld(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
         // A caller-level transaction (the §8.4 commit): events raised inside it are held until it ends.
         private int _batchDepth;
         internal void BeginBatch() { _batchDepth++; BeginOp(); }
