@@ -28,7 +28,13 @@ namespace Jbltx.Ugas.Tests.Editor
         [TearDown]
         public void TearDown()
         {
-            foreach (var s in _scenes) s.Unload();
+            foreach (var s in _scenes)
+            {
+                // An unload keeps the instances of no placement (§18.3): the test owns them.
+                var left = new List<UgasController>(s.Instances);
+                s.Unload();
+                foreach (var gc in left) if (gc != null) Object.DestroyImmediate(gc.gameObject);
+            }
             _scenes.Clear();
             foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
             _spawned.Clear();

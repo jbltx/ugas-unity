@@ -33,7 +33,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): the caster's ability effects stay in the save",
 
             // Area applications, scene unload (draft.25)
-            ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

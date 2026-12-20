@@ -26,7 +26,13 @@ namespace Jbltx.Ugas.Tests.Editor
         [TearDown]
         public void TearDown()
         {
-            foreach (var s in _scenes) s.Unload();
+            foreach (var s in _scenes)
+            {
+                // An unload keeps the instances of no placement (§18.3): the test owns them.
+                var left = new List<UgasController>(s.Instances);
+                s.Unload();
+                foreach (var gc in left) if (gc != null) Object.DestroyImmediate(gc.gameObject);
+            }
             _scenes.Clear();
             foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
             _spawned.Clear();
@@ -440,6 +446,29 @@ namespace Jbltx.Ugas.Tests.Editor
             scene.AddSpawned("summon", gc, "Soldier", anchored: true);
             world.Tick();
             Assert.That(gc.OwnedTags.HasTag("Zone.Z"), Is.True, "a spawned spatial anchor is evaluated by the regions");
+        }
+
+        [Test]
+        public void AnUnloadDestroysThePlacementsAndKeepsASpawnedInstance()
+        {
+            // §18.3: only the instances of the scene's placements are destroyed; a spawned one leaves the regions as by an exit.
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            var go = new GameObject("summon");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            clock.Add(gc);
+            scene.AddSpawned("summon", gc, "Soldier", anchored: true);
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("Zone.Z"), Is.True);
+            var a = scene.Instance("a");
+
+            scene.Unload();
+
+            Assert.That(gc.IsDestroyed, Is.False, "a spawned instance is the instance of no placement");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Z"), Is.False, "it left the region as by an exit");
+            Assert.That(a.IsDestroyed, Is.True);
         }
 
         [Test]
