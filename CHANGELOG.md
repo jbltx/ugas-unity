@@ -66,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.28 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.29 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
