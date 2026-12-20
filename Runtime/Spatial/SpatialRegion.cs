@@ -72,6 +72,9 @@ namespace Jbltx.Ugas.Spatial
                     Jbltx.Ugas.Runtime.GameplayEffectsSystem.RegionGeneratedName, new List<string>(definition.GrantedTags));
         }
 
+        // The generated GrantedTags effect this region applies to its members, or null when it grants no tag.
+        internal Jbltx.Ugas.Definitions.GameplayEffectDefinition GrantedTagsEffect => _grantedTagsEffect;
+
         /// <summary>The definition this region was placed from.</summary>
         public RegionDefinition Definition => _definition;
 

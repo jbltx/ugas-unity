@@ -178,9 +178,6 @@ namespace Jbltx.Ugas.Runtime
 
         internal bool Closed => _closed;
 
-        // Set when a destruction was requested while the notifications drained: it runs once the drain ends.
-        private bool _destroyAfterDrain;
-
         // Abilities activated through GameplayAbility.TryActivate on this GC: they hold no attempt record and may be
         // in no grant, so the destruction cancels them from here (§4.3 step 1).
         private readonly List<GameplayAbility> _directActivations = new List<GameplayAbility>();
@@ -188,25 +185,30 @@ namespace Jbltx.Ugas.Runtime
         // Set by the host's teardown (OnDestroy), even while the cleanup it requested waits for an operation.
         private bool _tornDown;
 
-        // §4.3: a request made while an operation is open is carried out once the outermost one settles: an ability
-        // commit or transaction of this GC, or an effects operation of its world (an application, removal or tick).
+        // The world whose destruction queue holds this GC's request, until the cleanup starts.
+        private UgasWorld _destructionWorld;
+
+        // §4.3: the request takes its place in the world's queue at once. It is carried out once no operation is open:
+        // an ability commit, transaction or notification drain of this GC, or an effects operation of its world.
         private void ScheduleDestruction()
         {
             _destroyRequested = true;
-            // Deferred: once the operation settles it waits for the drain like any other request made then.
-            if (_committing || InTx) DeferRequest(() => _destroyAfterDrain = true);
-            // Made while the held notifications drain: carried out once they are all delivered, so a handler of an
-            // earlier event (a cancellation's) finishes before the cut.
-            else if (_draining) _destroyAfterDrain = true;
-            else _effects.RunWhenSettled(CarryOutDestruction);
+            _destructionWorld = _effects.World;
+            _destructionWorld.RequestDestruction(this);
         }
+
+        // The cleanup waits for this GC's commit, transaction and notification drain, so a handler of an earlier event
+        // (a cancellation's) finishes before the cut.
+        internal bool ReadyForDestruction => !_committing && _txDepth == 0 && !_draining;
 
         // §4.3 Destruction Cleanup, steps 1 to 6. A throwing callback does not stop the cleanup: every step still runs,
         // and the first failure is rethrown once the GC is destroyed.
-        private void CarryOutDestruction()
+        internal void CarryOutDestruction()
         {
             if (_closed) return;
             _closed = true;
+            _destructionWorld = null;
+            _effects.SuppressPromotion = true;
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             void Step(Action step)
             {
@@ -230,7 +232,7 @@ namespace Jbltx.Ugas.Runtime
             Step(ReleaseLiveDependents);
             // Step 3: every instance is removed, waiting first, then running, then generated: a region's, then the
             // loose tags (StartupTags, GrantTag), then the OwnedTags one (§9.6, §9.7). A destroyed GC holds no tag.
-            Step(() => _effects.RemoveAllForDestroy(ClearLooseTags));
+            Step(() => _effects.RemoveAllForDestroy(ClearLooseTags, RegionEffectsInDeclarationOrder()));
             // Step 4: the grants that remain, in grant order (§8.1).
             foreach (var g in _grants.ToArray()) Step(() => RemoveAbility(g.Handle));
             // Step 5: the GC leaves its world and every region, with no exit (§17.2, §17.4).
@@ -239,7 +241,29 @@ namespace Jbltx.Ugas.Runtime
             HasAnchor = false;
             _effects.World.Depart(_effects);
             Step(RecalculateAttributes);
+            // Step 6: the observers received the events of steps 1 to 4 (held ones go first), then they are released.
+            Step(() => _effects.Hold(ReleaseObservers));
             first?.Throw();
+        }
+
+        // §4.3 step 6: no event is dispatched for the destroyed GC afterwards.
+        private void ReleaseObservers()
+        {
+            OnGameplayCue = null;
+            OnGrantRefused = null;
+            OnActivationAttempt = null;
+            _effects.ReleaseObservers();
+            _ownedTags.ReleaseObservers();
+        }
+
+        // The GrantedTags effects of the regions this GC is a member of, in the order the regions are declared (§17.4).
+        private List<GameplayEffectDefinition> RegionEffectsInDeclarationOrder()
+        {
+            var regions = new List<SpatialRegion>(RegionMemberships);
+            regions.Sort((x, y) => x.PlacementOrder.CompareTo(y.PlacementOrder));
+            var effects = new List<GameplayEffectDefinition>(regions.Count);
+            foreach (var region in regions) if (region.GrantedTagsEffect != null) effects.Add(region.GrantedTagsEffect);
+            return effects;
         }
 
         // The tag grants no instance holds (GrantTag, a placement's StartupTags): each is removed, with its event.
@@ -1556,11 +1580,11 @@ namespace Jbltx.Ugas.Runtime
                 _publicCueTags.Clear();
                 _draining = false;
             }
-            // §4.3: a destruction requested during the drain runs once every held notification was delivered.
-            if (_destroyAfterDrain)
+            // §4.3: a destruction queued while this GC's transaction was open runs once every held notification was
+            // delivered, in its place in the world's queue.
+            if (_destructionWorld != null)
             {
-                _destroyAfterDrain = false;
-                try { _effects.RunWhenSettled(CarryOutDestruction); }
+                try { _destructionWorld.DrainDestructions(); }
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
             first?.Throw();

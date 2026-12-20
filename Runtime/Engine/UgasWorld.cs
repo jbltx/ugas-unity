@@ -214,31 +214,63 @@ namespace Jbltx.Ugas.Runtime
             if (staged._nextWaitOrder > _nextWaitOrder) _nextWaitOrder = staged._nextWaitOrder;
         }
 
-        // Requests (a §4.3 destruction) made while an operation of this world was open: each runs once it settles.
-        private readonly List<Action> _whenSettled = new List<Action>();
+        // §4.3: the destruction requests of this world, in the order they were made. Each takes its place when it is
+        // made, even while its GC's own transaction or notification drain must finish first; a request made while the
+        // queue is being carried out goes after the ones already in it.
+        private readonly List<UgasController> _destructions = new List<UgasController>();
+        // Set while a cleanup runs: a request made then is queued, never carried out inside it.
+        private bool _destroying;
+        // Set while an outermost AdvanceEffects or CloseInstant processes instants: each event's settle point drains.
+        private bool _outermostInstants;
 
         internal bool Busy => OperationInProgress || InWaitContinuation;
 
-        internal void EnqueueWhenSettled(Action request) => _whenSettled.Add(request);
-
-        internal void DrainSettled()
+        internal void RequestDestruction(UgasController gc)
         {
-            if (_whenSettled.Count == 0 || Busy) return;
-            var pending = _whenSettled.ToArray();
-            _whenSettled.Clear();
+            _destructions.Add(gc);
+            DrainDestructions();
+        }
+
+        // Carries out the queued destructions, in order, when no operation is open; stops at one whose GC has not
+        // settled yet (its transaction drains this queue once it has). Throws the first failure once the queue ran.
+        internal void DrainDestructions()
+        {
+            if (Busy) return;
+            DrainDestructionsCore();
+        }
+
+        private void DrainDestructionsCore()
+        {
+            if (_destroying || _destructions.Count == 0) return;
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
-            foreach (var request in pending)
+            _destroying = true;
+            try
             {
-                try { request(); }
-                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                while (_destructions.Count > 0 && _destructions[0].ReadyForDestruction)
+                {
+                    var gc = _destructions[0];
+                    _destructions.RemoveAt(0);
+                    try { gc.CarryOutDestruction(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
             }
+            finally { _destroying = false; }
             first?.Throw();
+        }
+
+        // The settle point of a due event of the outermost instant processing (§4.3: the periodic execution, the expiry
+        // or the wait being processed is the outermost operation). The cleanup's own settled events flush after it.
+        private void DrainDestructionsAtSettle()
+        {
+            if (!_outermostInstants || _instantDepth != 1 || _destructions.Count == 0) return;
+            try { DrainDestructionsCore(); }
+            finally { FlushSettled(); }
         }
 
         private void DrainDeparting()
         {
             try { DrainDepartingCore(); }
-            finally { DrainSettled(); }
+            finally { DrainDestructions(); }
         }
 
         private void DrainDepartingCore()
@@ -330,7 +362,9 @@ namespace Jbltx.Ugas.Runtime
             DrainDeparting();
             if (deltaSeconds > 0f && OperationInProgress)
                 throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
+            bool outermost = !Busy && !_outermostInstants;
             var members = BeginAll();
+            if (outermost) _outermostInstants = true;
             try
             {
                 if (WaitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
@@ -359,7 +393,11 @@ namespace Jbltx.Ugas.Runtime
                     if (!completed) { _clockSum = Now; _clockComp = 0.0; }
                 }
             }
-            finally { try { EndAll(members); } finally { DrainDeparting(); } }
+            finally
+            {
+                if (outermost) _outermostInstants = false;
+                try { EndAll(members); } finally { DrainDeparting(); }
+            }
         }
 
         /// <summary>
@@ -380,9 +418,15 @@ namespace Jbltx.Ugas.Runtime
             {
                 if (pass >= MaxCloseInstantPasses)
                     throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
+                bool outermost = !Busy && !_outermostInstants;
                 var members = BeginAll();
+                if (outermost) _outermostInstants = true;
                 try { ProcessInstant(Now, double.PositiveInfinity); }
-                finally { try { EndAll(members); } finally { DrainDeparting(); } }
+                finally
+                {
+                    if (outermost) _outermostInstants = false;
+                    try { EndAll(members); } finally { DrainDeparting(); }
+                }
                 // Inside an outer operation or flush, the outer one drains the rest.
                 if (_advancing || AnyOpenOrFlushing() || !AnyDueAt(Now)) return;
             }
@@ -467,6 +511,7 @@ namespace Jbltx.Ugas.Runtime
                     try { if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Serial, t, target); }
                     catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
+                    DrainDestructionsAtSettle();
                 }
 
                 due.Clear();
@@ -477,6 +522,7 @@ namespace Jbltx.Ugas.Runtime
                     try { if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Serial, t, target); }
                     catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
+                    DrainDestructionsAtSettle();
                 }
             }
             finally { due.Clear(); _scratchPool.Push(due); _instantDepth--; }
@@ -522,6 +568,7 @@ namespace Jbltx.Ugas.Runtime
                 try { first.RunFirstDueWait(t, target); }
                 catch { FlushSettledAfterFailure(); throw; }
                 FlushSettled();
+                DrainDestructionsAtSettle();
             }
         }
     }

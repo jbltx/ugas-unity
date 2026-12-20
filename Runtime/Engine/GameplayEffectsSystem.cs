@@ -402,20 +402,13 @@ namespace Jbltx.Ugas.Runtime
 
         internal void BeginOp() => _opDepth++;
 
-        // Runs `request` now when no effects operation is open here or in the world, else once it settles.
-        internal void RunWhenSettled(Action request)
-        {
-            if (OwnOperationOpen || World.Busy) World.EnqueueWhenSettled(request);
-            else request();
-        }
-
         internal void EndOp()
         {
             if (!CloseOp()) return;
             // A subscriber may move the controller to another world during the flush: the requests stay in this one.
             var world = World;
             try { FlushHeld(); }
-            finally { world?.DrainSettled(); }
+            finally { world?.DrainDestructions(); }
         }
 
         // Closes one level of the operation. True when this closed the last level and the held events are now
@@ -806,7 +799,17 @@ namespace Jbltx.Ugas.Runtime
         /// (the loose tags), then the rest (the OwnedTags instance). Each is an ordinary removal with its events. A
         /// throwing callback does not stop the removals: the first failure is rethrown once every instance is done.
         /// </summary>
-        internal void RemoveAllForDestroy(Action betweenGenerated)
+        // Set from the start of the owning GC's destruction (§4.3): a queued RunInSequence instance is never promoted.
+        internal bool SuppressPromotion;
+
+        // §4.3 step 6: the observers have received the cleanup's events; nothing is dispatched to them afterwards.
+        internal void ReleaseObservers()
+        {
+            OnEffectExecuted = null;
+            OnEffectEvent = null;
+        }
+
+        internal void RemoveAllForDestroy(Action betweenGenerated, IReadOnlyList<GameplayEffectDefinition> regionOrder = null)
         {
             BeginOp();
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
@@ -824,7 +827,18 @@ namespace Jbltx.Ugas.Runtime
                     else generated.Add(a);
                 }
                 running.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
-                region.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+                // A region's instance goes in the order the regions are declared (§17.4), not the order they were entered.
+                int RegionRank(ActiveGameplayEffect a)
+                {
+                    int r = -1;
+                    if (regionOrder != null) for (int i = 0; i < regionOrder.Count && r < 0; i++) if (regionOrder[i] == a.Definition) r = i;
+                    return r < 0 ? int.MaxValue : r;
+                }
+                region.Sort((a, b) =>
+                {
+                    int c = RegionRank(a).CompareTo(RegionRank(b));
+                    return c != 0 ? c : a.ActivationOrder.CompareTo(b.ActivationOrder);
+                });
                 generated.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
                 set.AddRange(running);
                 set.AddRange(region);
@@ -1956,6 +1970,8 @@ namespace Jbltx.Ugas.Runtime
         {
             double at = start.Value;
             handle = 0;
+            // §4.3: from the start of a destruction no waiting instance starts; step 3 removes the queue.
+            if (SuppressPromotion) return false;
             int p = _pending.FindIndex(e => e.Definition == def);
             if (p < 0) return false;
             var next = _pending[p];

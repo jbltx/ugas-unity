@@ -677,5 +677,165 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(region.Occupants, Has.No.Member(second));
             Assert.That(second.OwnedTags.HasTag("Zone.In"), Is.False, "a destroyed GC holds no tag");
         }
+
+        private sealed class CountingDestroyCalc : IExecutionCalculation
+        {
+            public int Runs;
+            public void Execute(ExecutionContext ctx)
+            {
+                Runs++;
+                ((UgasController)ctx.Target).RequestDestroy();
+            }
+        }
+
+        [Test]
+        public void ARequestFromAPeriodicExecution_IsCarriedOutBeforeTheNextTimedEvent()
+        {
+            var gc = Controller("Health", 100f);
+            var calc = new CountingDestroyCalc();
+            gc.RegisterExecution("CountingDestroy", calc);
+            var tick = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(tick);
+            tick.Populate("Tick", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                null, null, null, null);
+            tick.SetExecutionClass("CountingDestroy");
+            gc.ApplyEffect(tick);
+
+            gc.Tick(3.5f);
+
+            Assert.That(gc.IsDestroyed, Is.True);
+            Assert.That(calc.Runs, Is.EqualTo(1), "the cleanup comes before the next execution, whatever the tick size");
+        }
+
+        private (UgasWorld world, UgasController[] gcs, List<string> order) SharedWorld(params string[] names)
+        {
+            var world = new UgasWorld();
+            var gcs = new UgasController[names.Length];
+            var order = new List<string>();
+            var buff = Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(1f));
+            for (int i = 0; i < names.Length; i++)
+            {
+                var gc = Controller("Health", 1f);
+                world.Add(gc);
+                gc.ApplyEffect(buff);
+                string name = names[i];
+                gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Removed) order.Add(name); };
+                gcs[i] = gc;
+            }
+            return (world, gcs, order);
+        }
+
+        [Test]
+        public void RequestsFromANotificationDrain_AreCarriedOutInTheOrderTheyWereMade()
+        {
+            var (_, gcs, order) = SharedWorld("a", "b");
+            var a = gcs[0];
+            var b = gcs[1];
+            Grant(a, "GA_Focus", Task("WaitDelay", "Duration", "10"));
+            a.OnActivationAttempt += (attempt, e) =>
+            {
+                if (e != ActivationEvent.Accepted) return;
+                a.RequestDestroy();
+                b.RequestDestroy();
+            };
+            a.BeginActivation("x", "GA_Focus");
+
+            a.ResolveActivation("x", true);
+
+            Assert.That(order, Is.EqualTo(new[] { "a", "b" }));
+        }
+
+        private sealed class DestroyBothCalc : IExecutionCalculation
+        {
+            public UgasController First, Second;
+            public void Execute(ExecutionContext ctx)
+            {
+                First.RequestDestroy();
+                Second.RequestDestroy();
+            }
+        }
+
+        [Test]
+        public void ARequestMadeDuringACleanup_FollowsTheRequestsAlreadyQueued()
+        {
+            var (_, gcs, order) = SharedWorld("x", "a", "b", "c");
+            var x = gcs[0];
+            gcs[1].Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Removed) gcs[3].RequestDestroy(); };
+            x.RegisterExecution("DestroyBoth", new DestroyBothCalc { First = gcs[1], Second = gcs[2] });
+            var hit = Effect("Hit", DurationPolicy.Instant, null, default);
+            hit.SetExecutionClass("DestroyBoth");
+
+            x.ApplyEffect(hit);
+
+            Assert.That(order, Is.EqualTo(new[] { "a", "b", "c" }));
+        }
+
+        [Test]
+        public void ACleanupTaskRemovingASequenceHead_DoesNotStartItsSuccessor()
+        {
+            var gc = Controller("Health", 100f);
+            var seq = Effect("GE_Seq", DurationPolicy.HasDuration, "Health", MagnitudeDefinition.Scalable(-5f),
+                ExecutionPolicy.RunInSequence, 10f, "State.Seq");
+            gc.RegisterEffect(seq);
+            gc.ApplyEffect(seq);
+            gc.ApplyEffect(seq);
+            Grant(gc, "GA_Hold", Task("WaitDelay", "Duration", "10"), Task("RemoveEffectFromOwner", "EffectClass", "GE_Seq"));
+            Assert.That(gc.TryActivateAbilityByName("GA_Hold"), Is.True);
+            var log = new List<EffectEventKind>();
+            gc.Effects.OnEffectEvent += e => log.Add(e.Kind);
+
+            gc.RequestDestroy();
+
+            Assert.That(log, Has.No.Member(EffectEventKind.Applied), "a waiting instance never starts");
+            Assert.That(log, Is.EqualTo(new[] { EffectEventKind.Removed, EffectEventKind.Removed }));
+        }
+
+        [Test]
+        public void TheObservers_AreReleasedOnceTheCleanupNotificationsAreDelivered()
+        {
+            var gc = Controller("Health", 100f);
+            gc.ApplyEffect(Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed"));
+            var effects = new List<EffectEventKind>();
+            var attempts = new List<ActivationEvent>();
+            var tags = 0;
+            gc.Effects.OnEffectEvent += e => effects.Add(e.Kind);
+            gc.OnActivationAttempt += (attempt, e) => attempts.Add(e);
+            gc.OwnedTags.OnTagChanged += (tag, present) => tags++;
+
+            gc.RequestDestroy();
+            gc.BeginActivation("late", "Missing");
+            gc.ApplyEffect(Effect("Late", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(1f)));
+
+            Assert.That(effects, Is.EqualTo(new[] { EffectEventKind.Removed }), "the cleanup's events, and none after");
+            Assert.That(tags, Is.EqualTo(1));
+            Assert.That(attempts, Is.Empty, "no event is dispatched for a destroyed GC");
+        }
+
+        [Test]
+        public void GeneratedRegionInstances_AreRemovedInTheOrderTheRegionsAreDeclared()
+        {
+            var gc = Controller("Health", 1f);
+            var world = new Jbltx.Ugas.Spatial.UgasSpatialWorld();
+            world.Register(gc);
+            var firstDef = ScriptableObject.CreateInstance<RegionDefinition>();
+            var secondDef = ScriptableObject.CreateInstance<RegionDefinition>();
+            _spawned.Add(firstDef);
+            _spawned.Add(secondDef);
+            firstDef.Populate("First", RegionShape.Sphere, 5f, new List<string> { "Zone.First" });
+            secondDef.Populate("Second", RegionShape.Sphere, 5f, new List<string> { "Zone.Second" });
+            var first = world.AddRegion(firstDef, new Vector3(0, 0, 100));
+            world.AddRegion(secondDef, Vector3.zero);
+            world.Tick();
+            first.Origin = Vector3.zero;
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("Zone.First") && gc.OwnedTags.HasTag("Zone.Second"), Is.True);
+            var removed = new List<int>();
+            gc.OwnedTags.OnTagChanged += (tag, present) => { if (!present) removed.Add(tag.Id); };
+
+            gc.RequestDestroy();
+
+            var registry = gc.OwnedTags.Registry;
+            Assert.That(removed, Is.EqualTo(new[] { registry.Find("Zone.First").Id, registry.Find("Zone.Second").Id }));
+        }
 }
 }

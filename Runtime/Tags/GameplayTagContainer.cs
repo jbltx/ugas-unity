@@ -26,6 +26,9 @@ namespace Jbltx.Ugas.Tags
         /// <summary>Raised when an explicit tag transitions present↔absent. (tag, isPresent).</summary>
         public event Action<GameplayTag, bool> OnTagChanged;
 
+        // §4.3 step 6: the owner was destroyed and its observers are released.
+        internal void ReleaseObservers() => OnTagChanged = null;
+
         // The owner's notification gate: a controller transaction holds tag-change notifications with its
         // other callbacks (§8.4/§8.8), so no subscriber runs mid-commit. Null delivers them at once.
         internal Action<Action> Dispatch;
