@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -344,6 +345,87 @@ namespace Jbltx.Ugas.Tests.Editor
             var echo = Effect("Echo", DurationPolicy.Infinite, Mod("Charisma", "Charisma", MagnitudeSource.Source));
             Assert.That(a.ApplyEffect(echo, 1, b, null), Is.Not.Null, "skipped modifier on a");
             Assert.That(b.ApplyEffect(echo, 1, a, null), Is.Not.Null, "a.Charisma is not modified, so no cycle");
+        }
+
+        // §14.4, §14.4.1: a record standing for an infinite effect self-applied on `gc`, with no handle (the restore
+        // gives it one).
+        private static ActiveEffectRecord Record(GameplayEffectDefinition effect, UgasController gc, bool other = false,
+            Dictionary<string, float> lastValues = null) =>
+            new ActiveEffectRecord
+            {
+                Effect = effect, Level = 1, InstanceCount = 1, Source = gc,
+                InstigatorIsOther = other, SourceLastValues = lastValues,
+            };
+
+        [Test]
+        public void Restore_RecordsThatTogetherFormACycle_AreRefused_AndChangeNothing()
+        {
+            // E69: Derive stands; the document holds Derive and Feedback, each valid alone, a cycle together.
+            var gc = Controller(Attr("Strength", 10f), Attr("Might", 0f));
+            var derive = Effect("Derive", DurationPolicy.Infinite, Mod("Might", "Strength", MagnitudeSource.Target));
+            var feedback = Effect("Feedback", DurationPolicy.Infinite, Mod("Strength", "Might", MagnitudeSource.Target));
+            gc.ApplyEffect(derive);
+            var snapshot = gc.CaptureSnapshot();
+            snapshot.ActiveEffects.Clear();
+            snapshot.ActiveEffects.Add(Record(derive, gc));
+            snapshot.ActiveEffects.Add(Record(feedback, gc));
+
+            var refused = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snapshot));
+            Assert.That(refused.Reason, Is.EqualTo("dependency-cycle"));
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.GetCurrentValue("Might"), Is.EqualTo(10f).Within(1e-4f));
+
+            gc.ApplyEffect(Effect("Train", DurationPolicy.Instant, Flat("Strength", 5f)));
+            Assert.That(gc.GetCurrentValue("Might"), Is.EqualTo(15f).Within(1e-4f), "the standing Derive still follows Strength");
+        }
+
+        [Test]
+        public void Restore_TheRecordsItReplacesNoLongerCount()
+        {
+            // Derive stands; a document holding only Feedback replaces it, so no cycle stands after the restore.
+            var gc = Controller(Attr("Strength", 10f), Attr("Might", 0f));
+            gc.ApplyEffect(Effect("Derive", DurationPolicy.Infinite, Mod("Might", "Strength", MagnitudeSource.Target)));
+            var snapshot = gc.CaptureSnapshot();
+            snapshot.ActiveEffects.Clear();
+            snapshot.ActiveEffects.Add(Record(Effect("Feedback", DurationPolicy.Infinite, Mod("Strength", "Might", MagnitudeSource.Target)), gc));
+
+            gc.RestoreSnapshot(snapshot);
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(gc.GetCurrentValue("Strength"), Is.EqualTo(10f).Within(1e-4f));
+        }
+
+        [Test]
+        public void Restore_ACycleThroughAnotherControllersStandingRecord_IsRefused()
+        {
+            // a's Might reads b's Strength (Lend on a by b stands); b's document has Borrow reading a's Might.
+            var a = Controller(Attr("Strength", 10f), Attr("Might", 0f));
+            var b = Controller(Attr("Strength", 10f), Attr("Might", 0f));
+            a.ApplyEffect(Effect("Lend", DurationPolicy.Infinite, Mod("Might", "Strength", MagnitudeSource.Source)), 1, b, null);
+            var snapshot = b.CaptureSnapshot();
+            snapshot.ActiveEffects.Add(Record(Effect("Borrow", DurationPolicy.Infinite, Mod("Strength", "Might", MagnitudeSource.Source)), a,
+                other: true, lastValues: new Dictionary<string, float> { ["Might"] = 10f }));
+
+            var refused = Assert.Throws<SnapshotRefusedException>(() => b.RestoreSnapshot(snapshot));
+            Assert.That(refused.Reason, Is.EqualTo("dependency-cycle"));
+            Assert.That(b.Effects.ActiveEffects.Count, Is.EqualTo(0));
+            Assert.That(a.GetCurrentValue("Might"), Is.EqualTo(10f).Within(1e-4f));
+        }
+
+        [Test]
+        public void Restore_AFrozenMagnitudeIsNoDependency()
+        {
+            var gc = Controller(Attr("Strength", 10f), Attr("Might", 0f));
+            gc.ApplyEffect(Effect("Derive", DurationPolicy.Infinite, Mod("Might", "Strength", MagnitudeSource.Target)));
+            var snapshot = gc.CaptureSnapshot();
+            var feedback = Record(Effect("Feedback", DurationPolicy.Infinite, Mod("Strength", "Might", MagnitudeSource.Target)), gc);
+            feedback.CapturedMagnitudes = new[] { 3f };
+            feedback.ActivationOrder = snapshot.ActiveEffects[0].ActivationOrder + 1;
+            snapshot.ActiveEffects.Add(feedback);
+
+            gc.RestoreSnapshot(snapshot);
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(2));
         }
     }
 }
