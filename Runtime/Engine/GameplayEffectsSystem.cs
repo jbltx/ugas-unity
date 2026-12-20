@@ -404,7 +404,11 @@ namespace Jbltx.Ugas.Runtime
 
         internal void EndOp()
         {
-            if (CloseOp()) FlushHeld();
+            if (!CloseOp()) return;
+            // A subscriber may move the controller to another world during the flush: the requests stay in this one.
+            var world = World;
+            try { FlushHeld(); }
+            finally { world?.DrainDestructions(); }
         }
 
         // Closes one level of the operation. True when this closed the last level and the held events are now
@@ -615,6 +619,14 @@ namespace Jbltx.Ugas.Runtime
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
         internal UgasController Gate => _runtime as UgasController;
 
+        // §4.3, §14.4.1: a restore into a destroyed GC is refused and changes nothing.
+        private void ThrowIfDestroyed(string operation)
+        {
+            var gc = Gate;
+            if (!(gc is null) && gc.IsDestroyed)
+                throw new SnapshotRefusedException("unknown-reference", operation + " into a destroyed controller (§4.3).");
+        }
+
         // §14.3.2: every path that makes an instance active or queued (apply, merge, RestoreActive, RestoreQueued;
         // promotion moves an instance already tracked) registers its source here, so the source keeps its values
         // for this owner when destroyed even if no recalculation reads it first.
@@ -658,13 +670,15 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null, ApplyContext context = default)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
+            instance = 0;
+            if (Gate is not null && Gate.RefusesApplication(effect, source, context)) return null;
             // The context is this application's: a nested application a callback makes has its own, and this one's is
             // back once that returns.
             var outer = _context;
             // §9.5 rule 3: an application of an effect with an execution holds a stream. The controller draws it before
             // the tests of §9.1; an application made on this system directly draws it here, from the target's
             // controller stream.
-            if (effect.HasExecution && !context.Seeded && Gate != null)
+            if (effect.HasExecution && !context.Seeded && Gate is not null)
             {
                 context.Stream = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                 context.Seeded = true;
@@ -776,6 +790,89 @@ namespace Jbltx.Ugas.Runtime
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
             return first;
+        }
+
+        /// <summary>
+        /// §4.3 step 3: removes every instance on this GC as instances removed together (§9.6 rule 5): the waiting ones
+        /// in the order they were applied, so none starts, then the running ones in the order they became active, then
+        /// the generated ones (§9.7) in a fixed order: a region's GrantedTags instances, then <paramref name="betweenGenerated"/>
+        /// (the loose tags), then the rest (the OwnedTags instance). Each is an ordinary removal with its events. A
+        /// throwing callback does not stop the removals: the first failure is rethrown once every instance is done.
+        /// </summary>
+        // Set from the start of the owning GC's destruction (§4.3): a queued RunInSequence instance is never promoted.
+        internal bool SuppressPromotion;
+
+        // §4.3 step 6: the observers have received the cleanup's events; nothing is dispatched to them afterwards.
+        internal void ReleaseObservers()
+        {
+            OnEffectExecuted = null;
+            OnEffectEvent = null;
+            OnCue = null;
+        }
+
+        internal void RemoveAllForDestroy(Action betweenGenerated, IReadOnlyList<GameplayEffectDefinition> regionOrder = null)
+        {
+            BeginOp();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            try
+            {
+                var set = new List<ActiveGameplayEffect>(_pending);
+                var running = new List<ActiveGameplayEffect>();
+                var region = new List<ActiveGameplayEffect>();
+                var generated = new List<ActiveGameplayEffect>();
+                for (int i = 0; i < _active.Count; i++)
+                {
+                    var a = _active[i];
+                    if (!a.IsDerived) running.Add(a);
+                    else if (a.Definition.name == RegionGeneratedName) region.Add(a);
+                    else generated.Add(a);
+                }
+                running.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+                // A region's instance goes in the order the regions are declared (§17.4), not the order they were entered.
+                int RegionRank(ActiveGameplayEffect a)
+                {
+                    int r = -1;
+                    if (regionOrder != null) for (int i = 0; i < regionOrder.Count && r < 0; i++) if (regionOrder[i] == a.Definition) r = i;
+                    return r < 0 ? int.MaxValue : r;
+                }
+                region.Sort((a, b) =>
+                {
+                    int c = RegionRank(a).CompareTo(RegionRank(b));
+                    return c != 0 ? c : a.ActivationOrder.CompareTo(b.ActivationOrder);
+                });
+                generated.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+                set.AddRange(running);
+                set.AddRange(region);
+                RemoveForDestroy(set, ref first);
+                try { betweenGenerated?.Invoke(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                RemoveForDestroy(generated, ref first);
+            }
+            finally
+            {
+                try { EndOp(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
+        internal const string RegionGeneratedName = "GE_Generated_RegionGrantedTags";
+
+        private void RemoveForDestroy(List<ActiveGameplayEffect> set, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            var serials = new long[set.Count];
+            for (int i = 0; i < set.Count; i++) serials[i] = set[i].Serial;
+            for (int i = 0; i < set.Count; i++)
+            {
+                var a = set[i];
+                if (a.Serial != serials[i] || (!_active.Contains(a) && !_pending.Contains(a))) continue;
+                bool removed = false;
+                try { removed = RemoveEffectCore(a.Handle); }
+                catch (Exception e) { removed = true; first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (!removed) continue;
+                try { AfterEvent(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
         }
 
         private static bool MatchesRemoval(GameplayEffectDefinition effect, GameplayEffectDefinition applying, IReadOnlyList<string> listed)
@@ -1171,7 +1268,7 @@ namespace Jbltx.Ugas.Runtime
         {
             // §8.8.3/§9.5: mid-commit a removal is queued until the commit settles (a rollback cannot restore a
             // returned record); true when the handle is live now.
-            if (Gate != null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
+            if (Gate is not null && Gate.DeferWhileCommitting(() => RemoveEffect(handle))) return IsLive(handle);
             BeginOp();
             try
             {
@@ -1363,6 +1460,7 @@ namespace Jbltx.Ugas.Runtime
             Jbltx.Ugas.Prediction.UgasRandom? stream = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
+            ThrowIfDestroyed(nameof(RestoreActive));
             if (effect == null) return;
             TrackLateSource(effect, source);
             ClaimRestoredHandle(handle);
@@ -1445,7 +1543,7 @@ namespace Jbltx.Ugas.Runtime
                 a.StreamValue = st;
                 a.HasStreamValue = true;
             }
-            else if (Gate != null)
+            else if (Gate is not null)
             {
                 a.StreamValue = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                 a.HasStreamValue = true;
@@ -1462,6 +1560,7 @@ namespace Jbltx.Ugas.Runtime
             float[] captured = null, int handle = 0, Jbltx.Ugas.Prediction.UgasRandom? stream = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
+            ThrowIfDestroyed(nameof(RestoreQueued));
             if (effect == null) return;
             TrackLateSource(effect, source);
             ClaimRestoredHandle(handle);
@@ -1872,6 +1971,8 @@ namespace Jbltx.Ugas.Runtime
         {
             double at = start.Value;
             handle = 0;
+            // §4.3: from the start of a destruction no waiting instance starts; step 3 removes the queue.
+            if (SuppressPromotion) return false;
             int p = _pending.FindIndex(e => e.Definition == def);
             if (p < 0) return false;
             var next = _pending[p];
@@ -1954,6 +2055,9 @@ namespace Jbltx.Ugas.Runtime
             // §9.5 rule 1: every magnitude is evaluated and every calculation runs before anything of this execution is
             // written, so a calculation sees the values from before it.
             var mods = effect.Modifiers;
+            // §9.4.2, §4.3 step 2: an instigator destroyed since the application is read through the values it had then.
+            IUgasRuntime magnitudeSource = holder != null && holder.KeptSourceValues != null && source is UgasController gone && !gone.Exists
+                ? new KeptSourceValues(holder.KeptSourceValues) : source;
             var ops = new List<(string Attribute, ModifierOp Operation, float Magnitude)>(mods.Count + 1);
             for (int i = 0; i < mods.Count; i++)
             {
@@ -1963,7 +2067,7 @@ namespace Jbltx.Ugas.Runtime
                 // (aggregated in RecalculateAttributes): it is NOT written to the base, including on the periodic
                 // ticks of a periodic durational effect, or it would count twice and compound each tick.
                 if (mod.Operation == ModifierOp.Multiply && effect.DurationPolicy != DurationPolicy.Instant) continue;
-                ops.Add((mod.Attribute, mod.Operation, _runtime.ResolveMagnitude(mod.Magnitude, level, source, setByCaller)));
+                ops.Add((mod.Attribute, mod.Operation, _runtime.ResolveMagnitude(mod.Magnitude, level, magnitudeSource, setByCaller)));
             }
 
             // §9.6: run the effect's custom execution calculation, if any, with source/target and the effect stream
@@ -2025,14 +2129,14 @@ namespace Jbltx.Ugas.Runtime
         {
             if (holder != null)
             {
-                if (!holder.HasStreamValue && Gate != null)
+                if (!holder.HasStreamValue && Gate is not null)
                 {
                     holder.StreamValue = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                     holder.HasStreamValue = true;
                 }
                 return holder.StreamValue;
             }
-            if (!_context.Seeded && Gate != null)
+            if (!_context.Seeded && Gate is not null)
             {
                 _context.Stream = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                 _context.Seeded = true;

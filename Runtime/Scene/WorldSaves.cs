@@ -176,7 +176,8 @@ namespace Jbltx.Ugas.Scene
             alive = new List<Entry>();
             foreach (var e in _entries)
             {
-                if (e.Gc == null)
+                // A GC a destruction request ended (§4.3) is gone from the world even while its GameObject stays.
+                if (e.Gc == null || e.Gc.IsDestroyed)
                 {
                     // Destroyed: no longer in the world, but the last one to go tells which clock the world was on
                     // then, wherever UgasWorld.Add had moved the instances since the last capture.
@@ -379,6 +380,9 @@ namespace Jbltx.Ugas.Scene
             var regions = new List<SpatialRegion>(current.Regions);
             var ending = new List<UgasController>();
             foreach (var gc in instances) if (gc != null) ending.Add(gc);
+            // §14.6: every old GC ends at the load call, silently, before any listener runs; a destruction request a
+            // release listener makes then does nothing, and Unity's later teardown of it does nothing either (§4.3).
+            foreach (var gc in ending) Committed(gc.EndForWorldLoad);
             foreach (var gc in instances) Committed(() => players?.Release(gc));
             foreach (var gc in ending)
             {

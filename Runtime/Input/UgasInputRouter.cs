@@ -62,7 +62,7 @@ namespace Jbltx.Ugas.Input
             get
             {
                 if (_players != null) return _players.GetControlled(_playerIndex);
-                return _owner ? _owner : null;
+                return !(_owner is null) && !_owner.IsDestroyed ? _owner : null;
             }
         }
 

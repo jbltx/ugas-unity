@@ -154,9 +154,9 @@ namespace Jbltx.Ugas.Spatial
             for (int i = 0; i < perceptions.Length; i++)
             {
                 // Skip a perception removed mid-tick (by an earlier observer's tag callback) or whose
-                // observer was destroyed: it must not grant awareness tags after removal.
+                // observer was destroyed (by Unity or by a §4.3 request): it must not grant awareness tags after removal.
                 var perception = perceptions[i];
-                if (!perception.Observer || !_perceptions.Contains(perception)) continue;
+                if (!perception.Observer || perception.Observer.IsDestroyed || !_perceptions.Contains(perception)) continue;
                 try { perception.Evaluate(_provider); }
                 catch (System.Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }

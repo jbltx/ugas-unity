@@ -69,8 +69,11 @@ namespace Jbltx.Ugas.Spatial
             Origin = origin;
             if (definition.GrantedTags.Count > 0)
                 _grantedTagsEffect = GameplayEffectDefinition.CreateGenerated(
-                    "GE_Generated_RegionGrantedTags", new List<string>(definition.GrantedTags));
+                    Jbltx.Ugas.Runtime.GameplayEffectsSystem.RegionGeneratedName, new List<string>(definition.GrantedTags));
         }
+
+        // The generated GrantedTags effect this region applies to its members, or null when it grants no tag.
+        internal Jbltx.Ugas.Definitions.GameplayEffectDefinition GrantedTagsEffect => _grantedTagsEffect;
 
         /// <summary>The definition this region was placed from.</summary>
         public RegionDefinition Definition => _definition;
@@ -124,7 +127,7 @@ namespace Jbltx.Ugas.Spatial
             for (int i = 0; i < _hits.Count && !_released; i++)
             {
                 var gc = _hits[i];
-                if (gc == null) continue; // destroyed by a handler earlier this tick
+                if (gc == null || gc.IsDestroyed) continue; // destroyed by a handler earlier this tick (§4.3)
                 // A tick from a callback of a restore on this GC would apply effects the restore then discards with the
                 // membership it replaces (§14.4 step 4): the GC is not entered now, and enters at a later evaluation.
                 if (gc.IsRestoring || !_occupants.Add(gc)) continue;

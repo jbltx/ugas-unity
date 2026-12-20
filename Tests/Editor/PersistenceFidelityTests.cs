@@ -268,27 +268,21 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
         }
 
-        // An application whose instigator was already destroyed keeps that instigator's values from its destruction,
-        // so the runtime's own capture loads.
+        // §4.3, §9.1: the host's teardown is a destruction request, so an application in the name of a GC it
+        // destroyed fails and the target holds nothing to capture.
         [Test]
-        public void Capture_OfAnApplicationFromAnAlreadyDestroyedSource_KeepsItsValues()
+        public void Capture_OfAnApplicationFromAnAlreadyDestroyedSource_HasNoRecord()
         {
             var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
             var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
             Kill(bard);
-            ally.ApplyEffect(Anthem(), 1, bard);
+            Assert.That(ally.ApplyEffect(Anthem(), 1, bard), Is.Null);
 
-            var snap = ally.CaptureSnapshot();
-            var record = snap.ActiveEffects[0];
-            Assert.That(record.InstigatorIsOther, Is.True);
-            Assert.That(record.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
-            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f));
-            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
-            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+            Assert.That(ally.CaptureSnapshot().ActiveEffects, Is.Empty);
         }
 
-        // A merge from another already-destroyed source replaces the kept values of the first one, so the capture
-        // keeps the values the instance now reads.
+        // A merge from another already-destroyed source is refused (§4.3), so the capture keeps the values of the first
+        // source, the ones the instance still reads.
         [Test]
         public void Capture_AfterAMergeFromAnotherDestroyedSource_KeepsTheNewSourcesValues()
         {
@@ -313,26 +307,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             var record = ally.CaptureSnapshot().ActiveEffects.Find(r => r.Effect == e);
             Assert.That(record.SourceLastValues, Is.Not.Null);
-            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(99f).Within(1e-4f), "the merged source's values, not the first one's");
-        }
-
-        // An already-destroyed source that never had the attribute reads zero; the capture keeps that zero, so the
-        // runtime's own snapshot loads.
-        [Test]
-        public void Capture_OfAnAlreadyDestroyedSourceWithoutTheAttribute_KeepsAZeroRead()
-        {
-            var bard = Controller(Set("Bard", Stat("Wisdom", 5f)));
-            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
-            Kill(bard);
-            ally.ApplyEffect(Anthem(), 1, bard);
-
-            var snap = ally.CaptureSnapshot();
-            var record = snap.ActiveEffects[0];
-            Assert.That(record.SourceLastValues, Is.Not.Null);
-            Assert.That(record.SourceLastValues.ContainsKey("Charisma"), Is.True, "the zero read is kept");
-            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(0f));
-            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
-            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f), "the first source's values: the second application was refused");
         }
 
         // An instance from another GC with no late Source reads, restored after that GC is gone, has no instigator:

@@ -324,24 +324,33 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>Active → Ending → Granted.</summary>
-        public void EndAbility()
-        {
-            // Mid-commit (§8.8.3) an end is queued until the commit settles, like every lifecycle request.
-            if (Runtime is UgasController gc && gc.DeferWhileCommitting(EndAbility)) return;
-            if (State != AbilityState.Active) return;
-            State = AbilityState.Ending;
-            OnEnd(false);
-            FinishEnding();
-        }
+        public void EndAbility() => End(false);
 
         /// <summary>Active → Ending → Granted (cancellation).</summary>
-        public void CancelAbility()
+        public void CancelAbility() => End(true);
+
+        private void End(bool cancelled)
         {
-            if (Runtime is UgasController gc && gc.DeferWhileCommitting(CancelAbility)) return;
+            var gc = Runtime as UgasController;
+            // Mid-commit (§8.8.3) an end is queued until the commit settles, like every lifecycle request.
+            if (gc is not null && gc.DeferWhileCommitting(cancelled ? CancelAbility : EndAbility)) return;
             if (State != AbilityState.Active) return;
+            // §4.3: the whole end is one operation of the controller, so a destruction a cleanup task's callback
+            // requests is carried out once every cleanup task has run.
+            if (gc is not null) gc.RunAbilityEnd(() => RunEnd(cancelled));
+            else RunEnd(cancelled);
+        }
+
+        private void RunEnd(bool cancelled)
+        {
             State = AbilityState.Ending;
-            OnEnd(true);
-            FinishEnding();
+            // A throwing cleanup task or callback does not leave the ability Ending: the end finishes, then it is rethrown.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+            try { OnEnd(cancelled); }
+            catch (Exception e) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            try { FinishEnding(); }
+            catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            fail?.Throw();
         }
 
         private void FinishEnding()
@@ -530,6 +539,15 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Called when ending: cancels any in-flight tasks. <paramref name="cancelled"/> distinguishes cancel from normal end.</summary>
         protected virtual void OnEnd(bool cancelled)
         {
+            // §10.5, §10.7: an end before the sequence is done (a cancel, or EndAbility partway) skips every task after the
+            // waiting one except cleanup tasks (RemoveEffectFromOwner), which still run in declaration order before the
+            // owned tags are removed and the end handler runs.
+            List<IAbilityTask> cleanup = null;
+            if (_currentTaskIndex >= 0)
+                for (int i = _currentTaskIndex + 1; i < _runningTasks.Count; i++)
+                    if (_runningTasks[i] is RemoveEffectFromOwnerTask && _runningTasks[i].State != AbilityTaskState.Active
+                        && _runningTasks[i].State != AbilityTaskState.Completed)
+                        (cleanup ??= new List<IAbilityTask>()).Add(_runningTasks[i]);
             for (int i = 0; i < _runningTasks.Count; i++)
             {
                 var task = _runningTasks[i];
@@ -538,6 +556,15 @@ namespace Jbltx.Ugas.Runtime
             }
             _runningTasks.Clear();
             _currentTaskIndex = -1;
+            if (cleanup == null) return;
+            // Every cleanup task runs even when one throws: the first failure is rethrown once all are done.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            foreach (var task in cleanup)
+            {
+                try { task.Activate(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         private static void Resolve(GameplayTagRegistryRuntime registry, IReadOnlyList<string> names, List<GameplayTag> into)

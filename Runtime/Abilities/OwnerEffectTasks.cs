@@ -62,7 +62,8 @@ namespace Jbltx.Ugas.Abilities
 
         protected override void OnActivate()
         {
-            try { if (_owner != null) _owner.RemoveEffectByName(_effectName); }
+            // Reference check: a cleanup task runs during a §4.3 cleanup after the host destroyed the GameObject.
+            try { if (!(_owner is null)) _owner.RemoveEffectByName(_effectName); }
             finally { Complete(); }
         }
     }

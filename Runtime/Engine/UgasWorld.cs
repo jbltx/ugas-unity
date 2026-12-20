@@ -214,7 +214,105 @@ namespace Jbltx.Ugas.Runtime
             if (staged._nextWaitOrder > _nextWaitOrder) _nextWaitOrder = staged._nextWaitOrder;
         }
 
+        // §4.3: the destruction requests of this world, in the order they were made. Each takes its place when it is
+        // made, even while its GC's own transaction or notification drain must finish first; a request made while the
+        // queue is being carried out goes after the ones already in it.
+        private readonly List<UgasController> _destructions = new List<UgasController>();
+        // Set while a cleanup runs: a request made then is queued, never carried out inside it.
+        private bool _destroying;
+        // Set while an outermost AdvanceEffects or CloseInstant processes instants: each event's settle point drains.
+        private bool _outermostInstants;
+
+        internal bool Busy => OperationInProgress || InWaitContinuation;
+
+        internal void RequestDestruction(UgasController gc)
+        {
+            _destructions.Add(gc);
+            DrainDestructions();
+        }
+
+        // Carries out the queued destructions, in order, when no operation is open; stops at one whose GC has not
+        // settled yet (its transaction drains this queue once it has). Throws the first failure once the queue ran.
+        internal void DrainDestructions()
+        {
+            if (Busy) return;
+            DrainDestructionsCore();
+        }
+
+        private void DrainDestructionsCore()
+        {
+            if (_destroying || _destructions.Count == 0) return;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            _destroying = true;
+            try
+            {
+                while (_destructions.Count > 0 && _destructions[0].ReadyForDestruction)
+                {
+                    var gc = _destructions[0];
+                    _destructions.RemoveAt(0);
+                    // A GC that moved to another world while its request was queued is guarded there too: a clock
+                    // call a cleanup callback makes on that world waits for the cleanup as well.
+                    var current = gc.World;
+                    bool guardCurrent = current != this && !current._destroying;
+                    if (guardCurrent) current._destroying = true;
+                    try { gc.CarryOutDestruction(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    finally { if (guardCurrent) current._destroying = false; }
+                    if (guardCurrent) current.RunDeferredPastCleanup(ref first);
+                }
+            }
+            finally { _destroying = false; }
+            RunDeferredPastCleanup(ref first);
+            first?.Throw();
+        }
+
+        // The clock calls a cleanup callback made run now that the cleanup is done, never inside it.
+        private void RunDeferredPastCleanup(ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            if (_afterCleanup == null || _afterCleanup.Count == 0) return;
+            var deferred = _afterCleanup.ToArray();
+            _afterCleanup.Clear();
+            foreach (var call in deferred)
+            {
+                try { call(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+        }
+
+        // Tick, AdvanceEffects and CloseInstant called from a cleanup callback (§4.3): processing an instant then could
+        // run an execution of the GC being destroyed, so the call waits for the cleanup to finish.
+        private List<Action> _afterCleanup;
+
+        private bool DeferPastCleanup(Action call)
+        {
+            (_afterCleanup ??= new List<Action>()).Add(call);
+            return true;
+        }
+
+        private bool DeferTickPastCleanup(float deltaSeconds) => DeferPastCleanup(() => Tick(deltaSeconds));
+        private bool DeferAdvancePastCleanup(float deltaSeconds) => DeferPastCleanup(() => AdvanceEffects(deltaSeconds));
+
+        // The settle point of a due event of the outermost instant processing (§4.3: the periodic execution, the expiry
+        // or the wait being processed is the outermost operation). The cleanup's own settled events flush after it.
+        private void DrainDestructionsAtSettle()
+        {
+            if (!_outermostInstants || _instantDepth != 1) return;
+            // A cleanup's settled notifications may request more destructions: they are carried out here too, before
+            // the instant goes on. Each pass carries out at least the ready head, so the loop ends.
+            while (!_destroying && _destructions.Count > 0 && _destructions[0].ReadyForDestruction)
+            {
+                try { DrainDestructionsCore(); }
+                finally { FlushSettled(); }
+            }
+        }
+
         private void DrainDeparting()
+        {
+            try { DrainDepartingCore(); }
+            finally { DrainDestructions(); }
+        }
+
+        private void DrainDepartingCore()
         {
             if (_departing.Count == 0 || OperationInProgress || InWaitContinuation) return;
             var pending = _departing.ToArray();
@@ -273,6 +371,7 @@ namespace Jbltx.Ugas.Runtime
         public void Tick(float deltaSeconds)
         {
             if (AnyCommitting() && DeferTick(deltaSeconds)) return;
+            if (_destroying && DeferTickPastCleanup(deltaSeconds)) return;
             AdvanceEffects(deltaSeconds);
             var members = _memberArray;
             for (int i = 0; i < members.Length; i++)
@@ -300,10 +399,13 @@ namespace Jbltx.Ugas.Runtime
         public void AdvanceEffects(float deltaSeconds)
         {
             if (AnyCommitting() && DeferAdvanceEffects(deltaSeconds)) return;
+            if (_destroying && DeferAdvancePastCleanup(deltaSeconds)) return;
             DrainDeparting();
             if (deltaSeconds > 0f && OperationInProgress)
                 throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
+            bool outermost = !Busy && !_outermostInstants;
             var members = BeginAll();
+            if (outermost) _outermostInstants = true;
             try
             {
                 if (WaitDepth > 0 && deltaSeconds <= 0f) return; // see CloseInstant
@@ -332,7 +434,11 @@ namespace Jbltx.Ugas.Runtime
                     if (!completed) { _clockSum = Now; _clockComp = 0.0; }
                 }
             }
-            finally { EndAll(members); DrainDeparting(); }
+            finally
+            {
+                if (outermost) _outermostInstants = false;
+                try { EndAll(members); } finally { DrainDeparting(); }
+            }
         }
 
         /// <summary>
@@ -343,6 +449,7 @@ namespace Jbltx.Ugas.Runtime
         {
             CloseInstantCalls++;
             if (AnyCommitting() && DeferWhileCommitting(CloseInstant)) return;
+            if (_destroying && DeferPastCleanup(CloseInstant)) return;
             // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
             // here would let later waits and executions overtake the rest of this wait's task chain.
             if (WaitDepth > 0) return;
@@ -353,9 +460,15 @@ namespace Jbltx.Ugas.Runtime
             {
                 if (pass >= MaxCloseInstantPasses)
                     throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
+                bool outermost = !Busy && !_outermostInstants;
                 var members = BeginAll();
+                if (outermost) _outermostInstants = true;
                 try { ProcessInstant(Now, double.PositiveInfinity); }
-                finally { EndAll(members); DrainDeparting(); }
+                finally
+                {
+                    if (outermost) _outermostInstants = false;
+                    try { EndAll(members); } finally { DrainDeparting(); }
+                }
                 // Inside an outer operation or flush, the outer one drains the rest.
                 if (_advancing || AnyOpenOrFlushing() || !AnyDueAt(Now)) return;
             }
@@ -440,6 +553,7 @@ namespace Jbltx.Ugas.Runtime
                     try { if (!due[k].System.Departed) due[k].System.RunExecution(due[k].Serial, t, target); }
                     catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
+                    DrainDestructionsAtSettle();
                 }
 
                 due.Clear();
@@ -450,6 +564,7 @@ namespace Jbltx.Ugas.Runtime
                     try { if (!due[k].System.Departed) due[k].System.RunExpiry(due[k].Serial, t, target); }
                     catch { FlushSettledAfterFailure(); throw; }
                     FlushSettled();
+                    DrainDestructionsAtSettle();
                 }
             }
             finally { due.Clear(); _scratchPool.Push(due); _instantDepth--; }
@@ -495,6 +610,7 @@ namespace Jbltx.Ugas.Runtime
                 try { first.RunFirstDueWait(t, target); }
                 catch { FlushSettledAfterFailure(); throw; }
                 FlushSettled();
+                DrainDestructionsAtSettle();
             }
         }
     }

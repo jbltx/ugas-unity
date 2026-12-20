@@ -407,12 +407,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                         else if (entry.Destroy != null)
                         {
-                            // §4.3 RequestDestroy: the runtime has no destruction call that leaves the controller's final
-                            // state readable and rejects later calls. The GameObject is destroyed, so the controller no
-                            // longer exists for the instances it instigated (§4.3, §9.2 rule 4); its own state stays as
-                            // it was.
-                            Note(world, $"`destroy` {entry.Destroy} (no §4.3 destruction request: the GameObject is destroyed)");
-                            Object.DestroyImmediate(Of(entry.Destroy).Gc.gameObject);
+                            // §4.3: the title's destruction request. The GameObject stays, so the destroyed GC's state
+                            // (no effect, grant or tag; its Base Values) stays readable.
+                            Of(entry.Destroy).Gc.RequestDestroy();
                         }
                         else if (entry.Grant != null)
                         {
@@ -499,7 +496,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 : actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level);
                             handles[entry.Index] = instance != null ? instance.Handle : (int?)null;
                             appliedTo[entry.Index] = actor.Gc;
-                            RecordOutcome(s, observations, entry, actor.Events, first);
+                            RecordOutcome(s, observations, entry, actor.Events, first, actor.Gc.IsDestroyed);
                         }
                         Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
                     }
@@ -830,7 +827,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         }
 
         // The outcome of one application is the first apply-class event that application raised.
-        private static void RecordOutcome(Scenario s, object[] observations, TimelineEntry entry, List<EffectEvent> events, int first)
+        private static void RecordOutcome(Scenario s, object[] observations, TimelineEntry entry, List<EffectEvent> events, int first,
+            bool targetDestroyed = false)
         {
             if (entry.Id == null) return;
             string outcome = null;
@@ -845,6 +843,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     case EffectEventKind.Refreshed: outcome = "refreshed"; break;
                 }
             }
+            // §4.3: an application to a destroyed GC dispatches no event; the call returns the invalid handle.
+            if (outcome == null && targetDestroyed) outcome = "rejected";
             for (int i = 0; i < s.Expect.Count; i++)
             {
                 var x = s.Expect[i];
