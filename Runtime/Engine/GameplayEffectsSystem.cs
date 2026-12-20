@@ -262,13 +262,6 @@ namespace Jbltx.Ugas.Runtime
             first?.Throw();
         }
 
-        private void RaiseCue(string tag, CueNotifyType type, int handle)
-        {
-            // Add, Remove and Execute share one ordered queue, so an Execute cannot overtake an Add still queued.
-            QueueCue(tag, type, handle);
-            DrainCues();
-        }
-
         // §12.4: a loop Add or Remove is decided at the moment its tag's count changes and queued then, so the host
         // sees each tag's notifications in the order the count produced them, whatever a callback does meanwhile.
         // Inline, the queue drains once the change that queued it is complete (a callback's own changes queue
@@ -304,15 +297,12 @@ namespace Jbltx.Ugas.Runtime
             _cueQueue.Clear();
         }
 
-        // Runs the queued loop notifications in order. Every one runs even if one throws; the first failure is
-        // rethrown once the queue is empty.
-        private void DrainCues() => DrainCuesCaptured()?.Throw();
-
         // While > 0 a removal is tearing an instance down: its Remove stays queued until its tags and grants are
         // released, so a nested operation's drain cannot deliver it early.
         private int _cueHold;
 
-        // As DrainCues, but returns the first subscriber failure instead of throwing it.
+        // Runs the queued cue notifications in order. Every one runs even if one throws; the first failure is
+        // returned, not thrown, so the caller finishes its operation's gameplay steps before rethrowing it.
         private System.Runtime.ExceptionServices.ExceptionDispatchInfo DrainCuesCaptured()
         {
             if (_drainingCues || _cueHold > 0) return null;
@@ -617,8 +607,9 @@ namespace Jbltx.Ugas.Runtime
 
             if (effect.DurationPolicy == DurationPolicy.Instant)
             {
-                Execute(effect, level, source, setByCaller);
+                var execFail = Execute(effect, level, source, setByCaller);
                 Emit(EffectEventKind.Applied, effect, 0, Now);
+                execFail?.Throw();
                 return null;
             }
 
@@ -841,8 +832,9 @@ namespace Jbltx.Ugas.Runtime
                 // Values the execution on application reads.
                 _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, effect, active.Handle, Now);
-                Execute(effect, level, source, setByCaller);
+                var execFail = Execute(effect, level, source, setByCaller);
                 active.ExecutionCount++;
+                cueFail ??= execFail;
             }
 
             _runtime.RecalculateAttributes();
@@ -1353,8 +1345,12 @@ namespace Jbltx.Ugas.Runtime
             active.ExecutionCount++;
             // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
             Emit(EffectEventKind.Executed, active.Definition, active.Handle, dueAt);
-            Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
-            AfterEvent();
+            var execFail = Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
+            if (execFail == null) { AfterEvent(); return; }
+            // The failure wins over one from the continuations this execution met.
+            try { AfterEvent(); }
+            catch (Exception) { }
+            execFail.Throw();
         }
 
         internal void RunExpiry(long serial, double t, double target)
@@ -1417,7 +1413,10 @@ namespace Jbltx.Ugas.Runtime
             var granted = endedDef.GrantedTags;
             try { for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]); }
             finally { _cueHold--; }
-            DrainCues();
+            // A subscriber failure here (including one a cancel callback's nested application held back) must not
+            // skip the pooling, recalculation or successor promotion below: it is rethrown once they are done.
+            var drainFail = DrainCuesCaptured();
+            grantFail ??= drainFail;
 
             Return(active);
 
@@ -1505,8 +1504,9 @@ namespace Jbltx.Ugas.Runtime
                 // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.
                 _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, def, next.Handle, at);
-                Execute(def, next.Level, next.Source);
+                var execFail = Execute(def, next.Level, next.Source);
                 next.ExecutionCount++;
+                cueFail ??= execFail;
             }
             if (cueFail != null) { _runtime.RecalculateAttributes(); cueFail.Throw(); }
             return true;
@@ -1545,7 +1545,9 @@ namespace Jbltx.Ugas.Runtime
 
         // Applies an Instant effect's modifiers to base values, then fires side effects. Source-scaled
         // magnitudes (§9.4.2) resolve against the source/instigator when one is supplied.
-        private void Execute(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+        // Returns an Execute cue subscriber's failure instead of throwing it: the caller rethrows it once its own
+        // steps are done.
+        private System.Runtime.ExceptionServices.ExceptionDispatchInfo Execute(GameplayEffectDefinition effect, int level, IUgasRuntime source,
             IReadOnlyDictionary<string, float> setByCaller = null)
         {
             var mods = effect.Modifiers;
@@ -1589,7 +1591,10 @@ namespace Jbltx.Ugas.Runtime
 
             // §12: an instant execution or a periodic tick fires burst cues.
             var cues = DistinctCues(effect);
-            for (int i = 0; i < cues.Count; i++) RaiseCue(cues[i], CueNotifyType.Execute, -1);
+            // Add, Remove and Execute share one ordered queue, so an Execute cannot overtake an Add still queued.
+            // All are queued before any is delivered, so a throwing subscriber drops none.
+            for (int i = 0; i < cues.Count; i++) QueueCue(cues[i], CueNotifyType.Execute, -1);
+            return DrainCuesCaptured();
         }
 
         private ActiveGameplayEffect Rent()

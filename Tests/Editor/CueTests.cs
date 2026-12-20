@@ -555,5 +555,52 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.Effects.ActiveEffects, Has.Count.EqualTo(1));
             Assert.That(gc.Effects.ActiveEffects[0].ExecutionCount, Is.EqualTo(1));
         }
+
+        // A throwing Add subscriber reached from a grant cancel callback does not cut the removal short: the
+        // removed instance's RunInSequence successor is still promoted, then the failure is rethrown.
+        [Test]
+        public void ThrowingAddFromGrantCancelCallback_StillPromotesTheSequenceSuccessor()
+        {
+            var gc = Actor();
+            var strike = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(strike);
+            strike.Populate("Strike", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            }, null, null);
+            var seq = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(seq);
+            seq.Populate("GE_Seq", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInSequence, 0,
+                new List<ModifierDefinition>(), null, null, new List<string>());
+            seq.SetGrantedAbilities(new List<EffectAbilityGrant> { new EffectAbilityGrant { Ability = strike } });
+            var other = Cues("GE_O", DurationPolicy.Infinite, default, "GameplayCue.Other");
+            int a = gc.ApplyEffect(seq).Handle;
+            gc.ApplyEffect(seq); // queued behind the first
+            gc.BeginActivation("A", gc.GetGrantedAbilities()[0].Handle);
+            gc.OnGameplayCue += ev => { if (ev.Type == CueNotifyType.Add) throw new System.InvalidOperationException("boom"); };
+            bool done = false;
+            gc.OnActivationAttempt += (attempt, ev) =>
+            {
+                if (done || (ev != ActivationEvent.Cancelled && ev != ActivationEvent.Ended)) return;
+                done = true;
+                gc.ApplyEffect(other);
+            };
+            Assert.Throws<System.InvalidOperationException>(() => gc.RemoveEffect(a));
+            Assert.That(done, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count(x => x.Definition == seq), Is.EqualTo(1), "successor promoted");
+        }
+
+        // A throwing Execute subscriber drops no later Execute and does not skip the execution's bookkeeping.
+        [Test]
+        public void ThrowingExecuteSubscriber_DropsNoExecute_AndCountsTheExecution()
+        {
+            var gc = Actor();
+            var sent = Record(gc);
+            gc.OnGameplayCue += ev => { if (ev.Type == CueNotifyType.Execute) throw new System.InvalidOperationException("boom"); };
+            Assert.Throws<System.InvalidOperationException>(() => gc.ApplyEffect(Cues("GE_Tick", DurationPolicy.Infinite,
+                new PeriodDefinition { Period = 1f, ExecuteOnApplication = true }, "GameplayCue.A", "GameplayCue.B")));
+            Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.A", "Add GameplayCue.B", "Execute GameplayCue.A", "Execute GameplayCue.B" }));
+            Assert.That(gc.Effects.ActiveEffects[0].ExecutionCount, Is.EqualTo(1));
+        }
     }
 }
