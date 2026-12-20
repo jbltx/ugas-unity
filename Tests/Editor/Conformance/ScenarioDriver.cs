@@ -49,6 +49,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             public void Observe(UgasController gc, Func<double> offset)
             {
                 Gc = gc;
+                // A load (§14.4, §14.6) sends no Add for the records it brings in: name them now, and drop the
+                // names of the GC this one replaces, whose handles may be reused.
+                RefreshCueEffects();
                 gc.Effects.OnEffectEvent += e =>
                 {
                     if (Gc != gc) return;
@@ -234,6 +237,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         SceneLoader.LoadWorld(save, loaded, clock, world.Configuration, name => name == world.Scene.name, Created);
                     }
                     clockOffset = at - save.Time;
+                    // The loaded records send no Add: name their cue effects for their Remove (§14.6).
+                    foreach (var l in live) if (l.Gc != null) l.RefreshCueEffects();
                 }
                 void PersistWorld(TimelineEntry entry, double at)
                 {
