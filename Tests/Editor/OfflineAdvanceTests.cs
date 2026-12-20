@@ -108,6 +108,61 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void LivePlay_AndTheAdvance_PromoteQueuesInTheSameOrder_AfterALongChain()
+        {
+            // A 151-record chain of 0.2 ends where the exact sum, 30.2, rounds; its 151st record starts at 30, the
+            // instant the other queue's second record starts: both start in one instant, the older queue first.
+            var gc = Controller();
+            var shortQueue = Effect("Short", DurationPolicy.HasDuration, 0.2f, 0.2, true, ExecutionPolicy.RunInSequence, "Health", -1f);
+            var longQueue = Effect("Long", DurationPolicy.HasDuration, 30f, 30.0, true, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            shortQueue.name = "Short";
+            longQueue.name = "Long";
+            gc.ApplyEffect(longQueue, 1);
+            gc.ApplyEffect(longQueue, 1);
+            for (int i = 0; i < 151; i++) gc.ApplyEffect(shortQueue, 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 1000000f, null, out var missed);
+            var advanced = new List<string>();
+            foreach (var m in missed) if (m.OnApplication) advanced.Add(m.Record.Effect.name);
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            var started = new List<string>();
+            live.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Applied) started.Add(e.EffectName); };
+            live.Tick(1000000f);
+
+            Assert.That(advanced, Is.EqualTo(started));
+        }
+
+        [Test]
+        public void LivePlay_AndTheAdvance_CountExecutions_AgainstTheInstantAnExpiryIsProcessedIn()
+        {
+            // B's expiry opens an instant that holds A's second expiry but not A's last execution: live play performs
+            // one execution of A, and the advance lists one.
+            var gc = Controller();
+            var b = Effect("B", DurationPolicy.HasDuration, 2f, 0, false, ExecutionPolicy.RunInParallel, "Armor", 1f);
+            var a = Effect("A", DurationPolicy.HasDuration, 1f, 1.0000000000000007, false, ExecutionPolicy.RunInSequence, "Health", -5f);
+            gc.ApplyEffect(b, 1);
+            gc.Tick(1e-15f);
+            gc.ApplyEffect(a, 1);
+            gc.ApplyEffect(a, 1);
+            var saved = gc.CaptureSnapshot();
+
+            OfflineAdvance.Advance(saved, 3, null, out var missed);
+            long advanced = 0;
+            foreach (var m in missed) advanced += m.Count;
+
+            var live = Controller();
+            live.RestoreSnapshot(saved);
+            float before = live.GetBaseValue("Health");
+            live.Tick(3f);
+            long executed = (long)Math.Round((before - live.GetBaseValue("Health")) / 5f);
+
+            Assert.That(advanced, Is.EqualTo(executed));
+        }
+
+        [Test]
         public void AWaitingRecord_StartsWhenItsPredecessorExpires_AndExecutesOnApplication()
         {
             var gc = Controller();

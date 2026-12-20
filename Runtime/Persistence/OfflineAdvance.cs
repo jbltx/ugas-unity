@@ -235,22 +235,27 @@ namespace Jbltx.Ugas.Persistence
             public int QueueIndex;              // the saved QueueIndex of a waiting record
         }
 
-        // An instance that runs during the gap (§14.5 NewRun).
+        // An instance that runs during the gap (§14.5 NewRun), scheduled on the clock as live play schedules it: a
+        // restored record from the load's clock (GameplayEffectsSystem.RestoreActive), a promoted one from its
+        // predecessor's compensated end (§9.3 rule 7).
         private sealed class Running
         {
             public Slot Slot;
-            public double Start;
-            public double End;                  // +Infinity for an Infinite record
-            public bool Started;
+            public Deadline Start;
+            public double FirstExecutionAt = double.NaN;   // a restored record's first scheduled execution
+            public double End = double.PositiveInfinity;   // its expiry; +Infinity for an Infinite record
+            public double EndError;
+            public double Period;                          // 0 when not periodic
+            public long Scheduled;                         // scheduled executions due so far
+            public long Count;                             // listed executions, the one on application included
+            public double FirstAt = double.NaN;            // clock of the first listed execution
+            public bool OnApplication;
             public bool Ended;
-        }
 
-        // The resolution live play has at the compared time (§14.5, §9.3 rule 7): the live scheduler's own
-        // GameplayEffectsSystem.TimeResolution, at the clock of offset t into the gap: origin + t, where origin is 0 for a
-        // lone snapshot and the save's Time for a world save. It depends on no record: not on how long an instance has
-        // been active nor on its interval, so two records compare times alike, and each comparison matches the run the
-        // advance stands for.
-        private static double Tolerance(double origin, double t) => GameplayEffectsSystem.TimeResolution(origin + t);
+            public double NextExecutionAt => Period > 0
+                ? ActiveGameplayEffect.ExecutionDueAt(Start, FirstExecutionAt, Scheduled, Period)
+                : double.PositiveInfinity;
+        }
 
         private static void Run(List<GCSnapshot> snapshots, bool worldSave, double elapsed, double origin, double? timestamp, List<MissedExecutions> missed)
         {
@@ -311,132 +316,129 @@ namespace Jbltx.Ugas.Persistence
                     return c != 0 ? c : position[a].CompareTo(position[b]);
                 });
             }
-            foreach (var slot in initial) runs.Add(NewRun(slot, 0.0));
+            foreach (var slot in initial) runs.Add(Restored(slot, origin));
 
-            double endTol = Tolerance(origin, elapsed);
+            // 1. Live play from the load: the Tick that starts it closes the instant at the load, then processes every
+            // instant due before the gap's end, earliest first; the capture closes the instant at the end (§9.3 rule 4,
+            // §14.5). Each instant is grouped by the live scheduler's own rule (GameplayEffectsSystem.InInstant):
+            // executions before expiries, each in the order the instances became active. No execution is performed:
+            // each is counted against the instant it is processed in.
             bool changed = false;
-            // 1. Expiries and starts, in the order of §9.3 rule 4.
-            for (;;)
+            double target = origin + elapsed;
+            double now = origin;
+
+            void Expire(Running x)
             {
-                var due = new List<Running>();
-                foreach (var x in runs)
-                    if (!x.Ended && !double.IsPositiveInfinity(x.End) && x.End <= elapsed + endTol) due.Add(x);
-                if (due.Count == 0) break;
-                double t = double.PositiveInfinity;
-                foreach (var x in due) if (x.End < t) t = x.End;
-                double tol = Tolerance(origin, t);
-                foreach (var x in due)
+                x.Ended = true;
+                changed = true;
+                var s = x.Slot.Snapshot;
+                x.Slot.Removed = true;
+                // Dropped with its GrantHandles: those grants are gone (§9.8); its handle leaves every membership.
+                foreach (var m in s.Regions) m.AppliedEffects?.RemoveAll(h => h == x.Slot.Record.Handle);
+                var next = FirstWaiting(slots[s], x.Slot.Record.Effect);
+                if (next == null) return;
+                // The hand-over (§9.6): it starts at x's exact end, behind every record that runs in its snapshot.
+                next.Waiting = false;
+                runningOrder[s].Add(next);
+                var record = next.Record;
+                if (x.Slot.Record.ActivationOrder != null)
                 {
-                    if (Math.Abs(x.End - t) > tol) continue;
-                    x.Ended = true;
-                    changed = true;
-                    var s = x.Slot.Snapshot;
-                    x.Slot.Removed = true;
-                    // Dropped with its GrantHandles: those grants are gone (§9.8); its handle leaves every membership.
-                    foreach (var m in s.Regions) m.AppliedEffects?.RemoveAll(h => h == x.Slot.Record.Handle);
-                    var next = FirstWaiting(slots[s], x.Slot.Record.Effect);
-                    if (next == null) continue;
-                    // The hand-over (§9.6): it starts at x.End, behind every record that runs in its snapshot.
-                    next.Waiting = false;
-                    runningOrder[s].Add(next);
-                    var record = next.Record;
-                    if (x.Slot.Record.ActivationOrder != null)
-                    {
-                        // Above every ActivationOrder of the document as given (§14.5): a value that wraps would rank it
-                        // first. The document is well formed; the arithmetic has no room, so the call is refused.
-                        if (ordersExhausted)
-                            throw new ArgumentException($"No ActivationOrder is left above {long.MaxValue} for a record that starts in the gap (§14.5).",
-                                worldSave ? "save" : "snapshot");
-                        record.ActivationOrder = nextOrder;
-                        if (nextOrder == long.MaxValue) ordersExhausted = true;
-                        else nextOrder++;
-                    }
-                    // Its grants, above LastGrantHandle, in declaration order (§9.8, §14.5).
-                    List<AbilitySpecHandle> held = null;
-                    ulong grant = lastGrant[s];
-                    // A load keeps room above the grant handles for every grant (UgasController.ValidateForRestore):
-                    // a promotion that would leave none is refused rather than writing a handle that wraps.
-                    ulong room = (ulong)s.GrantedAbilities.Count + 1;
-                    foreach (var e in record.Effect.GrantedAbilities)
-                        if (UgasController.GrantRefusal(e.Ability) == null)
-                        {
-                            if (grant >= ulong.MaxValue - room)
-                                throw new SnapshotRefusedException("malformed", $"Snapshot grant handles reach {grant}; no grant handle is left for the grants of a record that starts in the gap (§14.4.1, §14.5).");
-                            (held ??= new List<AbilitySpecHandle>()).Add(new AbilitySpecHandle(++grant));
-                        }
-                    lastGrant[s] = grant;
-                    record.GrantHandles = held;
-                    next.Record = record;
-                    var y = NewRun(next, x.End);
-                    y.Started = true;
-                    runs.Add(y);
+                    // Above every ActivationOrder of the document as given (§14.5): a value that wraps would rank it
+                    // first. The document is well formed; the arithmetic has no room, so the call is refused.
+                    if (ordersExhausted)
+                        throw new ArgumentException($"No ActivationOrder is left above {long.MaxValue} for a record that starts in the gap (§14.5).",
+                            worldSave ? "save" : "snapshot");
+                    record.ActivationOrder = nextOrder;
+                    if (nextOrder == long.MaxValue) ordersExhausted = true;
+                    else nextOrder++;
                 }
+                // Its grants, above LastGrantHandle, in declaration order (§9.8, §14.5).
+                List<AbilitySpecHandle> held = null;
+                ulong grant = lastGrant[s];
+                // A load keeps room above the grant handles for every grant (UgasController.ValidateForRestore):
+                // a promotion that would leave none is refused rather than writing a handle that wraps.
+                ulong room = (ulong)s.GrantedAbilities.Count + 1;
+                foreach (var e in record.Effect.GrantedAbilities)
+                    if (UgasController.GrantRefusal(e.Ability) == null)
+                    {
+                        if (grant >= ulong.MaxValue - room)
+                            throw new SnapshotRefusedException("malformed", $"Snapshot grant handles reach {grant}; no grant handle is left for the grants of a record that starts in the gap (§14.4.1, §14.5).");
+                        (held ??= new List<AbilitySpecHandle>()).Add(new AbilitySpecHandle(++grant));
+                    }
+                lastGrant[s] = grant;
+                record.GrantHandles = held;
+                next.Record = record;
+                runs.Add(Promoted(next, new Deadline(x.End, x.EndError)));
             }
 
-            // 2. The executions of the gap, one entry per instance, and the timers of the records that remain.
+            // One instant (UgasWorld.ProcessInstant): the events collected at its start, so a record promoted in it
+            // waits for the next one.
+            void Instant(double t, double limit)
+            {
+                var collected = runs.ToArray();
+                foreach (var x in collected)
+                    if (!x.Ended && GameplayEffectsSystem.InInstant(x.NextExecutionAt, t, limit))
+                    {
+                        if (x.Count == 0) x.FirstAt = x.NextExecutionAt;
+                        x.Scheduled++;
+                        x.Count++;
+                    }
+                foreach (var x in collected)
+                    if (!x.Ended && GameplayEffectsSystem.InInstant(x.End, t, limit)) Expire(x);
+            }
+
+            bool DueAt(double t)
+            {
+                foreach (var x in runs)
+                    if (!x.Ended && (GameplayEffectsSystem.InInstant(x.NextExecutionAt, t, double.PositiveInfinity)
+                        || GameplayEffectsSystem.InInstant(x.End, t, double.PositiveInfinity))) return true;
+                return false;
+            }
+
+            Instant(now, double.PositiveInfinity);
+            for (int instants = 0; ; instants++)
+            {
+                SkipExecutions(runs, target, elapsed);
+                double due = double.PositiveInfinity;
+                foreach (var x in runs)
+                {
+                    if (x.Ended) continue;
+                    double next = x.NextExecutionAt;
+                    if (next < due && GameplayEffectsSystem.BeforeTarget(next, target)) due = next;
+                    if (x.End < due && GameplayEffectsSystem.BeforeTarget(x.End, target)) due = x.End;
+                }
+                if (double.IsPositiveInfinity(due)) break;
+                if (due > now) now = due;
+                Instant(now, target);
+            }
+            now = target;
+            for (int pass = 0; DueAt(now); pass++)
+            {
+                if (pass >= MaxCorrection) throw TooManyExecutions(elapsed);
+                Instant(now, double.PositiveInfinity);
+            }
+
+            // 2. The executions of the gap, one entry per instance, and the timers of the records that remain, as the
+            // capture writes them (GameplayEffectsSystem.CaptureTiming).
             foreach (var x in runs)
             {
                 var record = x.Slot.Record;
-                double stop = x.Ended ? x.End : elapsed;
-                // Live play compares each execution with the instant it is processed in: the instance's end, or the
-                // gap's end.
-                double tol = Tolerance(origin, stop);
-                var effect = record.Effect;
-                if (effect.IsPeriodic)
+                if (x.Count > 0)
+                    missed.Add(new MissedExecutions
+                    {
+                        Owner = x.Slot.Snapshot.OwnerActorId,
+                        Record = x.Slot.Saved,
+                        Period = x.Period,
+                        Count = x.Count,
+                        OnApplication = x.OnApplication,
+                        FirstAt = x.FirstAt - origin,
+                    });
+                if (!x.Ended)
                 {
-                    double period = effect.Period.Period;
-                    double phase = record.PeriodElapsed;
-                    bool onApplication = x.Started && effect.Period.ExecuteOnApplication;
-                    // Due times come from the schedule and are compared as instants: x.Start + k * period - phase.
-                    // The estimate counts the tolerance too: a clock term that swamps the period would otherwise leave
-                    // the correction below with no end.
-                    double estimate = Math.Max(0.0, Math.Floor((stop + tol - x.Start + phase) / period) - 1.0);
-                    // MissedExecutions.Count is a long: a gap of more executions than it holds is refused.
-                    if (estimate >= MaxCount)
-                        throw TooManyExecutions(elapsed);
-                    long n = (long)estimate;
-                    // Each correction is bounded: a few steps from the estimate, never past MaxCount.
-                    for (int steps = 0; n > 0 && !(x.Start + n * period - phase <= stop + tol); steps++)
-                    {
-                        if (steps >= MaxCorrection) throw TooManyExecutions(elapsed);
-                        n--;
-                    }
-                    for (int steps = 0; x.Start + (n + 1) * period - phase <= stop + tol; steps++)
-                    {
-                        if (steps >= MaxCorrection || n + 1 >= (long)MaxCount) throw TooManyExecutions(elapsed);
-                        n++;
-                    }
-                    long count = n + (onApplication ? 1 : 0);
-                    if (count > 0)
-                        missed.Add(new MissedExecutions
-                        {
-                            Owner = x.Slot.Snapshot.OwnerActorId,
-                            Record = x.Slot.Saved,
-                            Period = period,
-                            Count = count,
-                            OnApplication = onApplication,
-                            FirstAt = onApplication ? x.Start : x.Start + period - phase,
-                        });
-                    if (!x.Ended)
-                    {
-                        double last = x.Start + n * period - phase;
-                        record.PeriodElapsed = Math.Abs(last - elapsed) <= tol ? 0.0 : Math.Max(0.0, elapsed - last);
-                    }
-                }
-                if (!x.Ended && record.HasDuration)
-                {
-                    double remaining = x.End - elapsed;
-                    // §14.3.3: an expiry in the same instant as one of the instance's executions is written as exactly
-                    // that execution's offset; only RemainingDuration moves.
-                    if (effect.IsPeriodic)
-                    {
-                        double period = effect.Period.Period;
-                        double toNext = period - record.PeriodElapsed;
-                        double k = Math.Round((remaining - toNext) / period);
-                        if (k >= 0 && Math.Abs(toNext + k * period - remaining) <= Tolerance(origin, x.End))
-                            remaining = toNext + k * period;
-                    }
-                    record.RemainingDuration = remaining;
+                    GameplayEffectsSystem.CaptureTiming(now, x.Period, x.NextExecutionAt, record.HasDuration, x.End,
+                        record.Effect.name, out double remaining, out double periodElapsed);
+                    if (x.Period > 0) record.PeriodElapsed = periodElapsed;
+                    if (record.HasDuration) record.RemainingDuration = remaining;
                 }
                 x.Slot.Record = record;
             }
@@ -499,16 +501,79 @@ namespace Jbltx.Ugas.Persistence
         private static ArgumentOutOfRangeException TooManyExecutions(double elapsed) =>
             new ArgumentOutOfRangeException("elapsed", elapsed, $"An offline advance lists at most {MaxCount} executions of one instance (§14.5).");
 
-        private static Running NewRun(Slot slot, double start)
+        // A running record of the document, restored at the load's clock (GameplayEffectsSystem.RestoreActive).
+        private static Running Restored(Slot slot, double now)
         {
             var r = slot.Record;
-            return new Running
+            var x = new Running { Slot = slot, Start = Deadline.At(now) };
+            if (r.Effect.IsPeriodic)
             {
-                Slot = slot,
-                Start = start,
-                End = r.HasDuration ? start + r.RemainingDuration : double.PositiveInfinity,
-            };
+                x.Period = r.Effect.Period.Period;
+                x.FirstExecutionAt = now + Math.Max(0.0, x.Period - r.PeriodElapsed);
+            }
+            if (r.HasDuration) x.End = now + Math.Max(0.0, r.RemainingDuration);
+            return x;
         }
+
+        // A waiting record that starts at its predecessor's compensated end (GameplayEffectsSystem.StartSchedule),
+        // with its execution on application.
+        private static Running Promoted(Slot slot, Deadline start)
+        {
+            var r = slot.Record;
+            var x = new Running { Slot = slot, Start = start };
+            if (r.Effect.IsPeriodic) x.Period = r.Effect.Period.Period;
+            if (r.HasDuration)
+            {
+                var end = start.Plus(Math.Max(0.0, r.RemainingDuration));
+                x.End = end.Value;
+                x.EndError = end.Error;
+            }
+            if (x.Period > 0 && r.Effect.Period.ExecuteOnApplication)
+            {
+                x.OnApplication = true;
+                x.Count = 1;
+                x.FirstAt = start.Value;
+            }
+            return x;
+        }
+
+        // Counts at once the executions due well before the next expiry (or the gap's end): no other event is near
+        // them, so the instants they are processed in decide nothing the advance writes. The ones near an event are
+        // left to the instant loop, which groups them as live play does.
+        private static void SkipExecutions(List<Running> runs, double target, double elapsed)
+        {
+            double bound = target;
+            foreach (var x in runs)
+                if (!x.Ended && x.End < bound && GameplayEffectsSystem.BeforeTarget(x.End, target)) bound = x.End;
+            bound -= 4 * GameplayEffectsSystem.TimeResolution(bound);
+            foreach (var x in runs)
+            {
+                if (x.Ended || !(x.Period > 0)) continue;
+                double first = x.NextExecutionAt;
+                if (!(first < bound)) continue;
+                // The estimate, then a few steps to the exact deadlines: the executions due before the bound.
+                double estimate = Math.Floor((bound - first) / x.Period);
+                if (!(estimate < MaxCount) || x.Count + estimate >= MaxCount) throw TooManyExecutions(elapsed);
+                long k = x.Scheduled + Math.Max(0L, (long)estimate);
+                for (int steps = 0; k > x.Scheduled && !(Due(x, k - 1) < bound); steps++)
+                {
+                    if (steps >= MaxCorrection) throw TooManyExecutions(elapsed);
+                    k--;
+                }
+                for (int steps = 0; Due(x, k) < bound; steps++)
+                {
+                    if (steps >= MaxCorrection || x.Count + (k - x.Scheduled) >= (long)MaxCount) throw TooManyExecutions(elapsed);
+                    k++;
+                }
+                if (k == x.Scheduled) continue;
+                if (x.Count == 0) x.FirstAt = first;
+                x.Count += k - x.Scheduled;
+                x.Scheduled = k;
+            }
+        }
+
+        private static double Due(Running x, long scheduled) =>
+            ActiveGameplayEffect.ExecutionDueAt(x.Start, x.FirstExecutionAt, scheduled, x.Period);
 
         // The waiting record of that effect with the lowest QueueIndex left in the snapshot.
         private static Slot FirstWaiting(List<Slot> slots, GameplayEffectDefinition effect)

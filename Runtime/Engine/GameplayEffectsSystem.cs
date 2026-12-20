@@ -150,12 +150,17 @@ namespace Jbltx.Ugas.Runtime
 
         // An event is in the instant at `at` when due <= at + tol; it belongs to `target` instead (and
         // stays pending) when due + tol >= target. Pass +Infinity as target when nothing is deferred.
-        private static bool InInstant(ActiveGameplayEffect a, double due, double at, double target)
+        // OfflineAdvance groups its events into instants with this same rule.
+        internal static bool InInstant(double due, double at, double target)
         {
             if (double.IsInfinity(due)) return false;
-            double tol = InstantTolerance(a, at);
-            return due <= at + tol && (double.IsPositiveInfinity(target) || due + InstantTolerance(a, target) < target);
+            return due <= at + TimeResolution(at) && (double.IsPositiveInfinity(target) || due + TimeResolution(target) < target);
         }
+
+        // An event that opens an instant before `target`: it is not in the target instant (§9.3 rule 4).
+        internal static bool BeforeTarget(double due, double target) => due + TimeResolution(target) < target;
+
+        private static bool InInstant(ActiveGameplayEffect a, double due, double at, double target) => InInstant(due, at, target);
 
         private static bool ExecutionDue(ActiveGameplayEffect a, double at, double target) => InInstant(a, a.NextExecutionAt, at, target);
         private static bool ExpiryDue(ActiveGameplayEffect a, double at, double target) => a.HasDuration && InInstant(a, a.ExpiresAt, at, target);
@@ -1136,42 +1141,46 @@ namespace Jbltx.Ugas.Runtime
         /// 0 &lt;= periodElapsed &lt; Period. An expiry in the same instant as one of the instance's
         /// executions is written as exactly that execution's offset, so a restore keeps them together.
         /// </summary>
-        public void CaptureTiming(ActiveGameplayEffect a, out double remainingDuration, out double periodElapsed)
+        public void CaptureTiming(ActiveGameplayEffect a, out double remainingDuration, out double periodElapsed) =>
+            CaptureTiming(Now, a.Period, a.NextExecutionAt, a.HasDuration, a.ExpiresAt, a.Definition.name, out remainingDuration, out periodElapsed);
+
+        // The §14.3 timing of an instance at `now` from its deadlines; OfflineAdvance writes its records with it too.
+        internal static void CaptureTiming(double now, double period, double nextExecutionAt, bool hasDuration, double expiresAt,
+            string name, out double remainingDuration, out double periodElapsed)
         {
             remainingDuration = -1.0;
             periodElapsed = 0.0;
             double toNext = double.PositiveInfinity;
-            if (a.Period > 0)
+            if (period > 0)
             {
-                toNext = a.NextExecutionAt - Now;
-                if (!(toNext > 0)) throw new UgasException($"Effect '{a.Definition.name}' has an execution due at capture; close the instant first.");
-                periodElapsed = Math.Max(0.0, a.Period - toNext);
-                toNext = a.Period - periodElapsed; // what restore will add to its clock
+                toNext = nextExecutionAt - now;
+                if (!(toNext > 0)) throw new UgasException($"Effect '{name}' has an execution due at capture; close the instant first.");
+                periodElapsed = Math.Max(0.0, period - toNext);
+                toNext = period - periodElapsed; // what restore will add to its clock
             }
-            if (!a.HasDuration) return;
-            double remaining = a.ExpiresAt - Now;
-            if (!(remaining > 0)) throw new UgasException($"Effect '{a.Definition.name}' has its expiry due at capture; close the instant first.");
+            if (!hasDuration) return;
+            double remaining = expiresAt - now;
+            if (!(remaining > 0)) throw new UgasException($"Effect '{name}' has its expiry due at capture; close the instant first.");
             // An expiry in the same instant as one of the executions is written as exactly that execution's
             // offset, so a restore keeps them in one instant. Only RemainingDuration moves; PeriodElapsed, and
             // so every execution's deadline, stays as captured.
-            double executions = ExpiryExecutionOffset(a);
+            double executions = ExpiryExecutionOffset(period, nextExecutionAt, expiresAt);
             if (!double.IsNaN(executions)) remaining = toNext + executions;
             remainingDuration = remaining;
         }
 
-        // When a's expiry is in the same instant, on this clock, as one of its executions: that execution's
-        // offset from NextExecutionAt (n * Period, n >= 0). NaN otherwise. Moving the instance to another clock
+        // When an expiry is in the same instant, on this clock, as one of the instance's executions: that execution's
+        // offset from nextExecutionAt (n * Period, n >= 0). NaN otherwise. Moving the instance to another clock
         // (snapshot restore) places the expiry at exactly that offset, so the two stay one
         // instant whatever the new clock's tolerance. The instant may move by up to its tolerance relative to
         // other effects' events.
-        private static double ExpiryExecutionOffset(ActiveGameplayEffect a)
+        private static double ExpiryExecutionOffset(double period, double next, double expiresAt)
         {
-            if (!(a.Period > 0) || !a.HasDuration || double.IsInfinity(a.ExpiresAt)) return double.NaN;
-            double next = a.NextExecutionAt;
-            double n = Math.Round((a.ExpiresAt - next) / a.Period);
+            if (!(period > 0) || double.IsInfinity(expiresAt)) return double.NaN;
+            double n = Math.Round((expiresAt - next) / period);
             if (n < 0) return double.NaN;
-            double execAt = next + n * a.Period;
-            return Math.Abs(execAt - a.ExpiresAt) <= InstantTolerance(a, a.ExpiresAt) ? n * a.Period : double.NaN;
+            double execAt = next + n * period;
+            return Math.Abs(execAt - expiresAt) <= TimeResolution(expiresAt) ? n * period : double.NaN;
         }
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
@@ -1307,8 +1316,8 @@ namespace Jbltx.Ugas.Runtime
             {
                 var a = _active[i];
                 double next = a.NextExecutionAt;
-                if (next < due && next + InstantTolerance(a, target) < target) due = next;
-                if (a.HasDuration && a.ExpiresAt < due && a.ExpiresAt + InstantTolerance(a, target) < target) due = a.ExpiresAt;
+                if (next < due && BeforeTarget(next, target)) due = next;
+                if (a.HasDuration && a.ExpiresAt < due && BeforeTarget(a.ExpiresAt, target)) due = a.ExpiresAt;
             }
             EarliestWait(target, ref due);
         }

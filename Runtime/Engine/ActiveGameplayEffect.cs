@@ -57,11 +57,16 @@ namespace Jbltx.Ugas.Runtime
             get
             {
                 if (!(Period > 0)) return double.PositiveInfinity;
-                return double.IsNaN(FirstExecutionAt)
-                    ? new Deadline(ActivatedAt, ActivatedAtError).PlusTimes(ScheduledExecutions + 1L, Period).Value
-                    : Deadline.At(FirstExecutionAt).PlusTimes(ScheduledExecutions, Period).Value;
+                return ExecutionDueAt(new Deadline(ActivatedAt, ActivatedAtError), FirstExecutionAt, ScheduledExecutions, Period);
             }
         }
+
+        // When the scheduled execution after `scheduled` ones is due: from the restored first execution's time when
+        // there is one, else from the compensated start. OfflineAdvance schedules its records with it too.
+        internal static double ExecutionDueAt(Deadline start, double firstExecutionAt, long scheduled, double period) =>
+            double.IsNaN(firstExecutionAt)
+                ? start.PlusTimes(scheduled + 1L, period).Value
+                : Deadline.At(firstExecutionAt).PlusTimes(scheduled, period).Value;
 
         /// <summary>Time left at <paramref name="now"/> (HasDuration); negative means Infinite/none.</summary>
         public double RemainingAt(double now) => HasDuration ? ExpiresAt - now : -1.0;
