@@ -162,6 +162,19 @@ public readonly List<RegionMembership> Regions
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[RegionMembership](Jbltx.Ugas.Persistence.RegionMembership.md)\>
 
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Stream"></a> Stream
+
+§14.3.6 <code>Stream</code>: the controller stream (§9.5 rule 3). A capture always writes it, whether or not anything
+has drawn from it. Null: the snapshot says nothing of it, and a restore leaves the controller stream as it is.
+
+```csharp
+public StreamState? Stream
+```
+
+#### Field Value
+
+ [StreamState](Jbltx.Ugas.Prediction.StreamState.md)?
+
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Version"></a> Version
 
 Monotonic snapshot version for forward-compatibility checks (§14.2). Both versions store effect

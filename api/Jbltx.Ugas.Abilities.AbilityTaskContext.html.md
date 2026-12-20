@@ -66,6 +66,28 @@ public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provi
 
 `sourceAbility` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_Jbltx_Ugas_Runtime_ActivationStream_"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float, string, ActivationStream\)
+
+```csharp
+public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level, UgasController target, float abilityMaxRange, string sourceAbility, ActivationStream activation)
+```
+
+#### Parameters
+
+`instigator` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`sourceAbility` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`activation` [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
+
 ## Fields
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityMaxRange"></a> AbilityMaxRange
@@ -79,6 +101,18 @@ public readonly float AbilityMaxRange
 #### Field Value
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Activation"></a> Activation
+
+The activation stream of the activation whose tasks these are (§9.5 rule 3): what they apply takes its seed from it.
+
+```csharp
+public readonly ActivationStream Activation
+```
+
+#### Field Value
+
+ [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Instigator"></a> Instigator
 

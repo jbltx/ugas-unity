@@ -45,6 +45,12 @@ node in its same-frame group. Keys order numerically by Base, then Sub, so <code
 
 The server's complete result for one Base: one flag per node, in Sub order.
 
+ [StreamState](Jbltx.Ugas.Prediction.StreamState.md)
+
+A saved stream (§9.5.1, §14.3.6): the profile name, the generator state, the increment and the number of raw
+words drawn. The next word depends on [State](Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_State) and [Increment](Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_Increment) alone; [Draws](Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_Draws)
+is a count for checks and reports. A document writes <code>State</code> and <code>Increment</code> as decimal text.
+
  [UgasRandom](Jbltx.Ugas.Prediction.UgasRandom.md)
 
 The deterministic RNG profile <code>ugas-pcg32-v1</code> (SPEC §9.5.1): PCG XSH-RR 64/32 seeded from a

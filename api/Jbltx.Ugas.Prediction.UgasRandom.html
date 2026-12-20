@@ -404,7 +404,7 @@ add the seed, one more step (§9.5.1).</p>
 
   <h3 id="Jbltx_Ugas_Prediction_UgasRandom_Chance_System_Single_" data-uid="Jbltx.Ugas.Prediction.UgasRandom.Chance(System.Single)">
     <span dir="auto">Chance(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/UgasRandom.cs/#L112"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/UgasRandom.cs/#L124"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>True with probability <code class="paramref">chance</code> (e.g. a crit roll); draws nothing outside (0, 1).</p>
@@ -424,6 +424,40 @@ add the seed, one more step (§9.5.1).</p>
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Prediction_UgasRandom_DeriveSeed_" data-uid="Jbltx.Ugas.Prediction.UgasRandom.DeriveSeed*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Prediction_UgasRandom_DeriveSeed" data-uid="Jbltx.Ugas.Prediction.UgasRandom.DeriveSeed">
+    <span dir="auto">DeriveSeed()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Prediction/UgasRandom.cs/#L116"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>A derived seed (§9.5.1): draws two raw words, <code>high</code> then <code>low</code>, and returns
+<code>high × 2^32 + low</code>. Both words count as draws of this stream. The child stream is
+<code>new UgasRandom(seed, 0)</code>, with no word drawn.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ulong DeriveSeed()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint64">ulong</a></dt>
     <dd></dd>
   </dl>
 

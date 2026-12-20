@@ -134,6 +134,20 @@ public bool Chance(float chance)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Prediction_UgasRandom_DeriveSeed"></a> DeriveSeed\(\)
+
+A derived seed (§9.5.1): draws two raw words, <code>high</code> then <code>low</code>, and returns
+<code>high × 2^32 + low</code>. Both words count as draws of this stream. The child stream is
+<code>new UgasRandom(seed, 0)</code>, with no word drawn.
+
+```csharp
+public ulong DeriveSeed()
+```
+
+#### Returns
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
 ### <a id="Jbltx_Ugas_Prediction_UgasRandom_FromState_System_UInt64_System_UInt64_System_UInt64_"></a> FromState\(ulong, ulong, ulong\)
 
 Restores a stream saved from [State](Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_State), [Increment](Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_Increment) and [Draws](Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_Draws).

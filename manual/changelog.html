@@ -100,60 +100,103 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
-<li>§14.4.1: <code>RestoreSnapshot</code> refuses, before anything changes, a snapshot whose <code>OwnerActorId</code> is set and is not the
+<li><p>§9.5, §9.5.1: random streams follow their holders. Each controller holds a controller stream, the stream of its
+Seed and Sub 0 (<code>RandomSeed</code>, <code>HasSeed</code>, <code>ControllerStream</code>; without a Seed the runtime picks 0, not the instance id).
+Each application of an effect with an execution draws a derived seed (<code>UgasRandom.DeriveSeed</code>) before the tests of
+§9.1, whatever their result, from the stream of the activation that makes it, else from the target's controller
+stream; its instance holds that stream (<code>ActiveGameplayEffect.Stream</code>) and every execution continues it.
+<code>NextExecutionRandom</code> is removed. An area application draws nothing of its own: each target draws at its turn.</p>
+</li>
+<li><p>§9.5 rule 3: an activation holds an activation stream (<code>GameplayAbility.ActivationStream</code>): the stream of the
+attempt's <code>PredictionKey</code> seed (new <code>TryActivateAbility(handle, target, ActivationSeed)</code> and
+<code>TryActivateAbilityByName(name, target, ActivationSeed)</code>), or of a derived seed its controller stream gives at the
+start of Commit. A failed Commit gives its draws back.</p>
+</li>
+<li><p>§8.4: a synchronous activation whose Cost or Cooldown is refused by its application tests now fails and rolls its
+Commit back, as an asynchronous one does.</p>
+</li>
+<li><p>§9.5 rule 2: an execution evaluates every magnitude and runs its calculation before anything is written, then makes
+one Base Value write: the Modifiers, then the results (<code>ExecutionContext.AddToTarget</code>, <code>SetTarget</code>, new
+<code>MultiplyTarget</code>), clamped once.</p>
+</li>
+<li><p>§14.3.6: <code>GCSnapshot.Stream</code> (the controller stream) and <code>ActiveEffectRecord.Stream</code> / <code>HasStream</code> (the effect stream)
+are captured and restored as is; new <code>StreamState</code>. A load refuses a record of an effect with an execution without
+its stream, or a stream on an effect without one (<code>content-mismatch</code>), an unknown profile (<code>unknown-reference</code>), and an
+even increment (<code>malformed</code>). A world load creates each instance with its configuration's Seed
+(<code>GameplayControllerConfig.Seed</code>, <code>SetSeed</code>).</p>
+</li>
+<li><p>§14.4: a restore ends the activations in progress on the controller with no event and runs no task, and drops its
+pending attempts.</p>
+</li>
+<li><p>§14.4.1: <code>RestoreSnapshot</code> refuses, before anything changes, a snapshot whose <code>OwnerActorId</code> is set and is not the
 controller's name, an Attribute Set or Attribute the controller does not register (<code>unknown-reference</code>), a
 registered attribute with no Base Value, and a record whose modifier reads a curve the controller cannot resolve
-(<code>content-mismatch</code>). A load into another controller sets <code>OwnerActorId</code> to it. A world load is not affected.</li>
-<li>§14.3.3: a document's records state <code>ActiveEffectRecord.HasPeriodicState</code>; a load or advance refuses a
+(<code>content-mismatch</code>). A load into another controller sets <code>OwnerActorId</code> to it. A world load is not affected.</p>
+</li>
+<li><p>§14.3.3: a document's records state <code>ActiveEffectRecord.HasPeriodicState</code>; a load or advance refuses a
 <code>PeriodicState</code> on an effect without a Period, and a running record of a periodic effect without one
 (<code>content-mismatch</code>). Null, as for a record built in code, is not checked. New <code>GCSnapshot.AttributeSets</code> lists the
-document's sets, an empty one included.</li>
-<li>§14.5: <code>OfflineAdvance.Advance</code> returns <code>MissedEvents { Executions, Expirations }</code> in place of the list of
+document's sets, an empty one included.</p>
+</li>
+<li><p>§14.5: <code>OfflineAdvance.Advance</code> returns <code>MissedEvents { Executions, Expirations }</code> in place of the list of
 <code>MissedExecutions</code>. Each <code>MissedExpiration</code> is a record that expired in the gap and whose effect lists
 <code>ExpirationEffects</code>: <code>Owner</code>, <code>Record</code>, <code>At</code> and <code>Effects</code>. The advance applies none of them. The required
 <code>knownEffect</code> is the game data's effect lookup: <code>Effects</code> keeps only the names it has, and a record whose names are
-all unknown is not listed. A null lookup throws <code>ArgumentNullException</code>.</li>
-<li>§14.5: <code>GCSnapshot.CaptureTimestamp</code> is now <code>double?</code> (null: none), and <code>AttributeState</code> has a <code>CurrentValue</code> copy
-that a capture fills. A world capture given no reading writes none on its snapshots instead of <code>0</code>.</li>
-<li>§14.4.1: a restore also refuses a running record after a waiting one, a waiting record with period progress or an
+all unknown is not listed. A null lookup throws <code>ArgumentNullException</code>.</p>
+</li>
+<li><p>§14.5: <code>GCSnapshot.CaptureTimestamp</code> is now <code>double?</code> (null: none), and <code>AttributeState</code> has a <code>CurrentValue</code> copy
+that a capture fills. A world capture given no reading writes none on its snapshots instead of <code>0</code>.</p>
+</li>
+<li><p>§14.4.1: a restore also refuses a running record after a waiting one, a waiting record with period progress or an
 <code>ActivationOrder</code>, <code>ActivationOrder</code> on some but not all running records or not ascending (<code>malformed</code>), and a
 record whose <code>DurationPolicy</code> differs from its effect, a <code>PeriodElapsed</code> not below the <code>Period</code>, or two records of
-one <code>RunInMerge</code> effect (<code>content-mismatch</code>).</li>
-<li>§12.4: cue <code>Add</code> and <code>Remove</code> follow, per GC and cue tag, the count of running instances that carry the tag: <code>Add</code>
+one <code>RunInMerge</code> effect (<code>content-mismatch</code>).</p>
+</li>
+<li><p>§12.4: cue <code>Add</code> and <code>Remove</code> follow, per GC and cue tag, the count of running instances that carry the tag: <code>Add</code>
 when it goes 0 → 1 (handle of the instance that started), <code>Remove</code> when it goes 1 → 0 (handle of the instance
 whose end took it to 0). Two effects, or two parallel instances, with one looping cue now share one loop, so a
 host should key its loops by (target, cue tag), not by handle. A tag listed twice in one effect is notified once.
 A periodic effect's execution on application now sends its <code>Execute</code> after the instance's <code>Add</code>.
 <code>GetActiveCues()</code> lists each tag once, naming the first-active running instance that carries it. After a restore
-the count is the restored state's, with no notification.</li>
-<li>§14.4: a restore sends no cue notification. The replaced instances get no <code>Remove</code>, the restored ones no <code>Add</code>,
+the count is the restored state's, with no notification.</p>
+</li>
+<li><p>§14.4: a restore sends no cue notification. The replaced instances get no <code>Remove</code>, the restored ones no <code>Add</code>,
 and an instance moved to another handle gets neither. New <code>GameplayEffectsSystem.GetActiveCues()</code> (§12.4) lists
-the looping cues of the running instances, so a host brings its loops to the restored state from it.</li>
-<li>§14.3.3: a record's <code>ExecutionCount</code> leaves out the execution on application; a restore adds it back for a running
-instance of an effect that executes on application.</li>
-<li>§14.4.1: an unsupported <code>Version</code> (<code>unsupported-version</code>), a <code>QueueIndex</code> gap or repeat (<code>malformed</code>), and an
+the looping cues of the running instances, so a host brings its loops to the restored state from it.</p>
+</li>
+<li><p>§14.3.3: a record's <code>ExecutionCount</code> leaves out the execution on application; a restore adds it back for a running
+instance of an effect that executes on application.</p>
+</li>
+<li><p>§14.4.1: an unsupported <code>Version</code> (<code>unsupported-version</code>), a <code>QueueIndex</code> gap or repeat (<code>malformed</code>), and an
 <code>ExecutionPolicyState</code> on a non-sequence effect or none on a sequence one (<code>content-mismatch</code>) now throw
-<code>SnapshotRefusedException</code> with that reason.</li>
-<li>§14.2-§14.4: a restore keeps effect handles. Each record saves its <code>Handle</code> (new <code>ActiveEffectRecord.Handle</code>) and
+<code>SnapshotRefusedException</code> with that reason.</p>
+</li>
+<li><p>§14.2-§14.4: a restore keeps effect handles. Each record saves its <code>Handle</code> (new <code>ActiveEffectRecord.Handle</code>) and
 the restore makes the running and waiting instances under it again; new handles are issued above the save's
 <code>LastEffectHandle</code> (new <code>GCSnapshot.LastEffectHandle</code>; 0 means absent: the greatest saved handle), and handles
 issued after the capture may be issued again. A retained generated or region-applied instance on a saved handle
 moves to a new one (its region follows it). A repeated handle, or a <code>LastEffectHandle</code> below a handle, is refused
-(§14.4.1). A restore no longer emits <code>Removed</code> for the instances it replaces.</li>
-<li>§4.5/§8: grants have handles. <code>GrantAbility(definition, level, inputId)</code> now returns an <code>AbilitySpecHandle</code> (was
+(§14.4.1). A restore no longer emits <code>Removed</code> for the instances it replaces.</p>
+</li>
+<li><p>§4.5/§8: grants have handles. <code>GrantAbility(definition, level, inputId)</code> now returns an <code>AbilitySpecHandle</code> (was
 the <code>GameplayAbility</code>; use <code>GetAbility(handle)</code>). Handles come from the controller's grant sequence, ascend in
 grant order and are never reissued, except that a restore puts the controller back on its save's timeline: handles
 issued after the capture are dropped and may be issued again (§14.4). Granting the same ability twice makes two
-independent grants (it used to replace the first).</li>
-<li>§14.4 step 3: a restore replaces the grants. Each saved grant takes its saved handle again, a live grant not in the
+independent grants (it used to replace the first).</p>
+</li>
+<li><p>§14.4 step 3: a restore replaces the grants. Each saved grant takes its saved handle again, a live grant not in the
 save is removed (a startup grant included), and new handles are issued above the save's <code>LastGrantHandle</code> (new
 <code>GCSnapshot.LastGrantHandle</code>; 0 means absent: the greatest saved handle). A snapshot with a grant handle used twice,
-or a <code>LastGrantHandle</code> below a grant handle, is refused (§14.4.1). Snapshots without handles still load.</li>
-<li><code>UngrantAbility(string)</code> ungrants every grant of that ability, in handle order. It and <code>TryActivateAbility(string)</code>
-are now obsolete: use <code>RemoveAbility(handle)</code> and <code>TryActivateAbilityByName</code>.</li>
-<li><code>ActivationAttempt</code> exposes the grant it is for as <code>Handle</code>.</li>
-<li><code>UgasInputRouter.SendInput</code> attempts every grant whose <code>InputID</code> names the action, in handle order, whether or not
-an earlier one activated (§11.9), before any <code>BindAction</code> binding.</li>
+or a <code>LastGrantHandle</code> below a grant handle, is refused (§14.4.1). Snapshots without handles still load.</p>
+</li>
+<li><p><code>UngrantAbility(string)</code> ungrants every grant of that ability, in handle order. It and <code>TryActivateAbility(string)</code>
+are now obsolete: use <code>RemoveAbility(handle)</code> and <code>TryActivateAbilityByName</code>.</p>
+</li>
+<li><p><code>ActivationAttempt</code> exposes the grant it is for as <code>Handle</code>.</p>
+</li>
+<li><p><code>UgasInputRouter.SendInput</code> attempts every grant whose <code>InputID</code> names the action, in handle order, whether or not
+an earlier one activated (§11.9), before any <code>BindAction</code> binding.</p>
+</li>
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>

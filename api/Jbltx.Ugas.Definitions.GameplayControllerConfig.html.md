@@ -41,6 +41,18 @@ public IReadOnlyList<GrantedAbilityConfig> GrantedAbilities { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GrantedAbilityConfig](Jbltx.Ugas.Definitions.GrantedAbilityConfig.md)\>
 
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_HasSeed"></a> HasSeed
+
+Whether this configuration gives its controllers a [Seed](Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_Seed) (§9.5 rule 5).
+
+```csharp
+public bool HasSeed { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_Replication"></a> Replication
 
 ```csharp
@@ -50,6 +62,19 @@ public ControllerReplication Replication { get; }
 #### Property Value
 
  [ControllerReplication](Jbltx.Ugas.Definitions.ControllerReplication.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_Seed"></a> Seed
+
+The Seed each controller created from this configuration is given (§9.5 rule 5), when [HasSeed](Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_HasSeed):
+its controller stream is the stream of this Seed and Sub 0 (§9.5 rule 3).
+
+```csharp
+public ulong Seed { get; }
+```
+
+#### Property Value
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_StartingAttributeValues"></a> StartingAttributeValues
 
@@ -157,6 +182,18 @@ public void SetGrantedAbilities(List<GrantedAbilityConfig> grants)
 #### Parameters
 
 `grants` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GrantedAbilityConfig](Jbltx.Ugas.Definitions.GrantedAbilityConfig.md)\>
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetSeed_System_Nullable_System_UInt64__"></a> SetSeed\(ulong?\)
+
+Sets [Seed](Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_Seed); null gives none.
+
+```csharp
+public void SetSeed(ulong? seed)
+```
+
+#### Parameters
+
+`seed` [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)?
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartingAttributeValues_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayControllerConfig_StartingAttribute__"></a> SetStartingAttributeValues\(List<StartingAttribute\>\)
 

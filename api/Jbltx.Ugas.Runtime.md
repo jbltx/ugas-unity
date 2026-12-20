@@ -7,6 +7,13 @@
 One activation request under an immutable attempt ID (§8.8.1), distinct from the ability's grant.
 The controller owns it; callers only read it.
 
+ [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
+
+The activation stream of one attempt that commits (§9.5 rule 3): the stream of its <code>PredictionKey</code>
+(<code>Seed</code>, <code>Sub</code>), or, for an attempt with none, of a derived seed its controller stream gave at the start
+of Commit, with Sub 0. Every application its Commit or its tasks make takes its seed from this stream, in the
+order they are made. It gives derived seeds and nothing else, and it ends with the attempt.
+
  [ActiveGameplayEffect](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
 
 A live instance of a non-Instant [GameplayEffectDefinition](Jbltx.Ugas.Definitions.GameplayEffectDefinition.md) applied to a
@@ -112,6 +119,11 @@ reissued, so a stale handle never names a later grant. The exception is a restor
 the controller back on its save's timeline, so handles issued after the capture are dropped and may
 be issued again. Two grants of the same ability are two
 grants with two handles. The default value is invalid.
+
+ [ActivationSeed](Jbltx.Ugas.Runtime.ActivationSeed.md)
+
+A <code>PredictionKey</code>'s seed and stream selector (§9.5.1, §13.8.1) given to an activation: its activation stream
+is the stream of ([Seed](Jbltx.Ugas.Runtime.ActivationSeed.md#Jbltx_Ugas_Runtime_ActivationSeed_Seed), [Sub](Jbltx.Ugas.Runtime.ActivationSeed.md#Jbltx_Ugas_Runtime_ActivationSeed_Sub)).
 
  [AreaApplicationResult](Jbltx.Ugas.Runtime.AreaApplicationResult.md)
 

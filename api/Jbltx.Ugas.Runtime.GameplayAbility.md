@@ -45,6 +45,19 @@ public IReadOnlyList<GameplayTag> AbilityTags { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayTag](Jbltx.Ugas.Tags.GameplayTag.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_ActivationStream"></a> ActivationStream
+
+The activation stream of the attempt this ability is running (§9.5 rule 3), from the start of its Commit until
+it ends; null otherwise. Its Commit's and its tasks' applications take their seeds from it.
+
+```csharp
+public ActivationStream ActivationStream { get; }
+```
+
+#### Property Value
+
+ [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_ActivationTarget"></a> ActivationTarget
 
 The target data the running activation carries (§4.5 <code>TryActivateAbility(handle, target)</code>), or null.

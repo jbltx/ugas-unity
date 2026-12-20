@@ -198,7 +198,7 @@ effect can't be resolved, the task completes as a no-op rather than hanging the 
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,Jbltx.Ugas.Spatial.SpatialFilter,System.Int32,System.Single,System.Int32)">
     <span dir="auto">ApplyEffectInRadiusTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, int, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L50"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>With the §10.8 filter: <code class="paramref">filter</code>'s tags and <code>Affiliation</code> (relative to the instigator,
@@ -245,7 +245,7 @@ default ExcludeSelf, so the instigator is never hit by default). Its <code>Queri
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,System.String,System.Int32,System.Single,System.Int32)">
     <span dir="auto">ApplyEffectInRadiusTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, int, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L39"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L42"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -290,11 +290,43 @@ default ExcludeSelf, so the instigator is never hit by default). Its <code>Queri
 </h2>
 
 
+  <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_Activation_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.Activation*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_Activation" data-uid="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.Activation">
+    <span dir="auto">Activation</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L36"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The activation stream of the activation that runs this task (§9.5 rule 3); null: none.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ActivationStream Activation { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.ActivationStream.html">ActivationStream</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_LastAffected_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.LastAffected*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_LastAffected" data-uid="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.LastAffected">
     <span dir="auto">LastAffected</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L37"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The set affected by the most recent execution (for inspection/tests); empty until it runs.</p>
@@ -394,7 +426,7 @@ default ExcludeSelf, so the instigator is never hit by default). Its <code>Queri
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_OnActivate" data-uid="Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate">
     <span dir="auto">OnActivate()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L64"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/ApplyEffectInRadiusTask.cs/#L67"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called once on Ready → Active. An instantaneous task does its work and completes here.</p>

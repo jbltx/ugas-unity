@@ -43,6 +43,18 @@ public ApplyEffectToOwnerTask(UgasController owner, GameplayEffectDefinition eff
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_Activation"></a> Activation
+
+The activation stream of the activation that runs this task (§9.5 rule 3); null: none.
+
+```csharp
+public ActivationStream Activation { get; set; }
+```
+
+#### Property Value
+
+ [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
+
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_SourceAbility"></a> SourceAbility
 
 The <code>Name</code> of the ability that runs this task: the <code>SourceAbility</code> of what it applies (§10.8, §9.9).

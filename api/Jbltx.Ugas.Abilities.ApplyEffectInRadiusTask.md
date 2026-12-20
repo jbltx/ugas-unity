@@ -82,6 +82,18 @@ public ApplyEffectInRadiusTask(UgasController instigator, ISpatialQueryProvider 
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_Activation"></a> Activation
+
+The activation stream of the activation that runs this task (§9.5 rule 3); null: none.
+
+```csharp
+public ActivationStream Activation { get; set; }
+```
+
+#### Property Value
+
+ [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
+
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_LastAffected"></a> LastAffected
 
 The set affected by the most recent execution (for inspection/tests); empty until it runs.

@@ -1907,6 +1907,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Prediction.StreamState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Prediction.StreamState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Prediction.StreamState",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Prediction.StreamState.yml\" sourcestartlinenumber=\"1\">A saved stream (§9.5.1, §14.3.6): the profile name, the generator state, the increment and the number of raw\nwords drawn. The next word depends on <xref href=\"Jbltx.Ugas.Prediction.StreamState.State\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"Jbltx.Ugas.Prediction.StreamState.Increment\" data-throw-if-not-resolved=\"false\"></xref> alone; <xref href=\"Jbltx.Ugas.Prediction.StreamState.Draws\" data-throw-if-not-resolved=\"false\"></xref>\nis a count for checks and reports. A document writes <code>State</code> and <code>Increment</code> as decimal text.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Prediction.UgasRandom.yml",
       "output": {
         ".html": {
@@ -2016,6 +2030,34 @@
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Runtime.ActivationPhase",
       "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationPhase.yml\" sourcestartlinenumber=\"1\">Where an activation attempt is in its §8.8 life.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationSeed.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActivationSeed.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActivationSeed",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationSeed.yml\" sourcestartlinenumber=\"1\">A <code>PredictionKey</code>'s seed and stream selector (§9.5.1, §13.8.1) given to an activation: its activation stream\nis the stream of (<xref href=\"Jbltx.Ugas.Runtime.ActivationSeed.Seed\" data-throw-if-not-resolved=\"false\"></xref>, <xref href=\"Jbltx.Ugas.Runtime.ActivationSeed.Sub\" data-throw-if-not-resolved=\"false\"></xref>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.ActivationStream.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.ActivationStream.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.ActivationStream",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.ActivationStream.yml\" sourcestartlinenumber=\"1\">The activation stream of one attempt that commits (§9.5 rule 3): the stream of its <code>PredictionKey</code>\n(<code>Seed</code>, <code>Sub</code>), or, for an attempt with none, of a derived seed its controller stream gave at the start\nof Commit, with Sub 0. Every application its Commit or its tasks make takes its seed from this stream, in the\norder they are made. It gives derived seeds and nothing else, and it ends with the attempt.</p>\n"
     },
     {
       "type": "ManagedReference",

@@ -156,6 +156,13 @@ node in its same-frame group. Keys order numerically by Base, then Sub, so <code
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Prediction.StreamState.html">StreamState</a></dt>
+      <dd><p>A saved stream (§9.5.1, §14.3.6): the profile name, the generator state, the increment and the number of raw
+words drawn. The next word depends on <a class="xref" href="Jbltx.Ugas.Prediction.StreamState.html#Jbltx_Ugas_Prediction_StreamState_State">State</a> and <a class="xref" href="Jbltx.Ugas.Prediction.StreamState.html#Jbltx_Ugas_Prediction_StreamState_Increment">Increment</a> alone; <a class="xref" href="Jbltx.Ugas.Prediction.StreamState.html#Jbltx_Ugas_Prediction_StreamState_Draws">Draws</a>
+is a count for checks and reports. A document writes <code>State</code> and <code>Increment</code> as decimal text.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Prediction.UgasRandom.html">UgasRandom</a></dt>
       <dd><p>The deterministic RNG profile <code>ugas-pcg32-v1</code> (SPEC §9.5.1): PCG XSH-RR 64/32 seeded from a
 server group <code>Seed</code> and a stream selector <code>Sub</code>. Predicting peers that share the profile,

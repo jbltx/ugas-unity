@@ -95,6 +95,18 @@ The activation's target data (§4.5), or null.
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_Activation"></a> Activation
+
+The activation stream of the activation that runs this task (§9.5 rule 3); null: none.
+
+```csharp
+public ActivationStream Activation { get; set; }
+```
+
+#### Property Value
+
+ [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
+
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_LastTarget"></a> LastTarget
 
 The controller hit by the most recent execution, or null if none was selected (for inspection/tests).

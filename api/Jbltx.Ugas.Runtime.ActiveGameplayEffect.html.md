@@ -287,6 +287,18 @@ public string SourceAbility { get; }
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Stream"></a> Stream
+
+The instance's effect stream (§9.5 rule 3), or null when its effect has no execution.
+
+```csharp
+public UgasRandom? Stream { get; }
+```
+
+#### Property Value
+
+ [UgasRandom](Jbltx.Ugas.Prediction.UgasRandom.md)?
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_"></a> Capture\(int, int, float\)

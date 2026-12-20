@@ -195,10 +195,12 @@ execution, so a predicted calc and its server replay agree.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_Rng" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.Rng">
     <span dir="auto">Rng</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L39"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The deterministic random stream for this execution (§9 context.RNG).</p>
+  <div class="markdown level1 summary"><p><code>context.RNG</code> (§9.5): the effect stream of the application being executed. An Instant application's
+stream lives for its one execution; a durational instance's stream is continued by each of its executions,
+so the words drawn here are taken back onto the instance when <code>Execute</code> returns.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -226,7 +228,7 @@ execution, so a predicted calc and its server replay agree.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_SetByCaller" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.SetByCaller">
     <span dir="auto">SetByCaller</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Per-application SetByCaller magnitudes (§9.4.2), keyed by DataTag; null = none supplied.</p>
@@ -324,10 +326,12 @@ execution, so a predicted calc and its server replay agree.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_AddToTarget_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.AddToTarget(System.String,System.Single)">
     <span dir="auto">AddToTarget(string, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L51"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L63"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Adds <code class="paramref">delta</code> to a target attribute's base value (the calc's output).</p>
+  <div class="markdown level1 summary"><p>Returns an <code>Add</code> result: <code class="paramref">delta</code> is added to a target attribute's Base Value. In an
+execution the runtime makes, the results are written after the effect's Modifiers, in the order returned, in
+the execution's one Base Value write (§9.5).</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -358,7 +362,7 @@ execution, so a predicted calc and its server replay agree.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_GetSetByCaller_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.GetSetByCaller(System.String,System.Single)">
     <span dir="auto">GetSetByCaller(string, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L49"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reads a SetByCaller value by <code class="paramref">tag</code>, or <code class="paramref">fallback</code> if not supplied.</p>
@@ -393,14 +397,48 @@ execution, so a predicted calc and its server replay agree.</p>
 
 
 
+  <a id="Jbltx_Ugas_Runtime_ExecutionContext_MultiplyTarget_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.MultiplyTarget*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_MultiplyTarget_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.MultiplyTarget(System.String,System.Single)">
+    <span dir="auto">MultiplyTarget(string, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L77"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns a <code>Multiply</code> result: a target attribute's Base Value is scaled by <code>1 + magnitude</code> (§9.5).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void MultiplyTarget(string attribute, float magnitude)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>attribute</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>magnitude</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Runtime_ExecutionContext_SetTarget_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.SetTarget*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_SetTarget_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.SetTarget(System.String,System.Single)">
     <span dir="auto">SetTarget(string, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L70"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Overrides a target attribute's base value.</p>
+  <div class="markdown level1 summary"><p>Returns an <code>Override</code> result: a target attribute's Base Value is set (§9.5), as <a class="xref" href="Jbltx.Ugas.Runtime.ExecutionContext.html#Jbltx_Ugas_Runtime_ExecutionContext_AddToTarget_System_String_System_Single_">AddToTarget(string, float)</a>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -431,7 +469,7 @@ execution, so a predicted calc and its server replay agree.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_SourceAttribute_System_String_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.SourceAttribute(System.String)">
     <span dir="auto">SourceAttribute(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current value of a source attribute (0 if no source / absent).</p>
@@ -468,7 +506,7 @@ execution, so a predicted calc and its server replay agree.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_ExecutionContext_TargetAttribute_System_String_" data-uid="Jbltx.Ugas.Runtime.ExecutionContext.TargetAttribute(System.String)">
     <span dir="auto">TargetAttribute(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/IExecutionCalculation.cs/#L56"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current value of a target attribute (0 if absent).</p>

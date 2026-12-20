@@ -72,6 +72,19 @@ public IReadOnlyDictionary<string, RuntimeAttributeSet> AttributeSets { get; }
 
  [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [RuntimeAttributeSet](Jbltx.Ugas.Runtime.RuntimeAttributeSet.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_ControllerStream"></a> ControllerStream
+
+The controller stream as it stands (§9.5 rule 3): a copy, so drawing from it changes nothing. A snapshot saves
+it (§14.3.6).
+
+```csharp
+public UgasRandom ControllerStream { get; }
+```
+
+#### Property Value
+
+ [UgasRandom](Jbltx.Ugas.Prediction.UgasRandom.md)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_CreationOrder"></a> CreationOrder
 
 Creation order of this controller in the process: a strictly increasing number taken when the component
@@ -129,6 +142,18 @@ not made (§17.3 "Origin and direction").
 
 ```csharp
 public bool HasAnchor { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_HasSeed"></a> HasSeed
+
+Whether a Seed was given ([RandomSeed](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_RandomSeed)); false: the runtime picked Seed 0.
+
+```csharp
+public bool HasSeed { get; }
 ```
 
 #### Property Value
@@ -203,8 +228,10 @@ public GameplayTagContainer OwnedTags { get; }
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_RandomSeed"></a> RandomSeed
 
-Base seed for this controller's deterministic execution RNG (§13.8.1). Set it for reproducible
-prediction/tests; when 0 (the default) the process-local instance id is used.
+The Seed this controller is given (§9.5 rule 5). Setting it starts the controller stream again: the stream of
+that Seed and Sub 0, with no word drawn (§9.5 rule 3). Give it before anything draws, as the host does when it
+creates the controller (a configuration's <code>Seed</code> is given by [Bootstrap(GameplayControllerConfig)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_)).
+Without one the runtime picks Seed 0; from then on that stream is state like any other (§14.3.6).
 
 ```csharp
 public ulong RandomSeed { get; set; }
@@ -817,20 +844,6 @@ public void MultiplyBaseValue(string attributeName, float magnitude)
 
 `magnitude` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
-### <a id="Jbltx_Ugas_Runtime_UgasController_NextExecutionRandom"></a> NextExecutionRandom\(\)
-
-A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.
-Sub runs through 0..[MaxSub](Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_MaxSub) (§9.5.1); once a seed group's Subs are exhausted the
-next group takes a new deterministically derived Seed, so no (Seed, Sub) stream is ever reused (§13.8.1).
-
-```csharp
-public UgasRandom NextExecutionRandom()
-```
-
-#### Returns
-
- [UgasRandom](Jbltx.Ugas.Prediction.UgasRandom.md)
-
 ### <a id="Jbltx_Ugas_Runtime_UgasController_ProcessActivationTimeouts"></a> ProcessActivationTimeouts\(\)
 
 Rejects every pending attempt whose deadline is reached on [MonotonicClock](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_MonotonicClock), in deadline
@@ -1151,6 +1164,29 @@ public bool TryActivateAbility(AbilitySpecHandle handle, UgasController target =
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_ActivationSeed_"></a> TryActivateAbility\(AbilitySpecHandle, UgasController, ActivationSeed\)
+
+As [TryActivateAbility(AbilitySpecHandle, UgasController)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_), for an attempt that carries a
+<code>PredictionKey</code> seed (§13.8.1): its activation stream is the stream of (<code>Seed</code>, <code>Sub</code>), and every
+application its Commit and its tasks make takes its seed from it (§9.5 rule 3). Without one the attempt takes a
+derived seed from this controller's stream at the start of Commit.
+
+```csharp
+public bool TryActivateAbility(AbilitySpecHandle handle, UgasController target, ActivationSeed seed)
+```
+
+#### Parameters
+
+`handle` [AbilitySpecHandle](Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`seed` [ActivationSeed](Jbltx.Ugas.Runtime.ActivationSeed.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_"></a> TryActivateAbility\(string\)
 
 Obsolete: use [TryActivateAbilityByName(string, UgasController)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_).
@@ -1203,6 +1239,27 @@ public bool TryActivateAbilityByName(string abilityName, UgasController target =
 `abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_ActivationSeed_"></a> TryActivateAbilityByName\(string, UgasController, ActivationSeed\)
+
+As [TryActivateAbilityByName(string, UgasController)](Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_), every attempt carrying the <code>PredictionKey</code>
+seed <code class="paramref">seed</code> (§9.5 rule 3, §13.8.1). Only an attempt that commits holds an activation stream.
+
+```csharp
+public bool TryActivateAbilityByName(string abilityName, UgasController target, ActivationSeed seed)
+```
+
+#### Parameters
+
+`abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`seed` [ActivationSeed](Jbltx.Ugas.Runtime.ActivationSeed.md)
 
 #### Returns
 

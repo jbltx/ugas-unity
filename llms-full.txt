@@ -191,6 +191,16 @@ the target's anchor; it is not made when the instance has no instigator or the t
 that an expiry applied and that expires at that same instant applies none of its own list. That mark is not saved: a
 snapshot restores it as an ordinary instance. This runtime is the authority (§13.7) and makes these applications itself.
 
+## Random streams
+
+Each controller holds a controller stream: the `ugas-pcg32-v1` stream of its Seed and Sub 0 (§9.5, §9.5.1). Give the
+Seed with `RandomSeed` or a configuration's `Seed` before anything draws; without one the runtime picks Seed 0. Each
+application of an effect with an execution draws a derived seed before its tests, from the stream of the activation
+that makes it (`TryActivateAbility(handle, target, ActivationSeed)`, or a derived seed of the controller stream taken
+at the start of Commit), else from the target's controller stream. The instance holds the stream of that seed, and
+each execution's `context.Rng` continues it. A snapshot saves the controller stream in `Stream` and each instance's
+effect stream on its record (§14.3.6); a restore installs both as saved and draws nothing.
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.md -->
@@ -604,6 +614,28 @@ public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provi
 
 `sourceAbility` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_Jbltx_Ugas_Runtime_ActivationStream_"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float, string, ActivationStream\)
+
+```csharp
+public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level, UgasController target, float abilityMaxRange, string sourceAbility, ActivationStream activation)
+```
+
+#### Parameters
+
+`instigator` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`sourceAbility` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`activation` [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
+
 ## Fields
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityMaxRange"></a> AbilityMaxRange
@@ -617,6 +649,18 @@ public readonly float AbilityMaxRange
 #### Field Value
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Activation"></a> Activation
+
+The activation stream of the activation whose tasks these are (§9.5 rule 3): what they apply takes its seed from it.
+
+```csharp
+public readonly ActivationStream Activation
+```
+
+#### Field Value
+
+ [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Instigator"></a> Instigator
 
@@ -851,6 +895,18 @@ public ApplyEffectInRadiusTask(UgasController instigator, ISpatialQueryProvider 
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_Activation"></a> Activation
+
+The activation stream of the activation that runs this task (§9.5 rule 3); null: none.
+
+```csharp
+public ActivationStream Activation { get; set; }
+```
+
+#### Property Value
+
+ [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
+
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_LastAffected"></a> LastAffected
 
 The set affected by the most recent execution (for inspection/tests); empty until it runs.
@@ -945,6 +1001,18 @@ public ApplyEffectToOwnerTask(UgasController owner, GameplayEffectDefinition eff
 `priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 ## Properties
+
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_Activation"></a> Activation
+
+The activation stream of the activation that runs this task (§9.5 rule 3); null: none.
+
+```csharp
+public ActivationStream Activation { get; set; }
+```
+
+#### Property Value
+
+ [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_SourceAbility"></a> SourceAbility
 
@@ -1080,6 +1148,18 @@ The activation's target data (§4.5), or null.
 `priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 ## Properties
+
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_Activation"></a> Activation
+
+The activation stream of the activation that runs this task (§9.5 rule 3); null: none.
+
+```csharp
+public ActivationStream Activation { get; set; }
+```
+
+#### Property Value
+
+ [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
 
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_LastTarget"></a> LastTarget
 
@@ -3544,6 +3624,18 @@ public IReadOnlyList<GrantedAbilityConfig> GrantedAbilities { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GrantedAbilityConfig](api/Jbltx.Ugas.Definitions.GrantedAbilityConfig.md)\>
 
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_HasSeed"></a> HasSeed
+
+Whether this configuration gives its controllers a [Seed](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_Seed) (§9.5 rule 5).
+
+```csharp
+public bool HasSeed { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_Replication"></a> Replication
 
 ```csharp
@@ -3553,6 +3645,19 @@ public ControllerReplication Replication { get; }
 #### Property Value
 
  [ControllerReplication](api/Jbltx.Ugas.Definitions.ControllerReplication.md)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_Seed"></a> Seed
+
+The Seed each controller created from this configuration is given (§9.5 rule 5), when [HasSeed](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_HasSeed):
+its controller stream is the stream of this Seed and Sub 0 (§9.5 rule 3).
+
+```csharp
+public ulong Seed { get; }
+```
+
+#### Property Value
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_StartingAttributeValues"></a> StartingAttributeValues
 
@@ -3660,6 +3765,18 @@ public void SetGrantedAbilities(List<GrantedAbilityConfig> grants)
 #### Parameters
 
 `grants` [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[GrantedAbilityConfig](api/Jbltx.Ugas.Definitions.GrantedAbilityConfig.md)\>
+
+### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetSeed_System_Nullable_System_UInt64__"></a> SetSeed\(ulong?\)
+
+Sets [Seed](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md#Jbltx_Ugas_Definitions_GameplayControllerConfig_Seed); null gives none.
+
+```csharp
+public void SetSeed(ulong? seed)
+```
+
+#### Parameters
+
+`seed` [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)?
 
 ### <a id="Jbltx_Ugas_Definitions_GameplayControllerConfig_SetStartingAttributeValues_System_Collections_Generic_List_Jbltx_Ugas_Definitions_GameplayControllerConfig_StartingAttribute__"></a> SetStartingAttributeValues\(List<StartingAttribute\>\)
 
@@ -9798,6 +9915,20 @@ public bool? HasPeriodicState
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)?
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasStream"></a> HasStream
+
+Whether the document holds a <code>Stream</code> for the record. A load refuses a record of an effect with an
+execution that has none, and a <code>Stream</code> on an effect without one (<code>content-mismatch</code>, §14.4.1).
+Null: not stated (a record built in code), and the missing stream is not checked.
+
+```csharp
+public bool? HasStream
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)?
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount"></a> InstanceCount
 
 v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and
@@ -9967,6 +10098,20 @@ public int Stacks
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Stream"></a> Stream
+
+§14.3.6 <code>Stream</code>: the instance's effect stream (§9.5 rule 3), present exactly when its effect has an
+execution. A waiting record carries the stream it took when it was applied, with <code>Draws</code> 0. A restore
+installs it as is: no seed is drawn.
+
+```csharp
+public StreamState? Stream
+```
+
+#### Field Value
+
+ [StreamState](api/Jbltx.Ugas.Prediction.StreamState.md)?
 
 ---
 
@@ -10224,6 +10369,19 @@ public readonly List<RegionMembership> Regions
 #### Field Value
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[RegionMembership](api/Jbltx.Ugas.Persistence.RegionMembership.md)\>
+
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Stream"></a> Stream
+
+§14.3.6 <code>Stream</code>: the controller stream (§9.5 rule 3). A capture always writes it, whether or not anything
+has drawn from it. Null: the snapshot says nothing of it, and a restore leaves the controller stream as it is.
+
+```csharp
+public StreamState? Stream
+```
+
+#### Field Value
+
+ [StreamState](api/Jbltx.Ugas.Prediction.StreamState.md)?
 
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Version"></a> Version
 
@@ -10926,6 +11084,12 @@ node in its same-frame group. Keys order numerically by Base, then Sub, so <code
  [PredictionOutcome](api/Jbltx.Ugas.Prediction.PredictionOutcome.md)
 
 The server's complete result for one Base: one flag per node, in Sub order.
+
+ [StreamState](api/Jbltx.Ugas.Prediction.StreamState.md)
+
+A saved stream (§9.5.1, §14.3.6): the profile name, the generator state, the increment and the number of raw
+words drawn. The next word depends on [State](api/Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_State) and [Increment](api/Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_Increment) alone; [Draws](api/Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_Draws)
+is a count for checks and reports. A document writes <code>State</code> and <code>Increment</code> as decimal text.
 
  [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)
 
@@ -12198,6 +12362,212 @@ public TState State
 
 ---
 
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.StreamState.md -->
+
+# <a id="Jbltx_Ugas_Prediction_StreamState"></a> Struct StreamState
+
+Namespace: [Jbltx.Ugas.Prediction](api/Jbltx.Ugas.Prediction.md)  
+
+A saved stream (§9.5.1, §14.3.6): the profile name, the generator state, the increment and the number of raw
+words drawn. The next word depends on [State](api/Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_State) and [Increment](api/Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_Increment) alone; [Draws](api/Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_Draws)
+is a count for checks and reports. A document writes <code>State</code> and <code>Increment</code> as decimal text.
+
+```csharp
+public readonly struct StreamState : IEquatable<StreamState>
+```
+
+#### Implements
+
+`IEquatable<StreamState>`
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Prediction_StreamState__ctor_System_String_System_UInt64_System_UInt64_System_UInt64_"></a> StreamState\(string, ulong, ulong, ulong\)
+
+```csharp
+public StreamState(string profile, ulong state, ulong increment, ulong draws)
+```
+
+#### Parameters
+
+`profile` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`state` [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+`increment` [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+`draws` [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_Draws"></a> Draws
+
+Raw words drawn.
+
+```csharp
+public readonly ulong Draws
+```
+
+#### Field Value
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_Increment"></a> Increment
+
+The stream increment; odd.
+
+```csharp
+public readonly ulong Increment
+```
+
+#### Field Value
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_Profile"></a> Profile
+
+The profile name, e.g. [Profile](api/Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_Profile).
+
+```csharp
+public readonly string Profile
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_State"></a> State
+
+The 64-bit generator state.
+
+```csharp
+public readonly ulong State
+```
+
+#### Field Value
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_IsKnownProfile"></a> IsKnownProfile
+
+Whether this runtime implements [Profile](api/Jbltx.Ugas.Prediction.StreamState.md#Jbltx_Ugas_Prediction_StreamState_Profile).
+
+```csharp
+public bool IsKnownProfile { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_Equals_Jbltx_Ugas_Prediction_StreamState_"></a> Equals\(StreamState\)
+
+Indicates whether the current object is equal to another object of the same type.
+
+```csharp
+public bool Equals(StreamState other)
+```
+
+#### Parameters
+
+`other` [StreamState](api/Jbltx.Ugas.Prediction.StreamState.md)
+
+An object to compare with this object.
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if the current object is equal to the <code class="paramref">other</code> parameter; otherwise, <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_Equals_System_Object_"></a> Equals\(object\)
+
+Indicates whether this instance and a specified object are equal.
+
+```csharp
+public override bool Equals(object obj)
+```
+
+#### Parameters
+
+`obj` [object](https://learn.microsoft.com/dotnet/api/system.object)
+
+The object to compare with the current instance.
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if <code class="paramref">obj</code> and this instance are the same type and represent the same value; otherwise, <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_GetHashCode"></a> GetHashCode\(\)
+
+Returns the hash code for this instance.
+
+```csharp
+public override int GetHashCode()
+```
+
+#### Returns
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+A 32-bit signed integer that is the hash code for this instance.
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_Of_Jbltx_Ugas_Prediction_UgasRandom__"></a> Of\(in UgasRandom\)
+
+The state of <code class="paramref">stream</code>, under the [Profile](api/Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_Profile) profile.
+
+```csharp
+public static StreamState Of(in UgasRandom stream)
+```
+
+#### Parameters
+
+`stream` [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)
+
+#### Returns
+
+ [StreamState](api/Jbltx.Ugas.Prediction.StreamState.md)
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_ToStream"></a> ToStream\(\)
+
+The stream this state describes, installed as is (no seed is drawn).
+
+```csharp
+public UgasRandom ToStream()
+```
+
+#### Returns
+
+ [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)
+
+#### Exceptions
+
+ [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception)
+
+The profile is not [Profile](api/Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_Profile), or the increment is even.
+
+### <a id="Jbltx_Ugas_Prediction_StreamState_ToString"></a> ToString\(\)
+
+Returns the fully qualified type name of this instance.
+
+```csharp
+public override string ToString()
+```
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+The fully qualified type name.
+
+---
+
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Prediction.UgasRandom.md -->
 
 # <a id="Jbltx_Ugas_Prediction_UgasRandom"></a> Struct UgasRandom
@@ -12335,6 +12705,20 @@ public bool Chance(float chance)
 #### Returns
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Prediction_UgasRandom_DeriveSeed"></a> DeriveSeed\(\)
+
+A derived seed (§9.5.1): draws two raw words, <code>high</code> then <code>low</code>, and returns
+<code>high × 2^32 + low</code>. Both words count as draws of this stream. The child stream is
+<code>new UgasRandom(seed, 0)</code>, with no word drawn.
+
+```csharp
+public ulong DeriveSeed()
+```
+
+#### Returns
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
 
 ### <a id="Jbltx_Ugas_Prediction_UgasRandom_FromState_System_UInt64_System_UInt64_System_UInt64_"></a> FromState\(ulong, ulong, ulong\)
 
@@ -12475,6 +12859,13 @@ The bounds are outside <code>-2^31 &lt;= min &lt; max &lt;= 2^31</code>; nothing
 One activation request under an immutable attempt ID (§8.8.1), distinct from the ability's grant.
 The controller owns it; callers only read it.
 
+ [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
+
+The activation stream of one attempt that commits (§9.5 rule 3): the stream of its <code>PredictionKey</code>
+(<code>Seed</code>, <code>Sub</code>), or, for an attempt with none, of a derived seed its controller stream gave at the start
+of Commit, with Sub 0. Every application its Commit or its tasks make takes its seed from this stream, in the
+order they are made. It gives derived seeds and nothing else, and it ends with the attempt.
+
  [ActiveGameplayEffect](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md)
 
 A live instance of a non-Instant [GameplayEffectDefinition](api/Jbltx.Ugas.Definitions.GameplayEffectDefinition.md) applied to a
@@ -12580,6 +12971,11 @@ reissued, so a stale handle never names a later grant. The exception is a restor
 the controller back on its save's timeline, so handles issued after the capture are dropped and may
 be issued again. Two grants of the same ability are two
 grants with two handles. The default value is invalid.
+
+ [ActivationSeed](api/Jbltx.Ugas.Runtime.ActivationSeed.md)
+
+A <code>PredictionKey</code>'s seed and stream selector (§9.5.1, §13.8.1) given to an activation: its activation stream
+is the stream of ([Seed](api/Jbltx.Ugas.Runtime.ActivationSeed.md#Jbltx_Ugas_Runtime_ActivationSeed_Seed), [Sub](api/Jbltx.Ugas.Runtime.ActivationSeed.md#Jbltx_Ugas_Runtime_ActivationSeed_Sub)).
 
  [AreaApplicationResult](api/Jbltx.Ugas.Runtime.AreaApplicationResult.md)
 
@@ -13079,6 +13475,104 @@ No longer live: rejected, cancelled, or an accepted activation that ended.
 
 ---
 
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActivationSeed.md -->
+
+# <a id="Jbltx_Ugas_Runtime_ActivationSeed"></a> Struct ActivationSeed
+
+Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)  
+
+A <code>PredictionKey</code>'s seed and stream selector (§9.5.1, §13.8.1) given to an activation: its activation stream
+is the stream of ([Seed](api/Jbltx.Ugas.Runtime.ActivationSeed.md#Jbltx_Ugas_Runtime_ActivationSeed_Seed), [Sub](api/Jbltx.Ugas.Runtime.ActivationSeed.md#Jbltx_Ugas_Runtime_ActivationSeed_Sub)).
+
+```csharp
+public readonly struct ActivationSeed
+```
+
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Runtime_ActivationSeed__ctor_System_UInt64_System_UInt32_"></a> ActivationSeed\(ulong, uint\)
+
+```csharp
+public ActivationSeed(ulong seed, uint sub = 0)
+```
+
+#### Parameters
+
+`seed` [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+`sub` [uint](https://learn.microsoft.com/dotnet/api/system.uint32)
+
+#### Exceptions
+
+ [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception)
+
+<code class="paramref">sub</code> is above [MaxSub](api/Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_MaxSub).
+
+## Fields
+
+### <a id="Jbltx_Ugas_Runtime_ActivationSeed_Seed"></a> Seed
+
+The server-coordinated Seed.
+
+```csharp
+public readonly ulong Seed
+```
+
+#### Field Value
+
+ [ulong](https://learn.microsoft.com/dotnet/api/system.uint64)
+
+### <a id="Jbltx_Ugas_Runtime_ActivationSeed_Sub"></a> Sub
+
+The stream selector, 0 through [MaxSub](api/Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_MaxSub).
+
+```csharp
+public readonly uint Sub
+```
+
+#### Field Value
+
+ [uint](https://learn.microsoft.com/dotnet/api/system.uint32)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActivationStream.md -->
+
+# <a id="Jbltx_Ugas_Runtime_ActivationStream"></a> Class ActivationStream
+
+Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)  
+
+The activation stream of one attempt that commits (§9.5 rule 3): the stream of its <code>PredictionKey</code>
+(<code>Seed</code>, <code>Sub</code>), or, for an attempt with none, of a derived seed its controller stream gave at the start
+of Commit, with Sub 0. Every application its Commit or its tasks make takes its seed from this stream, in the
+order they are made. It gives derived seeds and nothing else, and it ends with the attempt.
+
+```csharp
+public sealed class ActivationStream
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Runtime_ActivationStream_Stream"></a> Stream
+
+The stream as it stands: a copy, so drawing from it changes nothing.
+
+```csharp
+public UgasRandom Stream { get; }
+```
+
+#### Property Value
+
+ [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)
+
+---
+
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md -->
 
 # <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect"></a> Class ActiveGameplayEffect
@@ -13369,6 +13863,18 @@ public string SourceAbility { get; }
 #### Property Value
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Stream"></a> Stream
+
+The instance's effect stream (§9.5 rule 3), or null when its effect has no execution.
+
+```csharp
+public UgasRandom? Stream { get; }
+```
+
+#### Property Value
+
+ [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)?
 
 ## Methods
 
@@ -13736,7 +14242,9 @@ public int Level
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_Rng"></a> Rng
 
-The deterministic random stream for this execution (§9 context.RNG).
+<code>context.RNG</code> (§9.5): the effect stream of the application being executed. An Instant application's
+stream lives for its one execution; a durational instance's stream is continued by each of its executions,
+so the words drawn here are taken back onto the instance when <code>Execute</code> returns.
 
 ```csharp
 public UgasRandom Rng
@@ -13786,7 +14294,9 @@ public IUgasRuntime Target
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_AddToTarget_System_String_System_Single_"></a> AddToTarget\(string, float\)
 
-Adds <code class="paramref">delta</code> to a target attribute's base value (the calc's output).
+Returns an <code>Add</code> result: <code class="paramref">delta</code> is added to a target attribute's Base Value. In an
+execution the runtime makes, the results are written after the effect's Modifiers, in the order returned, in
+the execution's one Base Value write (§9.5).
 
 ```csharp
 public void AddToTarget(string attribute, float delta)
@@ -13816,9 +14326,23 @@ public float GetSetByCaller(string tag, float fallback = 0)
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Runtime_ExecutionContext_MultiplyTarget_System_String_System_Single_"></a> MultiplyTarget\(string, float\)
+
+Returns a <code>Multiply</code> result: a target attribute's Base Value is scaled by <code>1 + magnitude</code> (§9.5).
+
+```csharp
+public void MultiplyTarget(string attribute, float magnitude)
+```
+
+#### Parameters
+
+`attribute` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`magnitude` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_SetTarget_System_String_System_Single_"></a> SetTarget\(string, float\)
 
-Overrides a target attribute's base value.
+Returns an <code>Override</code> result: a target attribute's Base Value is set (§9.5), as [AddToTarget(string, float)](api/Jbltx.Ugas.Runtime.ExecutionContext.md#Jbltx_Ugas_Runtime_ExecutionContext_AddToTarget_System_String_System_Single_).
 
 ```csharp
 public void SetTarget(string attribute, float value)
@@ -13912,6 +14436,19 @@ public IReadOnlyList<GameplayTag> AbilityTags { get; }
 #### Property Value
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayTag](api/Jbltx.Ugas.Tags.GameplayTag.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_ActivationStream"></a> ActivationStream
+
+The activation stream of the attempt this ability is running (§9.5 rule 3), from the start of its Commit until
+it ends; null otherwise. Its Commit's and its tasks' applications take their seeds from it.
+
+```csharp
+public ActivationStream ActivationStream { get; }
+```
+
+#### Property Value
+
+ [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_ActivationTarget"></a> ActivationTarget
 
@@ -14556,7 +15093,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int, UgasRandom?\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -14567,7 +15104,7 @@ ExecutionCount, which leaves the execution on application out (§14.3.3). Tags a
 attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0, UgasRandom? stream = null)
 ```
 
 #### Parameters
@@ -14598,14 +15135,16 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 
 `handle` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int\)
+`stream` [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)?
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int, UgasRandom?\)
 
 Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
 has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
 grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
 
 ```csharp
-public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0)
+public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0, UgasRandom? stream = null)
 ```
 
 #### Parameters
@@ -14625,6 +15164,8 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 `captured` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
 `handle` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`stream` [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)?
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 
@@ -15589,6 +16130,19 @@ public IReadOnlyDictionary<string, RuntimeAttributeSet> AttributeSets { get; }
 
  [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [RuntimeAttributeSet](api/Jbltx.Ugas.Runtime.RuntimeAttributeSet.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_ControllerStream"></a> ControllerStream
+
+The controller stream as it stands (§9.5 rule 3): a copy, so drawing from it changes nothing. A snapshot saves
+it (§14.3.6).
+
+```csharp
+public UgasRandom ControllerStream { get; }
+```
+
+#### Property Value
+
+ [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_CreationOrder"></a> CreationOrder
 
 Creation order of this controller in the process: a strictly increasing number taken when the component
@@ -15646,6 +16200,18 @@ not made (§17.3 "Origin and direction").
 
 ```csharp
 public bool HasAnchor { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_HasSeed"></a> HasSeed
+
+Whether a Seed was given ([RandomSeed](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_RandomSeed)); false: the runtime picked Seed 0.
+
+```csharp
+public bool HasSeed { get; }
 ```
 
 #### Property Value
@@ -15720,8 +16286,10 @@ public GameplayTagContainer OwnedTags { get; }
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_RandomSeed"></a> RandomSeed
 
-Base seed for this controller's deterministic execution RNG (§13.8.1). Set it for reproducible
-prediction/tests; when 0 (the default) the process-local instance id is used.
+The Seed this controller is given (§9.5 rule 5). Setting it starts the controller stream again: the stream of
+that Seed and Sub 0, with no word drawn (§9.5 rule 3). Give it before anything draws, as the host does when it
+creates the controller (a configuration's <code>Seed</code> is given by [Bootstrap(GameplayControllerConfig)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_Bootstrap_Jbltx_Ugas_Definitions_GameplayControllerConfig_)).
+Without one the runtime picks Seed 0; from then on that stream is state like any other (§14.3.6).
 
 ```csharp
 public ulong RandomSeed { get; set; }
@@ -16334,20 +16902,6 @@ public void MultiplyBaseValue(string attributeName, float magnitude)
 
 `magnitude` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
-### <a id="Jbltx_Ugas_Runtime_UgasController_NextExecutionRandom"></a> NextExecutionRandom\(\)
-
-A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.
-Sub runs through 0..[MaxSub](api/Jbltx.Ugas.Prediction.UgasRandom.md#Jbltx_Ugas_Prediction_UgasRandom_MaxSub) (§9.5.1); once a seed group's Subs are exhausted the
-next group takes a new deterministically derived Seed, so no (Seed, Sub) stream is ever reused (§13.8.1).
-
-```csharp
-public UgasRandom NextExecutionRandom()
-```
-
-#### Returns
-
- [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)
-
 ### <a id="Jbltx_Ugas_Runtime_UgasController_ProcessActivationTimeouts"></a> ProcessActivationTimeouts\(\)
 
 Rejects every pending attempt whose deadline is reached on [MonotonicClock](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_MonotonicClock), in deadline
@@ -16668,6 +17222,29 @@ public bool TryActivateAbility(AbilitySpecHandle handle, UgasController target =
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_ActivationSeed_"></a> TryActivateAbility\(AbilitySpecHandle, UgasController, ActivationSeed\)
+
+As [TryActivateAbility(AbilitySpecHandle, UgasController)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_), for an attempt that carries a
+<code>PredictionKey</code> seed (§13.8.1): its activation stream is the stream of (<code>Seed</code>, <code>Sub</code>), and every
+application its Commit and its tasks make takes its seed from it (§9.5 rule 3). Without one the attempt takes a
+derived seed from this controller's stream at the start of Commit.
+
+```csharp
+public bool TryActivateAbility(AbilitySpecHandle handle, UgasController target, ActivationSeed seed)
+```
+
+#### Parameters
+
+`handle` [AbilitySpecHandle](api/Jbltx.Ugas.Runtime.AbilitySpecHandle.md)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`seed` [ActivationSeed](api/Jbltx.Ugas.Runtime.ActivationSeed.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_"></a> TryActivateAbility\(string\)
 
 Obsolete: use [TryActivateAbilityByName(string, UgasController)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_).
@@ -16720,6 +17297,27 @@ public bool TryActivateAbilityByName(string abilityName, UgasController target =
 `abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 `target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Runtime_ActivationSeed_"></a> TryActivateAbilityByName\(string, UgasController, ActivationSeed\)
+
+As [TryActivateAbilityByName(string, UgasController)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_), every attempt carrying the <code>PredictionKey</code>
+seed <code class="paramref">seed</code> (§9.5 rule 3, §13.8.1). Only an attempt that commits holds an activation stream.
+
+```csharp
+public bool TryActivateAbilityByName(string abilityName, UgasController target, ActivationSeed seed)
+```
+
+#### Parameters
+
+`abilityName` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`seed` [ActivationSeed](api/Jbltx.Ugas.Runtime.ActivationSeed.md)
 
 #### Returns
 
@@ -20083,6 +20681,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed (breaking)
+
+- §9.5, §9.5.1: random streams follow their holders. Each controller holds a controller stream, the stream of its
+  Seed and Sub 0 (`RandomSeed`, `HasSeed`, `ControllerStream`; without a Seed the runtime picks 0, not the instance id).
+  Each application of an effect with an execution draws a derived seed (`UgasRandom.DeriveSeed`) before the tests of
+  §9.1, whatever their result, from the stream of the activation that makes it, else from the target's controller
+  stream; its instance holds that stream (`ActiveGameplayEffect.Stream`) and every execution continues it.
+  `NextExecutionRandom` is removed. An area application draws nothing of its own: each target draws at its turn.
+- §9.5 rule 3: an activation holds an activation stream (`GameplayAbility.ActivationStream`): the stream of the
+  attempt's `PredictionKey` seed (new `TryActivateAbility(handle, target, ActivationSeed)` and
+  `TryActivateAbilityByName(name, target, ActivationSeed)`), or of a derived seed its controller stream gives at the
+  start of Commit. A failed Commit gives its draws back.
+- §8.4: a synchronous activation whose Cost or Cooldown is refused by its application tests now fails and rolls its
+  Commit back, as an asynchronous one does.
+- §9.5 rule 2: an execution evaluates every magnitude and runs its calculation before anything is written, then makes
+  one Base Value write: the Modifiers, then the results (`ExecutionContext.AddToTarget`, `SetTarget`, new
+  `MultiplyTarget`), clamped once.
+- §14.3.6: `GCSnapshot.Stream` (the controller stream) and `ActiveEffectRecord.Stream` / `HasStream` (the effect stream)
+  are captured and restored as is; new `StreamState`. A load refuses a record of an effect with an execution without
+  its stream, or a stream on an effect without one (`content-mismatch`), an unknown profile (`unknown-reference`), and an
+  even increment (`malformed`). A world load creates each instance with its configuration's Seed
+  (`GameplayControllerConfig.Seed`, `SetSeed`).
+- §14.4: a restore ends the activations in progress on the controller with no event and runs no task, and drops its
+  pending attempts.
 
 - §14.4.1: `RestoreSnapshot` refuses, before anything changes, a snapshot whose `OwnerActorId` is set and is not the
   controller's name, an Attribute Set or Attribute the controller does not register (`unknown-reference`), a

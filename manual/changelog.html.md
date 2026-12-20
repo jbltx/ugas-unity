@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- §9.5, §9.5.1: random streams follow their holders. Each controller holds a controller stream, the stream of its
+  Seed and Sub 0 (`RandomSeed`, `HasSeed`, `ControllerStream`; without a Seed the runtime picks 0, not the instance id).
+  Each application of an effect with an execution draws a derived seed (`UgasRandom.DeriveSeed`) before the tests of
+  §9.1, whatever their result, from the stream of the activation that makes it, else from the target's controller
+  stream; its instance holds that stream (`ActiveGameplayEffect.Stream`) and every execution continues it.
+  `NextExecutionRandom` is removed. An area application draws nothing of its own: each target draws at its turn.
+- §9.5 rule 3: an activation holds an activation stream (`GameplayAbility.ActivationStream`): the stream of the
+  attempt's `PredictionKey` seed (new `TryActivateAbility(handle, target, ActivationSeed)` and
+  `TryActivateAbilityByName(name, target, ActivationSeed)`), or of a derived seed its controller stream gives at the
+  start of Commit. A failed Commit gives its draws back.
+- §8.4: a synchronous activation whose Cost or Cooldown is refused by its application tests now fails and rolls its
+  Commit back, as an asynchronous one does.
+- §9.5 rule 2: an execution evaluates every magnitude and runs its calculation before anything is written, then makes
+  one Base Value write: the Modifiers, then the results (`ExecutionContext.AddToTarget`, `SetTarget`, new
+  `MultiplyTarget`), clamped once.
+- §14.3.6: `GCSnapshot.Stream` (the controller stream) and `ActiveEffectRecord.Stream` / `HasStream` (the effect stream)
+  are captured and restored as is; new `StreamState`. A load refuses a record of an effect with an execution without
+  its stream, or a stream on an effect without one (`content-mismatch`), an unknown profile (`unknown-reference`), and an
+  even increment (`malformed`). A world load creates each instance with its configuration's Seed
+  (`GameplayControllerConfig.Seed`, `SetSeed`).
+- §14.4: a restore ends the activations in progress on the controller with no event and runs no task, and drops its
+  pending attempts.
+
 - §14.4.1: `RestoreSnapshot` refuses, before anything changes, a snapshot whose `OwnerActorId` is set and is not the
   controller's name, an Attribute Set or Attribute the controller does not register (`unknown-reference`), a
   registered attribute with no Base Value, and a record whose modifier reads a curve the controller cannot resolve

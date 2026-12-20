@@ -32,7 +32,9 @@ public int Level
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_Rng"></a> Rng
 
-The deterministic random stream for this execution (§9 context.RNG).
+<code>context.RNG</code> (§9.5): the effect stream of the application being executed. An Instant application's
+stream lives for its one execution; a durational instance's stream is continued by each of its executions,
+so the words drawn here are taken back onto the instance when <code>Execute</code> returns.
 
 ```csharp
 public UgasRandom Rng
@@ -82,7 +84,9 @@ public IUgasRuntime Target
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_AddToTarget_System_String_System_Single_"></a> AddToTarget\(string, float\)
 
-Adds <code class="paramref">delta</code> to a target attribute's base value (the calc's output).
+Returns an <code>Add</code> result: <code class="paramref">delta</code> is added to a target attribute's Base Value. In an
+execution the runtime makes, the results are written after the effect's Modifiers, in the order returned, in
+the execution's one Base Value write (§9.5).
 
 ```csharp
 public void AddToTarget(string attribute, float delta)
@@ -112,9 +116,23 @@ public float GetSetByCaller(string tag, float fallback = 0)
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Runtime_ExecutionContext_MultiplyTarget_System_String_System_Single_"></a> MultiplyTarget\(string, float\)
+
+Returns a <code>Multiply</code> result: a target attribute's Base Value is scaled by <code>1 + magnitude</code> (§9.5).
+
+```csharp
+public void MultiplyTarget(string attribute, float magnitude)
+```
+
+#### Parameters
+
+`attribute` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`magnitude` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_SetTarget_System_String_System_Single_"></a> SetTarget\(string, float\)
 
-Overrides a target attribute's base value.
+Returns an <code>Override</code> result: a target attribute's Base Value is set (§9.5), as [AddToTarget(string, float)](Jbltx.Ugas.Runtime.ExecutionContext.md#Jbltx_Ugas_Runtime_ExecutionContext_AddToTarget_System_String_System_Single_).
 
 ```csharp
 public void SetTarget(string attribute, float value)

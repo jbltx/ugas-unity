@@ -129,6 +129,20 @@ public bool? HasPeriodicState
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)?
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasStream"></a> HasStream
+
+Whether the document holds a <code>Stream</code> for the record. A load refuses a record of an effect with an
+execution that has none, and a <code>Stream</code> on an effect without one (<code>content-mismatch</code>, §14.4.1).
+Null: not stated (a record built in code), and the missing stream is not checked.
+
+```csharp
+public bool? HasStream
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)?
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount"></a> InstanceCount
 
 v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and
@@ -298,3 +312,17 @@ public int Stacks
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Stream"></a> Stream
+
+§14.3.6 <code>Stream</code>: the instance's effect stream (§9.5 rule 3), present exactly when its effect has an
+execution. A waiting record carries the stream it took when it was applied, with <code>Draws</code> 0. A restore
+installs it as is: no seed is drawn.
+
+```csharp
+public StreamState? Stream
+```
+
+#### Field Value
+
+ [StreamState](Jbltx.Ugas.Prediction.StreamState.md)?
