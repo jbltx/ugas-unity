@@ -32,6 +32,17 @@ namespace Jbltx.Ugas.Definitions
         RunInMerge
     }
 
+    /// <summary>What an application at an effect's MaxInstances does (SPEC §9.6).</summary>
+    public enum OverflowPolicy
+    {
+        /// <summary>The application fails and changes nothing (§9.1 test 5).</summary>
+        Reject,
+        /// <summary>No instance is made; every running instance ends at the later of its end and now + Duration.</summary>
+        RefreshDuration,
+        /// <summary>The new instance is made, then the oldest instance is removed.</summary>
+        ReplaceOldest
+    }
+
     /// <summary>How a modifier/duration magnitude is computed (SPEC §9).</summary>
     public enum MagnitudeType
     {

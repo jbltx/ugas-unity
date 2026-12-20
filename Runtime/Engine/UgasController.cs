@@ -390,7 +390,7 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>
         /// Why <paramref name="ability"/> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
-        /// effect that is not durational or grants no <c>Cooldown.*</c> tag), or null when it may.
+        /// effect that is not durational or grants no <c>Cooldown.*</c> tag, or either one that lists <c>RemoveEffectsWithTags</c>), or null when it may.
         /// </summary>
         public static string GrantRefusal(GameplayAbilityDefinition ability)
         {
@@ -398,7 +398,11 @@ namespace Jbltx.Ugas.Runtime
             var cost = ability.Cost;
             if (cost != null && cost.DurationPolicy != DurationPolicy.Instant)
                 return $"its Cost effect '{cost.EffectName}' is not Instant (§8.3)";
+            if (cost != null && cost.RemoveEffectsWithTags.Count > 0)
+                return $"its Cost effect '{cost.EffectName}' lists RemoveEffectsWithTags (§8.3)";
             var cooldown = ability.Cooldown;
+            if (cooldown != null && cooldown.RemoveEffectsWithTags.Count > 0)
+                return $"its Cooldown effect '{cooldown.EffectName}' lists RemoveEffectsWithTags (§8.3)";
             if (cooldown != null)
             {
                 if (cooldown.DurationPolicy == DurationPolicy.Instant)

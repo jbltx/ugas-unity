@@ -364,6 +364,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 so.SetGrantedAbilities(grants);
             }
             if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
+            if (e.TryGetValue("OverflowPolicy", out var overflow))
+                so.SetOverflowPolicy((OverflowPolicy)Enum.Parse(typeof(OverflowPolicy), (string)overflow));
+            so.SetEffectTags(Strings(e, "EffectTags"));
+            so.SetRemoveEffectsWithTags(Strings(e, "RemoveEffectsWithTags"));
+            so.SetExpirationEffects(Strings(e, "ExpirationEffects"));
             so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
             if (e.TryGetValue("Executions", out var execs)) AddExecutions(world, so, name, (List<object>)execs);
             world.Effects[name] = so;

@@ -36,6 +36,17 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 failures.Add($"{where} {key}.{kv.Key}: expected {Show(kv.Value)}, got {Show(value)}");
                         }
                     }
+                    // `has_tags`: each tag held whatever its count (AllTagCounts at least 1, §7.3).
+                    if (x.TryGetValue("has_tags", out var has))
+                    {
+                        var all = o.TryGetValue("all_tags", out var ag) ? ag as Dictionary<string, object> : null;
+                        foreach (var t in (List<object>)has)
+                        {
+                            object value = all != null && all.TryGetValue((string)t, out var v) ? v : null;
+                            if (!(value is IConvertible c) || c.ToDouble(null) < 1)
+                                failures.Add($"{where} has_tags.{t}: expected the tag held, got {Show(value)}");
+                        }
+                    }
                     break;
                 case "executions":
                     Exact(x["count"], o, "count", where, failures);
@@ -85,6 +96,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                     }
                     if (!same) failures.Add($"{where} missed: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
+                    // draft.28 (§14.5): the missed expirations, a list this runtime's advance does not return yet.
+                    if (x.TryGetValue("expirations", out var exp) && !(o.TryGetValue("expirations", out var ge) && ge is List<object>))
+                        failures.Add($"{where} missed: expected the expirations {MiniJson.Write(exp)}, got none");
                     break;
                 }
                 case "ungrant":
@@ -111,7 +125,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 case "cues":
                 case "active_cues":
                 {
-                    // Cue notifications {at, cue, type, effect} and GetActiveCues entries {cue, effect, level}, exactly
+                    // Cue notifications {at, cue, type, effect} and GetActiveCues entries {cue, effect, level}, the keys the expectation has,
                     // and in order (times within the tolerance).
                     string key = (string)x["check"] == "cues" ? "sequence" : "cues";
                     var expected = (List<object>)x[key];
@@ -130,7 +144,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 var e = (Dictionary<string, object>)expected[i];
                 var g = (Dictionary<string, object>)got[i];
-                if (e.Count != g.Count) return false;
+                // Only the keys the expectation has: `effect` (cues, active_cues) and `level` (active_cues) are optional.
                 foreach (var kv in e)
                     if (!g.TryGetValue(kv.Key, out var v) || !NumberEquals(kv.Value, v, kv.Key == "at" ? Tolerance : 0)) return false;
             }

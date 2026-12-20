@@ -209,9 +209,13 @@ namespace Jbltx.Ugas.Runtime
 
         internal bool MuteEffectEvents;
 
+        // Rejected events raised so far: an application that raised none succeeded (RemoveEffectsWithTags, §9.1).
+        private long _rejections;
+
         private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime)
         {
             // A world load regenerates configuration effects silently (§14.6: no effect event).
+            if (kind == EffectEventKind.Rejected) _rejections++;
             if (MuteEffectEvents) return;
             var e = new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime);
             if (kind == EffectEventKind.Rejected && _batchDepth > 0) _batchRejections.Add(effect);
@@ -478,7 +482,7 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>True when applying <paramref name="effect"/> now would hit its §9.6 MaxInstances cap.</summary>
         internal bool AtMaxInstances(GameplayEffectDefinition effect) =>
-            effect.DurationPolicy != DurationPolicy.Instant && effect.MaxInstances > 0
+            effect.DurationPolicy != DurationPolicy.Instant && effect.MaxInstances > 0 && effect.OverflowPolicy == OverflowPolicy.Reject
             && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && CountInstances(effect) >= effect.MaxInstances;
 
         /// <summary>Records an application that failed before reaching the system (e.g. a tag gate).</summary>
@@ -577,13 +581,61 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
+                long rejections = _rejections;
                 result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplied);
                 AfterEvent();
+                // §9.1: a successful application (applied, merged, queued or refreshed) then removes the matching
+                // instances, in the same operation; a failed one removes nothing.
+                if (_rejections == rejections && effect.RemoveEffectsWithTags.Count > 0) RemoveWithTags(effect);
             }
             finally { EndOp(); }
             // A subscriber may have removed the instance during the flush; its pooled record may now be another effect's.
             if (result != null && (result.Serial != instance || (!_active.Contains(result) && !_pending.Contains(result)))) return null;
             return result;
+        }
+
+        // §9.1 removal on application: the instances of other effects whose GrantedTags or EffectTags match a listed
+        // tag (or a descendant of one, whole segments, §7.3), never a generated effect (§9.7). Removed together
+        // (§9.6 rule 5): the waiting ones in the order they were applied, then the running ones in the order they
+        // became active. One that has ended when its turn comes is skipped.
+        private void RemoveWithTags(GameplayEffectDefinition applying)
+        {
+            var listed = applying.RemoveEffectsWithTags;
+            var set = new List<ActiveGameplayEffect>();
+            for (int i = 0; i < _pending.Count; i++)
+                if (MatchesRemoval(_pending[i].Definition, applying, listed)) set.Add(_pending[i]);
+            var running = new List<ActiveGameplayEffect>();
+            for (int i = 0; i < _active.Count; i++)
+                if (MatchesRemoval(_active[i].Definition, applying, listed)) running.Add(_active[i]);
+            running.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+            set.AddRange(running);
+            var serials = new long[set.Count];
+            for (int i = 0; i < set.Count; i++) serials[i] = set[i].Serial;
+            for (int i = 0; i < set.Count; i++)
+            {
+                var a = set[i];
+                // Pooled records are reused: the record must still be the same live instance.
+                if (a.Serial != serials[i] || (!_active.Contains(a) && !_pending.Contains(a))) continue;
+                if (RemoveEffectCore(a.Handle)) AfterEvent();
+            }
+        }
+
+        private static bool MatchesRemoval(GameplayEffectDefinition effect, GameplayEffectDefinition applying, IReadOnlyList<string> listed)
+        {
+            if (effect == null || effect == applying || effect.IsGenerated) return false;
+            return AnyMatches(effect.GrantedTags, listed) || AnyMatches(effect.EffectTags, listed);
+        }
+
+        private static bool AnyMatches(IReadOnlyList<string> tags, IReadOnlyList<string> listed)
+        {
+            for (int i = 0; i < tags.Count; i++)
+                for (int j = 0; j < listed.Count; j++)
+                {
+                    string t = tags[i], l = listed[j];
+                    if (string.IsNullOrEmpty(t) || string.IsNullOrEmpty(l)) continue;
+                    if (t == l || (t.Length > l.Length && t.StartsWith(l, StringComparison.Ordinal) && t[l.Length] == '.')) return true;
+                }
+            return false;
         }
 
         // Live instances of a definition on this target: active plus queued (§9.6 InstanceCount).
@@ -644,12 +696,68 @@ namespace Jbltx.Ugas.Runtime
 
             // §9.1 test 5 / §9.6 cap: at MaxInstances (active + queued), a further application fails and changes
             // nothing (§9.1). RunInMerge never holds more than one instance, so the cap does not apply.
+            // Under RefreshDuration and ReplaceOldest (§9.6 "At the cap") the application is made instead.
+            ActiveGameplayEffect replaced = null;
             if (effect.MaxInstances > 0 && effect.ExecutionPolicy != ExecutionPolicy.RunInMerge
                 && CountInstances(effect) >= effect.MaxInstances)
             {
-                Emit(EffectEventKind.Rejected, effect, 0, Now);
-                return null;
+                switch (effect.OverflowPolicy)
+                {
+                    case OverflowPolicy.RefreshDuration:
+                        return Refresh(effect, duration, ref instance, regionApplied);
+                    case OverflowPolicy.ReplaceOldest:
+                        replaced = Oldest(effect);
+                        break;
+                    default:
+                        Emit(EffectEventKind.Rejected, effect, 0, Now);
+                        return null;
+                }
             }
+
+            var made = ApplyBelowCap(effect, level, instigatorId, source, setByCaller, duration, existing, ref instance, regionApplied);
+            // §9.6 ReplaceOldest: the new instance is made first, then the instance that was the oldest before the
+            // application is removed as RemoveActiveGameplayEffect removes it, in the same operation.
+            if (replaced != null && IsLive(replaced.Handle) && (_active.Contains(replaced) || _pending.Contains(replaced)))
+                RemoveEffectCore(replaced.Handle);
+            return made;
+        }
+
+        // §9.6: the oldest instance of a key: the running ones in the order they became active, then the waiting ones
+        // in the order they were applied.
+        private ActiveGameplayEffect Oldest(GameplayEffectDefinition effect)
+        {
+            ActiveGameplayEffect oldest = null;
+            for (int i = 0; i < _active.Count; i++)
+                if (_active[i].Definition == effect && (oldest == null || _active[i].ActivationOrder < oldest.ActivationOrder))
+                    oldest = _active[i];
+            if (oldest != null) return oldest;
+            for (int i = 0; i < _pending.Count; i++) if (_pending[i].Definition == effect) return _pending[i];
+            return null;
+        }
+
+        // §9.6 RefreshDuration: no instance is made; each running instance ends at max(its end, now + Duration), an
+        // Infinite one stays infinite, a waiting one is unchanged. Nothing else changes, no tag event or cue is sent,
+        // and the application refers to the oldest instance.
+        private ActiveGameplayEffect Refresh(GameplayEffectDefinition effect, double duration, ref long instance, List<long> regionApplied)
+        {
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
+                if (a.Definition != effect || !a.HasDuration) continue;
+                var end = Deadline.At(Now).Plus(duration);
+                if (end.Value > a.ExpiresAt) SetExpiry(a, end);
+            }
+            var oldest = Oldest(effect);
+            instance = oldest.Serial;
+            regionApplied?.Add(oldest.Serial);
+            Emit(EffectEventKind.Refreshed, effect, oldest.Handle, Now);
+            return oldest;
+        }
+
+        private ActiveGameplayEffect ApplyBelowCap(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
+            IReadOnlyDictionary<string, float> setByCaller, double duration, ActiveGameplayEffect existing, ref long instance,
+            List<long> regionApplied)
+        {
 
             if (existing != null)
             {
