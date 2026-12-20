@@ -34,9 +34,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Curves (series M, draft.19)
 
             // Saves and restores (series S, draft.20)
-            ["S02-the-execution-on-application-is-neither-counted-nor-repeated"] = "RestoreSnapshot emits `removed` for the instance it replaces (ClearForRestore); a restore emits no effect event (§14.4)",
-            ["S20-another-version-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (unsupported-version)",
-            ["S21-a-gap-in-a-queue-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; malformed)",
             ["S23-a-waiting-record-with-progress-is-refused"] = "the load is accepted: the runtime does not check period progress on a waiting record (malformed)",
             ["S24-an-unknown-effect-is-refused"] = "the harness cannot resolve the EffectClass and refuses with no reason: the runtime has no document loader (unknown-reference)",
             ["S25-an-unknown-attribute-is-refused"] = "the load is accepted: RestoreSnapshot skips an attribute it does not register (unknown-reference)",
@@ -53,8 +50,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["S37-an-unknown-attribute-set-is-refused"] = "the load is accepted: RestoreSnapshot looks attributes up by name and ignores the set (unknown-reference)",
             ["S38-an-unknown-ability-is-refused"] = "the harness cannot resolve the AbilityClass and refuses with no reason: the runtime has no document loader (unknown-reference)",
             ["S39-a-periodic-record-without-its-state-is-refused"] = "the load is accepted: the runtime does not require PeriodicState on a periodic record (malformed)",
-            ["S40-a-queue-position-on-a-parallel-effect-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; content-mismatch)",
-            ["S41-a-sequence-record-without-its-position-is-refused"] = "the runtime refuses with an exception and no §14.4.1 reason, so no reason is observed (ValidateQueues; content-mismatch)",
             ["S42-two-records-of-a-merge-are-refused"] = "the load is accepted: the runtime does not check for two records of one merged instance (content-mismatch)",
             ["S43-a-magnitude-that-cannot-be-evaluated-is-refused"] = "the load is accepted: the runtime does not evaluate magnitudes before it changes state (value-mismatch)",
 

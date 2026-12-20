@@ -471,7 +471,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void ThrowingRefusalCallbackDuringRestore_StillStartsTheRestoredLoopingCues()
+        public void ThrowingRefusalCallbackDuringRestore_StillListsTheRestoredLoopingCues()
         {
             var gc = Gc();
             var relic = RefusingRelic(out _);
@@ -487,7 +487,8 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.Throws<System.InvalidOperationException>(() => dst.RestoreSnapshot(snap));
 
             Assert.That(dst.Effects.ActiveEffects.Count, Is.EqualTo(1));
-            Assert.That(cues, Is.EqualTo(new[] { CueNotifyType.Add }), "the restored effect's looping cue starts");
+            Assert.That(cues, Is.Empty, "a restore sends no cue notification (§14.4)");
+            Assert.That(dst.Effects.GetActiveCues().Count, Is.EqualTo(1), "the restored effect's looping cue is listed");
         }
 
         [Test]

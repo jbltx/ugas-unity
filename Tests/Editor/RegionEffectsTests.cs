@@ -717,10 +717,11 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Count(gc, "GE_Burn"), Is.EqualTo(1), "exit removes nothing that is not the region's");
         }
 
-        // §12: a looping cue is named by its instance's handle; a restore that moves the instance moves its cue.
+        // §12: a looping cue is named by its instance's handle; after a restore that moves the instance it is listed
+        // under the new handle, and later Removes name that handle.
         [TestCase(ExecutionPolicy.RunInParallel)]
         [TestCase(ExecutionPolicy.RunInMerge)]
-        public void RestoreMovingARegionInstance_MovesItsLoopingCue(ExecutionPolicy policy)
+        public void RestoreMovingARegionInstance_ListsItsLoopingCueUnderTheNewHandle(ExecutionPolicy policy)
         {
             var glow = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(glow);
@@ -748,6 +749,9 @@ namespace Jbltx.Ugas.Tests.Editor
             world.Tick();
 
             gc.RestoreSnapshot(snapshot);
+            // A restore sends no cue (§14.4): the host takes the loops from GetActiveCues (§12.4).
+            live.Clear();
+            foreach (var (tag, h) in gc.Effects.GetActiveCues()) if (tag == "GameplayCue.Glow") live.Add(h);
             var handles = new HashSet<int>();
             foreach (var a in gc.Effects.ActiveEffects) if (a.Definition == glow) handles.Add(a.Handle);
             Assert.That(live, Is.EquivalentTo(handles), "each running Glow has its cue under its own handle");

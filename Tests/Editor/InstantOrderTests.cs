@@ -161,7 +161,8 @@ namespace Jbltx.Ugas.Tests.Editor
         public void Snapshot_FromAFutureVersion_IsRejected()
         {
             var b = NewController();
-            Assert.Throws<UgasException>(() => b.RestoreSnapshot(new GCSnapshot { Version = GCSnapshot.CurrentVersion + 1 }));
+            var e = Assert.Throws<SnapshotRefusedException>(() => b.RestoreSnapshot(new GCSnapshot { Version = GCSnapshot.CurrentVersion + 1 }));
+            Assert.That(e.Reason, Is.EqualTo("unsupported-version")); // §14.4.1
         }
 
         // The same-instant tolerance does not grow with the clock's age: after a long uptime a short

@@ -1643,7 +1643,8 @@ namespace Jbltx.Ugas.Runtime
                     HasDuration = ae.HasDuration,
                     RemainingDuration = ae.HasDuration ? remaining : 0.0,
                     PeriodElapsed = periodElapsed,
-                    ExecutionCount = ae.ExecutionCount,
+                    // §14.3.3: ExecutionCount is the scheduled executions only; the one on application is not counted.
+                    ExecutionCount = Math.Max(0, ae.ExecutionCount - OnApplicationExecutions(ae.Definition)),
                     InstanceCount = ae.InstanceCount,
                     InstigatorId = ae.InstigatorId,
                     Source = ae.Source, // in-memory live source, for source-scaled magnitude re-resolution (§9.4.2 / §14.3.2)
@@ -1762,11 +1763,11 @@ namespace Jbltx.Ugas.Runtime
                 {
                     // Version 1 snapshots predate §14.3.4 and only held the running instance.
                     if (sequence && snapshot.Version >= 2)
-                        throw new UgasException($"Snapshot record for RunInSequence effect '{r.Effect.name}' has no ExecutionPolicyState (§14.3.4).");
+                        throw new SnapshotRefusedException("content-mismatch", $"Snapshot record for RunInSequence effect '{r.Effect.name}' has no ExecutionPolicyState (§14.3.4, §14.4.1).");
                     continue;
                 }
                 if (!sequence)
-                    throw new UgasException($"Snapshot record for effect '{r.Effect.name}' has an ExecutionPolicyState, but its policy is {r.Effect.ExecutionPolicy} (§14.3.4).");
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record for effect '{r.Effect.name}' has an ExecutionPolicyState, but its policy is {r.Effect.ExecutionPolicy} (§14.3.4).");
                 if (!byEffect.TryGetValue(r.Effect, out var list))
                 {
                     list = new List<ActiveEffectRecord>();
@@ -1786,7 +1787,7 @@ namespace Jbltx.Ugas.Runtime
                 {
                     int index = list[k].ExecutionPolicyState.Value.QueueIndex;
                     if (index != k)
-                        throw new UgasException($"Snapshot queue of effect '{effect.name}' has QueueIndex {index} where {k} was expected; "
+                        throw new SnapshotRefusedException("malformed", $"Snapshot queue of effect '{effect.name}' has QueueIndex {index} where {k} was expected; "
                             + "values must be 0 .. n−1 without gaps or duplicates (§14.3.4).");
                 }
                 queues.Add(list);
@@ -1800,6 +1801,10 @@ namespace Jbltx.Ugas.Runtime
         /// owned tags are rederived. Restore onto a controller with the same attribute sets registered; its
         /// non-generated active and queued effects are replaced by the snapshot's.
         /// </summary>
+        // The execution on application (§9.3) a running instance of this effect has made: 1 or 0.
+        private static int OnApplicationExecutions(GameplayEffectDefinition effect) =>
+            effect != null && effect.IsPeriodic && effect.Period.ExecuteOnApplication ? 1 : 0;
+
         private static bool SameAbility(GameplayAbility grant, GameplayAbilityDefinition ability) =>
             string.Equals(grant.Definition.AbilityName, ability.AbilityName, StringComparison.Ordinal);
 
@@ -2008,7 +2013,7 @@ namespace Jbltx.Ugas.Runtime
             if (RegionTransitions > 0)
                 throw new UgasException("RestoreSnapshot cannot run while a region entry or exit on this controller is in progress.");
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
-                throw new UgasException($"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
+                throw new SnapshotRefusedException("unsupported-version", $"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
             var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
             var queues = ValidateQueues(snapshot, effectHandles);
@@ -2070,7 +2075,10 @@ namespace Jbltx.Ugas.Runtime
                     }
                     // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
                     int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
-                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
+                    // §14.3.3: a running instance of an effect that executes on application has made that execution
+                    // (a v1 snapshot counted it already).
+                    int executions = r.ExecutionCount + (snapshot.Version >= 2 ? OnApplicationExecutions(r.Effect) : 0);
+                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, executions,
                         instanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
                 }
 

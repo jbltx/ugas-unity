@@ -258,7 +258,7 @@ namespace Jbltx.Ugas.Tests.Editor
             SetQueueIndex(snapshot, 2, 3); // 0, 1, 3
 
             var gc = NewController();
-            Assert.Throws<UgasException>(() => gc.RestoreSnapshot(snapshot));
+            Assert.That(Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snapshot)).Reason, Is.EqualTo("malformed"));
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
             Assert.That(gc.Effects.QueuedEffects.Count, Is.EqualTo(0));
         }
@@ -269,7 +269,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var snapshot = CaptureQueueOfThree(Sequence());
             SetQueueIndex(snapshot, 2, 1); // 0, 1, 1
 
-            Assert.Throws<UgasException>(() => NewController().RestoreSnapshot(snapshot));
+            Assert.That(Assert.Throws<SnapshotRefusedException>(() => NewController().RestoreSnapshot(snapshot)).Reason, Is.EqualTo("malformed"));
         }
 
         [Test]
@@ -280,7 +280,7 @@ namespace Jbltx.Ugas.Tests.Editor
             r.ExecutionPolicyState = null;
             snapshot.ActiveEffects[1] = r;
 
-            Assert.Throws<UgasException>(() => NewController().RestoreSnapshot(snapshot));
+            Assert.That(Assert.Throws<SnapshotRefusedException>(() => NewController().RestoreSnapshot(snapshot)).Reason, Is.EqualTo("content-mismatch"));
         }
     }
 }

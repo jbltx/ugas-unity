@@ -18,10 +18,6 @@ namespace Jbltx.Ugas.Runtime
         // another handle (§14.4 step 2), so a holder that must find the instance later (a region) keeps this.
         internal long Serial;
 
-        // Whether this instance's looping cues (§12) have started under its handle: false until its activation (or a
-        // restore's StartRestoredCues) raises their Add, so a handle move before then moves no cue.
-        internal bool CuesStarted;
-
         /// <summary>
         /// When this instance became active, as a position in its <see cref="UgasWorld"/>'s activation order
         /// (§9.3 rule 4): at one instant the executions, then the expiries, of every controller in the world are
@@ -146,7 +142,6 @@ namespace Jbltx.Ugas.Runtime
         {
             Handle = 0;
             Serial = 0;
-            CuesStarted = false;
             Definition = null;
             ActivationOrder = 0;
             Level = 1;
