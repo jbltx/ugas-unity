@@ -268,10 +268,21 @@ namespace Jbltx.Ugas.Runtime
                 foreach (var o in baseValueOverrides) FindAttribute(o.Key).BaseValue = o.Value;
             }
 
+            // §4.3: refusals are reported once initialisation completes, so a subscriber that throws never leaves
+            // the controller with only part of its abilities, owned tags or startup effects.
+            List<(string, string)> refused = null;
             if (startup)
             foreach (var grant in config.GrantedAbilities)
             {
-                if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level), grant.InputID); // handles in declaration order
+                if (grant.Ability == null) continue;
+                string why = GrantRefusal(grant.Ability);
+                if (why != null)
+                {
+                    Debug.LogWarning($"UGAS: '{name}' does not grant '{grant.Ability.AbilityName}': {why} (§4.3).");
+                    (refused ??= new List<(string, string)>()).Add((grant.Ability.AbilityName, why));
+                    continue;
+                }
+                GrantAbility(grant.Ability, Mathf.Max(1, grant.Level), grant.InputID); // handles in declaration order
             }
 
             RecalculateAttributes();
@@ -300,6 +311,15 @@ namespace Jbltx.Ugas.Runtime
                 }
                 ApplyEffect(effect, Mathf.Max(1, initial.Level));
             }
+            if (refused == null) return;
+            // Every report runs even if one throws; the first failure is rethrown after.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            foreach (var (abilityName, why) in refused)
+            {
+                try { _effects.Hold(() => OnGrantRefused?.Invoke(abilityName, why)); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         private static bool ConfigRegisters(GameplayControllerConfig config, string attributeName)
@@ -362,7 +382,8 @@ namespace Jbltx.Ugas.Runtime
             if (why != null)
             {
                 Debug.LogWarning($"UGAS: '{name}' does not grant '{ability.AbilityName}': {why} (§4.3).");
-                OnGrantRefused?.Invoke(ability.AbilityName, why);
+                // Held until any enclosing operation commits, so a throwing subscriber cannot interrupt it.
+                _effects.Hold(() => OnGrantRefused?.Invoke(ability.AbilityName, why));
                 return AbilitySpecHandle.Invalid;
             }
             return GrantAbilityCore(ability, level, inputId, AbilitySpecHandle.Invalid);
