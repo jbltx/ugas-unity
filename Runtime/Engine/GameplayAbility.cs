@@ -330,8 +330,13 @@ namespace Jbltx.Ugas.Runtime
             if (Runtime is UgasController gc && gc.DeferWhileCommitting(EndAbility)) return;
             if (State != AbilityState.Active) return;
             State = AbilityState.Ending;
-            OnEnd(false);
-            FinishEnding();
+            // A throwing cleanup task or callback does not leave the ability Ending: the end finishes, then it is rethrown.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+            try { OnEnd(false); }
+            catch (Exception e) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            try { FinishEnding(); }
+            catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            fail?.Throw();
         }
 
         /// <summary>Active → Ending → Granted (cancellation).</summary>
@@ -340,8 +345,13 @@ namespace Jbltx.Ugas.Runtime
             if (Runtime is UgasController gc && gc.DeferWhileCommitting(CancelAbility)) return;
             if (State != AbilityState.Active) return;
             State = AbilityState.Ending;
-            OnEnd(true);
-            FinishEnding();
+            // A throwing cleanup task or callback does not leave the ability Ending: the end finishes, then it is rethrown.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+            try { OnEnd(true); }
+            catch (Exception e) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            try { FinishEnding(); }
+            catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            fail?.Throw();
         }
 
         private void FinishEnding()
@@ -530,10 +540,11 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Called when ending: cancels any in-flight tasks. <paramref name="cancelled"/> distinguishes cancel from normal end.</summary>
         protected virtual void OnEnd(bool cancelled)
         {
-            // §10.7 Cancel: every task after the waiting one is skipped, except cleanup tasks (RemoveEffectFromOwner),
-            // which still run in declaration order before the owned tags are removed.
+            // §10.5, §10.7: an end before the sequence is done (a cancel, or EndAbility partway) skips every task after the
+            // waiting one except cleanup tasks (RemoveEffectFromOwner), which still run in declaration order before the
+            // owned tags are removed and the end handler runs.
             List<IAbilityTask> cleanup = null;
-            if (cancelled && _currentTaskIndex >= 0)
+            if (_currentTaskIndex >= 0)
                 for (int i = _currentTaskIndex + 1; i < _runningTasks.Count; i++)
                     if (_runningTasks[i] is RemoveEffectFromOwnerTask && _runningTasks[i].State != AbilityTaskState.Active
                         && _runningTasks[i].State != AbilityTaskState.Completed)
@@ -546,7 +557,15 @@ namespace Jbltx.Ugas.Runtime
             }
             _runningTasks.Clear();
             _currentTaskIndex = -1;
-            if (cleanup != null) foreach (var task in cleanup) task.Activate();
+            if (cleanup == null) return;
+            // Every cleanup task runs even when one throws: the first failure is rethrown once all are done.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            foreach (var task in cleanup)
+            {
+                try { task.Activate(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         private static void Resolve(GameplayTagRegistryRuntime registry, IReadOnlyList<string> names, List<GameplayTag> into)

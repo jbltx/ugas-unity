@@ -1,9 +1,12 @@
+using System;
 using System.Collections.Generic;
+using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Jbltx.Ugas.Tests.Editor
 {
@@ -115,6 +118,183 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(goblin.TryActivateAbilityByName("GA_Taunt"), Is.False);
             Assert.Throws<SnapshotRefusedException>(() => goblin.RestoreSnapshot(hero.CaptureSnapshot()));
             Assert.DoesNotThrow(() => goblin.RequestDestroy(), "a second request does nothing");
+        }
+        private GameplayAbility Grant(UgasController gc, string name, params AbilityTaskDefinition[] tasks)
+        {
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate(name, default, new List<AbilityTaskDefinition>(tasks), null, null);
+            return gc.GetAbility(gc.GrantAbility(so));
+        }
+
+        private static AbilityTaskDefinition Task(string type, string key, string value) =>
+            new AbilityTaskDefinition { Type = type, Params = new List<TaskParam> { new TaskParam { Key = key, Value = value } } };
+
+        private sealed class RequestDestroyCalc : IExecutionCalculation
+        {
+            public bool DestroyedInside = true;
+            public void Execute(ExecutionContext ctx)
+            {
+                var gc = (UgasController)ctx.Target;
+                gc.RequestDestroy();
+                DestroyedInside = gc.IsDestroyed;
+                ctx.AddToTarget("Health", -10f);
+            }
+        }
+
+        private static void HostTeardown(UgasController gc) =>
+            // EditMode does not call OnDestroy; invoke it as the engine would.
+            typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(gc, null);
+
+        [Test]
+        public void ARequestFromInsideAnApplication_IsCarriedOutOnceTheApplicationSettles()
+        {
+            var gc = Controller("Health", 100f);
+            gc.ApplyEffect(Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed"));
+            var calc = new RequestDestroyCalc();
+            gc.RegisterExecution("RequestDestroy", calc);
+            var hit = Effect("Hit", DurationPolicy.Instant, null, default);
+            hit.SetExecutionClass("RequestDestroy");
+
+            gc.ApplyEffect(hit);
+
+            Assert.That(calc.DestroyedInside, Is.False, "the cleanup waits for the open application");
+            Assert.That(gc.IsDestroyed, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.Zero);
+            Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.False);
+            Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(90f), "the application wrote before the cleanup");
+        }
+
+        [Test]
+        public void APeriodicExecution_ReadsTheSourceValueKeptAtTheDestruction()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 0f);
+            mage.ApplyEffect(Effect("Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f)));
+            var regen = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(regen);
+            regen.Populate("Regen", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition
+                    {
+                        Attribute = "Health", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Source, Coefficient = 1f },
+                    },
+                }, null, null, null);
+            ally.ApplyEffect(regen, 1, mage, null);
+
+            mage.RequestDestroy();
+            ally.Tick(1.5f);
+
+            Assert.That(ally.GetBaseValue("Health"), Is.EqualTo(40f), "the execution reads Power 40, the value at the cut");
+        }
+
+        [Test]
+        public void TheEffectsSystemRefusesAnApplicationToADestroyedController()
+        {
+            var gc = Controller("Health", 100f);
+            var buff = Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed");
+            gc.RequestDestroy();
+
+            Assert.That(gc.Effects.ApplyEffect(buff), Is.Null);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.Zero);
+            Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.False);
+        }
+
+        [Test]
+        public void AThrowingRemovalCallback_DoesNotStopTheCleanup()
+        {
+            var gc = Controller("Health", 100f);
+            gc.ApplyEffect(Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed"));
+            var ability = Grant(gc, "GA_Idle");
+            gc.GrantTag("State.Ready");
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Removed) throw new InvalidOperationException("boom"); };
+
+            Assert.Throws<InvalidOperationException>(() => gc.RequestDestroy());
+
+            Assert.That(gc.IsDestroyed, Is.True);
+            Assert.That(gc.GetAbility(ability.Handle), Is.Null, "the grants are removed");
+            Assert.That(gc.OwnedTags.IsEmpty, Is.True);
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.Zero);
+        }
+
+        [Test]
+        public void TheLooseTagsGo_AfterTheRegionInstancesAndBeforeTheOwnedTagsInstance()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("S", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Health", DefaultBaseValue = 1f } });
+            var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
+            _spawned.Add(config);
+            config.SetAttributeSets(new List<AttributeSetDefinition> { set });
+            config.Populate(new List<string> { "Unit" }, new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, "Soldier");
+            var go = new GameObject("gc");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            gc.Bootstrap(config);
+            gc.GrantTag("Rank.Elite");
+            var removed = new List<int>();
+            gc.OwnedTags.OnTagChanged += (tag, present) => { if (!present) removed.Add(tag.Id); };
+
+            gc.RequestDestroy();
+
+            var registry = gc.OwnedTags.Registry;
+            Assert.That(removed, Is.EqualTo(new[] { registry.Find("Rank.Elite").Id, registry.Find("Unit").Id }));
+            Assert.That(gc.OwnedTags.IsEmpty, Is.True, "a destroyed GC holds no tag");
+        }
+
+        [Test]
+        public void AHostTeardownOfALiveController_IsADestructionRequestWithItsEvents()
+        {
+            var gc = Controller("Health", 100f);
+            gc.ApplyEffect(Effect("Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed"));
+            var log = new List<EffectEventKind>();
+            gc.Effects.OnEffectEvent += e => log.Add(e.Kind);
+
+            HostTeardown(gc);
+
+            Assert.That(log, Is.EqualTo(new[] { EffectEventKind.Removed }));
+            Assert.That(gc.IsDestroyed, Is.True);
+        }
+
+        [Test]
+        public void EndAbilityPartwayThroughTheSequence_RunsTheRemainingCleanupTasks()
+        {
+            var gc = Controller("Health", 100f);
+            var buff = Effect("GE_Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed");
+            gc.RegisterEffect(buff);
+            var ability = Grant(gc, "GA_Stance",
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Buff"),
+                Task("WaitDelay", "Duration", "10"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Buff"));
+            Assert.That(gc.TryActivateAbilityByName("GA_Stance"), Is.True);
+            Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.True);
+
+            ability.EndAbility();
+
+            Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.False, "the cleanup task ran");
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
+        }
+
+        [Test]
+        public void ACleanupTaskThatThrows_StillLetsTheCancelFinish()
+        {
+            var gc = Controller("Health", 100f);
+            var buff = Effect("GE_Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed");
+            gc.RegisterEffect(buff);
+            var ability = Grant(gc, "GA_Stance",
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Buff"),
+                Task("WaitDelay", "Duration", "10"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Buff"));
+            Assert.That(gc.TryActivateAbilityByName("GA_Stance"), Is.True);
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Removed) throw new InvalidOperationException("boom"); };
+
+            Assert.Throws<InvalidOperationException>(() => ability.CancelAbility());
+
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "the end finished");
+            Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.False);
         }
     }
 }

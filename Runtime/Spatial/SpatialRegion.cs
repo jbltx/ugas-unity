@@ -69,7 +69,7 @@ namespace Jbltx.Ugas.Spatial
             Origin = origin;
             if (definition.GrantedTags.Count > 0)
                 _grantedTagsEffect = GameplayEffectDefinition.CreateGenerated(
-                    "GE_Generated_RegionGrantedTags", new List<string>(definition.GrantedTags));
+                    Jbltx.Ugas.Runtime.GameplayEffectsSystem.RegionGeneratedName, new List<string>(definition.GrantedTags));
         }
 
         /// <summary>The definition this region was placed from.</summary>

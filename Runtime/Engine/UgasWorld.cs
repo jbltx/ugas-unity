@@ -214,7 +214,34 @@ namespace Jbltx.Ugas.Runtime
             if (staged._nextWaitOrder > _nextWaitOrder) _nextWaitOrder = staged._nextWaitOrder;
         }
 
+        // Requests (a §4.3 destruction) made while an operation of this world was open: each runs once it settles.
+        private readonly List<Action> _whenSettled = new List<Action>();
+
+        internal bool Busy => OperationInProgress || InWaitContinuation;
+
+        internal void EnqueueWhenSettled(Action request) => _whenSettled.Add(request);
+
+        internal void DrainSettled()
+        {
+            if (_whenSettled.Count == 0 || Busy) return;
+            var pending = _whenSettled.ToArray();
+            _whenSettled.Clear();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            foreach (var request in pending)
+            {
+                try { request(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
         private void DrainDeparting()
+        {
+            try { DrainDepartingCore(); }
+            finally { DrainSettled(); }
+        }
+
+        private void DrainDepartingCore()
         {
             if (_departing.Count == 0 || OperationInProgress || InWaitContinuation) return;
             var pending = _departing.ToArray();

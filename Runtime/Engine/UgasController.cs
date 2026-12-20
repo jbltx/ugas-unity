@@ -173,56 +173,104 @@ namespace Jbltx.Ugas.Runtime
         {
             if (_destroyRequested || _destroyed || this == null) return;
             EnsureInitialized();
-            _destroyRequested = true;
-            if (_committing || InTx) DeferRequest(CarryOutDestruction);
-            else CarryOutDestruction();
+            ScheduleDestruction();
         }
 
-        // §4.3 Destruction Cleanup, steps 1 to 6.
+        internal bool Closed => _closed;
+
+        // Set by the host's teardown (OnDestroy), even while the cleanup it requested waits for an operation.
+        private bool _tornDown;
+
+        // §4.3: a request made while an operation is open is carried out once the outermost one settles: an ability
+        // commit or transaction of this GC, or an effects operation of its world (an application, removal or tick).
+        private void ScheduleDestruction()
+        {
+            _destroyRequested = true;
+            if (_committing || InTx) DeferRequest(() => _effects.RunWhenSettled(CarryOutDestruction));
+            else _effects.RunWhenSettled(CarryOutDestruction);
+        }
+
+        // §4.3 Destruction Cleanup, steps 1 to 6. A throwing callback does not stop the cleanup: every step still runs,
+        // and the first failure is rethrown once the GC is destroyed.
         private void CarryOutDestruction()
         {
             if (_closed) return;
             _closed = true;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            void Step(Action step)
+            {
+                try { step(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
             // Step 1: every active attempt is cancelled and every pending one retired, in attempt order; cleanup
             // tasks and end handlers run (§8.6).
-            RetireAttempts(_ => true);
+            foreach (var attempt in _attemptsInStartOrder.ToArray())
+                if (attempt.Phase != ActivationPhase.Ended) Step(() => CancelActivation(attempt.Id));
             // An activation made with no attempt record (TryActivateAbility) is cancelled too, in grant order.
             foreach (var g in _grants.ToArray())
-                if (g.State == AbilityState.Active && _grantsByHandle.ContainsKey(g.Handle)) g.CancelAbility();
+                if (g.State == AbilityState.Active && _grantsByHandle.ContainsKey(g.Handle)) Step(g.CancelAbility);
             // Step 2: references other GCs hold end. A live Source read keeps the Current Value this GC has now (§9.4.2).
             _destroyed = true;
             _valuesAtDestroy = CurrentValues();
-            ReleaseLiveDependents();
-            // Step 3: every instance is removed, waiting first, then running, then generated (§9.6, §9.7).
-            _effects.RemoveAllForDestroy();
+            Step(ReleaseLiveDependents);
+            // Step 3: every instance is removed, waiting first, then running, then generated: a region's, then the
+            // loose tags (StartupTags, GrantTag), then the OwnedTags one (§9.6, §9.7). A destroyed GC holds no tag.
+            Step(() => _effects.RemoveAllForDestroy(ClearLooseTags));
             // Step 4: the grants that remain, in grant order (§8.1).
-            var grants = _grants.ToArray();
-            foreach (var g in grants) RemoveAbility(g.Handle);
+            foreach (var g in _grants.ToArray()) Step(() => RemoveAbility(g.Handle));
             // Step 5: the GC leaves its world and every region, with no exit (§17.2, §17.4).
-            var regions = RegionMemberships.ToArray();
-            foreach (var region in regions) region.DetachEndingMember(this);
+            foreach (var region in RegionMemberships.ToArray()) Step(() => region.DetachEndingMember(this));
             RegionMemberships.Clear();
             HasAnchor = false;
             _effects.World.Depart(_effects);
-            RecalculateAttributes();
+            Step(RecalculateAttributes);
+            first?.Throw();
         }
 
-        // §8.8: a destroyed controller retires its live attempts (pending ones are Cancelled, an active one
-        // ends) and rejects any later resolution, so a continuation holding it cannot spend through it.
+        // The tag grants no instance holds (GrantTag, a placement's StartupTags): each is removed, with its event.
+        private void ClearLooseTags()
+        {
+            var counts = _ownedTags.CaptureCounts();
+            // A waiting instance grants no tag: only the running ones hold grants.
+            var active = _effects.ActiveEffects;
+            for (int i = 0; i < active.Count; i++)
+            {
+                var granted = active[i].Definition.GrantedTags;
+                for (int t = 0; t < granted.Count; t++)
+                {
+                    var tag = _ownedTags.Registry.Find(granted[t]);
+                    if (tag.IsValid && counts.TryGetValue(tag.Id, out int c)) counts[tag.Id] = c - 1;
+                }
+            }
+            foreach (var kv in counts)
+                for (int n = 0; n < kv.Value; n++) _ownedTags.RemoveTag(new GameplayTag(kv.Key));
+        }
+
+        // §14.6: an accepted world load ends this GC at the load call, silently: no event, no cleanup task, no end
+        // handler, no cue notification; pending attempts are dropped with no outcome. A later teardown does nothing.
+        internal void EndForWorldLoad()
+        {
+            if (_closed || _destroyed) return;
+            _destroyRequested = true;
+            _closed = true;
+            if (_effects == null) { _destroyed = true; return; }
+            EndActivationsForRestore();
+            _destroyed = true;
+            _valuesAtDestroy = CurrentValues();
+            ReleaseLiveDependents();
+            RegionMemberships.Clear();
+        }
+
+        // §4.3: a host teardown of a live GC is a destruction request, with the full cleanup and its events. A GC a
+        // world load ended, or one already destroyed, is not torn down again.
         private void OnDestroy()
         {
-            if (_destroyed || _closed) return;
-            _destroyed = true;
-            // §14.3.2: the values a rolled-back commit may need to keep for a record it restores to this source.
-            _valuesAtDestroy = CurrentValues();
-            // During a commit the attributes may still roll back: dependents keep the settled value.
-            if (_committing) _afterCommit.Add(ReleaseLiveDependents);
-            else ReleaseLiveDependents();
-            if (_effects == null) return;
-            // Leave a shared world: a destroyed controller is no longer advanced with it.
-            _effects.World.Depart(_effects); // deferred past an operation in progress
-            if (InTx) DeferRequest(() => RetireAttempts(_ => true));
-            else RetireAttempts(_ => true);
+            if (_closed || _destroyed) return;
+            // A commit in progress fails its final gate at once (§8.8.3); the cleanup itself waits for it to settle.
+            _tornDown = true;
+            if (_destroyRequested) return;
+            if (_effects == null) { _destroyed = true; return; }
+            ScheduleDestruction();
         }
 
         private void Update()
@@ -913,7 +961,7 @@ namespace Jbltx.Ugas.Runtime
                 GameplayAbility ability = null;
                 try
                 {
-                    for (int i = 0; i < candidates.Count && ability == null && !_destroyed; i++)
+                    for (int i = 0; i < candidates.Count && ability == null && !_destroyed && !_tornDown; i++)
                     {
                         var c = candidates[i];
                         if (c.State == AbilityState.Granted && !IsBlockedByActiveAbility(c)
@@ -1016,7 +1064,7 @@ namespace Jbltx.Ugas.Runtime
                 // the controller is alive, the deadline has not passed, and both cost and cooldown applied.
                 var def = ability.Definition;
                 if (attempt.Phase != ActivationPhase.Pending || ability.State != AbilityState.PendingConfirmation
-                    || _destroyed || MonotonicMillis >= attempt.Deadline
+                    || _destroyed || _tornDown || MonotonicMillis >= attempt.Deadline
                     || (def.Cost != null && _effects.RejectedSince(mark.Rejections, def.Cost))
                     || (def.Cooldown != null && _effects.RejectedSince(mark.Rejections, def.Cooldown)))
                 {
@@ -1082,7 +1130,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private bool CanStillCommit(ActivationAttempt attempt) =>
-            !_destroyed && MonotonicMillis < attempt.Deadline && CanCommit(attempt);
+            !_destroyed && !_tornDown && MonotonicMillis < attempt.Deadline && CanCommit(attempt);
 
         // Undoes a commit that did not pass the final gate (or threw) and rejects the attempt if still pending.
         private void AbortCommit(ActivationAttempt attempt, GameplayAbility ability, CommitMark mark)
@@ -1636,15 +1684,21 @@ namespace Jbltx.Ugas.Runtime
         public ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
             System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller = null)
         {
-            // §4.3, §9.1: an application to a destroyed GC, or in the name of one, fails and changes nothing.
-            if (_closed) return null;
+            return ApplyEffect(effect, level, source, setByCaller, out _);
+        }
+
+        // §4.3, §9.1: an application to a destroyed GC, or in the name of one, fails and changes nothing. Every
+        // application path (the controller's, a region's, the effects system's own) asks this first.
+        internal bool RefusesApplication(GameplayEffectDefinition effect, IUgasRuntime source)
+        {
+            if (_closed) return true;
             if (source is UgasController instigator && !ReferenceEquals(instigator, this) && instigator._closed)
             {
                 EnsureInitialized();
                 _effects.NotifyRejected(effect);
-                return null;
+                return true;
             }
-            return ApplyEffect(effect, level, source, setByCaller, out _);
+            return false;
         }
 
         // As ApplyEffect, but `instance` gets the committed instance's Serial (0 for none) even when an
@@ -1655,6 +1709,7 @@ namespace Jbltx.Ugas.Runtime
         {
             instance = 0;
             EnsureInitialized();
+            if (RefusesApplication(effect, source)) return null;
             // §17.3: every application of an effect with an Area is an area application made to this GC. It has no
             // instance of its own (§4.5). A region applies nothing with an Area: such a region refuses its scene.
             if (effect != null && effect.HasArea && regionApplied == null)

@@ -83,6 +83,46 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ACaptureLeavesOutAControllerADestructionRequestEnded()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            scene.Instance("b").RequestDestroy();
+
+            var save = scene.CaptureWorld();
+
+            Assert.That(save.Instances.ConvertAll(i => i.InstanceId), Is.EqualTo(new[] { "a" }));
+        }
+
+        [Test]
+        public void ALoadEndsTheOldControllersSilently_AndTheirTeardownDoesNothing()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            var save = scene.CaptureWorld();
+            var ability = New<GameplayAbilityDefinition>();
+            ability.Populate("GA_Wait", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+            }, null, null);
+            var handle = a.GrantAbility(ability);
+            a.BeginActivation("pending", handle);
+            a.ApplyEffect(_buff);
+            int attemptEvents = 0, effectEvents = 0;
+            a.OnActivationAttempt += (_, __) => attemptEvents++;
+            a.Effects.OnEffectEvent += _ => effectEvents++;
+
+            Load(save, scene, clock);
+            // EditMode does not call OnDestroy; invoke it as the engine would, after the load.
+            typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(a, null);
+
+            Assert.That(attemptEvents, Is.Zero, "a pending attempt is dropped with no outcome");
+            Assert.That(effectEvents, Is.Zero, "an ended GC emits nothing");
+        }
+
+        [Test]
         public void ALoadPutsAPlayedWorldBackAtItsSave()
         {
             var clock = new UgasWorld();

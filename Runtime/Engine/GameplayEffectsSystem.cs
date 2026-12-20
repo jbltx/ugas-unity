@@ -402,9 +402,18 @@ namespace Jbltx.Ugas.Runtime
 
         internal void BeginOp() => _opDepth++;
 
+        // Runs `request` now when no effects operation is open here or in the world, else once it settles.
+        internal void RunWhenSettled(Action request)
+        {
+            if (OwnOperationOpen || World.Busy) World.EnqueueWhenSettled(request);
+            else request();
+        }
+
         internal void EndOp()
         {
-            if (CloseOp()) FlushHeld();
+            if (!CloseOp()) return;
+            try { FlushHeld(); }
+            finally { World?.DrainSettled(); }
         }
 
         // Closes one level of the operation. True when this closed the last level and the held events are now
@@ -658,6 +667,8 @@ namespace Jbltx.Ugas.Runtime
             IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null, ApplyContext context = default)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
+            instance = 0;
+            if (Gate != null && Gate.RefusesApplication(effect, source)) return null;
             // The context is this application's: a nested application a callback makes has its own, and this one's is
             // back once that returns.
             var outer = _context;
@@ -781,39 +792,62 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>
         /// §4.3 step 3: removes every instance on this GC as instances removed together (§9.6 rule 5): the waiting ones
         /// in the order they were applied, so none starts, then the running ones in the order they became active, then
-        /// the generated ones (§9.7). Each is an ordinary removal with its events. A throwing callback does not stop
-        /// the removals: the first failure is rethrown once every instance is done.
+        /// the generated ones (§9.7) in a fixed order: a region's GrantedTags instances, then <paramref name="betweenGenerated"/>
+        /// (the loose tags), then the rest (the OwnedTags instance). Each is an ordinary removal with its events. A
+        /// throwing callback does not stop the removals: the first failure is rethrown once every instance is done.
         /// </summary>
-        internal void RemoveAllForDestroy()
+        internal void RemoveAllForDestroy(Action betweenGenerated)
         {
             BeginOp();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             try
             {
                 var set = new List<ActiveGameplayEffect>(_pending);
                 var running = new List<ActiveGameplayEffect>();
+                var region = new List<ActiveGameplayEffect>();
                 var generated = new List<ActiveGameplayEffect>();
-                for (int i = 0; i < _active.Count; i++) (_active[i].IsDerived ? generated : running).Add(_active[i]);
+                for (int i = 0; i < _active.Count; i++)
+                {
+                    var a = _active[i];
+                    if (!a.IsDerived) running.Add(a);
+                    else if (a.Definition.name == RegionGeneratedName) region.Add(a);
+                    else generated.Add(a);
+                }
                 running.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
+                region.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
                 generated.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
                 set.AddRange(running);
-                set.AddRange(generated);
-                var serials = new long[set.Count];
-                for (int i = 0; i < set.Count; i++) serials[i] = set[i].Serial;
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
-                for (int i = 0; i < set.Count; i++)
-                {
-                    var a = set[i];
-                    if (a.Serial != serials[i] || (!_active.Contains(a) && !_pending.Contains(a))) continue;
-                    bool removed = false;
-                    try { removed = RemoveEffectCore(a.Handle); }
-                    catch (Exception e) { removed = true; first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-                    if (!removed) continue;
-                    try { AfterEvent(); }
-                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-                }
-                first?.Throw();
+                set.AddRange(region);
+                RemoveForDestroy(set, ref first);
+                try { betweenGenerated?.Invoke(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                RemoveForDestroy(generated, ref first);
             }
-            finally { EndOp(); }
+            finally
+            {
+                try { EndOp(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
+        }
+
+        internal const string RegionGeneratedName = "GE_Generated_RegionGrantedTags";
+
+        private void RemoveForDestroy(List<ActiveGameplayEffect> set, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            var serials = new long[set.Count];
+            for (int i = 0; i < set.Count; i++) serials[i] = set[i].Serial;
+            for (int i = 0; i < set.Count; i++)
+            {
+                var a = set[i];
+                if (a.Serial != serials[i] || (!_active.Contains(a) && !_pending.Contains(a))) continue;
+                bool removed = false;
+                try { removed = RemoveEffectCore(a.Handle); }
+                catch (Exception e) { removed = true; first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (!removed) continue;
+                try { AfterEvent(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
         }
 
         private static bool MatchesRemoval(GameplayEffectDefinition effect, GameplayEffectDefinition applying, IReadOnlyList<string> listed)
@@ -1992,6 +2026,9 @@ namespace Jbltx.Ugas.Runtime
             // §9.5 rule 1: every magnitude is evaluated and every calculation runs before anything of this execution is
             // written, so a calculation sees the values from before it.
             var mods = effect.Modifiers;
+            // §9.4.2, §4.3 step 2: an instigator destroyed since the application is read through the values it had then.
+            IUgasRuntime magnitudeSource = holder != null && holder.KeptSourceValues != null && source is UgasController gone && !gone.Exists
+                ? new KeptSourceValues(holder.KeptSourceValues) : source;
             var ops = new List<(string Attribute, ModifierOp Operation, float Magnitude)>(mods.Count + 1);
             for (int i = 0; i < mods.Count; i++)
             {
@@ -2001,7 +2038,7 @@ namespace Jbltx.Ugas.Runtime
                 // (aggregated in RecalculateAttributes): it is NOT written to the base, including on the periodic
                 // ticks of a periodic durational effect, or it would count twice and compound each tick.
                 if (mod.Operation == ModifierOp.Multiply && effect.DurationPolicy != DurationPolicy.Instant) continue;
-                ops.Add((mod.Attribute, mod.Operation, _runtime.ResolveMagnitude(mod.Magnitude, level, source, setByCaller)));
+                ops.Add((mod.Attribute, mod.Operation, _runtime.ResolveMagnitude(mod.Magnitude, level, magnitudeSource, setByCaller)));
             }
 
             // §9.6: run the effect's custom execution calculation, if any, with source/target and the effect stream
