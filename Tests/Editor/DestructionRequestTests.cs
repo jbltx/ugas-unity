@@ -964,5 +964,68 @@ namespace Jbltx.Ugas.Tests.Editor
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Assert.That(field.GetValue(gc.Effects), Is.Null, "no subscriber is retained");
         }
+
+        [Test]
+        public void ACancellationHandler_RunsNoDueExecution_WhenTheControllerMovedWorldsWhileQueued()
+        {
+            var first = new UgasWorld();
+            var second = new UgasWorld();
+            var gc = Controller("Health", 100f);
+            first.Add(gc);
+            Grant(gc, "GA_Hold", Task("WaitDelay", "Duration", "10"));
+            gc.BeginActivation("x", "GA_Hold");
+            var drain = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(drain);
+            drain.Populate("Drain", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-5f) },
+                }, null, null, null);
+            gc.ApplyEffect(drain);
+            gc.Tick(1f);
+            second.Tick(1f);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(100f), "the execution due at the new time is still pending");
+            Grant(gc, "GA_Mover");
+            bool queued = false;
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (attempt.Id == "y" && e == ActivationEvent.Pending)
+                {
+                    gc.RequestDestroy();
+                    queued = !gc.IsDestroyed;
+                    second.Add(gc);
+                }
+                else if (attempt.Id == "x" && e == ActivationEvent.Cancelled) gc.Effects.CloseInstant();
+            };
+
+            gc.BeginActivation("y", "GA_Mover");
+
+            Assert.That(queued, Is.True, "the request waits for the notification drain");
+            Assert.That(gc.IsDestroyed, Is.True);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(100f), "no execution runs during its owner's destruction");
+        }
+
+        [Test]
+        public void TheDestructionCancelsEveryActivationInOrder_BeforeAConditionWaitIsResumed()
+        {
+            var gc = Controller("Health", 100f);
+            gc.RegisterEffect(Effect("GE_Buff", DurationPolicy.Infinite, "Health", MagnitudeDefinition.Scalable(10f), tag: "State.Buffed"));
+            Grant(gc, "GA_Stance",
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Buff"),
+                Task("WaitDelay", "Duration", "10"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Buff"));
+            Grant(gc, "GA_Watch", Task("WaitTagRemoved", "Tag", "State.Buffed"));
+            gc.BeginActivation("a", "GA_Stance");
+            gc.ResolveActivation("a", true);
+            gc.BeginActivation("b", "GA_Watch");
+            gc.ResolveActivation("b", true);
+            Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.True);
+            var ended = new List<string>();
+            gc.OnActivationAttempt += (attempt, e) => { if (e == ActivationEvent.Ended) ended.Add(attempt.Id); };
+
+            gc.RequestDestroy();
+
+            Assert.That(ended, Is.EqualTo(new[] { "a", "b" }), "b is cancelled after a, not resumed by a's cleanup");
+        }
 }
 }

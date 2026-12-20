@@ -250,23 +250,33 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var gc = _destructions[0];
                     _destructions.RemoveAt(0);
+                    // A GC that moved to another world while its request was queued is guarded there too: a clock
+                    // call a cleanup callback makes on that world waits for the cleanup as well.
+                    var current = gc.World;
+                    bool guardCurrent = current != this && !current._destroying;
+                    if (guardCurrent) current._destroying = true;
                     try { gc.CarryOutDestruction(); }
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    finally { if (guardCurrent) current._destroying = false; }
+                    if (guardCurrent) current.RunDeferredPastCleanup(ref first);
                 }
             }
             finally { _destroying = false; }
-            // The clock calls a cleanup callback made run now that the cleanup is done, never inside it.
-            if (_afterCleanup != null && _afterCleanup.Count > 0)
-            {
-                var deferred = _afterCleanup.ToArray();
-                _afterCleanup.Clear();
-                foreach (var call in deferred)
-                {
-                    try { call(); }
-                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-                }
-            }
+            RunDeferredPastCleanup(ref first);
             first?.Throw();
+        }
+
+        // The clock calls a cleanup callback made run now that the cleanup is done, never inside it.
+        private void RunDeferredPastCleanup(ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            if (_afterCleanup == null || _afterCleanup.Count == 0) return;
+            var deferred = _afterCleanup.ToArray();
+            _afterCleanup.Clear();
+            foreach (var call in deferred)
+            {
+                try { call(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
         }
 
         // Tick, AdvanceEffects and CloseInstant called from a cleanup callback (§4.3): processing an instant then could

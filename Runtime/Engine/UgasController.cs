@@ -216,16 +216,22 @@ namespace Jbltx.Ugas.Runtime
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
             // Step 1: every active attempt is cancelled and every pending one retired, in attempt order; cleanup
-            // tasks and end handlers run (§8.6).
-            foreach (var attempt in _attemptsInStartOrder.ToArray())
-                if (attempt.Phase != ActivationPhase.Ended) Step(() => CancelActivation(attempt.Id));
-            // An activation made with no attempt record (TryActivateAbility) is cancelled too, in grant order.
-            foreach (var g in _grants.ToArray())
-                if (g.State == AbilityState.Active && _grantsByHandle.ContainsKey(g.Handle)) Step(g.CancelAbility);
-            // And one made through GameplayAbility.TryActivate, in activation order.
-            foreach (var a in _directActivations.ToArray())
-                if (a.State == AbilityState.Active) Step(a.CancelAbility);
-            _directActivations.Clear();
+            // tasks and end handlers run (§8.6). The condition waits are held until every activation is cancelled:
+            // an earlier one's cleanup cannot resume a later one, which is cancelled in its turn.
+            _effects.HoldConditions();
+            try
+            {
+                foreach (var attempt in _attemptsInStartOrder.ToArray())
+                    if (attempt.Phase != ActivationPhase.Ended) Step(() => CancelActivation(attempt.Id));
+                // An activation made with no attempt record (TryActivateAbility) is cancelled too, in grant order.
+                foreach (var g in _grants.ToArray())
+                    if (g.State == AbilityState.Active && _grantsByHandle.ContainsKey(g.Handle)) Step(g.CancelAbility);
+                // And one made through GameplayAbility.TryActivate, in activation order.
+                foreach (var a in _directActivations.ToArray())
+                    if (a.State == AbilityState.Active) Step(a.CancelAbility);
+                _directActivations.Clear();
+            }
+            finally { Step(() => _effects.ReleaseConditions(true)); }
             // Step 2: references other GCs hold end. A live Source read keeps the Current Value this GC has now (§9.4.2).
             _destroyed = true;
             _valuesAtDestroy = CurrentValues();
