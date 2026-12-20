@@ -403,6 +403,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         {
                             // §18.3: the host unloads the scene; the world then holds no scene.
                             if (loaded == null) throw new InvalidOperationException($"{s.Id}: `unload` needs a scene");
+                            // An instance of no placement outlives the unload (§18.3): the driver destroys it at the end.
+                            foreach (var gc in loaded.Instances) if (gc != null) objects.Add(gc.gameObject);
                             loaded.Unload();
                         }
                         else if (entry.Destroy != null)
@@ -644,8 +646,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             finally
             {
-                loaded?.Unload();
-                foreach (var go in objects) Object.DestroyImmediate(go);
+                if (loaded != null)
+                {
+                    foreach (var gc in loaded.Instances) if (gc != null) objects.Add(gc.gameObject);
+                    loaded.Unload();
+                }
+                foreach (var go in objects) if (go != null) Object.DestroyImmediate(go);
             }
             return new List<object>(observations);
         }

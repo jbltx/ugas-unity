@@ -82,8 +82,8 @@ namespace Jbltx.Ugas.Scene
         }
 
         /// <summary>
-        /// Unloads the scene (SPEC §18.3): despawns instances (unregistering them from the world) and
-        /// drops the scene's regions. Capture per-instance state via §14 before unloading if it must resume.
+        /// Unloads the scene (SPEC §18.3): destroys the instances of its placements (§4.3, unregistering them from
+        /// the world), keeps the instances the title spawned, and drops the scene's regions. Capture per-instance state via §14 before unloading if it must resume.
         /// </summary>
         public void Unload()
         {
@@ -92,10 +92,12 @@ namespace Jbltx.Ugas.Scene
             // instance, every region, the player releases, the reservations and the bookkeeping are all
             // drained, then the first exception is rethrown.
             ExceptionDispatchInfo first = null;
-            for (int i = 0; i < _spawned.Count; i++)
+            // Only the instances of the scene's placements are destroyed, in creation order: an instance the title
+            // spawned is the instance of no placement and stays (§18.3). It leaves the regions below as by an exit.
+            for (int i = 0; i < _entries.Count; i++)
             {
-                var gc = _spawned[i];
-                if (gc is null) continue;
+                var gc = _entries[i].Gc;
+                if (gc is null || _entries[i].Placement == null) continue;
                 // Release before the Unity-null check: a GC destroyed outside Unload still holds its
                 // player mapping (matched by reference), and its player must see ControlChanged (§11.9).
                 // A throwing ControlChanged handler is logged, so it cannot leave the scene half-unloaded.
@@ -105,6 +107,7 @@ namespace Jbltx.Ugas.Scene
                 {
                     _world.Unregister(gc);
                     if (gc == null) continue; // already destroyed
+                    gc.RequestDestroy(); // §4.3
                     // DestroyImmediate off the play loop (EditMode tests / editor tooling); Destroy at runtime.
                     // Object.Destroy is deferred and throws in edit mode, so a scene couldn't be torn down there.
                     if (Application.isPlaying) Object.Destroy(gc.gameObject);

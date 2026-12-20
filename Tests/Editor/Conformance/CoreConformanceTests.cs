@@ -34,7 +34,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Curves (series M, draft.19)
 
             // Saves and restores (series S, draft.20)
-            ["S30-a-current-value-that-does-not-come-back-is-refused"] = "the load is accepted: a value-mismatch check needs the restored Current Values before anything changes, and the runtime computes them only by restoring (no side-effect-free evaluation of a document, §14.4 step 6)",
+            ["S30-a-current-value-that-does-not-come-back-is-refused"] = "the load is accepted: §14.4 step 6 needs the restored Current Values before anything changes, and the runtime computes them only by restoring into the GC. A side-effect-free evaluation of a document (live and captured magnitudes, tag requirements, regions, generated effects, clamps) or a staged restore into a throwaway controller does not exist yet",
 
             // Configuration and effect grants (series G, draft.21)
 

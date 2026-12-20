@@ -71,7 +71,7 @@ namespace Jbltx.Ugas.Scene
         /// Adds an instance the title spawned to this world (§14.6), after every instance already in it, so a world
         /// capture writes it with <paramref name="controller"/> (its configuration's <c>Name</c>) and its team, and a
         /// world load creates it again from them. <paramref name="anchored"/> says whether it is a spatial anchor
-        /// (§17.1): its anchor is then its transform. Unloading the scene destroys it with the placements.
+        /// (§17.1): its anchor is then its transform. Unloading the scene does not destroy it (§18.3).
         /// </summary>
         public void AddSpawned(string instanceId, UgasController gc, string controller, bool anchored)
         {

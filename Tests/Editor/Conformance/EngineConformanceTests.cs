@@ -29,11 +29,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Kept source values (draft.22)
 
             // Random streams of several controllers and of activations, world saves (draft.24)
-            ["E76-source-and-target-captures-of-one-name-are-saved-apart"] = "the runtime's snapshot keeps the captured magnitudes, not the attribute values they were read from (§14.3 CapturedAttributes): a saved record has no `CapturedAttributes`",
-            ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): the caster's ability effects stay in the save",
+            ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): that needs a dry run of each attempt's cancellation cleanup tasks (§8.6, §10.7) across the world, to drop the records they would remove (Focus) and recompute the kept values other controllers read (SourceLastValues 40, not 45). The runtime can only cancel for real, which the scenario forbids (the capture changes nothing)",
 
             // Area applications, scene unload (draft.25)
-            ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);
