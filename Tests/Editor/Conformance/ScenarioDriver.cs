@@ -331,7 +331,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 fromWritten = written.Contains(name);
                             }
                             else source = WorldSaveDocument.Read((Dictionary<string, object>)entry.Advance, world, RegionNamed);
-                            var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, world.Scene, world.Configuration, out var missed);
+                            var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, (Func<string, SceneDefinition>)(_ => world.Scene), world.Configuration, out var missed);
                             worldSaves[entry.As] = advanced;
                             if (fromWritten) written.Add(entry.As);
                             ObserveSaved(entry.As, WorldSaveDocument.Write(advanced));

@@ -168,5 +168,67 @@ namespace Jbltx.Ugas.Tests.Editor
             var e = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(saved, 1, null, out _));
             Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
         }
+
+        [Test]
+        public void AGapOfMoreExecutionsThanACountHolds_IsRefused()
+        {
+            var gc = Controller();
+            var regen = Effect("Regen", DurationPolicy.Infinite, 0f, 1f, false, ExecutionPolicy.RunInParallel, "Health", 1f);
+            gc.ApplyEffect(regen, 1);
+            Assert.Throws<ArgumentOutOfRangeException>(() => OfflineAdvance.Advance(gc.CaptureSnapshot(), 1e19, null, out _));
+        }
+
+        [Test]
+        public void APromotionWithNoGrantHandleLeft_IsRefused_NotWrapped()
+        {
+            var gc = Controller();
+            var strike = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(strike);
+            strike.Populate("Strike", default, new List<AbilityTaskDefinition>(), null, null);
+            var seq = Effect("Seq", DurationPolicy.HasDuration, 1f, 0f, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            seq.SetGrantedAbilities(new List<EffectAbilityGrant> { new EffectAbilityGrant { Ability = strike } });
+            for (int i = 0; i < 4; i++) gc.ApplyEffect(seq, 1);
+            var saved = gc.CaptureSnapshot();
+            saved.LastGrantHandle = ulong.MaxValue - 2;
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(saved, 3, null, out _));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+        }
+
+        [Test]
+        public void AVersion1Record_IsTimedAsARestoreTimesIt()
+        {
+            var gc = Controller();
+            var shield = Effect("Shield", DurationPolicy.HasDuration, 3f, 0f, false, ExecutionPolicy.RunInParallel, "Armor", 20f);
+            gc.ApplyEffect(shield, 1);
+            var saved = gc.CaptureSnapshot();
+            saved.Version = 1;
+            var r = saved.ActiveEffects[0];
+            r.RemainingDuration = 0.1f; // a v1 float, widened
+            r.Stacks = 1;
+            saved.ActiveEffects[0] = r;
+
+            var advanced = OfflineAdvance.Advance(saved, 0.1, null, out _);
+
+            Assert.That(advanced.ActiveEffects, Is.Empty, "a restore of 0.1f run for 0.1 expires it at that boundary");
+        }
+
+        [Test]
+        public void TwoRecordsOfOneDocument_CompareTimesWithOneResolution()
+        {
+            var gc = Controller();
+            // Both end at 10. The periodic one has a long Period; the other is 1e-6 from its expiry at the end of the gap.
+            var slow = Effect("Slow", DurationPolicy.HasDuration, 10f, 10000f, false, ExecutionPolicy.RunInParallel, "Health", -1f);
+            var shield = Effect("Shield", DurationPolicy.HasDuration, 10f, 0f, false, ExecutionPolicy.RunInParallel, "Armor", 20f);
+            gc.ApplyEffect(slow, 1);
+            gc.ApplyEffect(shield, 1);
+
+            var advanced = OfflineAdvance.Advance(gc.CaptureSnapshot(), 10 - 1e-6, null, out _);
+
+            Assert.That(advanced.ActiveEffects, Has.Count.EqualTo(2), "neither ends before its expiry: one resolution, of the clock");
+            foreach (var x in advanced.ActiveEffects) Assert.That(x.RemainingDuration, Is.EqualTo(1e-6).Within(1e-9));
+            var ended = OfflineAdvance.Advance(gc.CaptureSnapshot(), 10, null, out _);
+            Assert.That(ended.ActiveEffects, Is.Empty, "both end at their expiry");
+        }
     }
 }

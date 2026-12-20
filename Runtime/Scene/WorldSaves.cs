@@ -504,6 +504,52 @@ namespace Jbltx.Ugas.Scene
             }
         }
 
+        // The configuration of a world save entry, and the placement it is created from (null when it names a Controller).
+        internal struct ResolvedEntry
+        {
+            public GameplayControllerConfig Config;
+            public ScenePlacement Placement;
+        }
+
+        // §14.6 rule 2 and §18.2: each entry's configuration and placement in the scene, and no two entries placements of
+        // one PlayerIndex. A world load and an offline advance (§14.5) both make this check.
+        internal static List<ResolvedEntry> ResolveWorldSaveEntries(WorldSave save, SceneDefinition scene, Func<string, GameplayControllerConfig> configurations)
+        {
+            var placements = new Dictionary<string, ScenePlacement>();
+            if (scene != null)
+                foreach (var p in scene.Placements)
+                    if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
+            var playerIndices = new Dictionary<int, string>();
+            var resolved = new List<ResolvedEntry>(save.Instances.Count);
+            foreach (var entry in save.Instances)
+            {
+                var r = new ResolvedEntry();
+                if (!string.IsNullOrEmpty(entry.Controller))
+                {
+                    r.Config = configurations?.Invoke(entry.Controller);
+                    if (r.Config == null)
+                        throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' names controller '{entry.Controller}', which the data does not have (§14.4.1).");
+                }
+                else if (placements.TryGetValue(entry.InstanceId, out var placement) && placement.Controller != null)
+                {
+                    r.Placement = placement;
+                    r.Config = placement.Controller;
+                }
+                else
+                    throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' has no Controller and the scene has no placement of it (§14.6 rule 2).");
+                // §18.2: two placements of the save may name one PlayerIndex when only one is enabled in the scene;
+                // both cannot be restored, as a local player controls at most one GC (§11.9).
+                if (r.Placement != null && r.Placement.HasPlayerIndex)
+                {
+                    if (playerIndices.TryGetValue(r.Placement.PlayerIndex, out var other))
+                        throw new SnapshotRefusedException("malformed", $"World save entries '{other}' and '{entry.InstanceId}' are placements of PlayerIndex {r.Placement.PlayerIndex} (§11.9, §18.2).");
+                    playerIndices.Add(r.Placement.PlayerIndex, entry.InstanceId);
+                }
+                resolved.Add(r);
+            }
+            return resolved;
+        }
+
         // §14.4.1 and §14.6: every check a world save needs, before anything is created. Throws on the first fault.
         private static List<PlannedInstance> CheckWorldSave(WorldSave save, LoadedScene current, UgasWorld clock,
             Func<string, GameplayControllerConfig> configurations, Func<string, bool> scenes)
@@ -530,38 +576,13 @@ namespace Jbltx.Ugas.Scene
                 if (!member.Departed && !inWorld.Contains(member) && !(member.Gate is UgasController owner && owner == null))
                     throw new InvalidOperationException("The world's clock has a GC outside the world (§14.6 rule 11); a world load does not support one yet.");
 
-            var placements = new Dictionary<string, ScenePlacement>();
-            if (current.Definition != null)
-                foreach (var p in current.Definition.Placements)
-                    if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
-
-            var playerIndices = new Dictionary<int, string>();
+            var resolved = ResolveWorldSaveEntries(save, current.Definition, configurations);
             var plan = new List<PlannedInstance>(save.Instances.Count);
-            foreach (var entry in save.Instances)
+            for (int i = 0; i < save.Instances.Count; i++)
             {
-                var planned = new PlannedInstance();
-                if (!string.IsNullOrEmpty(entry.Controller))
-                {
-                    planned.Config = configurations?.Invoke(entry.Controller);
-                    if (planned.Config == null)
-                        throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' names controller '{entry.Controller}', which the data does not have (§14.4.1).");
-                }
-                else if (placements.TryGetValue(entry.InstanceId, out var placement) && placement.Controller != null)
-                {
-                    planned.Placement = placement;
-                    planned.Config = placement.Controller;
-                }
-                else
-                    throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' has no Controller and the scene has no placement of it (§14.6 rule 2).");
+                var entry = save.Instances[i];
+                var planned = new PlannedInstance { Config = resolved[i].Config, Placement = resolved[i].Placement };
                 plan.Add(planned);
-                // §18.2: two placements of the save may name one PlayerIndex when only one is enabled in the scene;
-                // both cannot be restored, as a local player controls at most one GC (§11.9).
-                if (planned.Placement != null && planned.Placement.HasPlayerIndex)
-                {
-                    if (playerIndices.TryGetValue(planned.Placement.PlayerIndex, out var other))
-                        throw new SnapshotRefusedException("malformed", $"World save entries '{other}' and '{entry.InstanceId}' are placements of PlayerIndex {planned.Placement.PlayerIndex} (§11.9, §18.2).");
-                    playerIndices.Add(planned.Placement.PlayerIndex, entry.InstanceId);
-                }
                 // §18.2: PlayerIndex is unique within one loaded world. An index another scene holds is not taken over.
                 if (planned.Placement != null && planned.Placement.HasPlayerIndex
                     && current.World != null && s_reservations.TryGetValue(current.World, out var reserved)

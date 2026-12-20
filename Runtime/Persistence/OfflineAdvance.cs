@@ -83,14 +83,31 @@ namespace Jbltx.Ugas.Persistence
         /// <param name="missed">The executions of the gap, one list for the save, in the order the instances became active.</param>
         /// <returns>The advanced world save, its <c>Time</c> increased by <paramref name="elapsed"/>.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="elapsed"/> is negative or not finite.</exception>
+        /// <exception cref="ArgumentException"><paramref name="scene"/> is a scene other than the one the save names: a
+        /// caller error, with no reason of §14.4.1.</exception>
         /// <exception cref="SnapshotRefusedException">The save fails the check a world load makes (§14.4.1), except
         /// <c>value-mismatch</c> and <c>dependency-cycle</c>; each instance is checked against its configuration.</exception>
         public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, SceneDefinition scene,
             Func<string, GameplayControllerConfig> configurations, out List<MissedExecutions> missed)
         {
             if (save == null) throw new ArgumentNullException(nameof(save));
+            if (scene != null && !string.IsNullOrEmpty(save.Scene) && LoadedScene.SceneNameOfDefinition(scene) != save.Scene)
+                throw new ArgumentException($"World save names scene '{save.Scene}'; the scene given is '{LoadedScene.SceneNameOfDefinition(scene)}' (§14.5).", nameof(scene));
+            return Advance(save, elapsed, timestamp, n => scene, configurations, out missed);
+        }
+
+        /// <summary>
+        /// Advances a world save (§14.5), its scene found by the <see cref="WorldSave.Scene"/> it names.
+        /// </summary>
+        /// <param name="scenes">The scene definition of a scene name, or null when the data has none
+        /// (refused as <c>unknown-reference</c>).</param>
+        public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, Func<string, SceneDefinition> scenes,
+            Func<string, GameplayControllerConfig> configurations, out List<MissedExecutions> missed)
+        {
+            if (save == null) throw new ArgumentNullException(nameof(save));
+            if (scenes == null) throw new ArgumentNullException(nameof(scenes));
             CheckElapsed(elapsed);
-            CheckWorldSave(save, scene, configurations);
+            CheckWorldSave(save, scenes, configurations);
             var copy = new WorldSave
             {
                 Version = save.Version,
@@ -128,35 +145,24 @@ namespace Jbltx.Ugas.Persistence
         // §14.5: a world save's advance checks it as the world load does: its form, each snapshot, and each instance
         // against the configuration it is created from (its sets, their attributes, a Base Value for each) and the
         // regions of the save's scene.
-        private static void CheckWorldSave(WorldSave save, SceneDefinition scene, Func<string, GameplayControllerConfig> configurations)
+        private static void CheckWorldSave(WorldSave save, Func<string, SceneDefinition> scenes, Func<string, GameplayControllerConfig> configurations)
         {
             if (save.Version != WorldSave.CurrentVersion)
                 throw new SnapshotRefusedException("unsupported-version", $"World save version {save.Version} is not supported (this runtime reads {WorldSave.CurrentVersion}).");
             SceneLoader.CheckWorldSaveForm(save);
-            string sceneName = scene == null ? null : !string.IsNullOrEmpty(scene.SceneName) ? scene.SceneName : scene.name;
-            if (string.IsNullOrEmpty(save.Scene) || save.Scene != sceneName)
+            var scene = string.IsNullOrEmpty(save.Scene) ? null : scenes(save.Scene);
+            if (scene == null || LoadedScene.SceneNameOfDefinition(scene) != save.Scene)
                 throw new SnapshotRefusedException("unknown-reference", $"World save names scene '{save.Scene}', which the data does not have (§14.4.1).");
-            var placements = new Dictionary<string, ScenePlacement>();
-            foreach (var p in scene.Placements)
-                if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
             var regions = new HashSet<string>();
             foreach (var r in scene.Regions)
                 if (r?.Region != null) regions.Add(!string.IsNullOrEmpty(r.Region.RegionName) ? r.Region.RegionName : r.Region.name);
 
-            foreach (var entry in save.Instances)
+            // The configuration and placement of each entry, as the world load resolves them (§14.6 rule 2, §18.2).
+            var resolved = SceneLoader.ResolveWorldSaveEntries(save, scene, configurations);
+            for (int i = 0; i < save.Instances.Count; i++)
             {
-                GameplayControllerConfig config;
-                if (!string.IsNullOrEmpty(entry.Controller))
-                {
-                    config = configurations?.Invoke(entry.Controller);
-                    if (config == null)
-                        throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' names controller '{entry.Controller}', which the data does not have (§14.4.1).");
-                }
-                else if (placements.TryGetValue(entry.InstanceId, out var placement) && placement.Controller != null)
-                    config = placement.Controller;
-                else
-                    throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' has no Controller and the scene has no placement of it (§14.6 rule 2).");
-
+                var entry = save.Instances[i];
+                var config = resolved[i].Config;
                 var snapshot = entry.Snapshot;
                 UgasController.CheckDocument(snapshot, regionsResolved: true);
                 foreach (var m in snapshot.Regions)
@@ -233,12 +239,12 @@ namespace Jbltx.Ugas.Persistence
             public double End;                  // +Infinity for an Infinite record
             public bool Started;
             public bool Ended;
-            public double Scale;                // the instance's resolution scale (§9.3 rule 7)
         }
 
-        // The runtime's same-instant comparison (§9.3 rule 7, GameplayEffectsSystem.InstantTolerance): 1e-9 of the
-        // instance's shortest interval plus 1e-15 of the clock, at the clock the advance compares at (§14.5).
-        private static double Tolerance(double scale, double clock) => 1e-9 * scale + 1e-15 * Math.Max(1.0, Math.Abs(clock));
+        // One resolution for the whole document (§14.5, §9.3 rule 7): the runtime's clock term, 1e-15 of the clock (at
+        // least 1e-15), evaluated once at the clock the advance compares at. It depends on no record: not on how long
+        // an instance has been active nor on its interval, so two records of one document compare times alike.
+        private static double Tolerance(double clock) => 1e-15 * Math.Max(1.0, Math.Abs(clock));
 
         private static void Run(List<GCSnapshot> snapshots, bool worldSave, double elapsed, double clock, double? timestamp, List<MissedExecutions> missed)
         {
@@ -253,12 +259,22 @@ namespace Jbltx.Ugas.Persistence
             {
                 var list = new List<Slot>();
                 var order = new List<Slot>();
-                foreach (var r in s.ActiveEffects)
+                for (int i = 0; i < s.ActiveEffects.Count; i++)
                 {
+                    var r = s.ActiveEffects[i];
+                    var saved = CloneRecord(r);
+                    if (s.Version == 1)
+                    {
+                        // v1 stored floats: widen them as a restore does (GameplayEffectsSystem.ToTime), so expiries,
+                        // promotions and executions fall where they would after a restore.
+                        if (r.HasDuration) r.RemainingDuration = GameplayEffectsSystem.ToTime((float)r.RemainingDuration);
+                        r.PeriodElapsed = GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
+                        s.ActiveEffects[i] = r;
+                    }
                     bool waiting = r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0;
                     var slot = new Slot
                     {
-                        Snapshot = s, Record = r, Saved = CloneRecord(r), Waiting = waiting,
+                        Snapshot = s, Record = r, Saved = saved, Waiting = waiting,
                         QueueIndex = r.ExecutionPolicyState?.QueueIndex ?? 0,
                     };
                     list.Add(slot);
@@ -289,19 +305,20 @@ namespace Jbltx.Ugas.Persistence
             }
             foreach (var slot in initial) runs.Add(NewRun(slot, 0.0));
 
+            double tol = Tolerance(clock);
             bool changed = false;
             // 1. Expiries and starts, in the order of §9.3 rule 4.
             for (;;)
             {
                 var due = new List<Running>();
                 foreach (var x in runs)
-                    if (!x.Ended && !double.IsPositiveInfinity(x.End) && x.End <= elapsed + Tolerance(x.Scale, clock)) due.Add(x);
+                    if (!x.Ended && !double.IsPositiveInfinity(x.End) && x.End <= elapsed + tol) due.Add(x);
                 if (due.Count == 0) break;
                 double t = double.PositiveInfinity;
                 foreach (var x in due) if (x.End < t) t = x.End;
                 foreach (var x in due)
                 {
-                    if (Math.Abs(x.End - t) > Tolerance(x.Scale, clock)) continue;
+                    if (Math.Abs(x.End - t) > tol) continue;
                     x.Ended = true;
                     changed = true;
                     var s = x.Slot.Snapshot;
@@ -318,9 +335,16 @@ namespace Jbltx.Ugas.Persistence
                     // Its grants, above LastGrantHandle, in declaration order (§9.8, §14.5).
                     List<AbilitySpecHandle> held = null;
                     ulong grant = lastGrant[s];
+                    // A load keeps room above the grant handles for every grant (UgasController.ValidateForRestore):
+                    // a promotion that would leave none is refused rather than writing a handle that wraps.
+                    ulong room = (ulong)s.GrantedAbilities.Count + 1;
                     foreach (var e in record.Effect.GrantedAbilities)
                         if (UgasController.GrantRefusal(e.Ability) == null)
+                        {
+                            if (grant >= ulong.MaxValue - room)
+                                throw new SnapshotRefusedException("malformed", $"Snapshot grant handles reach {grant}; no grant handle is left for the grants of a record that starts in the gap (§14.4.1, §14.5).");
                             (held ??= new List<AbilitySpecHandle>()).Add(new AbilitySpecHandle(++grant));
+                        }
                     lastGrant[s] = grant;
                     record.GrantHandles = held;
                     next.Record = record;
@@ -341,9 +365,12 @@ namespace Jbltx.Ugas.Persistence
                     double period = effect.Period.Period;
                     double phase = record.PeriodElapsed;
                     bool onApplication = x.Started && effect.Period.ExecuteOnApplication;
-                    double tol = Tolerance(x.Scale, clock);
                     // Due times come from the schedule and are compared as instants: x.Start + k * period - phase.
-                    long n = (long)Math.Max(0.0, Math.Floor((stop - x.Start + phase) / period) - 1.0);
+                    double estimate = Math.Max(0.0, Math.Floor((stop - x.Start + phase) / period) - 1.0);
+                    // MissedExecutions.Count is a long: a gap of more executions than it holds is refused.
+                    if (estimate >= MaxCount)
+                        throw new ArgumentOutOfRangeException("elapsed", elapsed, $"An offline advance lists at most {MaxCount} executions of one instance (§14.5).");
+                    long n = (long)estimate;
                     while (n > 0 && !(x.Start + n * period - phase <= stop + tol)) n--;
                     while (x.Start + (n + 1) * period - phase <= stop + tol) n++;
                     long count = n + (onApplication ? 1 : 0);
@@ -373,7 +400,7 @@ namespace Jbltx.Ugas.Persistence
                         double period = effect.Period.Period;
                         double toNext = period - record.PeriodElapsed;
                         double k = Math.Round((remaining - toNext) / period);
-                        if (k >= 0 && Math.Abs(toNext + k * period - remaining) <= Tolerance(x.Scale, clock))
+                        if (k >= 0 && Math.Abs(toNext + k * period - remaining) <= tol)
                             remaining = toNext + k * period;
                     }
                     record.RemainingDuration = remaining;
@@ -429,16 +456,17 @@ namespace Jbltx.Ugas.Persistence
             foreach (var s in snapshots) s.CaptureTimestamp = timestamp;
         }
 
+        // Well under long.MaxValue, so the count, its adjustment by one or two and the execution on application fit.
+        private const double MaxCount = 1L << 62;
+
         private static Running NewRun(Slot slot, double start)
         {
             var r = slot.Record;
-            double scale = r.Effect.IsPeriodic ? r.Effect.Period.Period : r.HasDuration ? r.RemainingDuration : 0.0;
             return new Running
             {
                 Slot = slot,
                 Start = start,
                 End = r.HasDuration ? start + r.RemainingDuration : double.PositiveInfinity,
-                Scale = scale,
             };
         }
 
