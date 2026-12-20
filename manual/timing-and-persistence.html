@@ -94,11 +94,10 @@
         <article data-uid="">
 <h1 id="effect-timing-and-persistence">Effect timing and persistence</h1>
 
-<p>Effect timing has its own documented time resolution (§9.3 rule 7). Two due times of an effect instance are the same instant
-when they differ by at most <code>1e-9 × Period</code> (or <code>1e-9 × Duration</code> for a non-periodic effect) plus
-<code>1e-15 × max(1, |t|)</code> on the effects clock (a few ulps, for double rounding of absolute times). It is fixed per instance, well under the spec's
-ceiling of <code>1e-6</code> of the shortest Period or Duration, and does not depend on elapsed time or
-execution count. <code>PeriodDefinition.Period</code> is a <code>double</code>. Duration stays a float magnitude, widened
+<p>Effect timing has its own documented time resolution (§9.3 rule 7). Two due times on the effects clock are the same
+instant when they differ by at most <code>1e-15 × max(1, |t|)</code>, a few ulps of double rounding at any magnitude. It scales only
+with the clock: it does not depend on an effect's Period or Duration, on elapsed time or on execution count, and live play
+and <code>OfflineAdvance</code> use the same function. <code>PeriodDefinition.Period</code> is a <code>double</code>. Duration stays a float magnitude, widened
 through its decimal (<code>0.1f</code> becomes exactly <code>0.1</code>), and tick deltas widen the same way. That is exact
 for authored decimals of up to about 7 significant digits (<code>0.3</code>, <code>2.5</code>, <code>18.25</code>), not beyond. A
 Duration authored with more digits, or computed at runtime from a level or a curve, is whatever the
@@ -115,9 +114,9 @@ may separate or change order by up to the instant tolerance.</p>
 offline, before the load (§14.5). Records expire and waiting records start as they would have live, and the
 scheduled executions of the gap are returned as <code>MissedExecutions</code>. The runtime performs none of them: Base
 Values, <code>ExecutionCount</code> and streams stay as saved. A title that wants their effect computes its own reward from
-the list, or performs the executions after the load. The advance compares times at the resolution above, on a
-clock of <code>elapsed</code> for a lone snapshot and <code>Time + elapsed</code> for a world save. For a running record the
-non-periodic scale is its <code>RemainingDuration</code> at the advance, not its full Duration.</p>
+the list, or performs the executions after the load. The advance compares times as live play does: a time at
+offset <code>t</code> into the gap is compared at the resolution above for a clock of <code>t</code> in a lone snapshot and <code>Time + t</code> in
+a world save.</p>
 
 </article>
 
