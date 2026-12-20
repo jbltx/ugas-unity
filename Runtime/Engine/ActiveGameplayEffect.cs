@@ -95,6 +95,10 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal bool NoInstigator;
 
+        // §12.4: running, but its cue tags are not counted yet (between joining the running set and starting its
+        // cues). An instance that ends in that window never took a count, so it sends no Remove.
+        internal bool CuesPending;
+
         /// <summary>
         /// Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
         /// when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
@@ -142,6 +146,7 @@ namespace Jbltx.Ugas.Runtime
         {
             Handle = 0;
             Serial = 0;
+            CuesPending = false;
             Definition = null;
             ActivationOrder = 0;
             Level = 1;

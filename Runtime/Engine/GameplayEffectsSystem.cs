@@ -264,26 +264,74 @@ namespace Jbltx.Ugas.Runtime
 
         private void RaiseCue(string tag, CueNotifyType type, int handle)
         {
-            if (type != CueNotifyType.Remove) { Raise(() => OnCue?.Invoke(tag, type, handle)); return; }
-            Action remove = null;
-            remove = () => { _heldRemoves.Remove(remove); OnCue?.Invoke(tag, type, handle); };
-            Raise(remove);
-            TrackHeldRemove(remove, tag);
+            if (type == CueNotifyType.Execute) { Raise(() => OnCue?.Invoke(tag, type, handle)); return; }
+            QueueCue(tag, type, handle);
+            DrainCues();
         }
 
-        // Loop Removes still waiting in the event buffer, with their cue tag. A looping cue is identified by
-        // (GC, cue tag) (§12.4), so an Add of a tag with a held Remove is held behind it: delivered inline, the held
-        // Remove would stop the new loop.
-        private readonly Dictionary<Action, string> _heldRemoves = new Dictionary<Action, string>();
-
-        private void TrackHeldRemove(Action remove, string tag)
+        // §12.4: a loop Add or Remove is decided at the moment its tag's count changes and queued then, so the host
+        // sees each tag's notifications in the order the count produced them, whatever a callback does meanwhile.
+        // Inline, the queue drains once the change that queued it is complete (a callback's own changes queue
+        // behind it); inside a batch, during a flush, or behind a held notification of the same tag, it joins the
+        // event buffer instead, after anything still queued.
+        private void QueueCue(string tag, CueNotifyType type, int handle)
         {
-            if (_eventBuffer.Count > 0 && _eventBuffer[_eventBuffer.Count - 1] == remove) _heldRemoves[remove] = tag;
+            Action n = null;
+            n = () => { _heldCues.Remove(n); OnCue?.Invoke(tag, type, handle); };
+            if (_batchDepth > 0 || _flushing || HasHeldCue(tag))
+            {
+                MoveQueuedCuesToBuffer();
+                _eventBuffer.Add(n);
+                _heldCues[n] = tag;
+            }
+            else _cueQueue.Add((n, tag));
         }
 
-        private bool HasHeldRemove(string tag)
+        private readonly List<(Action n, string tag)> _cueQueue = new List<(Action, string)>();
+        private bool _drainingCues;
+
+        // Already decided: a batch rollback after this point does not take them back.
+        private readonly HashSet<Action> _keptCues = new HashSet<Action>();
+
+        private void MoveQueuedCuesToBuffer()
         {
-            foreach (var t in _heldRemoves.Values) if (t == tag) return true;
+            for (int i = 0; i < _cueQueue.Count; i++)
+            {
+                _eventBuffer.Add(_cueQueue[i].n);
+                _heldCues[_cueQueue[i].n] = _cueQueue[i].tag;
+                _keptCues.Add(_cueQueue[i].n);
+            }
+            _cueQueue.Clear();
+        }
+
+        // Runs the queued loop notifications in order. Every one runs even if one throws; the first failure is
+        // rethrown once the queue is empty.
+        private void DrainCues()
+        {
+            if (_drainingCues) return;
+            _drainingCues = true;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            try
+            {
+                while (_cueQueue.Count > 0)
+                {
+                    var n = _cueQueue[0].n;
+                    _cueQueue.RemoveAt(0);
+                    try { n(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+            }
+            finally { _drainingCues = false; }
+            first?.Throw();
+        }
+
+        // Loop notifications waiting in the event buffer, with their cue tag: a later one of the same tag waits
+        // behind them, so it cannot overtake them.
+        private readonly Dictionary<Action, string> _heldCues = new Dictionary<Action, string>();
+
+        private bool HasHeldCue(string tag)
+        {
+            foreach (var t in _heldCues.Values) if (t == tag) return true;
             return false;
         }
 
@@ -296,44 +344,32 @@ namespace Jbltx.Ugas.Runtime
             return distinct;
         }
 
-        // §12.4: true when a running instance other than `except` carries the cue tag (the count is at least 1
-        // without it). The count is read from the running set itself, so a restore, which replaces that set without
+        // §12.4: true when a counted running instance other than `except` carries the cue tag (the count is at least
+        // 1 without it). The count is read from the running set itself, so a restore, which replaces that set without
         // a notification (§14.4), leaves it rebuilt from the restored state.
         private bool OtherInstanceCarries(string tag, ActiveGameplayEffect except)
         {
             for (int i = 0; i < _active.Count; i++)
             {
                 var a = _active[i];
-                if (a == except) continue;
+                if (a == except || a.CuesPending) continue;
                 var cues = a.Definition.GameplayCues;
                 for (int c = 0; c < cues.Count; c++) if (cues[c] == tag) return true;
             }
             return false;
         }
 
-        // §12.4: an instance that started running sends Add for each of its cue tags whose count it took 0 → 1:
-        // inline, or held behind a held Remove of the same tag. A cue callback may remove the instance or move it
-        // (a restore): stop at that point.
+        // §12.4: an instance that started running counts its cue tags now and queues an Add for each it took 0 → 1,
+        // all decided before any callback runs. If a callback ended it first, it never counted and sends nothing.
         private void StartLoopCues(ActiveGameplayEffect record, long serial, int handle)
         {
+            if (record.Serial != serial || record.Handle != handle || !record.CuesPending || !_active.Contains(record)) return;
+            record.CuesPending = false;
             var cues = DistinctCues(record.Definition);
             for (int i = 0; i < cues.Count; i++)
-            {
-                if (record.Serial != serial || !_active.Contains(record) || record.Handle != handle) break;
-                if (OtherInstanceCarries(cues[i], record)) continue;
-                if (HasHeldRemove(cues[i])) HoldCueWhileLive(cues[i], record, serial, handle);
-                else RaiseCue(cues[i], CueNotifyType.Add, handle);
-            }
+                if (!OtherInstanceCarries(cues[i], record)) QueueCue(cues[i], CueNotifyType.Add, handle);
+            DrainCues();
         }
-
-        // A held loop Add is delivered only if its instance still runs under that handle when the operation commits:
-        // an instance that ended inline meanwhile (e.g. expired later in the same Tick) already raised its Remove.
-        private void HoldCueWhileLive(string tag, ActiveGameplayEffect record, long serial, int handle) =>
-            Hold(() =>
-            {
-                if (record.Serial == serial && record.Handle == handle && _active.Contains(record))
-                    OnCue?.Invoke(tag, CueNotifyType.Add, handle);
-            });
 
         /// <summary>
         /// True while an effects operation (an application, removal, Tick or CloseInstant, including the event
@@ -388,7 +424,8 @@ namespace Jbltx.Ugas.Runtime
             finally
             {
                 _eventBuffer.Clear();
-                _heldRemoves.Clear();
+                _heldCues.Clear();
+                _keptCues.Clear();
                 _flushing = false;
             }
         }
@@ -428,8 +465,15 @@ namespace Jbltx.Ugas.Runtime
         {
             if (_batchDepth > 0 && mark < _eventBuffer.Count)
             {
-                for (int i = mark; i < _eventBuffer.Count; i++) _heldRemoves.Remove(_eventBuffer[i]);
-                _eventBuffer.RemoveRange(mark, _eventBuffer.Count - mark);
+                // Loop notifications already decided before the batch's work stay (see _keptCues).
+                int keep = mark;
+                for (int i = mark; i < _eventBuffer.Count; i++)
+                {
+                    var n = _eventBuffer[i];
+                    if (_keptCues.Contains(n)) _eventBuffer[keep++] = n;
+                    else _heldCues.Remove(n);
+                }
+                _eventBuffer.RemoveRange(keep, _eventBuffer.Count - keep);
             }
         }
 
@@ -764,6 +808,7 @@ namespace Jbltx.Ugas.Runtime
             StartSchedule(active, Now);
             active.NoInstigator = regionApplied != null;
             active.ActivationOrder = World.NextActivationOrder();
+            active.CuesPending = true;
             _active.Add(active);
             // Report the instance now: the tag, execution and cue callbacks below may throw or pool the record.
             instance = active.Serial;
@@ -1350,9 +1395,14 @@ namespace Jbltx.Ugas.Runtime
                 if (moved >= 0) { cueHandle = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
             }
             // §12.4: Remove only for the tags whose count this end takes 1 → 0.
-            var removeCues = DistinctCues(endedDef);
-            for (int i = 0; i < removeCues.Count; i++)
-                if (!OtherInstanceCarries(removeCues[i], active)) RaiseCue(removeCues[i], CueNotifyType.Remove, cueHandle);
+            // All of them are decided before any callback runs; an instance that never counted its tags sends none.
+            if (!active.CuesPending)
+            {
+                var removeCues = DistinctCues(endedDef);
+                for (int i = 0; i < removeCues.Count; i++)
+                    if (!OtherInstanceCarries(removeCues[i], active)) QueueCue(removeCues[i], CueNotifyType.Remove, cueHandle);
+                DrainCues();
+            }
 
             Return(active);
 
@@ -1416,6 +1466,7 @@ namespace Jbltx.Ugas.Runtime
             // It starts running when its predecessor ends: its schedule is anchored there.
             StartSchedule(next, at);
             next.ActivationOrder = World.NextActivationOrder();
+            next.CuesPending = startCues;
             _active.Add(next);
             handle = next.Handle;
             long serial = next.Serial;

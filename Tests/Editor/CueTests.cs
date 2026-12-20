@@ -319,5 +319,85 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.RemoveEffect(handles[1]);
             Assert.That(sent, Is.EqualTo(new[] { "Remove GameplayCue.Glow" }));
         }
+
+        // §12.4: an instance's transitions are decided before any callback runs. A's X/Add callback applies B,
+        // which also carries Y: Y still gets exactly one Add.
+        [Test]
+        public void AddCallbackApplyingAnotherCarrier_StillSendsOneAdd()
+        {
+            var gc = Actor();
+            var sent = Record(gc);
+            var b = Cues("GE_B", DurationPolicy.Infinite, default, "GameplayCue.Y");
+            bool done = false;
+            gc.OnGameplayCue += ev =>
+            {
+                if (done || ev.Type != CueNotifyType.Add || ev.CueTag != "GameplayCue.X") return;
+                done = true;
+                gc.ApplyEffect(b);
+            };
+            gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, "GameplayCue.X", "GameplayCue.Y"));
+            Assert.That(sent.Count(x => x == "Add GameplayCue.Y"), Is.EqualTo(1), string.Join(", ", sent));
+        }
+
+        // §12.4: A carries X and Y, B carries Y. Removing A, whose X/Remove callback removes B: one Remove of Y.
+        [Test]
+        public void RemoveCallbackRemovingAnotherCarrier_SendsOneRemove()
+        {
+            var gc = Actor();
+            int a = gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, "GameplayCue.X", "GameplayCue.Y")).Handle;
+            int b = gc.ApplyEffect(Cues("GE_B", DurationPolicy.Infinite, default, "GameplayCue.Y")).Handle;
+            var sent = Record(gc);
+            gc.OnGameplayCue += ev => { if (ev.Type == CueNotifyType.Remove && ev.CueTag == "GameplayCue.X") gc.RemoveEffect(b); };
+            gc.RemoveEffect(a);
+            Assert.That(sent, Is.EqualTo(new[] { "Remove GameplayCue.X", "Remove GameplayCue.Y" }));
+        }
+
+        // §12.4: held notifications follow the count, all of them. In an effect-event callback: remove A, apply B and
+        // C (same tag), remove B. The count went 1 -> 0 -> 1 -> 2 -> 1: Remove then Add, and the Add is kept though B
+        // ended before delivery.
+        [Test]
+        public void HeldAdd_IsKept_WhenItsInstanceEndsBeforeDelivery()
+        {
+            var gc = Actor();
+            var glow = "GameplayCue.Glow";
+            int a = gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, glow)).Handle;
+            var bDef = Cues("GE_B", DurationPolicy.Infinite, default, glow);
+            var cDef = Cues("GE_C", DurationPolicy.Infinite, default, glow);
+            var sent = Record(gc);
+            bool done = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (done) return;
+                done = true;
+                gc.RemoveEffect(a);
+                int b = gc.ApplyEffect(bDef).Handle;
+                gc.ApplyEffect(cDef);
+                gc.RemoveEffect(b);
+            };
+            gc.ApplyEffect(Cues("GE_Trigger", DurationPolicy.Instant, default));
+            Assert.That(sent, Is.EqualTo(new[] { "Remove " + glow, "Add " + glow }));
+            Assert.That(gc.Effects.GetActiveCues().Count, Is.EqualTo(1));
+        }
+
+        // §12.4 (core Q06): an instance that starts and ends inside one held operation sends Add then Remove.
+        [Test]
+        public void InstanceStartingAndEndingWhileHeld_SendsAddThenRemove()
+        {
+            var gc = Actor();
+            var glow = "GameplayCue.Glow";
+            var bDef = Cues("GE_B", DurationPolicy.Infinite, default, glow);
+            int a = gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, glow)).Handle;
+            var sent = Record(gc);
+            bool done = false;
+            gc.Effects.OnEffectEvent += e =>
+            {
+                if (done) return;
+                done = true;
+                gc.RemoveEffect(a);
+                gc.RemoveEffect(gc.ApplyEffect(bDef).Handle);
+            };
+            gc.ApplyEffect(Cues("GE_Trigger", DurationPolicy.Instant, default));
+            Assert.That(sent, Is.EqualTo(new[] { "Remove " + glow, "Add " + glow, "Remove " + glow }));
+        }
     }
 }
