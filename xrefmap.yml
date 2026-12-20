@@ -6731,6 +6731,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.HasDuration
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.HasDuration
   nameWithType: ActiveEffectRecord.HasDuration
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.HasPeriodicState
+  name: HasPeriodicState
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_HasPeriodicState
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.HasPeriodicState
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.HasPeriodicState
+  nameWithType: ActiveEffectRecord.HasPeriodicState
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstanceCount
   name: InstanceCount
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount
@@ -6863,6 +6869,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.ActiveEffects
   fullName: Jbltx.Ugas.Persistence.GCSnapshot.ActiveEffects
   nameWithType: GCSnapshot.ActiveEffects
+- uid: Jbltx.Ugas.Persistence.GCSnapshot.AttributeSets
+  name: AttributeSets
+  href: api/Jbltx.Ugas.Persistence.GCSnapshot.html#Jbltx_Ugas_Persistence_GCSnapshot_AttributeSets
+  commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.AttributeSets
+  fullName: Jbltx.Ugas.Persistence.GCSnapshot.AttributeSets
+  nameWithType: GCSnapshot.AttributeSets
 - uid: Jbltx.Ugas.Persistence.GCSnapshot.Attributes
   name: Attributes
   href: api/Jbltx.Ugas.Persistence.GCSnapshot.html#Jbltx_Ugas_Persistence_GCSnapshot_Attributes

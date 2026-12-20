@@ -115,6 +115,20 @@ public bool HasDuration
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasPeriodicState"></a> HasPeriodicState
+
+Whether the document holds a <code>PeriodicState</code> for the record (§14.3.3). A load refuses one on an effect
+without a Period, and a running record of a periodic effect without one (<code>content-mismatch</code>, §14.4.1).
+Null: not stated (a record built in code), and neither is checked.
+
+```csharp
+public bool? HasPeriodicState
+```
+
+#### Field Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)?
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstanceCount"></a> InstanceCount
 
 v2: how many applications the instance stands for (§9.6 InstanceCount, §14.3.4). Modifiers and

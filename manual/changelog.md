@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- §14.4.1: `RestoreSnapshot` refuses, before anything changes, a snapshot whose `OwnerActorId` is set and is not the
+  controller's name, an Attribute Set or Attribute the controller does not register (`unknown-reference`), a
+  registered attribute with no Base Value, and a record whose modifier reads a curve the controller cannot resolve
+  (`content-mismatch`). A load into another controller sets `OwnerActorId` to it. A world load is not affected.
+- §14.3.3: a document's records state `ActiveEffectRecord.HasPeriodicState`; a load or advance refuses a
+  `PeriodicState` on an effect without a Period, and a running record of a periodic effect without one
+  (`content-mismatch`). Null, as for a record built in code, is not checked. New `GCSnapshot.AttributeSets` lists the
+  document's sets, an empty one included.
 - §14.5: `OfflineAdvance.Advance` returns `MissedEvents { Executions, Expirations }` in place of the list of
   `MissedExecutions`. Each `MissedExpiration` is a record that expired in the gap and whose effect lists
   `ExpirationEffects`: `Owner`, `Record`, `At` and `Effects`. The advance applies none of them. The required

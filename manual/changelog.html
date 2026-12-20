@@ -100,6 +100,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li>§14.4.1: <code>RestoreSnapshot</code> refuses, before anything changes, a snapshot whose <code>OwnerActorId</code> is set and is not the
+controller's name, an Attribute Set or Attribute the controller does not register (<code>unknown-reference</code>), a
+registered attribute with no Base Value, and a record whose modifier reads a curve the controller cannot resolve
+(<code>content-mismatch</code>). A load into another controller sets <code>OwnerActorId</code> to it. A world load is not affected.</li>
+<li>§14.3.3: a document's records state <code>ActiveEffectRecord.HasPeriodicState</code>; a load or advance refuses a
+<code>PeriodicState</code> on an effect without a Period, and a running record of a periodic effect without one
+(<code>content-mismatch</code>). Null, as for a record built in code, is not checked. New <code>GCSnapshot.AttributeSets</code> lists the
+document's sets, an empty one included.</li>
 <li>§14.5: <code>OfflineAdvance.Advance</code> returns <code>MissedEvents { Executions, Expirations }</code> in place of the list of
 <code>MissedExecutions</code>. Each <code>MissedExpiration</code> is a record that expired in the gap and whose effect lists
 <code>ExpirationEffects</code>: <code>Owner</code>, <code>Record</code>, <code>At</code> and <code>Effects</code>. The advance applies none of them. The required

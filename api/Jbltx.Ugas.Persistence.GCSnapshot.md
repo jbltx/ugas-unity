@@ -36,6 +36,20 @@ public readonly List<ActiveEffectRecord> ActiveEffects
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[ActiveEffectRecord](Jbltx.Ugas.Persistence.ActiveEffectRecord.md)\>
 
+### <a id="Jbltx_Ugas_Persistence_GCSnapshot_AttributeSets"></a> AttributeSets
+
+The names of the Attribute Sets the document lists (§14.2 <code>AttributeSets</code>), an empty set included, which
+[Attributes](Jbltx.Ugas.Persistence.GCSnapshot.md#Jbltx_Ugas_Persistence_GCSnapshot_Attributes) cannot show. A restore refuses a set the controller does not register
+(<code>unknown-reference</code>, §14.4.1). Null: not stated, and only the sets of [Attributes](Jbltx.Ugas.Persistence.GCSnapshot.md#Jbltx_Ugas_Persistence_GCSnapshot_Attributes) are checked.
+
+```csharp
+public List<string> AttributeSets
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_Attributes"></a> Attributes
 
 ```csharp
