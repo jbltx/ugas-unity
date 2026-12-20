@@ -196,53 +196,21 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(dst.ApplyEffect(song).Handle, Is.EqualTo(5));
         }
 
-        // §12 / §14.4: an Add cue callback that restores another snapshot replaces the instance under the same
-        // handle; the outer restore stops starting the replaced instance's cues.
-        [Test]
-        public void RestoreFromACueCallback_ReplacingTheInstanceUnderItsHandle_LeaksNoCue()
-        {
-            var two = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
-            _spawned.Add(two);
-            two.Populate("Two", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
-                new List<string>(), null, new List<string> { "GameplayCue.X", "GameplayCue.Y" });
-            var one = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
-            _spawned.Add(one);
-            one.Populate("One", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null,
-                new List<string>(), null, new List<string> { "GameplayCue.Z" });
-            var a = Gc();
-            a.ApplyEffect(two);
-            var first = a.CaptureSnapshot();
-            var b = Gc();
-            b.ApplyEffect(one);
-            var second = b.CaptureSnapshot();
-
-            var gc = Gc();
-            var live = new HashSet<string>();
-            bool swapped = false;
-            gc.Effects.OnCue += (tag, type, handle) =>
-            {
-                string key = tag + "@" + handle;
-                if (type == Jbltx.Ugas.Cues.CueNotifyType.Add) live.Add(key);
-                else if (type == Jbltx.Ugas.Cues.CueNotifyType.Remove) live.Remove(key);
-                if (!swapped && tag == "GameplayCue.X" && type == Jbltx.Ugas.Cues.CueNotifyType.Add)
-                {
-                    swapped = true;
-                    gc.RestoreSnapshot(second); // One takes handle 1
-                }
-            };
-            gc.RestoreSnapshot(first);
-            Assert.That(swapped, Is.True);
-            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
-            Assert.That(gc.Effects.ActiveEffects[0].Definition, Is.EqualTo(one));
-            Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Z@1" }), "no cue of the replaced instance is left");
-        }
-            private GameplayEffectDefinition CueEffect(string name, ExecutionPolicy exec, double period = 0)
+        private GameplayEffectDefinition CueEffect(string name, ExecutionPolicy exec, double period = 0)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
             e.Populate(name, DurationPolicy.Infinite, default, new PeriodDefinition { Period = period }, exec, 0, null,
                 new List<string>(), null, new List<string> { "GameplayCue." + name });
             return e;
+        }
+
+        // A restore sends no cue notification (§14.4): the host brings its loops to the restored state from
+        // GetActiveCues (§12.4).
+        private static void Resync(HashSet<string> live, GameplayEffectsSystem effects)
+        {
+            live.Clear();
+            foreach (var (tag, handle) in effects.GetActiveCues()) live.Add(tag + "@" + handle);
         }
 
         private static HashSet<string> TrackLoops(GameplayEffectsSystem effects)
@@ -276,10 +244,10 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Pulse@1" }));
         }
 
-        // Review PR 105 (round 3), finding 2: the public restore primitives move a merged instance's loop to its
-        // restored handle when the restore completes (StartRestoredCues).
+        // Review PR 105 (round 3), finding 2: after the public restore primitives a merged instance's loop is under its
+        // restored handle; the restore sends no cue, so the host reads it from GetActiveCues (§14.4, §12.4).
         [Test]
-        public void PublicRestoreActive_MergingIntoAnInstance_MovesItsLoopOnStartRestoredCues()
+        public void PublicRestoreActive_MergingIntoAnInstance_ListsItsLoopUnderTheRestoredHandle()
         {
             var anthem = CueEffect("Anthem", ExecutionPolicy.RunInMerge);
             var gc = Gc();
@@ -287,6 +255,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.ApplyEffect(anthem).Handle, Is.EqualTo(1));
             gc.Effects.RestoreActive(anthem, 1, false, 0, double.PositiveInfinity, 0, 1, handle: 7);
             gc.Effects.StartRestoredCues();
+            Resync(live, gc.Effects);
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
             Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(7));
             Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Anthem@7" }));
@@ -390,6 +359,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.Effects.RestoreActive(anthem, 1, false, 0, double.PositiveInfinity, 0, 1, handle: 7);
             Assert.That(gc.RemoveEffect(7), Is.True);
             gc.Effects.StartRestoredCues();
+            Resync(live, gc.Effects);
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(0));
             Assert.That(live, Is.Empty);
         }
@@ -409,6 +379,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.ApplyEffect(anthem).Handle, Is.EqualTo(8));
             gc.Effects.RestoreActive(anthem, 1, false, 0, double.PositiveInfinity, 0, 1, handle: 9);
             gc.Effects.StartRestoredCues();
+            Resync(live, gc.Effects);
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
             Assert.That(gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(9));
             Assert.That(live, Is.EquivalentTo(new[] { "GameplayCue.Anthem@9" }));
@@ -472,6 +443,7 @@ namespace Jbltx.Ugas.Tests.Editor
             bool released = false;
             mmc.OnCalculate = () => { if (!released) released = world.RemoveRegion(region); };
             gc.RestoreSnapshot(snapshot);
+            Resync(live, gc.Effects);
             Assert.That(released, Is.True);
             foreach (var a in gc.Effects.ActiveEffects) Assert.That(a.Definition, Is.Not.EqualTo(aura));
             Assert.That(live, Is.Empty);

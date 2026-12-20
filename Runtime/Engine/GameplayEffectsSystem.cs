@@ -65,48 +65,8 @@ namespace Jbltx.Ugas.Runtime
             return 0;
         }
 
-        // §14.4 step 2 / §12: a running instance moved to another handle keeps its looping cues, but a cue is named by
-        // its handle, so the cues end under the old handle and start again under the new one (a waiting instance has none).
-        // The moves of one restore are staged and run together in EndRestoreHandles: every old-handle Remove before any
-        // new-handle Add, so instances that swap handles never start a cue on a handle whose loop is still live.
-        private readonly List<(ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues)> _cueMoves = new List<(ActiveGameplayEffect, int, long, IReadOnlyList<string>)>();
-
-        private void StageCueMove(ActiveGameplayEffect a, int from)
-        {
-            if (from <= 0 || !a.CuesStarted) return; // loops not started yet start under the new handle
-            // First (cue-holding) handle wins; a staged move of an ended instance whose record was reused is not this one.
-            for (int i = 0; i < _cueMoves.Count; i++) if (_cueMoves[i].record == a && _cueMoves[i].serial == a.Serial) return;
-            _cueMoves.Add((a, from, a.Serial, a.Definition.GameplayCues));
-        }
-
-        private void FlushCueMoves()
-        {
-            var moves = new List<(ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues)>(_cueMoves);
-            _cueMoves.Clear();
-            bool Running((ActiveGameplayEffect record, int from, long serial, IReadOnlyList<string> cues) m) =>
-                m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle > 0 && m.record.Handle != m.from;
-            // The old-handle loop ends whatever became of the instance since its move (it may have ended under its
-            // new handle, and its record been reused): only an instance back on its old handle keeps that loop.
-            // The cue tags are read from the staged definition, not the possibly reused record.
-            foreach (var m in moves)
-                if (!(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == m.from))
-                {
-                    var cues = m.cues;
-                    for (int c = 0; c < cues.Count; c++) HoldCue(cues[c], CueNotifyType.Remove, m.from);
-                }
-            foreach (var m in moves)
-                if (Running(m))
-                {
-                    var cues = m.record.Definition.GameplayCues;
-                    int to = m.record.Handle;
-                    for (int c = 0; c < cues.Count; c++)
-                    {
-                        if (c > 0 && !(m.record.Serial == m.serial && _active.Contains(m.record) && m.record.Handle == to)) break;
-                        HoldCueWhileLive(cues[c], m.record, m.serial, to);
-                    }
-                }
-        }
-
+        // §14.4 step 2 / §12.4: a running instance moved to another handle keeps its looping cues, and the restore
+        // sends no notification for the move: the host brings its loops to the restored state from GetActiveCues.
         // Retained instances moved off a saved handle by BeginRestoreHandles, with their old handle; they take
         // new handles in EndRestoreHandles.
         private readonly List<(ActiveGameplayEffect record, int from)> _movedOnRestore = new List<(ActiveGameplayEffect, int)>();
@@ -121,7 +81,6 @@ namespace Jbltx.Ugas.Runtime
         internal void BeginRestoreHandles(ICollection<int> saved, int last)
         {
             _movedOnRestore.Clear();
-            _cueMoves.Clear();
             int temp = 0;
             void Take(ActiveGameplayEffect a)
             {
@@ -143,12 +102,10 @@ namespace Jbltx.Ugas.Runtime
         private void AdoptSavedHandle(ActiveGameplayEffect a, int handle)
         {
             if (handle <= 0 || a.Handle == handle) return;
-            int from = a.Handle;
             int moved = _movedOnRestore.FindIndex(m => m.record == a);
-            if (moved >= 0) { from = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
+            if (moved >= 0) _movedOnRestore.RemoveAt(moved);
             a.Handle = handle;
             Gate?.MoveEffectGrants(a, handle);
-            StageCueMove(a, from);
         }
 
         /// <summary>
@@ -165,9 +122,7 @@ namespace Jbltx.Ugas.Runtime
                 int to = NextHandle();
                 a.Handle = to;
                 Gate?.MoveEffectGrants(a, to);
-                StageCueMove(a, from);
             }
-            FlushCueMoves();
         }
 
         // Every float timing input (durations, tick deltas, v1 snapshot accumulators) widens through
@@ -471,6 +426,22 @@ namespace Jbltx.Ugas.Runtime
         internal IUgasRuntime Runtime => _runtime;
 
         public IReadOnlyList<ActiveGameplayEffect> ActiveEffects => _active;
+
+        /// <summary>
+        /// The looping cue state of this GC, read without a notification (SPEC §12.4): one (tag, handle) pair for
+        /// each cue of each running instance, in the order the instances became active. Reading it sends nothing.
+        /// A restore sends no cue notification (§14.4): a host brings its looping cues to the restored state from
+        /// this list, once it has handled every notification sent before the restore.
+        /// </summary>
+        public List<(string Tag, int Handle)> GetActiveCues()
+        {
+            var running = new List<ActiveGameplayEffect>(_active);
+            running.Sort((x, y) => x.ActivationOrder.CompareTo(y.ActivationOrder));
+            var cues = new List<(string, int)>();
+            foreach (var a in running)
+                foreach (var tag in a.Definition.GameplayCues) cues.Add((tag, a.Handle));
+            return cues;
+        }
 
         // §9.8 rule 4: instances whose removal has begun. They are no longer instances of their effect (not in
         // ActiveEffects), but their modifiers still count until their grants are gone (step 3), so an attribute
@@ -786,7 +757,6 @@ namespace Jbltx.Ugas.Runtime
             // A cue callback may remove the instance or move it (a restore, which then starts its loops under the
             // new handle): stop at that point, as PromoteNext does.
             var addCues = effect.GameplayCues;
-            active.CuesStarted = true;
             long serial = instance;
             int cueHandle = active.Handle; // a callback above may already have moved it; its loops start here
             for (int i = 0; i < addCues.Count; i++)
@@ -913,8 +883,7 @@ namespace Jbltx.Ugas.Runtime
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                     var granted = a.Definition.GrantedTags;
                     for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
-                    var cues = a.Definition.GameplayCues;
-                    for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, a.Handle);
+                    // §14.4: no cue notification either; the host stops the loops GetActiveCues no longer lists.
                     Return(a);
                 }
                 first?.Throw();
@@ -959,38 +928,16 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>
         /// Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
-        /// against the restored Current Values, then starts the looping cues of every instance restored since
-        /// <see cref="ClearForRestore"/>, under its new handle. Nothing executes; no burst cue is replayed.
-        /// An instance a cue subscriber removed before its turn is skipped.
+        /// against the restored Current Values, then marks the cues of every instance restored since
+        /// <see cref="ClearForRestore"/> as held. Nothing executes and no cue notification is sent (§14.4).
         /// </summary>
         public void StartRestoredCues()
         {
             Gate?.ThrowIfCommitting(nameof(StartRestoredCues));
             CaptureUncapturedRestores();
-            // Loops of instances that took a saved handle through the public primitives (a RunInMerge record folded
-            // into a retained instance) move here; the controller's restore has already moved its own.
-            FlushCueMoves();
-            // Each restored instance is named by its Serial, taken before any cue callback runs: a callback may
-            // remove an instance and put another (e.g. from a nested restore) under the same handle.
-            var restored = new List<(ActiveGameplayEffect record, long serial)>(_restoredSerials.Count);
-            foreach (long s in _restoredSerials)
-                for (int j = 0; j < _active.Count; j++)
-                    if (_active[j].Serial == s) { restored.Add((_active[j], s)); break; }
+            // §14.4: the restored instances hold their cues (a later 1 → 0 sends Remove as usual), but the restore
+            // sends no notification for them: the host starts its loops from GetActiveCues (§12.4).
             _restoredSerials.Clear();
-            foreach (var (live, serial) in restored)
-            {
-                bool Live() => live.Serial == serial && _active.Contains(live);
-                if (!Live()) continue;
-                int handle = live.Handle;
-                live.CuesStarted = true;
-                var cues = live.Definition.GameplayCues;
-                for (int c = 0; c < cues.Count; c++)
-                {
-                    // A cue subscriber may remove this instance mid-loop; its Remove cues already fired.
-                    if (c > 0 && (!Live() || live.Handle != handle)) break;
-                    HoldCueWhileLive(cues[c], live, serial, handle);
-                }
-            }
         }
 
         /// <summary>
@@ -998,8 +945,9 @@ namespace Jbltx.Ugas.Runtime
         /// §14.3 record fields: it expires <paramref name="remainingDuration"/> after <see cref="Now"/>, and
         /// its scheduled execution j (j = 1, 2, …) is due at Now + <paramref name="timeToNextExecution"/>
         /// + (j − 1) × Period, computed from that anchor and never accumulated. Pass Period − PeriodElapsed
-        /// as <paramref name="timeToNextExecution"/>. Tags are re-granted, then attributes recompute. It
-        /// does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
+        /// as <paramref name="timeToNextExecution"/>. <paramref name="executionCount"/> is the saved
+        /// ExecutionCount, which leaves the execution on application out (§14.3.3). Tags are re-granted, then
+        /// attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
         /// </summary>
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
@@ -1014,6 +962,8 @@ namespace Jbltx.Ugas.Runtime
             try
             {
                 if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle)) return;
+                // A running instance of an effect that executes on application has made that execution (§14.3.3).
+                if (effect.IsPeriodic && effect.Period.ExecuteOnApplication) executionCount = Math.Max(0, executionCount) + 1;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle);
                 a.ActivatedAt = Now;
                 a.ScheduledExecutions = 0;
@@ -1200,8 +1150,7 @@ namespace Jbltx.Ugas.Runtime
             _active.RemoveAt(i);
             var granted = a.Definition.GrantedTags;
             for (int g = 0; g < granted.Count; g++) _runtime.RemoveGrantedTag(granted[g]);
-            var cues = a.Definition.GameplayCues;
-            for (int c = 0; c < cues.Count; c++) RaiseCue(cues[c], CueNotifyType.Remove, a.Handle);
+            // §14.4: a restore sends no cue notification.
             Return(a);
         }
 
@@ -1455,7 +1404,6 @@ namespace Jbltx.Ugas.Runtime
                 if (Live())
                 {
                     int h = next.Handle;
-                    next.CuesStarted = true;
                     var cues = def.GameplayCues;
                     for (int c = 0; c < cues.Count; c++)
                     {

@@ -89,34 +89,8 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(CueEffect("GameplayCue.Impact.Ice", DurationPolicy.Instant));
             Assert.That(fireHits, Is.EqualTo(1), "unregistered tag ignored");
         }
-    
-        // An Add subscriber that removes the restored effect during its first cue stops the rest of its
-        // Add notifications: the effect's Remove cues already fired, so no cue is left running.
-        [Test]
-        public void StartRestoredCues_SubscriberRemovesTheEffect_StopsLaterAdds()
-        {
-            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
-            _spawned.Add(e);
-            e.Populate("GE_TwoCues", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
-                new List<ModifierDefinition>(), null, null, new List<string> { "GameplayCue.A", "GameplayCue.B" });
-            var a = Actor();
-            a.ApplyEffect(e);
-            var snapshot = a.CaptureSnapshot();
 
-            var b = Actor();
-            var events = new List<string>();
-            b.OnGameplayCue += ev =>
-            {
-                events.Add(ev.Type + ":" + ev.CueTag);
-                if (ev.Type == CueNotifyType.Add) b.RemoveEffect(ev.EffectHandle);
-            };
-            b.RestoreSnapshot(snapshot);
-
-            Assert.That(events, Is.EqualTo(new[]
-                { "Add:GameplayCue.A", "Remove:GameplayCue.A", "Remove:GameplayCue.B" }));
-            Assert.That(b.Effects.ActiveEffects, Is.Empty);
-        }
-            private GameplayEffectDefinition SequenceCueEffect(float duration)
+        private GameplayEffectDefinition SequenceCueEffect(float duration)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
@@ -212,10 +186,10 @@ namespace Jbltx.Ugas.Tests.Editor
                 Is.EqualTo(new[] { "GameplayCue.Other" }));
         }
 
-        // Restoring a running sequence with a queued successor starts exactly one looping cue (the head's);
-        // the successor's starts only on promotion.
+        // Restoring a running sequence with a queued successor sends no cue; the head's loop is listed, and the
+        // successor's starts on promotion.
         [Test]
-        public void SequenceRestore_StartsEachCueOnce()
+        public void SequenceRestore_SendsNoCue_AndTheSuccessorStartsOnPromotion()
         {
             var e = SequenceCueEffect(1f);
             var a = Actor();
@@ -227,11 +201,12 @@ namespace Jbltx.Ugas.Tests.Editor
             var events = new List<GameplayCueEvent>();
             b.OnGameplayCue += ev => events.Add(ev);
             b.RestoreSnapshot(snapshot);
-            Assert.That(events.Select(ev => ev.Type), Is.EqualTo(new[] { CueNotifyType.Add }));
+            Assert.That(events, Is.Empty, "a restore sends no cue notification (§14.4)");
+            Assert.That(b.Effects.GetActiveCues().Count, Is.EqualTo(1), "only the head's loop is listed");
 
             b.Tick(1.1f);
             Assert.That(events.Select(ev => ev.Type),
-                Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove, CueNotifyType.Add }));
+                Is.EqualTo(new[] { CueNotifyType.Remove, CueNotifyType.Add }));
         }
     }
 }
