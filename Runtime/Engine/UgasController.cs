@@ -98,8 +98,16 @@ namespace Jbltx.Ugas.Runtime
             _effects.OnCue += (tag, type, handle) =>
             {
                 var cue = new GameplayCueEvent(tag, type, this, handle);
-                Action n = () => OnGameplayCue?.Invoke(cue);
-                if (HoldNotifications) { _deferred.Add(n); _deferredPerTarget.Add(n); }
+                Action n = null;
+                // In flight while its subscribers run, on every path: a later public cue of its tag waits behind it (§12.4).
+                n = () =>
+                {
+                    _publicCueTags.Remove(n);
+                    _deliveringPublicCues.Add(tag);
+                    try { OnGameplayCue?.Invoke(cue); }
+                    finally { _deliveringPublicCues.RemoveAt(_deliveringPublicCues.Count - 1); }
+                };
+                if (HoldNotifications) { _deferred.Add(n); _deferredPerTarget.Add(n); _publicCueTags[n] = tag; }
                 else n();
             };
         }
@@ -1239,6 +1247,18 @@ namespace Jbltx.Ugas.Runtime
         // The tag-change and public cue notifications among _deferred: an area application may dispatch these per target (§17.3 rule 6).
         private readonly HashSet<Action> _deferredPerTarget = new HashSet<Action>();
         private bool _draining;
+        // The held public cue forwards and their tags, and the tags of those being delivered right now (§12.4).
+        private readonly Dictionary<Action, string> _publicCueTags = new Dictionary<Action, string>();
+        private readonly List<string> _deliveringPublicCues = new List<string>();
+
+        // §12.4: a public cue of this tag is in flight or held before the mark; a later one cannot overtake it.
+        private bool PublicCueHeldBefore(string tag, HashSet<Action> before)
+        {
+            if (_deliveringPublicCues.Contains(tag)) return true;
+            for (int i = 0; i < _deferred.Count; i++)
+                if (before.Contains(_deferred[i]) && _publicCueTags.TryGetValue(_deferred[i], out var t) && t == tag) return true;
+            return false;
+        }
 
         // §17.3 rule 6: every notification held for this controller before one target's application begins.
         private HashSet<Action> SnapshotHeld()
@@ -1265,7 +1285,9 @@ namespace Jbltx.Ugas.Runtime
             {
                 var n = _deferred[i];
                 if (before.Contains(n)) continue;
-                if (!_deferredPerTarget.Remove(n)) return false;
+                if (!_deferredPerTarget.Contains(n)) return false;
+                if (_publicCueTags.TryGetValue(n, out var tag) && PublicCueHeldBefore(tag, before)) return false;
+                _deferredPerTarget.Remove(n);
                 _deferred.RemoveAt(i);
                 try { n(); }
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
@@ -1309,6 +1331,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 _deferred.Clear();
                 _deferredPerTarget.Clear();
+                _publicCueTags.Clear();
                 _draining = false;
             }
         }
@@ -1753,9 +1776,11 @@ namespace Jbltx.Ugas.Runtime
             {
                 var t = targets[i];
                 ActiveGameplayEffect one = null;
-                if (t.Exists) t.EnsureInitialized();
+                // A target destroyed before its turn (one whose Awake never ran has no systems) is skipped.
+                if (!t.Exists) { made.Add((t, null)); continue; }
+                t.EnsureInitialized();
                 var held = t.SnapshotHeld();
-                if (t.Exists && !t._effects.Departed)
+                if (!t._effects.Departed)
                     one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context);
                 made.Add((t, one));
                 // Its events are dispatched before the next begins, even inside an open operation (a tick, a task, a

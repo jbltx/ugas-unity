@@ -461,5 +461,54 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(auraInstance, Is.Not.Null);
             Assert.That(seen, Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove }));
         }
+
+        [Test]
+        public void AreaApplication_FromAPublicAddCueInATransactionDrain_DoesNotLetItsRemoveOvertakeTheAdd()
+        {
+            // Review PR 124, P2: a public OnGameplayCue forward is in flight while its subscribers run (§12.4).
+            var provider = new SimpleSpatialProvider();
+            var a = Combatant("a", Vector3.zero, provider);
+            var aura = Effect("Aura", DurationPolicy.Infinite, 0, null, new List<string> { "Cue.Aura" });
+            var zap = Effect("Zap", DurationPolicy.Infinite, 0, new List<string> { "State.Zapped" }, null);
+            zap.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(1f), Affiliation = Affiliation.Any });
+            var def = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(def);
+            def.Populate("Spell", new AbilityTagSet(), null, null, null);
+            a.GrantAbility(def);
+            ActiveGameplayEffect auraInstance = null;
+            a.OnActivationAttempt += (attempt, e) => { if (e == ActivationEvent.Pending) auraInstance = a.ApplyEffect(aura); };
+            a.OwnedTags.OnTagChanged += (tag, present) => { if (present && tag == a.TagRegistry.Find("State.Zapped")) a.RemoveEffect(auraInstance.Handle); };
+            var seen = new List<CueNotifyType>();
+            a.OnGameplayCue += cue => { if (cue.CueTag == "Cue.Aura" && cue.Type == CueNotifyType.Add) a.ApplyEffectInArea(zap, 1, a); };
+            a.OnGameplayCue += cue => { if (cue.CueTag == "Cue.Aura") seen.Add(cue.Type); };
+
+            a.BeginActivation("A", "Spell");
+
+            Assert.That(auraInstance, Is.Not.Null);
+            Assert.That(seen, Is.EqualTo(new[] { CueNotifyType.Add, CueNotifyType.Remove }));
+        }
+
+        [Test]
+        public void AreaApplication_SkipsATargetWhoseAwakeNeverRanAndThatWasDestroyedDuringTheLoop()
+        {
+            // Review PR 124, P2: an uninitialized target destroyed by an earlier target's callback is skipped, not dereferenced.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var a = Combatant("a", new Vector3(1, 0, 0), provider);
+            var go = new GameObject("ghost");
+            _spawned.Add(go);
+            go.SetActive(false);
+            go.transform.position = new Vector3(2, 0, 0);
+            var ghost = go.AddComponent<UgasController>();
+            provider.Register(ghost);
+            var c = Combatant("c", new Vector3(3, 0, 0), provider);
+            var blast = Blast(5f);
+            a.Effects.OnEffectEvent += e => { if (go != null) Object.DestroyImmediate(go); };
+
+            Assert.DoesNotThrow(() => caster.ApplyEffectInArea(blast, 1, caster));
+
+            Assert.That(Health(a), Is.EqualTo(90f));
+            Assert.That(Health(c), Is.EqualTo(90f));
+        }
 }
 }
