@@ -55,6 +55,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 gc.Effects.OnEffectEvent += e =>
                 {
                     if (Gc != gc) return;
+                    // A Remove names the instance whose end took the count to 0, which may never have sent an Add.
+                    if ((e.Kind == EffectEventKind.Applied || e.Kind == EffectEventKind.Queued) && e.EffectName != null) _cueEffects[e.Handle] = e.EffectName;
+                    NameQueued(gc);
                     Events.Add(e);
                     Offsets.Add(offset());
                 };
@@ -63,6 +66,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 gc.Effects.OnCue += (tag, type, handle) =>
                 {
                     if (Gc != gc) return;
+                    NameQueued(gc);
                     string effect;
                     if (type == Jbltx.Ugas.Cues.CueNotifyType.Execute) effect = _lastExecuted;
                     else if (!_cueEffects.TryGetValue(handle, out effect) || type == Jbltx.Ugas.Cues.CueNotifyType.Add)
@@ -77,6 +81,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         ["at"] = gc.Effects.Now + offset(), ["cue"] = tag, ["type"] = type.ToString(), ["effect"] = effect,
                     });
                 };
+            }
+
+            // A queued instance may start and end inside one Tick, its Applied still held when its Remove arrives
+            // inline: name the waiting instances, by their handle, before they can start.
+            private void NameQueued(UgasController gc)
+            {
+                foreach (var q in gc.Effects.QueuedEffects)
+                    if (q.Handle > 0 && q.Definition != null) _cueEffects[q.Handle] = q.Definition.EffectName;
             }
 
             public double At(int i) => Events[i].DueTime + Offsets[i];
