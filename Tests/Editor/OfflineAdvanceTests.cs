@@ -82,25 +82,26 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(saved.ActiveEffects[0].RemainingDuration, Is.EqualTo(7.5).Within(1e-9), "the source document is not changed");
         }
 
-        [Test]
-        public void LivePlay_AndTheAdvance_CountTheSameExecutions_NearAnExpiry()
+        [TestCase(7f)]
+        [TestCase(1000000f)]
+        public void LivePlay_AndTheAdvance_CountTheSameExecutions_NearAnExpiry(float gap)
         {
-            // The last execution falls 3e-10 after the expiry: one clock-only resolution (§9.3 rule 7) must decide it
-            // the same way live and in the advance (#118).
+            // The last execution falls 3e-10 after the expiry: one clock-only resolution (§9.3 rule 7), at the clock of
+            // the expiry, must decide it the same way live and in the advance, however long the gap (#118).
             var gc = Controller();
             var burn = Effect("Burn", DurationPolicy.HasDuration, 3f, 1.0000000001, false, ExecutionPolicy.RunInSequence, "Health", -5f);
             gc.ApplyEffect(burn, 1);
             gc.ApplyEffect(burn, 1);
             var saved = gc.CaptureSnapshot();
 
-            OfflineAdvance.Advance(saved, 7, null, out var missed);
+            OfflineAdvance.Advance(saved, gap, null, out var missed);
             long advanced = 0;
             foreach (var m in missed) advanced += m.Count;
 
             var live = Controller();
             live.RestoreSnapshot(saved);
             float before = live.GetBaseValue("Health");
-            live.Tick(7f);
+            live.Tick(gap);
             long executed = (long)Math.Round((before - live.GetBaseValue("Health")) / 5f);
 
             Assert.That(executed, Is.EqualTo(advanced));
@@ -398,7 +399,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void TwoRecordsOfOneDocument_CompareTimesWithOneResolution()
+        public void TwoRecordsOfOneDocument_CompareTimesAtTheSameResolution()
         {
             var gc = Controller();
             // Both end at 10. The periodic one has a long Period; the other is 1e-6 from its expiry at the end of the gap.
@@ -409,7 +410,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             var advanced = OfflineAdvance.Advance(gc.CaptureSnapshot(), 10 - 1e-6, null, out _);
 
-            Assert.That(advanced.ActiveEffects, Has.Count.EqualTo(2), "neither ends before its expiry: one resolution, of the clock");
+            Assert.That(advanced.ActiveEffects, Has.Count.EqualTo(2), "neither ends before its expiry: both compare at the resolution of the same clock");
             foreach (var x in advanced.ActiveEffects) Assert.That(x.RemainingDuration, Is.EqualTo(1e-6).Within(1e-9));
             var ended = OfflineAdvance.Advance(gc.CaptureSnapshot(), 10, null, out _);
             Assert.That(ended.ActiveEffects, Is.Empty, "both end at their expiry");

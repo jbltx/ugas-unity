@@ -67,7 +67,7 @@ namespace Jbltx.Ugas.Persistence
             var copy = Clone(snapshot);
             missed = new List<MissedExecutions>();
             if (elapsed == 0) return copy;
-            Run(new List<GCSnapshot> { copy }, worldSave: false, elapsed, clock: elapsed, timestamp, missed);
+            Run(new List<GCSnapshot> { copy }, worldSave: false, elapsed, origin: 0.0, timestamp, missed);
             return copy;
         }
 
@@ -134,7 +134,7 @@ namespace Jbltx.Ugas.Persistence
             double clock = save.Time + elapsed;
             if (double.IsInfinity(clock))
                 throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, $"World save Time {save.Time} advanced by {elapsed} is not a finite clock (§14.5, §14.6).");
-            Run(snapshots, worldSave: true, elapsed, clock, timestamp, missed);
+            Run(snapshots, worldSave: true, elapsed, origin: save.Time, timestamp, missed);
             copy.Time = clock;
             copy.CaptureTimestamp = timestamp;
             return copy;
@@ -245,12 +245,14 @@ namespace Jbltx.Ugas.Persistence
             public bool Ended;
         }
 
-        // One resolution for the whole document (§14.5, §9.3 rule 7): the live scheduler's own
-        // GameplayEffectsSystem.TimeResolution, evaluated once at the clock the advance compares at. It depends on no
-        // record: not on how long an instance has been active nor on its interval, so two records compare times alike.
-        private static double Tolerance(double clock) => GameplayEffectsSystem.TimeResolution(clock);
+        // The resolution live play has at the compared time (§14.5, §9.3 rule 7): the live scheduler's own
+        // GameplayEffectsSystem.TimeResolution, at the clock of offset t into the gap: origin + t, where origin is 0 for a
+        // lone snapshot and the save's Time for a world save. It depends on no record: not on how long an instance has
+        // been active nor on its interval, so two records compare times alike, and each comparison matches the run the
+        // advance stands for.
+        private static double Tolerance(double origin, double t) => GameplayEffectsSystem.TimeResolution(origin + t);
 
-        private static void Run(List<GCSnapshot> snapshots, bool worldSave, double elapsed, double clock, double? timestamp, List<MissedExecutions> missed)
+        private static void Run(List<GCSnapshot> snapshots, bool worldSave, double elapsed, double origin, double? timestamp, List<MissedExecutions> missed)
         {
             // The records of each snapshot, and the order the running ones keep in it.
             var slots = new Dictionary<GCSnapshot, List<Slot>>();
@@ -311,17 +313,18 @@ namespace Jbltx.Ugas.Persistence
             }
             foreach (var slot in initial) runs.Add(NewRun(slot, 0.0));
 
-            double tol = Tolerance(clock);
+            double endTol = Tolerance(origin, elapsed);
             bool changed = false;
             // 1. Expiries and starts, in the order of §9.3 rule 4.
             for (;;)
             {
                 var due = new List<Running>();
                 foreach (var x in runs)
-                    if (!x.Ended && !double.IsPositiveInfinity(x.End) && x.End <= elapsed + tol) due.Add(x);
+                    if (!x.Ended && !double.IsPositiveInfinity(x.End) && x.End <= elapsed + endTol) due.Add(x);
                 if (due.Count == 0) break;
                 double t = double.PositiveInfinity;
                 foreach (var x in due) if (x.End < t) t = x.End;
+                double tol = Tolerance(origin, t);
                 foreach (var x in due)
                 {
                     if (Math.Abs(x.End - t) > tol) continue;
@@ -375,6 +378,9 @@ namespace Jbltx.Ugas.Persistence
             {
                 var record = x.Slot.Record;
                 double stop = x.Ended ? x.End : elapsed;
+                // Live play compares each execution with the instant it is processed in: the instance's end, or the
+                // gap's end.
+                double tol = Tolerance(origin, stop);
                 var effect = record.Effect;
                 if (effect.IsPeriodic)
                 {
@@ -427,7 +433,7 @@ namespace Jbltx.Ugas.Persistence
                         double period = effect.Period.Period;
                         double toNext = period - record.PeriodElapsed;
                         double k = Math.Round((remaining - toNext) / period);
-                        if (k >= 0 && Math.Abs(toNext + k * period - remaining) <= tol)
+                        if (k >= 0 && Math.Abs(toNext + k * period - remaining) <= Tolerance(origin, x.End))
                             remaining = toNext + k * period;
                     }
                     record.RemainingDuration = remaining;

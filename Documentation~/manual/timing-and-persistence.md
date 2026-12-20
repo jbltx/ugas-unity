@@ -22,5 +22,6 @@ may separate or change order by up to the instant tolerance.
 offline, before the load (§14.5). Records expire and waiting records start as they would have live, and the
 scheduled executions of the gap are returned as `MissedExecutions`. The runtime performs none of them: Base
 Values, `ExecutionCount` and streams stay as saved. A title that wants their effect computes its own reward from
-the list, or performs the executions after the load. The advance compares times at the resolution above, on a
-clock of `elapsed` for a lone snapshot and `Time + elapsed` for a world save.
+the list, or performs the executions after the load. The advance compares times as live play does: a time at
+offset `t` into the gap is compared at the resolution above for a clock of `t` in a lone snapshot and `Time + t` in
+a world save.
