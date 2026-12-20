@@ -168,7 +168,17 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public event Action<Jbltx.Ugas.Scene.LoadedScene> WorldLoaded;
 
-        internal void RaiseWorldLoaded(Jbltx.Ugas.Scene.LoadedScene scene) => WorldLoaded?.Invoke(scene);
+        // The load has committed: a throwing listener is logged, and every other listener is still told.
+        internal void RaiseWorldLoaded(Jbltx.Ugas.Scene.LoadedScene scene)
+        {
+            var handlers = WorldLoaded;
+            if (handlers == null) return;
+            foreach (Action<Jbltx.Ugas.Scene.LoadedScene> h in handlers.GetInvocationList())
+            {
+                try { h(scene); }
+                catch (Exception e) { UnityEngine.Debug.LogException(e); }
+            }
+        }
 
         /// <summary>Whether a world load can replace this world's members now: no operation is in progress.</summary>
         internal bool CanReplaceMembers => !OperationInProgress && !InWaitContinuation && _instantDepth == 0;

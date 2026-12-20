@@ -40,7 +40,7 @@ namespace Jbltx.Ugas.Tests.Editor
         private GameplayEffectDefinition _buff, _hit;
         private SceneDefinition _scene;
 
-        private LoadedScene Setup(UgasWorld clock, UgasSpatialWorld world)
+        private LoadedScene Setup(UgasWorld clock, UgasSpatialWorld world, List<SceneRegionPlacement> regions = null)
         {
             var set = New<AttributeSetDefinition>();
             SpecEntityMapper.PopulateAttributeSet(set,
@@ -66,7 +66,7 @@ namespace Jbltx.Ugas.Tests.Editor
                     new ScenePlacement { Controller = _config, InstanceId = "a", Position = new Vector3(1, 0, 0), StartupTags = new List<string> { "Rank.Elite" } },
                     new ScenePlacement { Controller = _config, InstanceId = "b", HasPosition = false },
                 },
-                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+                regions ?? new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
             var loaded = SceneLoader.Load(_scene, world, null, (p, gc) => clock.Add(gc));
             _scenes.Add(loaded);
             return loaded;
@@ -255,6 +255,119 @@ namespace Jbltx.Ugas.Tests.Editor
             }
             Assert.That(order(next.Instance("b")), Is.LessThan(order(next.Instance("a"))),
                 "b's Buff became active first, though a is listed first");
+        }
+        private RegionDefinition Zone(string name, string tag)
+        {
+            var d = New<RegionDefinition>();
+            d.Populate(name, RegionShape.Sphere, 5f, new List<string> { tag });
+            return d;
+        }
+
+        [Test]
+        public void ATagListenerOfAnEndingGcDoesNotInterruptTheLoad()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            world.Tick();
+            var a = scene.Instance("a");
+            Assert.That(a.OwnedTags.HasTag("Zone.Z"), Is.True);
+            var save = scene.CaptureWorld();
+            a.OwnedTags.OnTagChanged += (_, __) => throw new InvalidOperationException("boom");
+
+            LoadedScene next = null;
+            Assert.DoesNotThrow(() => next = Load(save, scene, clock));
+            Assert.That(a == null, Is.True);
+            Assert.That(next.Instance("a").OwnedTags.HasTag("Zone.Z"), Is.True);
+        }
+
+        [Test]
+        public void MembershipsBindToTheRegionOfTheSameName()
+        {
+            // §14.2: RegionMembership.Region is the region's Name; the scene loaded again places a region of that name.
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            world.Tick();
+            var save = scene.CaptureWorld();
+            scene.Unload();
+            _scene.Populate("Camp", new List<ScenePlacement>(_scene.Placements),
+                new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } },
+                new List<SceneSpawnPoint>());
+            var reloaded = SceneLoader.Load(_scene, world, null, (p, gc) => clock.Add(gc));
+            _scenes.Add(reloaded);
+            var zone = reloaded.Regions[0];
+
+            var next = Load(save, reloaded, clock);
+            var a = next.Instance("a");
+            var regions = a.CaptureSnapshot().Regions;
+            Assert.That(regions.Count, Is.EqualTo(1));
+            Assert.That(regions[0].Region, Is.SameAs(zone));
+            Assert.That(a.OwnedTags.GetTagCount("Zone.Z"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TwoRegionsOfOneNameAreAnAuthoringErrorForALoad()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var zone = Zone("Z", "Zone.Z");
+            var scene = Setup(clock, world, new List<SceneRegionPlacement>
+            {
+                new SceneRegionPlacement { Region = zone, Origin = Vector3.zero },
+                new SceneRegionPlacement { Region = zone, Origin = new Vector3(100, 0, 0) },
+            });
+            world.Tick();
+            var save = scene.CaptureWorld();
+            var e = Assert.Throws<InvalidOperationException>(() => SceneLoader.LoadWorld(save, scene, clock, _ => _config));
+            Assert.That(e, Is.Not.InstanceOf<SnapshotRefusedException>());
+            Assert.That(scene.Instance("a") != null, Is.True);
+        }
+
+        [Test]
+        public void AnEmptyWorldKeepsItsClock()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            clock.Tick(2f);
+            var save = scene.CaptureWorld();
+            save.Instances.Clear();
+            save.Time = 5.0;
+            var next = Load(save, scene, clock);
+            Assert.That(clock.Now, Is.EqualTo(5.0).Within(1e-9));
+            Assert.That(next.CaptureWorld().Time, Is.EqualTo(5.0).Within(1e-9), "an empty world's capture reads the world's clock");
+        }
+
+        [Test]
+        public void AnAnchoredSpawnedInstanceIsInTheSpatialWorld()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            var go = new GameObject("summon");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            clock.Add(gc);
+            scene.AddSpawned("summon", gc, "Soldier", anchored: true);
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("Zone.Z"), Is.True, "a spawned spatial anchor is evaluated by the regions");
+        }
+
+        [Test]
+        public void AThrowingWorldLoadedListenerDoesNotFailACommittedLoad()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            int later = 0;
+            clock.WorldLoaded += _ => throw new InvalidOperationException("boom");
+            clock.WorldLoaded += _ => later++;
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("boom"));
+
+            LoadedScene next = null;
+            Assert.DoesNotThrow(() => next = Load(save, scene, clock));
+            Assert.That(next.Instance("a"), Is.Not.Null);
+            Assert.That(later, Is.EqualTo(1), "every listener is told");
         }
     }
 }

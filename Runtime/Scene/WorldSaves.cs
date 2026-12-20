@@ -26,6 +26,9 @@ namespace Jbltx.Ugas.Scene
 
         private readonly List<Entry> _entries = new List<Entry>();
 
+        // The world's clock as last seen, so a capture of a world with no instance left still writes its time.
+        internal UgasWorld _clock;
+
         /// <summary>The scene definition this world was loaded from (§18.3), or null.</summary>
         public SceneDefinition Definition { get; internal set; }
 
@@ -78,6 +81,7 @@ namespace Jbltx.Ugas.Scene
                 if (e.Id == instanceId && e.Gc != null)
                     throw new ArgumentException($"Instance '{instanceId}' is already in this world (§14.6).", nameof(instanceId));
             AddInstance(instanceId, gc, null, controller, anchored);
+            if (anchored) _world?.Register(gc);
         }
 
         /// <summary>
@@ -101,6 +105,8 @@ namespace Jbltx.Ugas.Scene
                 else if (clock != world)
                     throw new InvalidOperationException("A world capture needs every instance on one clock (§9.3 rule 4): add them to one UgasWorld.");
             }
+            if (clock != null) _clock = clock;
+            else clock = _clock;
             if (clock != null)
             {
                 if (!clock.CanReplaceMembers)
@@ -276,13 +282,13 @@ namespace Jbltx.Ugas.Scene
             foreach (var gc in ending)
             {
                 world?.Unregister(gc);
-                foreach (var region in current.Regions) region.DropMemberForRestore(gc);
+                foreach (var region in current.Regions) region.DetachEndingMember(gc);
             }
             clock.ReplaceMembersForWorldLoad(staged, save.Time);
             foreach (var gc in ending) DestroyController(gc);
             ReleasePlayerIndices(world, current);
 
-            var next = new LoadedScene(world, players) { Definition = current.Definition };
+            var next = new LoadedScene(world, players) { Definition = current.Definition, _clock = clock };
             foreach (var region in current.Regions) next.AddRegion(region);
             if (current.Definition != null) foreach (var sp in current.Definition.SpawnPoints) next.AddSpawnPoint(sp);
             current.HandOver();
@@ -321,13 +327,21 @@ namespace Jbltx.Ugas.Scene
             public GCSnapshot Memberships;
         }
 
-        // The region of the held scene placed from the definition of `region`, a region of the scene as loaded before.
+        // The region of the held scene of the Name of `region` (§14.2: RegionMembership.Region is the region's Name).
+        // Two regions of one Name in a scene are an authoring error: a load cannot tell which one a membership names.
         private static SpatialRegion SameRegion(LoadedScene current, SpatialRegion region)
         {
-            if (region == null) return null;
+            if (region == null || region.Definition == null) return null;
+            string name = region.Name;
+            SpatialRegion found = null;
             foreach (var r in current.Regions)
-                if (!r.IsReleased && r.Definition == region.Definition) return r;
-            return null;
+            {
+                if (r.IsReleased || r.Definition == null || r.Name != name) continue;
+                if (found != null)
+                    throw new InvalidOperationException($"Scene '{LoadedScene.SceneNameOfDefinition(current.Definition)}' places two regions named '{name}' (an authoring error): a world load cannot bind a membership to one of them (§14.2).");
+                found = r;
+            }
+            return found;
         }
 
         private static bool IsRunning(in ActiveEffectRecord r)
@@ -364,7 +378,6 @@ namespace Jbltx.Ugas.Scene
             if (current.Definition != null)
                 foreach (var p in current.Definition.Placements)
                     if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
-            var regions = new HashSet<SpatialRegion>(current.Regions);
 
             var ids = new HashSet<string>();
             var orders = new HashSet<long>();
@@ -406,14 +419,13 @@ namespace Jbltx.Ugas.Scene
                     if (!orders.Add(r.ActivationOrder.Value))
                         throw new SnapshotRefusedException("malformed", $"World save uses ActivationOrder {r.ActivationOrder.Value} twice (§14.3.5).");
                 }
-                // The memberships, bound to the regions of the scene the world holds: a region of the save is one of
-                // them, or the region the scene places from the same definition (the scene was loaded again).
+                // The memberships, bound by Name to the regions of the scene the world holds (§14.2, §14.4 step 4).
                 var memberships = new GCSnapshot();
                 memberships.ActiveEffects.AddRange(entry.Snapshot.ActiveEffects);
                 memberships.LastEffectHandle = entry.Snapshot.LastEffectHandle;
                 foreach (var m in entry.Snapshot.Regions)
                 {
-                    var region = m.Region != null && regions.Contains(m.Region) ? m.Region : SameRegion(current, m.Region);
+                    var region = SameRegion(current, m.Region);
                     if (region == null)
                         throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' is a member of a region that is not a region of scene '{save.Scene}' (§14.4.1).");
                     memberships.Regions.Add(new RegionMembership { Region = region, AppliedEffects = m.AppliedEffects });
