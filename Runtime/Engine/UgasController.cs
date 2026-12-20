@@ -961,7 +961,7 @@ namespace Jbltx.Ugas.Runtime
                 GameplayAbility ability = null;
                 try
                 {
-                    for (int i = 0; i < candidates.Count && ability == null && !_destroyed && !_tornDown; i++)
+                    for (int i = 0; i < candidates.Count && ability == null && !_closed && !_destroyed && !_tornDown; i++)
                     {
                         var c = candidates[i];
                         if (c.State == AbilityState.Granted && !IsBlockedByActiveAbility(c)
@@ -1064,7 +1064,7 @@ namespace Jbltx.Ugas.Runtime
                 // the controller is alive, the deadline has not passed, and both cost and cooldown applied.
                 var def = ability.Definition;
                 if (attempt.Phase != ActivationPhase.Pending || ability.State != AbilityState.PendingConfirmation
-                    || _destroyed || _tornDown || MonotonicMillis >= attempt.Deadline
+                    || _closed || _destroyed || _tornDown || MonotonicMillis >= attempt.Deadline
                     || (def.Cost != null && _effects.RejectedSince(mark.Rejections, def.Cost))
                     || (def.Cooldown != null && _effects.RejectedSince(mark.Rejections, def.Cooldown)))
                 {
@@ -1130,7 +1130,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private bool CanStillCommit(ActivationAttempt attempt) =>
-            !_destroyed && !_tornDown && MonotonicMillis < attempt.Deadline && CanCommit(attempt);
+            !_closed && !_destroyed && !_tornDown && MonotonicMillis < attempt.Deadline && CanCommit(attempt);
 
         // Undoes a commit that did not pass the final gate (or threw) and rejects the attempt if still pending.
         private void AbortCommit(ActivationAttempt attempt, GameplayAbility ability, CommitMark mark)
@@ -3092,7 +3092,8 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < written.Count; i++) ClampBase(written[i]);
         }
 
-        public void GrantTag(string tag) { EnsureInitialized(); _ownedTags.AddTag(tag); }
+        // A destroyed GC, or one whose cleanup is under way, holds no tag (§4.3).
+        public void GrantTag(string tag) { EnsureInitialized(); if (_closed) return; _ownedTags.AddTag(tag); }
         public void RemoveGrantedTag(string tag) { EnsureInitialized(); _ownedTags.RemoveTag(tag); }
 
         /// <summary>

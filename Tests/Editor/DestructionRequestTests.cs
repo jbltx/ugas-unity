@@ -296,5 +296,71 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(ability.State, Is.EqualTo(AbilityState.Granted), "the end finished");
             Assert.That(gc.OwnedTags.HasTag("State.Buffed"), Is.False);
         }
+
+        [Test]
+        public void ARequestFromAPeriodicExecution_IsCarriedOut_EvenWhenTheFlushThrows()
+        {
+            var gc = Controller("Health", 100f);
+            var calc = new RequestDestroyCalc();
+            gc.RegisterExecution("RequestDestroy", calc);
+            var tick = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(tick);
+            tick.Populate("Tick", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                null, null, null, null);
+            tick.SetExecutionClass("RequestDestroy");
+            gc.ApplyEffect(tick);
+            gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Executed) throw new InvalidOperationException("boom"); };
+
+            Assert.Catch(() => gc.Tick(1.5f));
+
+            Assert.That(gc.IsDestroyed, Is.True, "the request is drained though the flush threw");
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.Zero);
+        }
+
+        [Test]
+        public void ACancellationSubscriber_CannotStartAnActivationDuringTheCleanup()
+        {
+            var gc = Controller("Health", 100f);
+            Grant(gc, "GA_First");
+            Grant(gc, "GA_Second");
+            gc.BeginActivation("a", "GA_First");
+            var second = new List<ActivationEvent>();
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (attempt.Id == "a" && e == ActivationEvent.Cancelled)
+                {
+                    gc.BeginActivation("b", "GA_Second");
+                    gc.ResolveActivation("b", true);
+                }
+                else if (attempt.Id == "b") second.Add(e);
+            };
+
+            gc.RequestDestroy();
+
+            Assert.That(second, Has.No.Member(ActivationEvent.Accepted), "no activation is accepted during the cleanup");
+            Assert.That(gc.IsDestroyed, Is.True);
+        }
+
+        [Test]
+        public void AnObserverDestroyedByRequest_GainsNoAwarenessTag()
+        {
+            var observer = Controller("Health", 1f);
+            var target = Controller("Health", 1f);
+            target.transform.position = new Vector3(0, 0, 50);
+            var world = new Jbltx.Ugas.Spatial.UgasSpatialWorld();
+            world.Register(observer);
+            world.Register(target);
+            var def = ScriptableObject.CreateInstance<PerceptionDefinition>();
+            _spawned.Add(def);
+            def.Populate(MagnitudeDefinition.Scalable(10f), 0f, false, null, null, new List<string> { "State.Perceiving" });
+            world.AddObserver(observer, def);
+            world.Tick();
+
+            observer.RequestDestroy();
+            target.transform.position = new Vector3(0, 0, 5);
+            world.Tick();
+
+            Assert.That(observer.OwnedTags.HasTag("State.Perceiving"), Is.False, "a destroyed GC holds no tag");
+        }
     }
 }

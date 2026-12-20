@@ -359,7 +359,7 @@ namespace Jbltx.Ugas.Runtime
                     if (!completed) { _clockSum = Now; _clockComp = 0.0; }
                 }
             }
-            finally { EndAll(members); DrainDeparting(); }
+            finally { try { EndAll(members); } finally { DrainDeparting(); } }
         }
 
         /// <summary>
@@ -382,7 +382,7 @@ namespace Jbltx.Ugas.Runtime
                     throw new UgasException($"CloseInstant did not settle after {MaxCloseInstantPasses} passes; event subscribers keep adding work due at the same instant.");
                 var members = BeginAll();
                 try { ProcessInstant(Now, double.PositiveInfinity); }
-                finally { EndAll(members); DrainDeparting(); }
+                finally { try { EndAll(members); } finally { DrainDeparting(); } }
                 // Inside an outer operation or flush, the outer one drains the rest.
                 if (_advancing || AnyOpenOrFlushing() || !AnyDueAt(Now)) return;
             }
