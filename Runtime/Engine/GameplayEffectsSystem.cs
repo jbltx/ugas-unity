@@ -807,6 +807,7 @@ namespace Jbltx.Ugas.Runtime
         {
             OnEffectExecuted = null;
             OnEffectEvent = null;
+            OnCue = null;
         }
 
         internal void RemoveAllForDestroy(Action betweenGenerated, IReadOnlyList<GameplayEffectDefinition> regionOrder = null)

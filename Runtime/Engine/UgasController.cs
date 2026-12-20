@@ -1758,9 +1758,12 @@ namespace Jbltx.Ugas.Runtime
         internal bool RefusesApplication(GameplayEffectDefinition effect, IUgasRuntime source,
             GameplayEffectsSystem.ApplyContext context = default)
         {
-            if (_closed) return true;
-            if (source is UgasController instigator && !ReferenceEquals(instigator, this) && instigator._closed)
+            // A GC whose GameObject is gone without its teardown having run (never active) is destroyed too.
+            if (_closed || IsDestroyed) return true;
+            if (source is UgasController instigator && !ReferenceEquals(instigator, this) && instigator.IsDestroyed)
             {
+                // §17.3 rule 1: an area application with no live instigator is not made, and raises no event.
+                if (effect != null && effect.HasArea) return true;
                 EnsureInitialized();
                 // §9.5 rule 3: the seed is drawn before the tests of §9.1, whatever their result. An area application
                 // draws per target, and a refused one has none.

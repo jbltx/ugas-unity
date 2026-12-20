@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Spatial;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -836,6 +838,131 @@ namespace Jbltx.Ugas.Tests.Editor
 
             var registry = gc.OwnedTags.Registry;
             Assert.That(removed, Is.EqualTo(new[] { registry.Find("Zone.First").Id, registry.Find("Zone.Second").Id }));
+        }
+
+        private sealed class CountingCalc : IExecutionCalculation
+        {
+            public int Runs;
+            public void Execute(ExecutionContext ctx) => Runs++;
+        }
+
+        private GameplayEffectDefinition Periodic(string name, string execution)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                null, null, null, null);
+            e.SetExecutionClass(execution);
+            return e;
+        }
+
+        [Test]
+        public void ARequestFromACleanupTagNotification_IsCarriedOutBeforeTheNextTimedEvent()
+        {
+            var world = new UgasWorld();
+            var a = Controller("Health", 1f);
+            var b = Controller("Health", 1f);
+            world.Add(a);
+            world.Add(b);
+            a.ApplyEffect(Effect("Mark", DurationPolicy.Infinite, null, default, tag: "State.Marked"));
+            a.RegisterExecution("CountingDestroy", new CountingDestroyCalc());
+            var counter = new CountingCalc();
+            b.RegisterExecution("Counting", counter);
+            a.OwnedTags.OnTagChanged += (tag, present) => { if (!present) b.RequestDestroy(); };
+            a.ApplyEffect(Periodic("DestroyTick", "CountingDestroy"));
+            a.Tick(0.5f);
+            b.ApplyEffect(Periodic("Count", "Counting"));
+            int before = counter.Runs;
+
+            a.Tick(3f);
+
+            Assert.That(a.IsDestroyed && b.IsDestroyed, Is.True);
+            Assert.That(counter.Runs, Is.EqualTo(before), "B is destroyed before its next execution");
+        }
+
+        [Test]
+        public void ATickFromACancellationHandler_RunsNoDueExecutionDuringTheCleanup([Values] bool closeInstant)
+        {
+            var gc = Controller("Health", 100f);
+            Grant(gc, "GA_Hold", Task("WaitDelay", "Duration", "10"));
+            gc.BeginActivation("x", "GA_Hold");
+            var drain = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(drain);
+            drain.Populate("Drain", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1.0 }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-5f) },
+                }, null, null, null);
+            gc.ApplyEffect(drain);
+            gc.Tick(1f);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(100f), "the execution due at the new time is still pending");
+            gc.OnActivationAttempt += (attempt, e) =>
+            {
+                if (e != ActivationEvent.Cancelled) return;
+                if (closeInstant) gc.Effects.CloseInstant();
+                else gc.Effects.Tick(0f);
+            };
+
+            gc.RequestDestroy();
+
+            Assert.That(gc.IsDestroyed, Is.True);
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(100f), "no execution runs during its owner's destruction");
+        }
+
+        [Test]
+        public void AnApplicationInTheNameOfANativelyDestroyedController_IsRefused()
+        {
+            var hero = Controller("Health", 100f);
+            var go = new GameObject("never-active");
+            go.SetActive(false);
+            _spawned.Add(go);
+            var ghost = go.AddComponent<UgasController>();
+            Object.DestroyImmediate(go);
+            Assert.That(ghost.IsDestroyed, Is.True);
+            var events = new List<EffectEventKind>();
+            hero.Effects.OnEffectEvent += e => events.Add(e.Kind);
+
+            hero.ApplyEffect(Effect("Hit", DurationPolicy.Instant, "Health", MagnitudeDefinition.Scalable(-10f)), 1, ghost, null);
+
+            Assert.That(hero.GetCurrentValue("Health"), Is.EqualTo(100f));
+            Assert.That(events, Is.EqualTo(new[] { EffectEventKind.Rejected }));
+        }
+
+        [Test]
+        public void AnAreaApplicationInTheNameOfADestroyedController_IsNotMade_WithNoEvent()
+        {
+            var target = Controller("Health", 100f);
+            var source = Controller("Health", 100f);
+            var nova = Effect("Nova", DurationPolicy.Instant, "Health", MagnitudeDefinition.Scalable(-10f));
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+            source.RequestDestroy();
+            var events = new List<EffectEventKind>();
+            target.Effects.OnEffectEvent += e => events.Add(e.Kind);
+
+            Assert.That(target.ApplyEffect(nova, 1, source, null), Is.Null);
+            Assert.That(target.ApplyEffectInArea(nova, 1, source).Made, Is.False);
+
+            Assert.That(events, Is.Empty, "an area application that is not made raises no event (17.3 rule 1)");
+        }
+
+        [Test]
+        public void TheCueSubscribers_AreReleasedOnceTheRemovalCuesAreDelivered()
+        {
+            var gc = Controller("Health", 100f);
+            var aura = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(aura);
+            aura.Populate("Aura", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null,
+                new List<string> { "Cue.Aura" });
+            gc.ApplyEffect(aura);
+            var cues = new List<CueNotifyType>();
+            gc.Effects.OnCue += (tag, type, handle) => cues.Add(type);
+
+            gc.RequestDestroy();
+
+            Assert.That(cues, Has.Member(CueNotifyType.Remove), "the removal cue is delivered first");
+            var field = typeof(GameplayEffectsSystem).GetField("OnCue",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.That(field.GetValue(gc.Effects), Is.Null, "no subscriber is retained");
         }
 }
 }

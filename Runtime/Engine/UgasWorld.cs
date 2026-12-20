@@ -255,16 +255,45 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
             finally { _destroying = false; }
+            // The clock calls a cleanup callback made run now that the cleanup is done, never inside it.
+            if (_afterCleanup != null && _afterCleanup.Count > 0)
+            {
+                var deferred = _afterCleanup.ToArray();
+                _afterCleanup.Clear();
+                foreach (var call in deferred)
+                {
+                    try { call(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+            }
             first?.Throw();
         }
+
+        // Tick, AdvanceEffects and CloseInstant called from a cleanup callback (§4.3): processing an instant then could
+        // run an execution of the GC being destroyed, so the call waits for the cleanup to finish.
+        private List<Action> _afterCleanup;
+
+        private bool DeferPastCleanup(Action call)
+        {
+            (_afterCleanup ??= new List<Action>()).Add(call);
+            return true;
+        }
+
+        private bool DeferTickPastCleanup(float deltaSeconds) => DeferPastCleanup(() => Tick(deltaSeconds));
+        private bool DeferAdvancePastCleanup(float deltaSeconds) => DeferPastCleanup(() => AdvanceEffects(deltaSeconds));
 
         // The settle point of a due event of the outermost instant processing (§4.3: the periodic execution, the expiry
         // or the wait being processed is the outermost operation). The cleanup's own settled events flush after it.
         private void DrainDestructionsAtSettle()
         {
-            if (!_outermostInstants || _instantDepth != 1 || _destructions.Count == 0) return;
-            try { DrainDestructionsCore(); }
-            finally { FlushSettled(); }
+            if (!_outermostInstants || _instantDepth != 1) return;
+            // A cleanup's settled notifications may request more destructions: they are carried out here too, before
+            // the instant goes on. Each pass carries out at least the ready head, so the loop ends.
+            while (!_destroying && _destructions.Count > 0 && _destructions[0].ReadyForDestruction)
+            {
+                try { DrainDestructionsCore(); }
+                finally { FlushSettled(); }
+            }
         }
 
         private void DrainDeparting()
@@ -332,6 +361,7 @@ namespace Jbltx.Ugas.Runtime
         public void Tick(float deltaSeconds)
         {
             if (AnyCommitting() && DeferTick(deltaSeconds)) return;
+            if (_destroying && DeferTickPastCleanup(deltaSeconds)) return;
             AdvanceEffects(deltaSeconds);
             var members = _memberArray;
             for (int i = 0; i < members.Length; i++)
@@ -359,6 +389,7 @@ namespace Jbltx.Ugas.Runtime
         public void AdvanceEffects(float deltaSeconds)
         {
             if (AnyCommitting() && DeferAdvanceEffects(deltaSeconds)) return;
+            if (_destroying && DeferAdvancePastCleanup(deltaSeconds)) return;
             DrainDeparting();
             if (deltaSeconds > 0f && OperationInProgress)
                 throw new InvalidOperationException("Tick with a positive delta was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation). Use Tick(0) or CloseInstant inside callbacks, or advance time after the outer call returns.");
@@ -408,6 +439,7 @@ namespace Jbltx.Ugas.Runtime
         {
             CloseInstantCalls++;
             if (AnyCommitting() && DeferWhileCommitting(CloseInstant)) return;
+            if (_destroying && DeferPastCleanup(CloseInstant)) return;
             // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
             // here would let later waits and executions overtake the rest of this wait's task chain.
             if (WaitDepth > 0) return;
