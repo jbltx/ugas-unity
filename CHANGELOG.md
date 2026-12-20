@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- §14.5: `OfflineAdvance.Advance` returns `MissedEvents { Executions, Expirations }` in place of the list of
+  `MissedExecutions`. Each `MissedExpiration` is a record that expired in the gap and whose effect lists
+  `ExpirationEffects`: `Owner`, `Record`, `At` and `Effects`. The advance applies none of them. An optional
+  `knownEffect` keeps the names the game data has.
 - §14.5: `GCSnapshot.CaptureTimestamp` is now `double?` (null: none), and `AttributeState` has a `CurrentValue` copy
   that a capture fills. A world capture given no reading writes none on its snapshots instead of `0`.
 - §14.4.1: a restore also refuses a running record after a waiting one, a waiting record with period progress or an
@@ -85,12 +89,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SceneLoader.Load` refuses a scene with two regions of one `Name` as an authoring error (§18.5).
 - Conformance driver (draft.27, draft.28): a `state` check's `has_tags`, `cues` and `active_cues` entries that
   leave out `effect` or `level`, and the effect fields `OverflowPolicy`, `EffectTags`, `RemoveEffectsWithTags` and
-  `ExpirationEffects`. `ExpirationEffects` (§9.2) are read but not applied, and the offline advance does not return
-  `Expirations` (§14.5): series F, `S77` and `E124` are listed in `KnownFailures`. A configuration grant whose `Cost`
-  or `Cooldown` lists `RemoveEffectsWithTags` is not refused yet: `E123` is listed too.
+  `ExpirationEffects`, and the `expirations` of a `missed` check. A `destroy` entry destroys the controller's
+  GameObject, so `E55`, `E57` and `E124` pass. A configuration grant whose `Cost` or `Cooldown` lists
+  `RemoveEffectsWithTags` is not refused yet: `E123` is listed in `KnownFailures`.
 
 ### Added
 
+- §9.2: `ExpirationEffects` are applied. When an instance expires (never on a removal), each listed effect is applied
+  to its target in order, once the expiry is complete (the execution due at it, a `RunInSequence` successor's start),
+  with the instance's Level, SetByCaller magnitudes and instigator, or with none when it had none or its instigator no
+  longer exists. An instance an expiry made that expires at that same instant applies none of its list. A name the
+  target has not registered (`RegisterEffect`) is reported and applies nothing.
 - §9.6: `OverflowPolicy` on a Gameplay Effect. At `MaxInstances`, `RefreshDuration` makes no instance and moves the
   end of every running instance to the later of its end and now plus the new duration (a `Refreshed` event), and
   `ReplaceOldest` makes the new instance, then removes the oldest one. `Reject` stays the default.

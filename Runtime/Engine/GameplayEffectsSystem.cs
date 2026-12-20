@@ -1549,9 +1549,51 @@ namespace Jbltx.Ugas.Runtime
             if (idx < 0) return;
             var active = _active[idx];
             if (!ExpiryDue(active, t, target)) return;
-            Emit(EffectEventKind.Expired, active.Definition, active.Handle, active.ExpiresAt);
-            RemoveAt(idx, t, expired: true);
-            AfterEvent();
+            // §9.2: what the expired instance holds, read before RemoveAt pools its record. An instance an expiry made
+            // that expires at that same instant applies none of its list (rule 7).
+            var expired = active.Definition;
+            bool lists = expired.ExpirationEffects.Count > 0
+                && !(!double.IsNaN(active.ExpiryAppliedAt) && SameInstant(active.ExpiryAppliedAt, active.ExpiresAt));
+            int level = active.Level;
+            var source = active.Source;
+            var setByCaller = active.SetByCaller;
+            bool noInstigator = active.NoInstigator;
+            Emit(EffectEventKind.Expired, expired, active.Handle, active.ExpiresAt);
+            if (!lists)
+            {
+                RemoveAt(idx, t, expired: true);
+                AfterEvent();
+                return;
+            }
+            // §9.2 rule 2: the expiry is complete first (its removal, events and cues, a RunInSequence successor's start),
+            // then the listed effects are applied. A failure of the expiry's notifications skips none of them.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+            try { RemoveAt(idx, t, expired: true); AfterEvent(); }
+            catch (Exception e) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            if (!Departed && _runtime is UgasController gc)
+            {
+                var applyFail = gc.ApplyExpirationEffects(expired, level, source, noInstigator, setByCaller);
+                fail ??= applyFail;
+            }
+            fail?.Throw();
+        }
+
+        // Two clock readings are one instant when they differ by at most the time resolution (§9.3 rule 7).
+        internal static bool SameInstant(double a, double b) =>
+            Math.Abs(a - b) <= TimeResolution(Math.Max(Math.Abs(a), Math.Abs(b)));
+
+        /// <summary>The serial the next record this system makes will carry: an application made one when its instance is at or above it.</summary>
+        internal long NextSerial => _lastSerial + 1;
+
+        // §9.2: the instance `serial` names, which an expiry's application at `Now` made or merged into. One it made (at or
+        // above `firstNew`) is marked for the chain bound (rule 7); either has no instigator when the application had none.
+        internal void MarkExpiryApplied(long serial, long firstNew, bool noInstigator)
+        {
+            if (serial == 0) return;
+            var a = FindBySerial(serial);
+            if (a == null) return;
+            if (serial >= firstNew) a.ExpiryAppliedAt = Now;
+            if (noInstigator) a.NoInstigator = true;
         }
 
         // True when this system can move to a world whose clock reads `now` without re-timing anything: it has

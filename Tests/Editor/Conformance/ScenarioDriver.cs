@@ -204,8 +204,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 // The documents written in the scenario, or advanced from one: no timeline entry applied their records.
                 var written = new HashSet<string>();
                 // §14.5: the observations of an `advance` entry, the outcome and, when it advanced, its list.
-                void ObserveAdvance(TimelineEntry entry, Dictionary<string, object> outcome, List<MissedExecutions> missed,
-                    Func<MissedExecutions, object> apply, bool withOwner)
+                void ObserveAdvance(TimelineEntry entry, Dictionary<string, object> outcome, MissedEvents missed,
+                    Func<string, ActiveEffectRecord, object> apply, bool withOwner)
                 {
                     for (int i = 0; i < s.Expect.Count; i++)
                     {
@@ -215,12 +215,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         else if ((string)x["check"] == "missed" && missed != null)
                         {
                             var list = new List<object>();
-                            foreach (var m in missed)
+                            foreach (var m in missed.Executions)
                             {
                                 var d = new Dictionary<string, object>
                                 {
                                     ["effect"] = m.Record.Effect != null ? m.Record.Effect.EffectName : null,
-                                    ["apply"] = apply(m),
+                                    ["apply"] = apply(m.Owner, m.Record),
                                     ["first_at"] = m.FirstAt,
                                     ["period"] = m.Period,
                                     ["count"] = m.Count,
@@ -229,7 +229,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 if (withOwner) d["owner"] = m.Owner;
                                 list.Add(d);
                             }
-                            observations[i] = new Dictionary<string, object> { ["list"] = list };
+                            // §14.5 draft.28: the expirations whose ExpirationEffects the advance listed and did not apply.
+                            var expirations = new List<object>();
+                            foreach (var m in missed.Expirations)
+                            {
+                                var d = new Dictionary<string, object>
+                                {
+                                    ["effect"] = m.Record.Effect != null ? m.Record.Effect.EffectName : null,
+                                    ["apply"] = apply(m.Owner, m.Record),
+                                    ["at"] = m.At,
+                                    ["effects"] = new List<object>(m.Effects),
+                                };
+                                if (withOwner) d["owner"] = m.Owner;
+                                expirations.Add(d);
+                            }
+                            observations[i] = new Dictionary<string, object> { ["list"] = list, ["expirations"] = expirations };
                         }
                     }
                 }
@@ -331,7 +345,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                 fromWritten = written.Contains(name);
                             }
                             else source = WorldSaveDocument.Read((Dictionary<string, object>)entry.Advance, world, RegionNamed);
-                            var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, (Func<string, SceneDefinition>)(_ => world.Scene), world.Configuration, out var missed);
+                            var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, (Func<string, SceneDefinition>)(_ => world.Scene), world.Configuration, out var missed, n => world.Effects.ContainsKey(n));
                             worldSaves[entry.As] = advanced;
                             if (fromWritten) written.Add(entry.As);
                             ObserveSaved(entry.As, WorldSaveDocument.Write(advanced));
@@ -339,7 +353,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             for (int k = 0; k < advanced.Instances.Count; k++)
                                 issues |= LastGrant(advanced.Instances[k].Snapshot) > LastGrant(source.Instances[k].Snapshot);
                             ObserveAdvance(entry, new Dictionary<string, object> { ["outcome"] = "advanced", ["issues_grant_handles"] = issues }, missed,
-                                m => fromWritten || !byId.TryGetValue(m.Owner, out var owner) ? null : HeldBy(owner.Gc, m.Record.Handle),
+                                (o, r) => fromWritten || !byId.TryGetValue(o, out var owner) ? null : HeldBy(owner.Gc, r.Handle),
                                 withOwner: true);
                         }
                         catch (Exception e) when (e is SnapshotRefusedException || e is ArgumentOutOfRangeException || e is SnapshotDocument.Unmappable)
@@ -394,8 +408,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         else if (entry.Destroy != null)
                         {
                             // §4.3 RequestDestroy: the runtime has no destruction call that leaves the controller's final
-                            // state readable and rejects later calls, so the controller is kept and nothing is done.
-                            Note(world, $"`destroy` {entry.Destroy} (no §4.3 destruction request)");
+                            // state readable and rejects later calls. The GameObject is destroyed, so the controller no
+                            // longer exists for the instances it instigated (§4.3, §9.2 rule 4); its own state stays as
+                            // it was.
+                            Note(world, $"`destroy` {entry.Destroy} (no §4.3 destruction request: the GameObject is destroyed)");
+                            Object.DestroyImmediate(Of(entry.Destroy).Gc.gameObject);
                         }
                         else if (entry.Grant != null)
                         {
@@ -525,7 +542,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                     fromWritten = written.Contains(name);
                                 }
                                 else source = SnapshotDocument.Read((Dictionary<string, object>)entry.Advance, world, gc, id => live.Find(l => l.Id == id)?.Gc);
-                                var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, out var missed);
+                                var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, out var missed, n => world.Effects.ContainsKey(n));
                                 saves[entry.As] = advanced;
                                 saveOwner[entry.As] = holder;
                                 bool withOrder = entry.Advance is string n ? ordered.Contains(n) : true;
@@ -537,7 +554,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                     {
                                         ["outcome"] = "advanced",
                                         ["issues_grant_handles"] = LastGrant(advanced) > LastGrant(source),
-                                    }, missed, m => fromWritten ? null : HeldBy(holder, m.Record.Handle), withOwner: false);
+                                    }, missed, (o, r) => fromWritten ? null : HeldBy(holder, r.Handle), withOwner: false);
                             }
                             catch (Exception e) when (e is SnapshotRefusedException || e is ArgumentOutOfRangeException || e is SnapshotDocument.Unmappable)
                             {

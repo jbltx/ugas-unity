@@ -70,7 +70,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var saved = gc.CaptureSnapshot();
             Assert.That(saved.Attributes.Find(a => a.Name == "Health").CurrentValue, Is.EqualTo(90f), "a capture writes the CurrentValue copy");
 
-            var advanced = OfflineAdvance.Advance(saved, 5, 1600, out var missed);
+            var advanced = OfflineAdvance.Advance(saved, 5, 1600, out var missedEvents); var missed = missedEvents.Executions;
 
             Assert.That(missed, Has.Count.EqualTo(1));
             Assert.That(missed[0].FirstAt, Is.EqualTo(0.5).Within(1e-9));
@@ -99,7 +99,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(burn, 1);
             var saved = gc.CaptureSnapshot();
 
-            OfflineAdvance.Advance(saved, gap, null, out var missed);
+            OfflineAdvance.Advance(saved, gap, null, out var missedEvents); var missed = missedEvents.Executions;
             long advanced = 0;
             foreach (var m in missed) advanced += m.Count;
 
@@ -127,7 +127,7 @@ namespace Jbltx.Ugas.Tests.Editor
             for (int i = 0; i < 151; i++) gc.ApplyEffect(shortQueue, 1);
             var saved = gc.CaptureSnapshot();
 
-            OfflineAdvance.Advance(saved, 1000000f, null, out var missed);
+            OfflineAdvance.Advance(saved, 1000000f, null, out var missedEvents); var missed = missedEvents.Executions;
             var advanced = new List<string>();
             foreach (var m in missed) if (m.OnApplication) advanced.Add(m.Record.Effect.name);
 
@@ -154,7 +154,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(a, 1);
             var saved = gc.CaptureSnapshot();
 
-            OfflineAdvance.Advance(saved, 3, null, out var missed);
+            OfflineAdvance.Advance(saved, 3, null, out var missedEvents); var missed = missedEvents.Executions;
             long advanced = 0;
             foreach (var m in missed) advanced += m.Count;
 
@@ -189,7 +189,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 saved.ActiveEffects[i] = r;
             }
 
-            OfflineAdvance.Advance(saved, 1.1f, null, out var missed);
+            OfflineAdvance.Advance(saved, 1.1f, null, out var missedEvents); var missed = missedEvents.Executions;
             long advanced = 0;
             foreach (var m in missed) if (m.Record.Effect == seq) advanced += m.Count;
 
@@ -234,7 +234,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var saved = gc.CaptureSnapshot();
             double gap = 1e-14; // what Tick(1e-14f) advances the clock by (GameplayEffectsSystem.ToTime)
 
-            OfflineAdvance.Advance(saved, gap, null, out var missed);
+            OfflineAdvance.Advance(saved, gap, null, out var missedEvents); var missed = missedEvents.Executions;
             long advanced = 0;
             foreach (var m in missed) advanced += m.Count;
 
@@ -263,7 +263,7 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var saved = SharedPhase(effects);
 
-            OfflineAdvance.Advance(saved, 60, null, out var missed);
+            OfflineAdvance.Advance(saved, 60, null, out var missedEvents); var missed = missedEvents.Executions;
 
             var live = Controller();
             live.RestoreSnapshot(saved);
@@ -288,7 +288,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var saved = SharedPhase(effects);
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            OfflineAdvance.Advance(saved, 2592000, null, out var missed);
+            OfflineAdvance.Advance(saved, 2592000, null, out var missedEvents); var missed = missedEvents.Executions;
             watch.Stop();
             TestContext.Progress.WriteLine($"{effects} effects, 30 days at 60 Hz: {watch.Elapsed.TotalMilliseconds:F1} ms");
 
@@ -338,7 +338,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var fast = Effect("Fast", DurationPolicy.Infinite, 0f, 1e-15, false, ExecutionPolicy.RunInParallel, "Armor", 1f);
             var save = SavedWorld(clock, fast, 100, out var scene, out var definition, out var config);
 
-            OfflineAdvance.Advance(save, 1e-12, null, definition, n => config, out var missed);
+            OfflineAdvance.Advance(save, 1e-12, null, definition, n => config, out var missedEvents); var missed = missedEvents.Executions;
             long advanced = 0;
             foreach (var m in missed) advanced += m.Count;
 
@@ -372,7 +372,7 @@ namespace Jbltx.Ugas.Tests.Editor
             // the instant it is processed in decides the last execution it allows.
             var saved = Dense(duration);
 
-            OfflineAdvance.Advance(saved, 1e-12, null, out var missed);
+            OfflineAdvance.Advance(saved, 1e-12, null, out var missedEvents); var missed = missedEvents.Executions;
             long advanced = 0;
             foreach (var m in missed) advanced += m.Count;
 
@@ -396,7 +396,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var saved = Dense(duration);
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            OfflineAdvance.Advance(saved, 1e-6, null, out var missed);
+            OfflineAdvance.Advance(saved, 1e-6, null, out var missedEvents); var missed = missedEvents.Executions;
             watch.Stop();
 
             Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
@@ -419,7 +419,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var saved = gc.CaptureSnapshot();
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            OfflineAdvance.Advance(saved, 1e-6, null, out var missed);
+            OfflineAdvance.Advance(saved, 1e-6, null, out var missedEvents); var missed = missedEvents.Executions;
             watch.Stop();
 
             Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
@@ -439,7 +439,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(Effect("C", DurationPolicy.Infinite, 0f, 1.37e-13, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
             var saved = gc.CaptureSnapshot();
 
-            OfflineAdvance.Advance(saved, 1e-12, null, out var missed);
+            OfflineAdvance.Advance(saved, 1e-12, null, out var missedEvents); var missed = missedEvents.Executions;
             long advanced = 0;
             foreach (var m in missed) advanced += m.Count;
 
@@ -470,7 +470,7 @@ namespace Jbltx.Ugas.Tests.Editor
             // reach; its expiry decides its last execution.
             var saved = UnequalDense(5e-13f);
 
-            OfflineAdvance.Advance(saved, 1e-12, null, out var missed);
+            OfflineAdvance.Advance(saved, 1e-12, null, out var missedEvents); var missed = missedEvents.Executions;
 
             var live = Controller();
             live.RestoreSnapshot(saved);
@@ -494,7 +494,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var saved = UnequalDense(5e-7f);
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            OfflineAdvance.Advance(saved, 1e-6, null, out var missed);
+            OfflineAdvance.Advance(saved, 1e-6, null, out var missedEvents); var missed = missedEvents.Executions;
             watch.Stop();
 
             Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
@@ -540,7 +540,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 records[i] = r;
             }
 
-            OfflineAdvance.Advance(save, gap * u, null, definition, n => config, out missed);
+            OfflineAdvance.Advance(save, gap * u, null, definition, n => config, out var events); missed = events.Executions;
 
             var live = SceneLoader.LoadWorld(save, scene, clock, n => config);
             _scenes.Add(live);
@@ -593,7 +593,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var saved = gc.CaptureSnapshot();
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            OfflineAdvance.Advance(saved, 20, null, out var missed);
+            OfflineAdvance.Advance(saved, 20, null, out var missedEvents); var missed = missedEvents.Executions;
             watch.Stop();
 
             Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
@@ -613,7 +613,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(Effect("Fast", DurationPolicy.HasDuration, 3000f, 1e-15, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
             var saved = gc.CaptureSnapshot();
 
-            OfflineAdvance.Advance(saved, 4000, null, out var missed);
+            OfflineAdvance.Advance(saved, 4000, null, out var missedEvents); var missed = missedEvents.Executions;
 
             Assert.That(missed, Has.Count.EqualTo(1));
             Assert.That((double)missed[0].Count, Is.EqualTo(3e18).Within(1e16));
@@ -629,7 +629,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.Tick(1f);
             var saved = gc.CaptureSnapshot();
 
-            var advanced = OfflineAdvance.Advance(saved, 3, null, out var missed);
+            var advanced = OfflineAdvance.Advance(saved, 3, null, out var missedEvents); var missed = missedEvents.Executions;
 
             Assert.That(missed, Has.Count.EqualTo(2));
             Assert.That(missed[0].FirstAt, Is.EqualTo(1).Within(1e-9));
@@ -661,7 +661,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var regen = Effect("Regen", DurationPolicy.Infinite, 0f, 1f, false, ExecutionPolicy.RunInParallel, "Health", 1f);
             gc.ApplyEffect(regen, 1);
             gc.Tick(0.5f);
-            var advanced = OfflineAdvance.Advance(gc.CaptureSnapshot(), 2592000, null, out var missed);
+            var advanced = OfflineAdvance.Advance(gc.CaptureSnapshot(), 2592000, null, out var missedEvents); var missed = missedEvents.Executions;
             Assert.That(missed, Has.Count.EqualTo(1));
             Assert.That(missed[0].Count, Is.EqualTo(2592000));
             Assert.That(advanced.ActiveEffects[0].PeriodElapsed, Is.EqualTo(0.5).Within(1e-6));
@@ -675,7 +675,7 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(shield, 1);
             var saved = gc.CaptureSnapshot();
             saved.CaptureTimestamp = 1000;
-            var same = OfflineAdvance.Advance(saved, 0, 2000, out var missed);
+            var same = OfflineAdvance.Advance(saved, 0, 2000, out var missedEvents); var missed = missedEvents.Executions;
             Assert.That(missed, Is.Empty);
             Assert.That(same.CaptureTimestamp, Is.EqualTo(1000));
             Assert.That(same.ActiveEffects[0].RemainingDuration, Is.EqualTo(3).Within(1e-9));
@@ -764,14 +764,14 @@ namespace Jbltx.Ugas.Tests.Editor
             r.InstanceCount = 0;
             saved.ActiveEffects[0] = r;
 
-            var advanced = OfflineAdvance.Advance(saved, 0.99999999, null, out var missed);
+            var advanced = OfflineAdvance.Advance(saved, 0.99999999, null, out var missedEvents); var missed = missedEvents.Executions;
 
             Assert.That(missed, Is.Empty);
             Assert.That(advanced.Version, Is.EqualTo(GCSnapshot.CurrentVersion), "a capture writes the current version");
             Assert.That(advanced.ActiveEffects[0].InstanceCount, Is.EqualTo(2), "v1 Stacks migrate as a restore migrates them");
             Assert.That(advanced.ActiveEffects[0].PeriodElapsed, Is.EqualTo(0.99999999).Within(1e-12));
             // Read again, the double phase is kept: no execution is due at once.
-            OfflineAdvance.Advance(advanced, 1e-12, null, out var again);
+            OfflineAdvance.Advance(advanced, 1e-12, null, out var againEvents); var again = againEvents.Executions;
             Assert.That(again, Is.Empty, "the phase is not rounded through a float");
         }
 

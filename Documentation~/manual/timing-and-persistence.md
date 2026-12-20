@@ -20,8 +20,20 @@ may separate or change order by up to the instant tolerance.
 
 `OfflineAdvance.Advance` advances a saved snapshot, or a world save as one document, by the time that passed
 offline, before the load (§14.5). Records expire and waiting records start as they would have live, and the
-scheduled executions of the gap are returned as `MissedExecutions`. The runtime performs none of them: Base
-Values, `ExecutionCount` and streams stay as saved. A title that wants their effect computes its own reward from
-the list, or performs the executions after the load. The advance compares times as live play does: a time at
+scheduled executions of the gap are returned as `MissedEvents.Executions`. The records that expire in the gap and
+whose effect lists `ExpirationEffects` (§9.2) are returned as `MissedEvents.Expirations`: each `MissedExpiration`
+has its `Owner`, the `Record` as saved, `At` (the tick time of the expiry after the capture) and `Effects`, the
+listed names in order. Pass `knownEffect` to keep only the names the game data has; without it every name is listed.
+The runtime performs none of them: Base Values, `ExecutionCount` and streams stay as saved, and no expiration
+effect is applied. A title that wants their effect computes its own reward from the lists, or performs them after
+the load: the executions first, then each expiration's `Effects` in order with `ApplyEffect` on the GC `Owner` names,
+at the `Level` and with the `SetByCallerMagnitudes` of its `Record`, and with the instigator its record names when
+that GC exists. The advance compares times as live play does: a time at
 offset `t` into the gap is compared at the resolution above for a clock of `t` in a lone snapshot and `Time + t` in
 a world save.
+
+In live play an expiry applies its effect's `ExpirationEffects` (§9.2) after the expiry is complete: the execution due
+at it has fired, the instance is gone with its tags and cues, and a `RunInSequence` successor has started. Each name is
+resolved on the target with `ResolveEffect`, so the listed effects must be registered with `RegisterEffect`. An instance
+that an expiry applied and that expires at that same instant applies none of its own list. That mark is not saved: a
+snapshot restores it as an ordinary instance. This runtime is the authority (§13.7) and makes these applications itself.

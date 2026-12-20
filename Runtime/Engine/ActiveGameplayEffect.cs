@@ -106,6 +106,13 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal bool NoInstigator;
 
+        /// <summary>
+        /// §9.2 rule 7: the clock of the expiry whose <c>ExpirationEffects</c> made this instance (a waiting one keeps it
+        /// when it starts); NaN for any other instance. An instance that expires at that same instant applies none of its
+        /// own list. A snapshot does not carry it.
+        /// </summary>
+        internal double ExpiryAppliedAt = double.NaN;
+
         // §12.4: running, but its cue tags are not counted yet (between joining the running set and starting its
         // cues). An instance that ends in that window never took a count, so it sends no Remove.
         internal bool CuesPending;
@@ -178,6 +185,7 @@ namespace Jbltx.Ugas.Runtime
             Captured = null;
             KeptSourceValues = null;
             NoInstigator = false;
+            ExpiryAppliedAt = double.NaN;
             PendingCapture = false;
             HeldGrants.Clear();
         }

@@ -1394,6 +1394,59 @@ namespace Jbltx.Ugas.Runtime
             return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied);
         }
 
+        // §9.2 rule 8: the (effect, entry) pairs already reported, so a name that is gone is reported once per controller.
+        private HashSet<(string, string)> _unknownExpirationEntries;
+
+        /// <summary>
+        /// §9.2: applies the <c>ExpirationEffects</c> of an instance of <paramref name="expired"/> that just expired on this
+        /// controller, once its expiry is complete. Each listed name is applied in order as an ordinary application (§9.1),
+        /// with the Level, SetByCaller magnitudes and instigator the instance held; with no instigator when it had none
+        /// (a region's, §17.4) or when that instigator no longer exists (§4.3). One that fails stops no other. Returns the
+        /// first failure of a notification, rethrown by the caller once every entry is done.
+        /// </summary>
+        /// <remarks>This runtime is the authority (§13.7): it makes these applications. A client's prediction does not.</remarks>
+        internal System.Runtime.ExceptionServices.ExceptionDispatchInfo ApplyExpirationEffects(GameplayEffectDefinition expired, int level,
+            IUgasRuntime source, bool noInstigator, IReadOnlyDictionary<string, float> setByCaller)
+        {
+            // §9.2 rule 4: an instigator that no longer exists (destroyed, or only its kept values left, §14.3.2) is none:
+            // a Source read then reads this controller (§9.4.2).
+            bool none = noInstigator || source is KeptSourceValues || (source is UgasController src && !src.Exists);
+            if (none) source = null;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            var listed = expired.ExpirationEffects;
+            for (int i = 0; i < listed.Count; i++)
+            {
+                if (!Exists || _effects.Departed) break;   // §4.3: a destroyed GC is applied nothing
+                var effect = ResolveEffect(listed[i]);
+                if (effect == null)
+                {
+                    // §9.2 rule 8: an authoring error; the entry applies nothing.
+                    if ((_unknownExpirationEntries ??= new HashSet<(string, string)>()).Add((expired.EffectName, listed[i])))
+                        Debug.LogWarning($"UGAS: effect '{expired.EffectName}' lists '{listed[i]}' in ExpirationEffects, which names no registered effect; the entry applies nothing (§9.2).");
+                    continue;
+                }
+                try
+                {
+                    if (effect.HasArea)
+                    {
+                        // §9.2 rule 3: an area application made to this controller, by its instigator; none without one
+                        // (§17.3 rule 1). The application supplies no WorldOrigin, so the area is about this controller.
+                        if (none) continue;
+                        var instigator = source as UgasController ?? this;
+                        var provider = instigator.SpatialProvider ?? SpatialProvider;
+                        if (provider != null) instigator.ApplyAreaEffect(effect, transform.position, provider, level);
+                        continue;
+                    }
+                    long firstNew = _effects.NextSerial;
+                    long instance = 0;
+                    try { ApplyEffect(effect, level, source, setByCaller, out instance); }
+                    finally { _effects.MarkExpiryApplied(instance, firstNew, none); }
+                }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            return first;
+        }
+
         // §14.3.2: a source an application reads late is told when it is destroyed, also when no recalculation
         // follows the application (e.g. a queued RunInSequence instance, or a periodic effect with only Add
         // modifiers); SyncLiveSources prunes it later. Called by GameplayEffectsSystem for every application API.
