@@ -570,6 +570,69 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(80f), "the cleanup task ran before the cut");
         }
 
+        private sealed class RequestOnlyCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext ctx) => ((UgasController)ctx.Target).RequestDestroy();
+        }
+
+        private sealed class ThrowingCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext ctx) => throw new InvalidOperationException("boom");
+        }
+
+        [Test]
+        public void ARequestFromAnAbilityTask_WaitsForTheCancellationHandlers()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 50f);
+            var boost = mage.ApplyEffect(Effect("Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f)));
+            ally.ApplyEffect(Effect("Aura", DurationPolicy.Infinite, "Health", LivePower()), 1, mage, null);
+            mage.RegisterExecution("RequestOnly", new RequestOnlyCalc());
+            var kill = Effect("GE_Kill", DurationPolicy.Instant, null, default);
+            kill.SetExecutionClass("RequestOnly");
+            mage.RegisterEffect(kill);
+            Grant(mage, "GA_Focus", Task("ApplyEffectToOwner", "EffectClass", "GE_Kill"), Task("WaitDelay", "Duration", "10"));
+            mage.OnActivationAttempt += (attempt, e) => { if (e == ActivationEvent.Ended) mage.RemoveEffect(boost.Handle); };
+            mage.BeginActivation("a", "GA_Focus");
+
+            mage.ResolveActivation("a", true);
+
+            Assert.That(mage.IsDestroyed, Is.True);
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(80f), "the Ended handler ran before the cut");
+        }
+
+        [Test]
+        public void AStandaloneAbilityWhoseStartupThrows_IsStillCancelledByTheDestruction()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 50f);
+            mage.RegisterEffect(Effect("GE_Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f)));
+            mage.RegisterExecution("Throwing", new ThrowingCalc());
+            var bad = Effect("GE_Bad", DurationPolicy.Instant, null, default);
+            bad.SetExecutionClass("Throwing");
+            mage.RegisterEffect(bad);
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_Focus", default, new List<AbilityTaskDefinition>
+            {
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Boost"),
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Bad"),
+                Task("WaitDelay", "Duration", "10"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Boost"),
+            }, null, null);
+            var ability = new GameplayAbility(so);
+            ability.Grant(mage);
+            Assert.Catch(() => ability.TryActivate(mage));
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Active));
+            ally.ApplyEffect(Effect("Aura", DurationPolicy.Infinite, "Health", LivePower()), 1, mage, null);
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(90f));
+
+            mage.RequestDestroy();
+
+            Assert.That(ability.State, Is.Not.EqualTo(AbilityState.Active));
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(80f), "the cleanup task ran before the cut");
+        }
+
         private sealed class NoOpCalc : IExecutionCalculation
         {
             public void Execute(ExecutionContext ctx) { }

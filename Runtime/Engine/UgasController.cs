@@ -193,7 +193,8 @@ namespace Jbltx.Ugas.Runtime
         private void ScheduleDestruction()
         {
             _destroyRequested = true;
-            if (_committing || InTx) DeferRequest(() => _effects.RunWhenSettled(CarryOutDestruction));
+            // Deferred: once the operation settles it waits for the drain like any other request made then.
+            if (_committing || InTx) DeferRequest(() => _destroyAfterDrain = true);
             // Made while the held notifications drain: carried out once they are all delivered, so a handler of an
             // earlier event (a cancellation's) finishes before the cut.
             else if (_draining) _destroyAfterDrain = true;
@@ -851,12 +852,15 @@ namespace Jbltx.Ugas.Runtime
             BeginTx();
             try
             {
-                if (!ability.TryActivate(this, null)) return false;
-                _directActivations.RemoveAll(a => a.State != AbilityState.Active);
-                if (!_directActivations.Contains(ability)) _directActivations.Add(ability);
-                return true;
+                return ability.TryActivate(this, null);
             }
-            finally { EndTx(); }
+            finally
+            {
+                // Registered even when the startup threw after the ability became Active, before EndTx can destroy.
+                _directActivations.RemoveAll(a => a.State != AbilityState.Active);
+                if (ability.State == AbilityState.Active && !_directActivations.Contains(ability)) _directActivations.Add(ability);
+                EndTx();
+            }
         }
 
         // ---- §8.8 asynchronous activation ----
