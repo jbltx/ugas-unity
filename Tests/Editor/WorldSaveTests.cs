@@ -778,5 +778,22 @@ namespace Jbltx.Ugas.Tests.Editor
             Load(save, scene, clock);
             Assert.Throws<InvalidOperationException>(() => scene.CaptureWorld());
         }
-}
+
+        [Test]
+        public void TwoPlacementsOfOnePlayerIndexInASaveAreRefused()
+        {
+            // The scene is valid: only one of the two placements of PlayerIndex 0 is enabled (§18.2).
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            _scene.Placements[0].PlayerIndex = 0;
+            _scene.Placements[1].PlayerIndex = 0;
+            _scene.Placements[1].Enabled = false;
+            var save = scene.CaptureWorld();
+            Assert.That(save.Instances.Count, Is.EqualTo(2));
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => Load(save, scene, clock));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+            Assert.That(scene.Instance("a") != null, Is.True, "the world is left as it was");
+        }
+    }
 }

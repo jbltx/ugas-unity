@@ -325,6 +325,9 @@ namespace Jbltx.Ugas.Scene
                     created[i].WorldLoadRegionCount = 0;
                 }
                 foreach (var gc in created) gc.RecalculateAttributes();
+                // Known limitation: the tags of the region memberships come back only in the commit, so a missing
+                // capture that depends on a region's GrantedTags (a tag-reading calculation) reads the world without
+                // them. A save that carries its captures is not affected.
                 // Every missing capture is taken before any is applied, so the order of Instances changes nothing.
                 var captures = new List<List<ActiveGameplayEffect>>(created.Count);
                 foreach (var gc in created) captures.Add(gc.Effects.TakeRestoreCaptures());
@@ -487,6 +490,7 @@ namespace Jbltx.Ugas.Scene
                     if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
 
             var ids = new HashSet<string>();
+            var playerIndices = new Dictionary<int, string>();
             var orders = new HashSet<long>();
             var plan = new List<PlannedInstance>(save.Instances.Count);
             foreach (var entry in save.Instances)
@@ -517,6 +521,14 @@ namespace Jbltx.Ugas.Scene
                 else
                     throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' has no Controller and the scene has no placement of it (§14.6 rule 2).");
                 plan.Add(planned);
+                // §18.2: two placements of the save may name one PlayerIndex when only one is enabled in the scene;
+                // both cannot be restored, as a local player controls at most one GC (§11.9).
+                if (planned.Placement != null && planned.Placement.HasPlayerIndex)
+                {
+                    if (playerIndices.TryGetValue(planned.Placement.PlayerIndex, out var other))
+                        throw new SnapshotRefusedException("malformed", $"World save entries '{other}' and '{entry.InstanceId}' are placements of PlayerIndex {planned.Placement.PlayerIndex} (§11.9, §18.2).");
+                    playerIndices.Add(planned.Placement.PlayerIndex, entry.InstanceId);
+                }
                 // §18.2: PlayerIndex is unique within one loaded world. An index another scene holds is not taken over.
                 if (planned.Placement != null && planned.Placement.HasPlayerIndex
                     && current.World != null && s_reservations.TryGetValue(current.World, out var reserved)
