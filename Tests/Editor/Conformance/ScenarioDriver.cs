@@ -198,6 +198,54 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 };
                 var saves = new Dictionary<string, GCSnapshot>();
                 var saveOwner = new Dictionary<string, UgasController>();
+                // The documents whose running records carry an ActivationOrder in a lone snapshot: written in the
+                // scenario with them, or advanced from one (§14.3.5, §14.5). A lone capture writes none.
+                var ordered = new HashSet<string>();
+                // The documents written in the scenario, or advanced from one: no timeline entry applied their records.
+                var written = new HashSet<string>();
+                // §14.5: the observations of an `advance` entry, the outcome and, when it advanced, its list.
+                void ObserveAdvance(TimelineEntry entry, Dictionary<string, object> outcome, List<MissedExecutions> missed,
+                    Func<MissedExecutions, object> apply, bool withOwner)
+                {
+                    for (int i = 0; i < s.Expect.Count; i++)
+                    {
+                        var x = s.Expect[i];
+                        if (!x.TryGetValue("as", out var name) || (string)name != entry.As) continue;
+                        if ((string)x["check"] == "advance") observations[i] = outcome;
+                        else if ((string)x["check"] == "missed" && missed != null)
+                        {
+                            var list = new List<object>();
+                            foreach (var m in missed)
+                            {
+                                var d = new Dictionary<string, object>
+                                {
+                                    ["effect"] = m.Record.Effect != null ? m.Record.Effect.EffectName : null,
+                                    ["apply"] = apply(m),
+                                    ["first_at"] = m.FirstAt,
+                                    ["period"] = m.Period,
+                                    ["count"] = m.Count,
+                                    ["on_application"] = m.OnApplication,
+                                };
+                                if (withOwner) d["owner"] = m.Owner;
+                                list.Add(d);
+                            }
+                            observations[i] = new Dictionary<string, object> { ["list"] = list };
+                        }
+                    }
+                }
+                Dictionary<string, object> Refused(Exception e)
+                {
+                    // A refusal of the document has its §14.4.1 reason; a refusal of the elapsed time has none.
+                    var outcome = new Dictionary<string, object> { ["outcome"] = "refused" };
+                    if (e is SnapshotRefusedException r) outcome["reason"] = r.Reason;
+                    return outcome;
+                }
+                void ObserveSaved(string name, Dictionary<string, object> doc)
+                {
+                    for (int i = 0; i < s.Expect.Count; i++)
+                        if ((string)s.Expect[i]["check"] == "saved" && (string)s.Expect[i]["save"] == name)
+                            observations[i] = new Dictionary<string, object> { ["document"] = doc };
+                }
                 var activated = new Dictionary<int, GameplayAbility>();
                 // The grant each `grant` entry made, for its `ungrant_at` and for an `activate` whose handle names it.
                 var granted = new Dictionary<int, AbilitySpecHandle>();
@@ -266,14 +314,39 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     else if (entry.Restore != null)
                     {
                         if (!worldSaves.TryGetValue(entry.Restore, out var save))
-                        {
-                            Note(world, $"`restore` of {entry.Restore}, an advanced world save (no §14.5 offline advance)");
-                            return;
-                        }
+                            throw new InvalidOperationException($"{s.Id}: restore of '{entry.Restore}', which no earlier save or advance wrote");
                         LoadWorld(save, at);
                     }
                     else if (entry.Advance != null)
-                        Note(world, $"`advance` of a world save as {entry.As} (no §14.5 offline advance)");
+                    {
+                        // §14.5: the world save is advanced as one document; the world is not touched.
+                        try
+                        {
+                            bool fromWritten = !(entry.Advance is string);
+                            WorldSave source;
+                            if (entry.Advance is string name)
+                            {
+                                if (!worldSaves.TryGetValue(name, out source))
+                                    throw new InvalidOperationException($"{s.Id}: advance of '{name}', which no earlier save or advance wrote");
+                                fromWritten = written.Contains(name);
+                            }
+                            else source = WorldSaveDocument.Read((Dictionary<string, object>)entry.Advance, world, RegionNamed);
+                            var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, (Func<string, SceneDefinition>)(_ => world.Scene), world.Configuration, out var missed);
+                            worldSaves[entry.As] = advanced;
+                            if (fromWritten) written.Add(entry.As);
+                            ObserveSaved(entry.As, WorldSaveDocument.Write(advanced));
+                            bool issues = false;
+                            for (int k = 0; k < advanced.Instances.Count; k++)
+                                issues |= LastGrant(advanced.Instances[k].Snapshot) > LastGrant(source.Instances[k].Snapshot);
+                            ObserveAdvance(entry, new Dictionary<string, object> { ["outcome"] = "advanced", ["issues_grant_handles"] = issues }, missed,
+                                m => fromWritten || !byId.TryGetValue(m.Owner, out var owner) ? null : HeldBy(owner.Gc, m.Record.Handle),
+                                withOwner: true);
+                        }
+                        catch (Exception e) when (e is SnapshotRefusedException || e is ArgumentOutOfRangeException || e is SnapshotDocument.Unmappable)
+                        {
+                            ObserveAdvance(entry, Refused(e), null, null, true);
+                        }
+                    }
                     else
                     {
                         var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
@@ -430,12 +503,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                         else if (entry.Restore != null)
                         {
-                            if (!saves.TryGetValue(entry.Restore, out var snap) && s.Timeline.Exists(a => a.Advance != null && a.As == entry.Restore))
-                            {
-                                Note(world, $"`restore` of {entry.Restore}, an advanced document (no §14.5 offline advance)");
-                                Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
-                                continue;
-                            }
+                            saves.TryGetValue(entry.Restore, out var snap);
                             if (snap == null)
                                 throw new InvalidOperationException($"{s.Id}: restore of '{entry.Restore}', which no earlier save wrote");
                             gc.RestoreSnapshot(snap);
@@ -443,9 +511,38 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         }
                         else if (entry.Advance != null)
                         {
-                            // §14.5 offline advance: the runtime has none, so no document is made and the `advance`
-                            // and `missed` checks of the entry are left unobserved.
-                            Note(world, $"`advance` as {entry.As} (no §14.5 offline advance)");
+                            // §14.5: the document is advanced before a load; the controller is not touched.
+                            try
+                            {
+                                GCSnapshot source;
+                                bool fromWritten = !(entry.Advance is string);
+                                var holder = gc;
+                                if (entry.Advance is string name)
+                                {
+                                    if (!saves.TryGetValue(name, out source))
+                                        throw new InvalidOperationException($"{s.Id}: advance of '{name}', which no earlier save or advance wrote");
+                                    if (saveOwner.TryGetValue(name, out var o)) holder = o;
+                                    fromWritten = written.Contains(name);
+                                }
+                                else source = SnapshotDocument.Read((Dictionary<string, object>)entry.Advance, world, gc, id => live.Find(l => l.Id == id)?.Gc);
+                                var advanced = OfflineAdvance.Advance(source, entry.By ?? 0, entry.Timestamp, out var missed);
+                                saves[entry.As] = advanced;
+                                saveOwner[entry.As] = holder;
+                                bool withOrder = entry.Advance is string n ? ordered.Contains(n) : true;
+                                if (withOrder) ordered.Add(entry.As);
+                                if (fromWritten) written.Add(entry.As);
+                                ObserveSaved(entry.As, SnapshotDocument.Write(holder, advanced,
+                                    live.Count > 1 ? (Func<UgasController, string>)(c => live.Find(l => l.Gc == c)?.Id) : null, activationOrder: withOrder));
+                                ObserveAdvance(entry, new Dictionary<string, object>
+                                    {
+                                        ["outcome"] = "advanced",
+                                        ["issues_grant_handles"] = LastGrant(advanced) > LastGrant(source),
+                                    }, missed, m => fromWritten ? null : HeldBy(holder, m.Record.Handle), withOwner: false);
+                            }
+                            catch (Exception e) when (e is SnapshotRefusedException || e is ArgumentOutOfRangeException || e is SnapshotDocument.Unmappable)
+                            {
+                                ObserveAdvance(entry, Refused(e), null, null, false);
+                            }
                         }
                         else
                         {
@@ -511,6 +608,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 foreach (var go in objects) Object.DestroyImmediate(go);
             }
             return new List<object>(observations);
+        }
+
+        // §14.4: LastGrantHandle, or its default when absent: the greatest grant handle of the document (0 when none).
+        private static ulong LastGrant(GCSnapshot s)
+        {
+            ulong last = s.LastGrantHandle;
+            foreach (var g in s.GrantedAbilities) if (g.Handle.Value > last) last = g.Handle.Value;
+            foreach (var r in s.ActiveEffects)
+                if (r.GrantHandles != null) foreach (var h in r.GrantHandles) if (h.Value > last) last = h.Value;
+            return last;
         }
 
         private static Jbltx.Ugas.Definitions.GameplayEffectDefinition Effect(World world, Scenario s, string name)

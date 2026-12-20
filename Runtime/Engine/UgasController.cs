@@ -1655,7 +1655,7 @@ namespace Jbltx.Ugas.Runtime
 
             foreach (var set in _sets.Values)
                 foreach (var attr in set.Attributes)
-                    snapshot.Attributes.Add(new AttributeState { Set = set.Name, Name = attr.Name, BaseValue = attr.BaseValue });
+                    snapshot.Attributes.Add(new AttributeState { Set = set.Name, Name = attr.Name, BaseValue = attr.BaseValue, CurrentValue = attr.CurrentValue });
 
             var active = _effects.ActiveEffects;
             for (int i = 0; i < active.Count; i++)
@@ -1833,7 +1833,7 @@ namespace Jbltx.Ugas.Runtime
         /// non-generated active and queued effects are replaced by the snapshot's.
         /// </summary>
         // The execution on application (§9.3) a running instance of this effect has made: 1 or 0.
-        private static int OnApplicationExecutions(GameplayEffectDefinition effect) =>
+        internal static int OnApplicationExecutions(GameplayEffectDefinition effect) =>
             effect != null && effect.IsPeriodic && effect.Period.ExecuteOnApplication ? 1 : 0;
 
         private static bool SameAbility(GameplayAbility grant, GameplayAbilityDefinition ability) =>
@@ -1914,7 +1914,11 @@ namespace Jbltx.Ugas.Runtime
         // Set by a world load while it restores this controller: the memberships it binds after the restore (§14.6).
         internal int WorldLoadRegionCount;
 
-        private void ValidateHandleCapacity(GCSnapshot snapshot)
+        private void ValidateHandleCapacity(GCSnapshot snapshot) => ValidateHandleCapacity(snapshot, this);
+
+        // `live` is the controller restored into, or null for the check of the document alone (CheckDocument): then
+        // only the saved sequences, the records without a handle and the listed memberships need room.
+        private static void ValidateHandleCapacity(GCSnapshot snapshot, UgasController live)
         {
             long effects = snapshot.LastEffectHandle;
             int unhandled = 0;
@@ -1924,17 +1928,22 @@ namespace Jbltx.Ugas.Runtime
                 if (r.Handle == 0) unhandled++;
             }
             // A retained instance above the saved sequence raises it (BeginRestoreHandles), so its handle counts too.
-            foreach (var a in _effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
-            foreach (var a in _effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
+            long liveEffects = 0;
+            if (live != null)
+            {
+                foreach (var a in live._effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
+                foreach (var a in live._effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
+                liveEffects = live._effects.ActiveEffects.Count + live._effects.QueuedEffects.Count + live.WorldLoadRegionCount;
+            }
             // Each listed membership may regenerate its region's GrantedTags effect (§14.4 step 4), under a new handle.
-            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count + snapshot.Regions.Count + WorldLoadRegionCount >= int.MaxValue)
+            if (effects + unhandled + liveEffects + snapshot.Regions.Count >= int.MaxValue)
                 throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
 
             ulong grants = snapshot.LastGrantHandle;
             foreach (var g in snapshot.GrantedAbilities) if (g.Handle.Value > grants) grants = g.Handle.Value;
             foreach (var r in snapshot.ActiveEffects)
                 if (r.GrantHandles != null) foreach (var h in r.GrantHandles) if (h.Value > grants) grants = h.Value;
-            ulong room = (ulong)snapshot.GrantedAbilities.Count + (ulong)_grants.Count + 1;
+            ulong room = (ulong)snapshot.GrantedAbilities.Count + (ulong)(live?._grants.Count ?? 0) + 1;
             if (grants > ulong.MaxValue - room)
                 throw new SnapshotRefusedException("malformed", $"Snapshot grant handles reach {grants}; no grant handle is left above them (§14.4.1).");
         }
@@ -1942,6 +1951,60 @@ namespace Jbltx.Ugas.Runtime
         // §14.4 step 2: the handle each record restores under. A record keeps its saved Handle; one without (older
         // snapshots) takes the next above the sequence. Returns the sequence after them: LastEffectHandle (absent: the
         // greatest saved handle), moved past the handles given to records without one.
+        /// <summary>
+        /// Reads a checked snapshot in place as a restore loads it (§14.4), so an offline advance and a restore cannot
+        /// drift. Any version: each record without a handle takes the one PlanEffectHandles gives it, and each grant
+        /// record without one the next above the grant sequence, as RestoreGrants grants it. Version 1 is then brought
+        /// to the current version: float timings widen as
+        /// every float timing input does; Stacks become the InstanceCount; the execution on application leaves the
+        /// ExecutionCount; a running RunInSequence record without an ExecutionPolicyState heads its queue (§14.3.4).
+        /// </summary>
+        internal static void NormalizeForLoad(GCSnapshot snapshot)
+        {
+            // Every version: a record without a Handle takes the one PlanEffectHandles gives it, and the sequence
+            // moves past them (§14.4 step 2).
+            var handles = PlanEffectHandles(snapshot, out int last);
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                r.Handle = handles[i];
+                snapshot.ActiveEffects[i] = r;
+            }
+            snapshot.LastEffectHandle = last;
+            // Every version: a grant record without a handle is granted above the grant sequence, in record order,
+            // before any effect is applied, as RestoreGrants grants it (§14.4 step 3).
+            ulong greatest = 0;
+            foreach (var g in snapshot.GrantedAbilities)
+                if (g.Ability != null && g.Handle.IsValid && g.Handle.Value > greatest) greatest = g.Handle.Value;
+            foreach (var r in snapshot.ActiveEffects)
+                if (r.GrantHandles != null) foreach (var h in r.GrantHandles) if (h.Value > greatest) greatest = h.Value;
+            ulong lastGrant = snapshot.LastGrantHandle != 0 ? snapshot.LastGrantHandle : greatest;
+            for (int i = 0; i < snapshot.GrantedAbilities.Count; i++)
+            {
+                var g = snapshot.GrantedAbilities[i];
+                if (g.Ability == null || g.Handle.IsValid) continue;
+                g.Handle = new AbilitySpecHandle(++lastGrant);
+                snapshot.GrantedAbilities[i] = g;
+            }
+            snapshot.LastGrantHandle = lastGrant;
+            if (snapshot.Version != 1) return;
+            for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+            {
+                var r = snapshot.ActiveEffects[i];
+                if (r.HasDuration) r.RemainingDuration = GameplayEffectsSystem.ToTime((float)r.RemainingDuration);
+                r.PeriodElapsed = GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
+                r.InstanceCount = r.Stacks;
+                r.Stacks = 0;
+                r.ExecutionCount = Math.Max(0, r.ExecutionCount - OnApplicationExecutions(r.Effect));
+                if (r.Effect != null && r.Effect.ExecutionPolicy == ExecutionPolicy.RunInSequence && !r.ExecutionPolicyState.HasValue)
+                    r.ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = 0 };
+                snapshot.ActiveEffects[i] = r;
+            }
+            snapshot.Version = GCSnapshot.CurrentVersion;
+            // A v1 queue it heads must read as one: two running records of one sequence effect cannot.
+            ValidateQueues(snapshot, handles);
+        }
+
         private static int[] PlanEffectHandles(GCSnapshot snapshot, out int last)
         {
             var handles = new int[snapshot.ActiveEffects.Count];
@@ -2050,12 +2113,20 @@ namespace Jbltx.Ugas.Runtime
                 throw new SnapshotRefusedException("unsupported-version", $"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
             var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
+            ValidateRecordOrder(snapshot);
             var queues = ValidateQueues(snapshot, effectHandles);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
+            ValidateRecordContent(snapshot);
             ValidateSourceLastValues(snapshot);
             ValidateRegions(snapshot, effectHandles);
+            // The snapshot is read with its restore-time identities assigned and migrated to the current version, the
+            // one way an offline advance reads it; the caller's document is left as it is.
+            snapshot = OfflineAdvance.Clone(snapshot);
+            NormalizeForLoad(snapshot);
+            effectHandles = PlanEffectHandles(snapshot, out lastEffect);
+            queues = ValidateQueues(snapshot, effectHandles);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -2101,20 +2172,8 @@ namespace Jbltx.Ugas.Runtime
                     double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
                     double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
                     double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
-                    if (snapshot.Version == 1)
-                    {
-                        // v1 stored floats: widen them the way every float timing input is widened.
-                        remaining = r.HasDuration ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : -1.0;
-                        if (period > 0) toNextExecution = period - GameplayEffectsSystem.ToTime((float)r.PeriodElapsed);
-                    }
-                    // v1 stacks become the InstanceCount; modifiers now count once (§9.6).
-                    int instanceCount = snapshot.Version == 1 ? r.Stacks : r.InstanceCount;
-                    // §14.3.3: RestoreActive takes the saved count; a v1 snapshot counted the execution on application.
-                    int executions = snapshot.Version == 1
-                        ? Math.Max(0, r.ExecutionCount - OnApplicationExecutions(r.Effect))
-                        : r.ExecutionCount;
-                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, executions,
-                        instanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
+                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
+                        r.InstanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
                 }
 
                 // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -2122,9 +2181,7 @@ namespace Jbltx.Ugas.Runtime
                     for (int k = 1; k < queue.Count; k++)
                     {
                         var r = queue[k];
-                        double duration = r.HasDuration
-                            ? (snapshot.Version == 1 ? GameplayEffectsSystem.ToTime((float)r.RemainingDuration) : r.RemainingDuration)
-                            : 0.0;
+                        double duration = r.HasDuration ? r.RemainingDuration : 0.0;
                         // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
                         _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
                     }
@@ -2833,6 +2890,99 @@ namespace Jbltx.Ugas.Runtime
             var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
             foreach (var attr in reads) if (values.TryGetValue(attr, out var v)) kept[attr] = v;
             return kept;
+        }
+
+        /// <summary>
+        /// The check of §14.4.1 that needs only the document and the game data, as an offline advance makes it (§14.5):
+        /// every rule a load checks except those that need the GC restored into (its identity, the sets and attributes it
+        /// registers, a Base Value for each of them, the regions of its world) and except <c>value-mismatch</c> and
+        /// <c>dependency-cycle</c>, which need a restored world. A region that is not resolved is refused only when
+        /// <paramref name="regionsResolved"/> is true (a world save, which names its scene).
+        /// </summary>
+        /// <exception cref="SnapshotRefusedException">The document is refused with its §14.4.1 reason.</exception>
+        internal static void CheckDocument(GCSnapshot snapshot, bool regionsResolved)
+        {
+            if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
+                throw new SnapshotRefusedException("unsupported-version", $"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
+            var effectHandles = PlanEffectHandles(snapshot, out _);
+            ValidateRecordOrder(snapshot);
+            ValidateQueues(snapshot, effectHandles);
+            ValidateGrantHandles(snapshot);
+            ValidateEffectHandles(snapshot);
+            ValidateHandleCapacity(snapshot, null);
+            foreach (var r in snapshot.ActiveEffects)
+                if (r.Effect == null)
+                    throw new SnapshotRefusedException("unknown-reference", "Snapshot record names an effect the data does not have (§14.4.1).");
+            ValidateRecordContent(snapshot);
+            ValidateSourceLastValues(snapshot);
+            if (snapshot.Regions.Count == 0) return;
+            var handles = new HashSet<int>(effectHandles);
+            var seen = new HashSet<string>();
+            foreach (var m in snapshot.Regions)
+            {
+                if (m.Region == null)
+                {
+                    if (regionsResolved)
+                        throw new SnapshotRefusedException("unknown-reference", "Snapshot names a region that is not a region of the scene (§14.4.1).");
+                }
+                else if (!seen.Add(m.Region.Name))
+                    throw new SnapshotRefusedException("malformed", $"Snapshot lists region '{m.Region.Name}' twice (§14.4.1).");
+                if (m.AppliedEffects == null) continue;
+                foreach (var h in m.AppliedEffects)
+                    if (!handles.Contains(h))
+                        throw new SnapshotRefusedException("malformed", $"Snapshot region names effect handle {h}, which no record has (§14.4.1).");
+            }
+        }
+
+        // §14.3, §14.3.5, §14.4.1 (malformed): the running records come before the waiting ones; a waiting record has no
+        // period progress and no ActivationOrder; the running records carry an ActivationOrder all or none, ascending.
+        private static void ValidateRecordOrder(GCSnapshot snapshot)
+        {
+            bool sawWaiting = false;
+            int ranked = 0, running = 0;
+            long? lastOrder = null;
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                bool waiting = r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0;
+                if (waiting)
+                {
+                    sawWaiting = true;
+                    if (r.ActivationOrder != null)
+                        throw new SnapshotRefusedException("malformed", "Snapshot waiting record carries an ActivationOrder (§14.3.5, §14.4.1).");
+                    if (r.PeriodElapsed != 0 || r.ExecutionCount != 0)
+                        throw new SnapshotRefusedException("malformed", "Snapshot waiting record has period progress (§14.3.4, §14.4.1).");
+                    continue;
+                }
+                if (sawWaiting)
+                    throw new SnapshotRefusedException("malformed", "Snapshot lists a running record after a waiting one (§14.3, §14.4.1).");
+                running++;
+                if (r.ActivationOrder is long order)
+                {
+                    ranked++;
+                    if (lastOrder.HasValue && order <= lastOrder.Value)
+                        throw new SnapshotRefusedException("malformed", "Snapshot ActivationOrder values repeat or do not ascend along its running records (§14.3.5, §14.4.1).");
+                    lastOrder = order;
+                }
+            }
+            if (ranked != 0 && ranked != running)
+                throw new SnapshotRefusedException("malformed", "Snapshot carries an ActivationOrder on some but not all of its running records (§14.3.5, §14.4.1).");
+        }
+
+        // §14.4.1 (content-mismatch): a record agrees with the definition it names.
+        private static void ValidateRecordContent(GCSnapshot snapshot)
+        {
+            var merged = new HashSet<GameplayEffectDefinition>();
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                var e = r.Effect;
+                if (e == null) continue;
+                if (e.DurationPolicy == DurationPolicy.Instant || (e.DurationPolicy == DurationPolicy.HasDuration) != r.HasDuration)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has another DurationPolicy than its effect (§14.4.1).");
+                if (e.IsPeriodic && !(r.PeriodElapsed >= 0 && r.PeriodElapsed < e.Period.Period))
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has a PeriodElapsed that is not below its Period (§14.4.1).");
+                if (e.ExecutionPolicy == ExecutionPolicy.RunInMerge && !merged.Add(e))
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot holds two records of RunInMerge effect '{e.EffectName}' (§14.4.1).");
+            }
         }
 
         // §14.4.1: a record whose instigator is another GC must keep every Attribute its effect reads by a late

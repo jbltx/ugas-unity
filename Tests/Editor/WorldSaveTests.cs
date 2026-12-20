@@ -793,5 +793,67 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(e.Reason, Is.EqualTo("malformed"));
             Assert.That(scene.Instance("a") != null, Is.True, "the world is left as it was");
         }
-    }
+
+        [Test]
+        public void AnAdvanceRefusesTwoPlacementsOfOnePlayerIndex_AsTheLoadDoes()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            _scene.Placements[0].PlayerIndex = 0;
+            _scene.Placements[1].PlayerIndex = 0;
+            _scene.Placements[1].Enabled = false;
+            var save = scene.CaptureWorld();
+
+            var e = Assert.Throws<SnapshotRefusedException>(() =>
+                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+        }
+
+        [Test]
+        public void AnAdvanceGivenAnotherScene_IsACallerError_AndAnUnknownSceneIsRefused()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            Func<string, GameplayControllerConfig> configs = n => n == "Soldier" ? _config : null;
+            var other = New<SceneDefinition>();
+            other.Populate("Other", new List<ScenePlacement>(), new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+
+            var e = Assert.Throws<ArgumentException>(() => OfflineAdvance.Advance(save, 1, null, other, configs, out _));
+            Assert.That(e, Is.Not.InstanceOf<SnapshotRefusedException>());
+            var refused = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(save, 1, null, (SceneDefinition)null, configs, out _));
+            Assert.That(refused.Reason, Is.EqualTo("unknown-reference"));
+            Assert.That(OfflineAdvance.Advance(save, 1, null, _scene, configs, out _).Time, Is.EqualTo(save.Time + 1).Within(1e-9));
+        }
+
+        [Test]
+        public void AnAdvanceWhoseClockOverflows_IsACallerError()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            save.Time = 1e308;
+
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                OfflineAdvance.Advance(save, 1e308, null, _scene, n => n == "Soldier" ? _config : null, out _));
+            Assert.That(e.ParamName, Is.EqualTo("elapsed"));
+        }
+
+        [Test]
+        public void AnAdvanceWhoseToleranceSwampsThePeriod_IsRefused_NotLooped()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var regen = New<GameplayEffectDefinition>();
+            regen.Populate("Regen", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1f }, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(1f) } },
+                null, null, null);
+            scene.Instance("a").ApplyEffect(regen);
+            var save = scene.CaptureWorld();
+            save.Time = 1e308;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _));
+        }
+}
 }

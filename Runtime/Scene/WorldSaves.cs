@@ -132,7 +132,7 @@ namespace Jbltx.Ugas.Scene
                 // The instant is closed for the whole world above: each controller is read as it stands.
                 var snapshot = e.Gc.CaptureSnapshot(closeInstant: false);
                 snapshot.OwnerActorId = e.Id;
-                snapshot.CaptureTimestamp = captureTimestamp ?? 0.0;
+                snapshot.CaptureTimestamp = captureTimestamp;
                 for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
                 {
                     var r = snapshot.ActiveEffects[i];
@@ -457,42 +457,14 @@ namespace Jbltx.Ugas.Scene
         private static bool IsRunning(in ActiveEffectRecord r)
             => !r.ExecutionPolicyState.HasValue || r.ExecutionPolicyState.Value.QueueIndex == 0;
 
-        // §14.4.1 and §14.6: every check a world save needs, before anything is created. Throws on the first fault.
-        private static List<PlannedInstance> CheckWorldSave(WorldSave save, LoadedScene current, UgasWorld clock,
-            Func<string, GameplayControllerConfig> configurations, Func<string, bool> scenes)
+        // §14.4.1 and §14.6: the rules of a world save's form that need no game data (malformed). A world load and an
+        // offline advance (§14.5) both make them.
+        internal static void CheckWorldSaveForm(WorldSave save)
         {
-            if (save.Version != WorldSave.CurrentVersion)
-                throw new SnapshotRefusedException("unsupported-version", $"World save version {save.Version} is not supported (this runtime reads {WorldSave.CurrentVersion}).");
             if (double.IsNaN(save.Time) || double.IsInfinity(save.Time) || save.Time < 0)
                 throw new SnapshotRefusedException("malformed", $"World save Time {save.Time} is not a time (§14.6: never negative).");
-
-            string held = LoadedScene.SceneNameOfDefinition(current.Definition);
-            if (string.IsNullOrEmpty(save.Scene) || save.Scene != held)
-            {
-                bool known = !string.IsNullOrEmpty(save.Scene) && scenes != null && scenes(save.Scene);
-                if (!known)
-                    throw new SnapshotRefusedException("unknown-reference", $"World save names scene '{save.Scene}', which the data does not have (§14.4.1).");
-                throw new InvalidOperationException($"World save names scene '{save.Scene}', which the host has not loaded (it holds '{held}'): load the scene first, then the world save (§14.6 \"Load\").");
-            }
-
-            // Rule 10 asks a GC kept outside the world on the world's clock to keep every deadline's time left across
-            // the load; this runtime does not re-time one yet, so such a world is not loaded.
-            var inWorld = new HashSet<GameplayEffectsSystem>();
-            foreach (var gc in current.Instances) if (gc != null) inWorld.Add(gc.Effects);
-            foreach (var member in clock.Members)
-                // A destroyed controller is no GC (Unity may not have called its OnDestroy, e.g. in Edit Mode).
-                if (!member.Departed && !inWorld.Contains(member) && !(member.Gate is UgasController owner && owner == null))
-                    throw new InvalidOperationException("The world's clock has a GC outside the world (§14.6 rule 11); a world load does not support one yet.");
-
-            var placements = new Dictionary<string, ScenePlacement>();
-            if (current.Definition != null)
-                foreach (var p in current.Definition.Placements)
-                    if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
-
             var ids = new HashSet<string>();
-            var playerIndices = new Dictionary<int, string>();
             var orders = new HashSet<long>();
-            var plan = new List<PlannedInstance>(save.Instances.Count);
             foreach (var entry in save.Instances)
             {
                 if (entry == null || string.IsNullOrEmpty(entry.InstanceId))
@@ -505,36 +477,6 @@ namespace Jbltx.Ugas.Scene
                     throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' holds a snapshot of '{entry.Snapshot.OwnerActorId}' (§14.6).");
                 if (entry.Rotation.HasValue && !entry.Position.HasValue)
                     throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has a Rotation and no Position (§14.4.1).");
-
-                var planned = new PlannedInstance();
-                if (!string.IsNullOrEmpty(entry.Controller))
-                {
-                    planned.Config = configurations?.Invoke(entry.Controller);
-                    if (planned.Config == null)
-                        throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' names controller '{entry.Controller}', which the data does not have (§14.4.1).");
-                }
-                else if (placements.TryGetValue(entry.InstanceId, out var placement) && placement.Controller != null)
-                {
-                    planned.Placement = placement;
-                    planned.Config = placement.Controller;
-                }
-                else
-                    throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' has no Controller and the scene has no placement of it (§14.6 rule 2).");
-                plan.Add(planned);
-                // §18.2: two placements of the save may name one PlayerIndex when only one is enabled in the scene;
-                // both cannot be restored, as a local player controls at most one GC (§11.9).
-                if (planned.Placement != null && planned.Placement.HasPlayerIndex)
-                {
-                    if (playerIndices.TryGetValue(planned.Placement.PlayerIndex, out var other))
-                        throw new SnapshotRefusedException("malformed", $"World save entries '{other}' and '{entry.InstanceId}' are placements of PlayerIndex {planned.Placement.PlayerIndex} (§11.9, §18.2).");
-                    playerIndices.Add(planned.Placement.PlayerIndex, entry.InstanceId);
-                }
-                // §18.2: PlayerIndex is unique within one loaded world. An index another scene holds is not taken over.
-                if (planned.Placement != null && planned.Placement.HasPlayerIndex
-                    && current.World != null && s_reservations.TryGetValue(current.World, out var reserved)
-                    && reserved.TryGetValue(planned.Placement.PlayerIndex, out var holder) && !ReferenceEquals(holder, current))
-                    throw new InvalidOperationException($"World save entry '{entry.InstanceId}' is the placement of PlayerIndex {planned.Placement.PlayerIndex}, which another scene loaded into this world holds (§11.9, §18.2): unload it first.");
-
                 long? lastOrder = null;
                 bool sawWaiting = false;
                 foreach (var r in entry.Snapshot.ActiveEffects)
@@ -559,6 +501,94 @@ namespace Jbltx.Ugas.Scene
                         throw new SnapshotRefusedException("malformed", $"World save entry '{entry.InstanceId}' has running records out of ActivationOrder (§14.3.5).");
                     lastOrder = r.ActivationOrder.Value;
                 }
+            }
+        }
+
+        // The configuration of a world save entry, and the placement it is created from (null when it names a Controller).
+        internal struct ResolvedEntry
+        {
+            public GameplayControllerConfig Config;
+            public ScenePlacement Placement;
+        }
+
+        // §14.6 rule 2 and §18.2: each entry's configuration and placement in the scene, and no two entries placements of
+        // one PlayerIndex. A world load and an offline advance (§14.5) both make this check.
+        internal static List<ResolvedEntry> ResolveWorldSaveEntries(WorldSave save, SceneDefinition scene, Func<string, GameplayControllerConfig> configurations)
+        {
+            var placements = new Dictionary<string, ScenePlacement>();
+            if (scene != null)
+                foreach (var p in scene.Placements)
+                    if (p != null && !string.IsNullOrEmpty(p.InstanceId)) placements[p.InstanceId] = p;
+            var playerIndices = new Dictionary<int, string>();
+            var resolved = new List<ResolvedEntry>(save.Instances.Count);
+            foreach (var entry in save.Instances)
+            {
+                var r = new ResolvedEntry();
+                if (!string.IsNullOrEmpty(entry.Controller))
+                {
+                    r.Config = configurations?.Invoke(entry.Controller);
+                    if (r.Config == null)
+                        throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' names controller '{entry.Controller}', which the data does not have (§14.4.1).");
+                }
+                else if (placements.TryGetValue(entry.InstanceId, out var placement) && placement.Controller != null)
+                {
+                    r.Placement = placement;
+                    r.Config = placement.Controller;
+                }
+                else
+                    throw new SnapshotRefusedException("unknown-reference", $"World save entry '{entry.InstanceId}' has no Controller and the scene has no placement of it (§14.6 rule 2).");
+                // §18.2: two placements of the save may name one PlayerIndex when only one is enabled in the scene;
+                // both cannot be restored, as a local player controls at most one GC (§11.9).
+                if (r.Placement != null && r.Placement.HasPlayerIndex)
+                {
+                    if (playerIndices.TryGetValue(r.Placement.PlayerIndex, out var other))
+                        throw new SnapshotRefusedException("malformed", $"World save entries '{other}' and '{entry.InstanceId}' are placements of PlayerIndex {r.Placement.PlayerIndex} (§11.9, §18.2).");
+                    playerIndices.Add(r.Placement.PlayerIndex, entry.InstanceId);
+                }
+                resolved.Add(r);
+            }
+            return resolved;
+        }
+
+        // §14.4.1 and §14.6: every check a world save needs, before anything is created. Throws on the first fault.
+        private static List<PlannedInstance> CheckWorldSave(WorldSave save, LoadedScene current, UgasWorld clock,
+            Func<string, GameplayControllerConfig> configurations, Func<string, bool> scenes)
+        {
+            if (save.Version != WorldSave.CurrentVersion)
+                throw new SnapshotRefusedException("unsupported-version", $"World save version {save.Version} is not supported (this runtime reads {WorldSave.CurrentVersion}).");
+            CheckWorldSaveForm(save);
+
+            string held = LoadedScene.SceneNameOfDefinition(current.Definition);
+            if (string.IsNullOrEmpty(save.Scene) || save.Scene != held)
+            {
+                bool known = !string.IsNullOrEmpty(save.Scene) && scenes != null && scenes(save.Scene);
+                if (!known)
+                    throw new SnapshotRefusedException("unknown-reference", $"World save names scene '{save.Scene}', which the data does not have (§14.4.1).");
+                throw new InvalidOperationException($"World save names scene '{save.Scene}', which the host has not loaded (it holds '{held}'): load the scene first, then the world save (§14.6 \"Load\").");
+            }
+
+            // Rule 10 asks a GC kept outside the world on the world's clock to keep every deadline's time left across
+            // the load; this runtime does not re-time one yet, so such a world is not loaded.
+            var inWorld = new HashSet<GameplayEffectsSystem>();
+            foreach (var gc in current.Instances) if (gc != null) inWorld.Add(gc.Effects);
+            foreach (var member in clock.Members)
+                // A destroyed controller is no GC (Unity may not have called its OnDestroy, e.g. in Edit Mode).
+                if (!member.Departed && !inWorld.Contains(member) && !(member.Gate is UgasController owner && owner == null))
+                    throw new InvalidOperationException("The world's clock has a GC outside the world (§14.6 rule 11); a world load does not support one yet.");
+
+            var resolved = ResolveWorldSaveEntries(save, current.Definition, configurations);
+            var plan = new List<PlannedInstance>(save.Instances.Count);
+            for (int i = 0; i < save.Instances.Count; i++)
+            {
+                var entry = save.Instances[i];
+                var planned = new PlannedInstance { Config = resolved[i].Config, Placement = resolved[i].Placement };
+                plan.Add(planned);
+                // §18.2: PlayerIndex is unique within one loaded world. An index another scene holds is not taken over.
+                if (planned.Placement != null && planned.Placement.HasPlayerIndex
+                    && current.World != null && s_reservations.TryGetValue(current.World, out var reserved)
+                    && reserved.TryGetValue(planned.Placement.PlayerIndex, out var holder) && !ReferenceEquals(holder, current))
+                    throw new InvalidOperationException($"World save entry '{entry.InstanceId}' is the placement of PlayerIndex {planned.Placement.PlayerIndex}, which another scene loaded into this world holds (§11.9, §18.2): unload it first.");
+
                 // The memberships, bound by Name to the regions of the scene the world holds (§14.2, §14.4 step 4).
                 var memberships = new GCSnapshot();
                 memberships.ActiveEffects.AddRange(entry.Snapshot.ActiveEffects);

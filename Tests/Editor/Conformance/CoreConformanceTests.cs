@@ -34,23 +34,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Curves (series M, draft.19)
 
             // Saves and restores (series S, draft.20)
-            ["S23-a-waiting-record-with-progress-is-refused"] = "the load is accepted: the runtime does not check period progress on a waiting record (malformed)",
-            ["S24-an-unknown-effect-is-refused"] = "the harness cannot resolve the EffectClass and refuses with no reason: the runtime has no document loader (unknown-reference)",
             ["S25-an-unknown-attribute-is-refused"] = "the load is accepted: RestoreSnapshot skips an attribute it does not register (unknown-reference)",
-            ["S26-a-changed-duration-policy-is-refused"] = "the load is accepted: the runtime does not compare a record's DurationPolicy with its effect (content-mismatch)",
             ["S27-a-period-that-is-gone-is-refused"] = "the load is accepted: the runtime does not check PeriodicState against the effect's Period (content-mismatch)",
-            ["S28-a-period-elapsed-past-the-period-is-refused"] = "the load is accepted: the runtime does not check PeriodElapsed < Period (content-mismatch)",
             ["S29-a-missing-base-value-is-refused"] = "the load is accepted: the runtime does not require a Base Value for every registered attribute (content-mismatch)",
             ["S30-a-current-value-that-does-not-come-back-is-refused"] = "the load is accepted: the runtime does not check a written CurrentValue against the restored one (value-mismatch)",
-            ["S32-a-running-record-after-a-waiting-one-is-refused"] = "the load is accepted or refused by queue rules, with no §14.4.1 reason: record order is not checked (malformed)",
-            ["S33-an-activation-order-on-some-records-is-refused"] = "the load is accepted: the runtime's snapshot has no ActivationOrder (malformed)",
-            ["S34-an-activation-order-that-does-not-ascend-is-refused"] = "the load is accepted: the runtime's snapshot has no ActivationOrder (malformed)",
             ["S35-a-missing-required-field-is-refused"] = "no schema validation on load: refused only when the harness needs the missing field, and with no §14.4.1 reason (malformed)",
             ["S36-a-snapshot-of-another-controller-is-refused"] = "the load is accepted: the runtime does not check OwnerActorID (content-mismatch)",
             ["S37-an-unknown-attribute-set-is-refused"] = "the load is accepted: RestoreSnapshot looks attributes up by name and ignores the set (unknown-reference)",
-            ["S38-an-unknown-ability-is-refused"] = "the harness cannot resolve the AbilityClass and refuses with no reason: the runtime has no document loader (unknown-reference)",
             ["S39-a-periodic-record-without-its-state-is-refused"] = "the load is accepted: the runtime does not require PeriodicState on a periodic record (malformed)",
-            ["S42-two-records-of-a-merge-are-refused"] = "the load is accepted: the runtime does not check for two records of one merged instance (content-mismatch)",
             ["S43-a-magnitude-that-cannot-be-evaluated-is-refused"] = "the load is accepted: the runtime does not evaluate magnitudes before it changes state (value-mismatch)",
 
             // Configuration and effect grants (series G, draft.21)
@@ -68,22 +59,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["D08-a-periodic-execution-writes-modifiers-then-results"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
 
             // Offline advance (series S, draft.22)
-            ["S54-an-advance-by-zero-changes-nothing"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S55-an-advance-is-refused"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S56-an-advance-past-an-expiry-removes-the-copies"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S57-starts-at-one-instant-follow-their-predecessors"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S58-a-starter-executes-on-application"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S59-a-record-that-starts-and-expires-in-the-gap"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S60-executions-due-at-the-expiry-and-at-the-end-of-the-gap"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S61-an-infinite-periodic-effect-over-thirty-days"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S62-the-list-is-in-activation-order"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S63-a-starter-ranks-when-its-predecessor-did"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S64-the-advance-writes-the-clock-reading-it-is-given"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S65-an-advanced-save-goes-on-as-live-play"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S66-an-advance-writes-the-last-handles"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S67-an-advance-writes-no-last-grant-handle-of-0"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S68-the-advance-of-a-snapshot-of-another-controller"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
-            ["S69-a-roll-continues-after-a-load"] = "the runtime has no offline advance (§14.5): no advanced document, MissedExecutions list or advance outcome is observed",
+            ["S68-the-advance-of-a-snapshot-of-another-controller"] = "the advance is made and not refused; the load of the same document is accepted: RestoreSnapshot does not check OwnerActorID (unknown-reference)",
+            ["S69-a-roll-continues-after-a-load"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6), and its rolls come from one (Seed, Sub) stream per execution, so a load does not continue them",
 
             // Saved streams (series S, draft.23)
             ["S70-a-waiting-record-holds-its-seed"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
@@ -92,7 +69,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["S73-a-stream-on-an-effect-that-does-not-draw-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
             ["S74-an-unknown-profile-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
             ["S75-a-stream-state-above-64-bits-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
-            ["S76-an-advance-leaves-every-stream-as-saved"] = "the runtime has no offline advance (§14.5), and its snapshot keeps no controller or effect Stream (§14.3.6)",
+            ["S76-an-advance-leaves-every-stream-as-saved"] = "the advance lists the executions and leaves the record as saved, but the runtime's snapshot keeps no controller or effect Stream (§14.3.6)",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();
