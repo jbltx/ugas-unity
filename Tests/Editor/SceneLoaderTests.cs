@@ -240,6 +240,44 @@ namespace Jbltx.Ugas.Tests.Editor
             return r;
         }
 
+        [Test]
+        public void Load_WithGridProvider_IndexesEachPlacementWithoutRebuildingTheWorld_AndAStartupQuerySeesEarlierOnes()
+        {
+            // Review PR 124, P2: a full rebuild per placement is quadratic. Each anchor is indexed as it registers, so a
+            // later placement's startup area effect still finds the placements created before it (§17.3 rule 8, §17.6).
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(50f), Affiliation = Affiliation.Any });
+            var set = RpgSet();
+            var unit = Config("Unit", set);
+            var bomb = Config("Bomb", set);
+            bomb.SetStartupEffects(new List<StartupEffectConfig> { new StartupEffectConfig { Effect = nova, Level = 1 } });
+            var hp = new List<AttributeOverride>
+            {
+                new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+            };
+            var placements = new List<ScenePlacement>();
+            for (int i = 0; i < 5; i++)
+                placements.Add(new ScenePlacement { Controller = unit, InstanceId = "u" + i, Position = new Vector3(i * 15f, 0, 0), AttributeOverrides = hp });
+            placements.Add(new ScenePlacement { Controller = bomb, InstanceId = "bomb", Position = Vector3.zero, AttributeOverrides = hp });
+            var grid = new GridSpatialProvider();
+
+            var loaded = SceneLoader.Load(Scene(placements), new UgasSpatialWorld(grid));
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(grid.RebuildCount, Is.EqualTo(0), "no whole-index rebuild per placement");
+            for (int i = 0; i < 4; i++) Assert.That(loaded.Instance("u" + i).GetBaseValue("Health"), Is.EqualTo(90f), "u" + i);
+            Assert.That(loaded.Instance("u4").GetBaseValue("Health"), Is.EqualTo(100f), "u4 is out of range");
+            Assert.That(loaded.Instance("bomb").GetBaseValue("Health"), Is.EqualTo(90f));
+        }
+
         private SceneDefinition Scene(List<ScenePlacement> placements, List<SceneRegionPlacement> regions = null)
         {
             var scene = ScriptableObject.CreateInstance<SceneDefinition>();

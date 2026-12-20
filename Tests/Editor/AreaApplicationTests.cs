@@ -510,5 +510,45 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Health(a), Is.EqualTo(90f));
             Assert.That(Health(c), Is.EqualTo(90f));
         }
+
+        [Test]
+        public void AreaApplication_TopLevel_SubscriberThrows_RemainingTargetsAreStillApplied_ThenItRethrows()
+        {
+            // Review PR 124, P2: an inline dispatch failure is captured; every target is applied, then the first error is thrown.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var a = Combatant("a", new Vector3(1, 0, 0), provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            a.Effects.OnEffectEvent += e => throw new System.InvalidOperationException("boom");
+
+            var ex = Assert.Throws<System.InvalidOperationException>(() => caster.ApplyEffectInArea(Blast(5f), 1, caster));
+
+            Assert.That(ex.Message, Is.EqualTo("boom"));
+            Assert.That(Health(a), Is.EqualTo(90f));
+            Assert.That(Health(b), Is.EqualTo(90f), "the target after the failing one is still applied");
+        }
+
+        [Test]
+        public void ApplyEffectInArea_TargetDestroyedByALaterTarget_IsNotReportedLive()
+        {
+            // Review PR 124, P2: a destroyed target keeps its records, so its instance must not be reported live.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var a = Combatant("a", new Vector3(1, 0, 0), provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var mark = Blast(4f);
+            mark.Populate("Mark", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, null);
+            b.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "Mark" && e.Kind == EffectEventKind.Applied && a != null) Object.DestroyImmediate(a.gameObject);
+            };
+
+            var result = caster.ApplyEffectInArea(mark, 1, caster);
+
+            Assert.That(result.Targets.Count, Is.EqualTo(2));
+            Assert.That(result.Targets[0].Instance, Is.Null, "a was destroyed");
+            Assert.That(result.Targets[1].Instance, Is.Not.Null);
+        }
 }
 }

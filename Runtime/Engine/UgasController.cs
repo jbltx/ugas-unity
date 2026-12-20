@@ -1780,18 +1780,23 @@ namespace Jbltx.Ugas.Runtime
                 if (!t.Exists) { made.Add((t, null)); continue; }
                 t.EnsureInitialized();
                 var held = t.SnapshotHeld();
+                // A subscriber failure in an inline dispatch is captured, so the remaining targets are still applied (rule 6).
                 if (!t._effects.Departed)
-                    one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context);
+                {
+                    try { one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context); }
+                    catch (Exception e) { dispatchFail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
                 made.Add((t, one));
                 // Its events are dispatched before the next begins, even inside an open operation (a tick, a task, a
                 // flush); events an unfinished outer operation held before it stay held.
                 t.DispatchHeldSince(held, ref dispatchFail);
             }
-            // A later target's subscriber may have removed an earlier instance; its pooled record may now be another effect's.
+            // A later target's subscriber may have removed an earlier instance or destroyed its target; its pooled record may now be another effect's.
             for (int i = 0; i < made.Count; i++)
             {
                 var (t, one) = made[i];
-                if (one != null && !t._effects.IsLive(one, serials[i])) made[i] = (t, null);
+                // A target destroyed during the loop keeps its records, so its existence is checked too.
+                if (one != null && (!t.Exists || t._effects.Departed || !t._effects.IsLive(one, serials[i]))) made[i] = (t, null);
             }
             dispatchFail?.Throw();
             return made;
