@@ -560,16 +560,9 @@ namespace Jbltx.Ugas.Persistence
             return x;
         }
 
-        // Counts at once, per instance, the executions due before a cut C ahead of the next structural event (an
-        // expiry, which may promote a record, or the gap's end). Between structural events the running instances are
-        // fixed, and how executions group into instants changes no count, except where an instant reaches past the cut:
-        // an instant opened at a skipped execution d holds every event due by d + TimeResolution(d), so the cut is taken
-        // where that reach of every skipped execution ends before the first execution left of another instance (an
-        // instant holds one execution of each instance). The instant loop then
-        // processes every instant from the cut exactly as live play groups them. The cost is per structural event and
-        // instance (with a few tries for the cut), not per execution.
-        // Deadlines that round to one clock are not stuck: each is processed in an instant of its own at that clock, and
-        // the exact schedule moves the clock again after a few of them (Deadline keeps the rounding error).
+        // Counts at once the executions live play processes before the next structural event (an expiry, which may
+        // promote a record, or the gap's end), then leaves the instants near it to the instant loop. Two exact skips,
+        // each verified over every instant it covers; when neither applies, the loop processes one instant.
         private static void SkipExecutions(List<Running> runs, double target, double elapsed, ref double now)
         {
             double limit = double.PositiveInfinity;
@@ -586,114 +579,137 @@ namespace Jbltx.Ugas.Persistence
                 foreach (var x in periodic) Take(x, k => GameplayEffectsSystem.BeforeTarget(Due(x, k), target), elapsed);
                 return;
             }
-            var until = new long[periodic.Count];
-            var next = new double[periodic.Count];
-            double cut = double.PositiveInfinity;
-            for (int attempt = 0; attempt < MaxCutAttempts; attempt++)
-            {
-                // The earliest execution left, and the earliest of another instance: an instant holds one execution
-                // of each instance, so a skipped instant can absorb only another instance's execution.
-                double first = double.PositiveInfinity, second = double.PositiveInfinity;
-                int owner = -1;
-                for (int i = 0; i < periodic.Count; i++)
-                {
-                    var x = periodic[i];
-                    until[i] = Find(x, k =>
-                    {
-                        double d = Due(x, k);
-                        return d < cut && d + GameplayEffectsSystem.TimeResolution(d) < limit && GameplayEffectsSystem.BeforeTarget(d, target);
-                    }, elapsed);
-                    next[i] = Due(x, until[i]);
-                    if (next[i] < first) { second = first; first = next[i]; owner = i; }
-                    else if (next[i] < second) second = next[i];
-                }
-                double latest = double.NegativeInfinity;
-                for (int i = 0; i < periodic.Count; i++)
-                {
-                    var x = periodic[i];
-                    if (until[i] == x.Scheduled) continue;
-                    double last = Due(x, until[i] - 1);
-                    if (last + GameplayEffectsSystem.TimeResolution(last) >= (i == owner ? second : first)) latest = Math.Max(latest, last);
-                }
-                if (double.IsNegativeInfinity(latest))
-                {
-                    for (int i = 0; i < periodic.Count; i++) Commit(periodic[i], until[i], elapsed);
-                    return;
-                }
-                // A skipped instant would reach another instance's execution left: cut before the latest that does.
-                cut = latest;
-            }
-            // No cut found: some schedules are dense (each instant reaches the next execution of another instance).
-            // Batch the rounds of the instances due first, dropping the latest due ones until the rest run in rounds
-            // that reach none of the dropped instances: the work grows with the events of slower instances, not with
-            // the executions of the dense ones.
-            var order = new List<Running>(periodic);
-            var due = new Dictionary<Running, double>();
-            foreach (var x in order) due[x] = Due(x, x.Scheduled);
-            order.Sort((a, b) => due[a].CompareTo(due[b]));
-            for (int n = order.Count; n >= 1; n--)
-                if (Rounds(order.GetRange(0, n), order.GetRange(n, order.Count - n), limit, target, elapsed, ref now)) return;
+            if (QuietSkip(periodic, limit, target, now, elapsed)) return;
+            DenseSkip(periodic, limit, target, elapsed, ref now);
         }
 
-        // Dense schedules: while every instant holds exactly one execution of every instance of `dense`, no execution
-        // of the `others` and no expiry, live play runs them in rounds, one instant each, opened at the earliest of the
-        // round's executions. Takes the longest run of such rounds at once (doubling then bisecting); the instant loop
-        // processes what follows. False when not even the first round qualifies.
-        private static bool Rounds(List<Running> dense, List<Running> others, double limit, double target, double elapsed, ref double now)
+        // A safe point g before the event with no due of any instance in [g - TimeResolution(g) - margin, g): every
+        // instant opened before g reaches no further than g, and every due before g opens or joins one. So when live
+        // play's clock first reaches g, each instance has run exactly its executions due before g, however they were
+        // grouped: a closed-form count per instance. False when no such point is found above the clock.
+        private static bool QuietSkip(List<Running> periodic, double limit, double target, double now, double elapsed)
         {
-            double start = now;
-            long room = long.MaxValue;
-            foreach (var x in dense) room = Math.Min(room, (long)MaxCount - x.Count);
-            double other = double.PositiveInfinity;
-            foreach (var y in others) other = Math.Min(other, Due(y, y.Scheduled));
-
-            double Opened(long r)
+            double bound = Math.Min(limit, target);
+            double g = bound - 2 * GameplayEffectsSystem.TimeResolution(bound) - Margin(bound);
+            // No instant opened before g processes the expiry, and every due before g is before the target instant.
+            if (!(g + GameplayEffectsSystem.TimeResolution(g) < limit) || !GameplayEffectsSystem.BeforeTarget(g, target)) return false;
+            for (int attempt = 0; attempt < MaxQuietAttempts; attempt++)
             {
-                double first = double.PositiveInfinity;
-                foreach (var x in dense) first = Math.Min(first, Due(x, x.Scheduled + r));
-                return Math.Max(start, first);
+                double from = g - GameplayEffectsSystem.TimeResolution(g) - Margin(g);
+                if (!(now < from)) return false;
+                double earliest = double.PositiveInfinity;
+                foreach (var x in periodic)
+                {
+                    double d = Due(x, Find(x, k => Due(x, k) < from, elapsed));
+                    if (d < g && d < earliest) earliest = d;
+                }
+                if (double.IsPositiveInfinity(earliest))
+                {
+                    foreach (var x in periodic) Take(x, k => Due(x, k) < g, elapsed);
+                    return true;
+                }
+                // A due in the window: try just below it.
+                g = earliest;
+            }
+            return false;
+        }
+
+        // The tries for a quiet point before the dense skip is tried.
+        private const int MaxQuietAttempts = 32;
+
+        // Dense schedules, where no quiet point exists. From the next instant, at M_1 (the earliest due), the instances
+        // due in it (`lead`) are taken to execute in every one of K instants, the clock of instant k being
+        // M_k = min over lead of its (k-1)-th next due; each other instance (`rest`) is not due in instant 1 and then
+        // executes in an instant exactly when the instant's reach X_k = M_k + TimeResolution(M_k) passes one more of its
+        // dues, so it has run every due up to X_k after instant k (live play's rule, InInstant, for an instance that
+        // gains at most one due per instant). That holds for every k in 1..K when:
+        //  (a) each lead's due is in its instant: due_j(k) - M_k <= TimeResolution;
+        //  (b) with a rest, the clock is the lead's: M_k <= X_(k-1), which every rest due exceeds;
+        //  (c) each rest gains at most one due per instant: X_k - X_(k-1) < its period;
+        //  (d) no expiry is reached and every due is before the target instant: X_K < limit, BeforeTarget(X_K).
+        // The exact dues are linear in k (Deadline rounds them by at most an ulp), so M is concave, due_j - M is convex
+        // and the steps of M shrink: (a) holds over 1..K when it holds at 1 and K, (b) and (c) when they hold at the
+        // first step, each with a margin of a few ulps for the rounding. A K that passes therefore holds over its whole
+        // prefix; the search only commits a K it checked, so it needs no monotone predicate.
+        private static void DenseSkip(List<Running> periodic, double limit, double target, double elapsed, ref double now)
+        {
+            double m1 = double.PositiveInfinity;
+            foreach (var x in periodic) m1 = Math.Min(m1, Due(x, x.Scheduled));
+            // A due before the clock is a backlog at that clock: its instants are processed one by one.
+            if (!(m1 >= now)) return;
+            double x1 = m1 + GameplayEffectsSystem.TimeResolution(m1);
+            var lead = new List<Running>();
+            var rest = new List<Running>();
+            foreach (var x in periodic) (Due(x, x.Scheduled) <= x1 ? lead : rest).Add(x);
+            long room = long.MaxValue;
+            foreach (var x in lead) room = Math.Min(room, (long)MaxCount - x.Count);
+            if (room < 1) return;
+
+            double Clock(long k)
+            {
+                double c = double.PositiveInfinity;
+                foreach (var x in lead) c = Math.Min(c, Due(x, x.Scheduled + k - 1));
+                return c;
             }
 
-            bool Round(long r)
+            bool Valid(long k)
             {
-                double t = Opened(r);
-                double reach = t + GameplayEffectsSystem.TimeResolution(t);
-                if (!(limit > reach) || !(other > reach)) return false;
-                foreach (var x in dense)
+                double mk = Clock(k);
+                double xk = mk + GameplayEffectsSystem.TimeResolution(mk);
+                if (!(xk < limit) || !GameplayEffectsSystem.BeforeTarget(xk, target)) return false;
+                double margin = Margin(Math.Max(Math.Abs(m1), Math.Abs(xk)));
+                double reach = (m1 >= 0 ? GameplayEffectsSystem.TimeResolution(m1)
+                    : mk <= 0 ? GameplayEffectsSystem.TimeResolution(mk) : GameplayEffectsSystem.TimeResolution(0)) - margin;
+                // A lone lead sets the clock of each instant: its due is the clock, with no rounding to allow for.
+                if (lead.Count > 1)
+                    foreach (var x in lead)
+                        if (!(Due(x, x.Scheduled) - m1 <= reach) || !(Due(x, x.Scheduled + k - 1) - mk <= reach)) return false;
+                if (k >= 2 && rest.Count > 0)
                 {
-                    double d = Due(x, x.Scheduled + r);
-                    if (d > reach || !GameplayEffectsSystem.BeforeTarget(d, target)) return false;
+                    double step = Clock(2) - m1;
+                    if (!(step <= reach)) return false;
+                    double window = (step + margin) * (1 + 1e-15) + margin;
+                    foreach (var x in rest)
+                        if (!(window < x.Period - margin)) return false;
                 }
                 return true;
             }
 
-            if (!Round(0)) return false;
-            // Rounds 0 to lo hold; at most `room` rounds fit a count, so the probe stops at round `room`.
-            long lo = 0, hi, step = 1;
+            if (!Valid(1)) return;
+            // lo passed its check; hi failed or is past the room.
+            long lo = 1, hi, span = 1;
             while (true)
             {
-                long probe = step >= room - lo ? room : lo + step;
-                if (!Round(probe)) { hi = probe; break; }
+                long probe = span >= room - lo ? room : lo + span;
+                if (!Valid(probe)) { hi = probe; break; }
                 if (probe == room) throw TooManyExecutions(elapsed);
                 lo = probe;
-                step *= 2;
+                span *= 2;
             }
             while (hi - lo > 1)
             {
                 long mid = lo + (hi - lo) / 2;
-                if (Round(mid)) lo = mid; else hi = mid;
+                if (Valid(mid)) lo = mid; else hi = mid;
             }
-            // Rounds 0 to lo, then the clock of the last one.
-            now = Opened(lo);
-            foreach (var x in dense) Commit(x, x.Scheduled + lo + 1, elapsed);
-            return true;
+            double clock = Clock(lo);
+            double reachK = clock + GameplayEffectsSystem.TimeResolution(clock);
+            foreach (var x in lead) Commit(x, x.Scheduled + lo, elapsed);
+            foreach (var x in rest) Take(x, k => Due(x, k) <= reachK, elapsed);
+            now = clock;
         }
 
-        // The tries for a cut before the instant loop processes one instant of its own.
-        private const int MaxCutAttempts = 16;
+        // A few ulps of a clock: the rounding a Deadline and a comparison of two of them may carry.
+        private static double Margin(double clock)
+        {
+            double a = Math.Abs(clock);
+            if (a == 0 || double.IsInfinity(a) || double.IsNaN(a)) return 8 * double.Epsilon;
+            double next = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(a) + 1);
+            return 8 * (next - a);
+        }
 
-        // Counts the executions of x from its next one while `due` holds of their index (monotone), doubling then
-        // bisecting: bounded whatever the ratio of the period to the clock.
+        // Counts the executions of x from its next one while `due` holds of their index, doubling then bisecting:
+        // bounded whatever the ratio of the period to the clock. Each caller's `due` compares one instance's dues,
+        // which never decrease with the index, against fixed bounds, so it is monotone.
         private static void Take(Running x, Func<long, bool> due, double elapsed) => Commit(x, Find(x, due, elapsed), elapsed);
 
         // The index of x's first execution from its next one for which `due` fails.
