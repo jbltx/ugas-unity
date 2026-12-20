@@ -2230,6 +2230,7 @@ namespace Jbltx.Ugas.Runtime
             if (snapshot.Version > GCSnapshot.CurrentVersion || snapshot.Version < 1)
                 throw new SnapshotRefusedException("unsupported-version", $"Snapshot version {snapshot.Version} is not supported (this runtime reads 1 to {GCSnapshot.CurrentVersion}).");
             EnsureInitialized();
+            ValidateAgainstController(snapshot);
             var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
             ValidateRecordOrder(snapshot);
             var queues = ValidateQueues(snapshot, effectHandles);
@@ -2350,6 +2351,48 @@ namespace Jbltx.Ugas.Runtime
                 // deferred callback drained by EndTx throws, so the restored effects never stay cue-less.
                 try { EndTx(); }
                 finally { if (restored && !DeferRestoreCaptures) _effects.StartRestoredCues(); }
+            }
+        }
+
+        // §14.4.1, the checks that need the GC restored into (CheckDocument makes the rest). Before anything changes:
+        // the document is of this GC (unknown-reference); each set and attribute it lists is one this GC registers
+        // (unknown-reference); each attribute this GC registers has a Base Value (content-mismatch); and each running
+        // record's magnitudes can be evaluated here, at its Level (content-mismatch, §9.4.2).
+        private void ValidateAgainstController(GCSnapshot snapshot)
+        {
+            if (!string.IsNullOrEmpty(snapshot.OwnerActorId) && snapshot.OwnerActorId != name)
+                throw new SnapshotRefusedException("unknown-reference", $"Snapshot is of '{snapshot.OwnerActorId}', not of '{name}' (§14.4.1).");
+            if (snapshot.AttributeSets != null)
+                foreach (var setName in snapshot.AttributeSets)
+                    if (setName == null || !_sets.ContainsKey(setName))
+                        throw new SnapshotRefusedException("unknown-reference", $"Snapshot has Attribute Set '{setName}', which '{name}' does not register (§14.4.1).");
+            var given = new HashSet<RuntimeAttribute>();
+            foreach (var a in snapshot.Attributes)
+            {
+                RuntimeAttribute attr;
+                if (a.Set != null)
+                {
+                    if (!_sets.TryGetValue(a.Set, out var set))
+                        throw new SnapshotRefusedException("unknown-reference", $"Snapshot has Attribute Set '{a.Set}', which '{name}' does not register (§14.4.1).");
+                    attr = null;
+                    foreach (var x in set.Attributes) if (x.Name == a.Name) { attr = x; break; }
+                }
+                else attr = FindAttribute(a.Name);
+                if (attr == null)
+                    throw new SnapshotRefusedException("unknown-reference", $"Snapshot has Attribute '{a.Set}.{a.Name}', which '{name}' does not register (§14.4.1).");
+                given.Add(attr);
+            }
+            foreach (var set in _sets.Values)
+                foreach (var attr in set.Attributes)
+                    if (!given.Contains(attr))
+                        throw new SnapshotRefusedException("content-mismatch", $"Snapshot has no Base Value for '{set.Name}.{attr.Name}', which '{name}' registers (§14.4.1).");
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                var e = r.Effect;
+                if (e == null) continue;
+                foreach (var mod in e.Modifiers)
+                    if (FindAttribute(mod.Attribute) != null && !CanResolveCurve(mod.Magnitude))
+                        throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has a magnitude that cannot be evaluated: curve '{mod.Magnitude.Curve}' (§9.4.2, §14.4.1).");
             }
         }
 
@@ -3134,6 +3177,13 @@ namespace Jbltx.Ugas.Runtime
                 if (e == null) continue;
                 if (e.DurationPolicy == DurationPolicy.Instant || (e.DurationPolicy == DurationPolicy.HasDuration) != r.HasDuration)
                     throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has another DurationPolicy than its effect (§14.4.1).");
+                // §14.3.3: a PeriodicState only on a record of a periodic effect, and on every running one (a waiting
+                // record has no period progress). Null: a record built in code, which does not say.
+                bool waiting = r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0;
+                if (r.HasPeriodicState == true && !e.IsPeriodic)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has a PeriodicState; its effect has no Period (§14.3.3, §14.4.1).");
+                if (r.HasPeriodicState == false && e.IsPeriodic && !waiting)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of periodic effect '{e.EffectName}' has no PeriodicState (§14.3.3, §14.4.1).");
                 if (e.IsPeriodic && !(r.PeriodElapsed >= 0 && r.PeriodElapsed < e.Period.Period))
                     throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has a PeriodElapsed that is not below its Period (§14.4.1).");
                 if (e.ExecutionPolicy == ExecutionPolicy.RunInMerge && !merged.Add(e))

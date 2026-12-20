@@ -616,7 +616,9 @@ namespace Jbltx.Ugas.Scene
             var copy = new GCSnapshot
             {
                 Version = s.Version,
-                OwnerActorId = s.OwnerActorId,
+                // The entry is bound to its controller by InstanceId (§14.6), which is checked against the save.
+                OwnerActorId = gc.name,
+                AttributeSets = s.AttributeSets,
                 CaptureTimestamp = s.CaptureTimestamp,
                 LastGrantHandle = s.LastGrantHandle,
                 LastEffectHandle = s.LastEffectHandle,

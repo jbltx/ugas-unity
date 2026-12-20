@@ -85,6 +85,7 @@ namespace Jbltx.Ugas.Tests.Editor
 
             // Restore onto a fresh controller with the same attribute sets.
             var b = Combatant("B");
+            snapshot.OwnerActorId = b.name; // the save is loaded into another controller, so it names that one (§14.4.1)
             b.RestoreSnapshot(snapshot);
 
             Assert.That(b.GetBaseValue("Health"), Is.EqualTo(70f).Within(1e-4f), "base value restored");

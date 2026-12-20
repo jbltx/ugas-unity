@@ -149,6 +149,7 @@ namespace Jbltx.Ugas.Tests.Editor
             });
 
             var b = NewController();
+            v1.Attributes.AddRange(b.CaptureSnapshot().Attributes); // a Base Value for each registered attribute (§14.4.1)
             var log = new List<string>();
             b.Effects.OnEffectEvent += e => log.Add($"{e.Kind}@{e.DueTime:0.###}");
             b.RestoreSnapshot(v1);

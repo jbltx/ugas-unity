@@ -348,6 +348,7 @@ namespace Jbltx.Ugas.Tests.Editor
             world.Add(restored);
             restored.RegisterEffect(ally.Effects.ActiveEffects[0].Definition);
             ally.RemoveEffect(ally.Effects.ActiveEffects[0].Handle);
+            snap.OwnerActorId = restored.name; // the save is loaded into another controller, so it names that one (§14.4.1)
             restored.RestoreSnapshot(snap);
             Assert.That(restored.GetBaseValue("Health"), Is.EqualTo(140f));
             world.Tick(1f);

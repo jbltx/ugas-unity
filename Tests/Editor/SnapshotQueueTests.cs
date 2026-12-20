@@ -235,7 +235,7 @@ namespace Jbltx.Ugas.Tests.Editor
             float outBefore = source.GetBaseValue("Out");
 
             var gc = WithSet();
-            gc.RestoreSnapshot(new GCSnapshot());
+            gc.RestoreSnapshot(gc.CaptureSnapshot());
             // Remove each queue's restored head once, as soon as it grants its tag.
             var removedHeads = new HashSet<GameplayEffectDefinition>();
             gc.OwnedTags.OnTagChanged += (tag, added) =>

@@ -248,6 +248,7 @@ namespace Jbltx.Ugas.Persistence
                 LastEffectHandle = s.LastEffectHandle,
             };
             copy.Attributes.AddRange(s.Attributes);
+            if (s.AttributeSets != null) copy.AttributeSets = new List<string>(s.AttributeSets);
             foreach (var r in s.ActiveEffects) copy.ActiveEffects.Add(CloneRecord(r));
             copy.GrantedAbilities.AddRange(s.GrantedAbilities);
             copy.OwnedTags.AddRange(s.OwnedTags);
@@ -259,6 +260,9 @@ namespace Jbltx.Ugas.Persistence
         private static ActiveEffectRecord CloneRecord(ActiveEffectRecord r)
         {
             if (r.GrantHandles != null) r.GrantHandles = new List<AbilitySpecHandle>(r.GrantHandles);
+            // A copy is of a checked document, and an advance may start a waiting record: its PeriodicState is the
+            // advance's to write, so the copy no longer states it.
+            r.HasPeriodicState = null;
             return r;
         }
 
