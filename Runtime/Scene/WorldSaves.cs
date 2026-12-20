@@ -401,6 +401,8 @@ namespace Jbltx.Ugas.Scene
                 var gc = created[i];
                 var placement = plan[i].Placement;
                 next.AddInstance(entry.InstanceId, gc, placement, placement == null ? entry.Controller : null, entry.Position.HasValue);
+                // As Load does: a restored controller queries the world's provider unless the host bound another.
+                if (world != null && gc.SpatialProvider == null) gc.SpatialProvider = world.Provider;
                 // Rule 9: the anchor of the entry, and none without a Position, placement or not.
                 if (entry.Position.HasValue) Committed(() => world?.Register(gc));
                 if (placement != null && placement.HasPlayerIndex)

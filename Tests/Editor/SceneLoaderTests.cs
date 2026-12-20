@@ -90,6 +90,50 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Load_StartupAreaEffect_WithGridProvider_FindsItsOwnAnchor()
+        {
+            // A grid provider's index is refreshed when a placement registers, so the query sees it (§17.6).
+            // §18.2 rule 2 / §17.3 rule 8: a placement with a Position is an anchor before any of its startup effects,
+            // the configuration's included, so a configuration startup area effect is made and finds it.
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+
+            var cfg = Config("Bomb", RpgSet());
+            cfg.SetStartupEffects(new List<StartupEffectConfig>
+            {
+                new StartupEffectConfig { Effect = nova, Level = 1 },
+            });
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Field",
+                new List<ScenePlacement>
+                {
+                    new ScenePlacement
+                    {
+                        Controller = cfg, InstanceId = "bomb", Position = Vector3.zero,
+                        AttributeOverrides = new List<AttributeOverride>
+                        {
+                            new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                            new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+                        },
+                    },
+                },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld(new GridSpatialProvider()));
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(loaded.Instance("bomb").GetBaseValue("Health"), Is.EqualTo(90f));
+        }
+
+        [Test]
         public void Load_SpawnsPlacements_AppliesStartupState_ActivatesRegions()
         {
             var rpg = RpgSet();

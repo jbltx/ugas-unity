@@ -340,6 +340,27 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ARestoredControllerQueriesTheWorldsProvider()
+        {
+            // As Load does, a world load binds each restored controller to the world's provider, so area applications
+            // that are made before a save are still made after it is loaded.
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world);
+            var nova = New<GameplayEffectDefinition>();
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-1f) } },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+            Assert.That(scene.Instance("a").ApplyEffectInArea(nova).Made, Is.True);
+
+            var next = Load(scene.CaptureWorld(), scene, clock);
+
+            Assert.That(next.Instance("a").SpatialProvider, Is.SameAs(world.Provider));
+            Assert.That(next.Instance("a").ApplyEffectInArea(nova).Made, Is.True);
+        }
+
+        [Test]
         public void AnAnchoredSpawnedInstanceIsInTheSpatialWorld()
         {
             var clock = new UgasWorld();

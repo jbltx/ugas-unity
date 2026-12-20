@@ -378,6 +378,10 @@ namespace Jbltx.Ugas.Runtime
         public bool OperationInProgress => World.OperationInProgress;
 
         // This system's own share of OperationInProgress: an operation of its own is open or flushing.
+        // Whether a record is still the live instance it was when it carried `serial` (records are pooled and reused).
+        internal bool IsLive(ActiveGameplayEffect a, long serial) =>
+            a != null && a.Serial == serial && (_active.Contains(a) || _pending.Contains(a));
+
         internal bool OwnOperationOpen => _opDepth > 0;
         internal bool Flushing => _flushing;
 

@@ -209,7 +209,9 @@ namespace Jbltx.Ugas.Scene
                     // §18.2 rule 2: only a placement with a Position is a spatial anchor. It is one before any of its
                     // startup effects, the configuration's included, so a startup area effect has its origin and
                     // finds it with the instances created before it (§17.3 rule 8).
-                    if (p.HasPosition) world.Register(gc);
+                    // The index is refreshed too, so a grid provider's queries see the new anchor (§17.6); this
+                    // evaluates no region.
+                    if (p.HasPosition) { world.Register(gc); world.Provider.Rebuild(); }
                     if (gc.SpatialProvider == null) gc.SpatialProvider = world.Provider;
                     // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
                     // Startup state order (§18.2 rule 3): attribute overrides become Base Values inside the §4.3

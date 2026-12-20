@@ -127,6 +127,39 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ApplyEffectInArea_InstanceRemovedByALaterTarget_IsNotReported()
+        {
+            // A later target's subscriber removes an earlier target's new instance and applies another effect there, so its
+            // pooled record now describes that effect: the result must not report it as the area application's instance.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var a = Combatant("a", new Vector3(1, 0, 0), provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var mark = Blast(4f);
+            mark.Populate("Mark", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, null);
+            var other = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(other);
+            other.Populate("Other", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, null);
+            int aHandle = 0;
+            a.Effects.OnEffectEvent += e => { if (e.EffectName == "Mark") aHandle = e.Handle; };
+            b.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName != "Mark" || e.Kind != EffectEventKind.Applied) return;
+                a.RemoveEffect(aHandle);
+                a.ApplyEffect(other);
+            };
+
+            var result = caster.ApplyEffectInArea(mark, 1, caster);
+
+            Assert.That(result.Made, Is.True);
+            Assert.That(result.Targets.Select(t => t.Target.name), Is.EqualTo(new[] { "a", "b" }));
+            Assert.That(result.Targets[0].Instance, Is.Null, "a's Mark instance is gone");
+            Assert.That(result.Targets[1].Instance, Is.Not.Null);
+        }
+
+        [Test]
         public void AreaApplication_NotMade_RaisesNoEvent()
         {
             // §17.3 rule 1: an area application that is not made changes nothing and raises no event.

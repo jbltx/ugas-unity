@@ -1690,6 +1690,7 @@ namespace Jbltx.Ugas.Runtime
             // effects must not observe a set mutated mid-iteration.
             var targets = new List<UgasController>(hits);
             var made = new List<(UgasController, ActiveGameplayEffect)>(targets.Count);
+            var serials = new long[targets.Count];
             // Rule 6: one application per target, in order, each whole before the next, in the instigator's name.
             for (int i = 0; i < targets.Count; i++)
             {
@@ -1697,8 +1698,14 @@ namespace Jbltx.Ugas.Runtime
                 ActiveGameplayEffect one = null;
                 if (t.Exists) t.EnsureInitialized();
                 if (t.Exists && !t._effects.Departed)
-                    one = t.ApplyToOne(effect, level, instigator, setByCaller, out _, null, context);
+                    one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context);
                 made.Add((t, one));
+            }
+            // A later target's subscriber may have removed an earlier instance; its pooled record may now be another effect's.
+            for (int i = 0; i < made.Count; i++)
+            {
+                var (t, one) = made[i];
+                if (one != null && !t._effects.IsLive(one, serials[i])) made[i] = (t, null);
             }
             return made;
         }
