@@ -201,7 +201,7 @@ target is selected nothing is applied, and the task completes either way, so the
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_Jbltx_Ugas_Spatial_SpatialFilter_Jbltx_Ugas_Runtime_UgasController_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,Jbltx.Ugas.Spatial.SpatialFilter,Jbltx.Ugas.Runtime.UgasController,System.Int32,System.Single,System.Int32)">
     <span dir="auto">ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, SpatialFilter, UgasController, int, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -251,7 +251,7 @@ target is selected nothing is applied, and the task completes either way, so the
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Single_System_String_System_String_System_Int32_System_Single_System_Int32_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Single,System.String,System.String,System.Int32,System.Single,System.Int32)">
     <span dir="auto">ApplyEffectToTargetTask(UgasController, ISpatialQueryProvider, GameplayEffectDefinition, float, string, string, int, float, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L44"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Legacy form: one required and one excluded tag, nearest selection, default affiliation.</p>
@@ -303,7 +303,7 @@ target is selected nothing is applied, and the task completes either way, so the
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_LastTarget" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.LastTarget">
     <span dir="auto">LastTarget</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L37"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The controller hit by the most recent execution, or null if none was selected (for inspection/tests).</p>
@@ -321,6 +321,38 @@ target is selected nothing is applied, and the task completes either way, so the
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_SourceAbility_" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_SourceAbility" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility">
+    <span dir="auto">SourceAbility</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L37"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The <code>Name</code> of the ability that runs this task: the <code>SourceAbility</code> of what it applies (§10.8, §9.9).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string SourceAbility { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
   </dl>
 
@@ -371,7 +403,7 @@ target is selected nothing is applied, and the task completes either way, so the
 
   <h3 id="Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_OnActivate" data-uid="Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate">
     <span dir="auto">OnActivate()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L70"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Abilities/TargetedTasks.cs/#L74"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called once on Ready → Active. An instantaneous task does its work and completes here.</p>

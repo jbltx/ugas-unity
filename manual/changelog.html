@@ -100,6 +100,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li>§14.5: <code>OfflineAdvance.Advance</code> returns <code>MissedEvents { Executions, Expirations }</code> in place of the list of
+<code>MissedExecutions</code>. Each <code>MissedExpiration</code> is a record that expired in the gap and whose effect lists
+<code>ExpirationEffects</code>: <code>Owner</code>, <code>Record</code>, <code>At</code> and <code>Effects</code>. The advance applies none of them. The required
+<code>knownEffect</code> is the game data's effect lookup: <code>Effects</code> keeps only the names it has, and a record whose names are
+all unknown is not listed. A null lookup throws <code>ArgumentNullException</code>.</li>
 <li>§14.5: <code>GCSnapshot.CaptureTimestamp</code> is now <code>double?</code> (null: none), and <code>AttributeState</code> has a <code>CurrentValue</code> copy
 that a capture fills. A world capture given no reading writes none on its snapshots instead of <code>0</code>.</li>
 <li>§14.4.1: a restore also refuses a running record after a waiting one, a waiting record with period progress or an
@@ -176,12 +181,25 @@ periodic effect's <code>Execute</code> on application before its <code>Add</code
 <li><code>SceneLoader.Load</code> refuses a scene with two regions of one <code>Name</code> as an authoring error (§18.5).</li>
 <li>Conformance driver (draft.27, draft.28): a <code>state</code> check's <code>has_tags</code>, <code>cues</code> and <code>active_cues</code> entries that
 leave out <code>effect</code> or <code>level</code>, and the effect fields <code>OverflowPolicy</code>, <code>EffectTags</code>, <code>RemoveEffectsWithTags</code> and
-<code>ExpirationEffects</code>. <code>ExpirationEffects</code> (§9.2) are read but not applied, and the offline advance does not return
-<code>Expirations</code> (§14.5): series F, <code>S77</code> and <code>E124</code> are listed in <code>KnownFailures</code>. A configuration grant whose <code>Cost</code>
-or <code>Cooldown</code> lists <code>RemoveEffectsWithTags</code> is not refused yet: <code>E123</code> is listed too.</li>
+<code>ExpirationEffects</code>, and the <code>expirations</code> of a <code>missed</code> check. A <code>destroy</code> entry destroys the controller's
+GameObject, so <code>E55</code>, <code>E57</code> and <code>E124</code> pass. A configuration grant whose <code>Cost</code> or <code>Cooldown</code> lists
+<code>RemoveEffectsWithTags</code> is not refused yet: <code>E123</code> is listed in <code>KnownFailures</code>.</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><p>§9.2: <code>ExpirationEffects</code> are applied. When an instance expires (never on a removal), each listed effect is applied
+to its target in order, once the expiry is complete (the execution due at it, a <code>RunInSequence</code> successor's start),
+with the instance's Level, SetByCaller magnitudes, instigator and source ability, or with no instigator when it had
+none or its instigator no longer exists (read again for each entry). The expiry's tag notifications run before the
+list. An area entry is centred on the target's anchor and is not made with no instigator or no anchor. An instance an
+expiry made (also by an area application) that expires at that same instant applies none of its list; it is marked as
+it is inserted, and a refresh at the cap changes no instance's instigator. A name the target has not registered
+(<code>RegisterEffect</code>) is reported and applies nothing.</p>
+</li>
+<li><p>§9.9, §14.3.2: <code>ActiveGameplayEffect.SourceAbility</code> is the <code>Name</code> of the ability whose Commit or task applied the
+instance. A capture writes it as <code>ActiveEffectRecord.SourceAbility</code> and a restore keeps it. <code>UgasController.HasAnchor</code>
+is false for a loaded-world instance placed or spawned with no anchor until <code>SetAnchor</code> gives it one.</p>
+</li>
 <li><p>§9.6: <code>OverflowPolicy</code> on a Gameplay Effect. At <code>MaxInstances</code>, <code>RefreshDuration</code> makes no instance and moves the
 end of every running instance to the later of its end and now plus the new duration (a <code>Refreshed</code> event), and
 <code>ReplaceOldest</code> makes the new instance, then removes the oldest one. <code>Reject</code> stays the default.</p>

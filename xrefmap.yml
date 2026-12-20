@@ -253,6 +253,15 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.AbilityTaskContext.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Integer, Jbltx.Ugas.Runtime.UgasController, Single)
   nameWithType: AbilityTaskContext.AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float)
   nameWithType.vb: AbilityTaskContext.New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single)
+- uid: Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32,Jbltx.Ugas.Runtime.UgasController,System.Single,System.String)
+  name: AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float, string)
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_
+  commentId: M:Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32,Jbltx.Ugas.Runtime.UgasController,System.Single,System.String)
+  name.vb: New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single, String)
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityTaskContext(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, int, Jbltx.Ugas.Runtime.UgasController, float, string)
+  fullName.vb: Jbltx.Ugas.Abilities.AbilityTaskContext.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Integer, Jbltx.Ugas.Runtime.UgasController, Single, String)
+  nameWithType: AbilityTaskContext.AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float, string)
+  nameWithType.vb: AbilityTaskContext.New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single, String)
 - uid: Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor*
   name: AbilityTaskContext
   href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_
@@ -287,6 +296,12 @@ references:
   commentId: F:Jbltx.Ugas.Abilities.AbilityTaskContext.Provider
   fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.Provider
   nameWithType: AbilityTaskContext.Provider
+- uid: Jbltx.Ugas.Abilities.AbilityTaskContext.SourceAbility
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext_SourceAbility
+  commentId: F:Jbltx.Ugas.Abilities.AbilityTaskContext.SourceAbility
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.SourceAbility
+  nameWithType: AbilityTaskContext.SourceAbility
 - uid: Jbltx.Ugas.Abilities.AbilityTaskContext.Target
   name: Target
   href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext_Target
@@ -420,6 +435,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.OnActivate
   nameWithType: ApplyEffectInRadiusTask.OnActivate
+- uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.SourceAbility
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_SourceAbility
+  commentId: P:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.SourceAbility
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.SourceAbility
+  nameWithType: ApplyEffectInRadiusTask.SourceAbility
+- uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.SourceAbility*
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_SourceAbility_
+  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.SourceAbility
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.SourceAbility
+  nameWithType: ApplyEffectInRadiusTask.SourceAbility
 - uid: Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.ApplyEffectInRadiusTask.html#Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_Type
@@ -471,6 +499,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.OnActivate
   nameWithType: ApplyEffectToOwnerTask.OnActivate
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.SourceAbility
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_SourceAbility
+  commentId: P:Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.SourceAbility
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.SourceAbility
+  nameWithType: ApplyEffectToOwnerTask.SourceAbility
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.SourceAbility*
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_SourceAbility_
+  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.SourceAbility
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.SourceAbility
+  nameWithType: ApplyEffectToOwnerTask.SourceAbility
 - uid: Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.ApplyEffectToOwnerTask.html#Jbltx_Ugas_Abilities_ApplyEffectToOwnerTask_Type
@@ -544,6 +585,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.OnActivate
   nameWithType: ApplyEffectToTargetTask.OnActivate
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_SourceAbility
+  commentId: P:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility
+  nameWithType: ApplyEffectToTargetTask.SourceAbility
+- uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility*
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_SourceAbility_
+  commentId: Overload:Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.SourceAbility
+  nameWithType: ApplyEffectToTargetTask.SourceAbility
 - uid: Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.Type
   name: Type
   href: api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.html#Jbltx_Ugas_Abilities_ApplyEffectToTargetTask_Type
@@ -6737,6 +6791,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.Source
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.Source
   nameWithType: ActiveEffectRecord.Source
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceAbility
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceAbility
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceAbility
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceAbility
+  nameWithType: ActiveEffectRecord.SourceAbility
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceLastValues
   name: SourceLastValues
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues
@@ -6863,6 +6923,24 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.GCSnapshot.Version
   fullName: Jbltx.Ugas.Persistence.GCSnapshot.Version
   nameWithType: GCSnapshot.Version
+- uid: Jbltx.Ugas.Persistence.MissedEvents
+  name: MissedEvents
+  href: api/Jbltx.Ugas.Persistence.MissedEvents.html
+  commentId: T:Jbltx.Ugas.Persistence.MissedEvents
+  fullName: Jbltx.Ugas.Persistence.MissedEvents
+  nameWithType: MissedEvents
+- uid: Jbltx.Ugas.Persistence.MissedEvents.Executions
+  name: Executions
+  href: api/Jbltx.Ugas.Persistence.MissedEvents.html#Jbltx_Ugas_Persistence_MissedEvents_Executions
+  commentId: F:Jbltx.Ugas.Persistence.MissedEvents.Executions
+  fullName: Jbltx.Ugas.Persistence.MissedEvents.Executions
+  nameWithType: MissedEvents.Executions
+- uid: Jbltx.Ugas.Persistence.MissedEvents.Expirations
+  name: Expirations
+  href: api/Jbltx.Ugas.Persistence.MissedEvents.html#Jbltx_Ugas_Persistence_MissedEvents_Expirations
+  commentId: F:Jbltx.Ugas.Persistence.MissedEvents.Expirations
+  fullName: Jbltx.Ugas.Persistence.MissedEvents.Expirations
+  nameWithType: MissedEvents.Expirations
 - uid: Jbltx.Ugas.Persistence.MissedExecutions
   name: MissedExecutions
   href: api/Jbltx.Ugas.Persistence.MissedExecutions.html
@@ -6905,39 +6983,69 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.MissedExecutions.Record
   fullName: Jbltx.Ugas.Persistence.MissedExecutions.Record
   nameWithType: MissedExecutions.Record
+- uid: Jbltx.Ugas.Persistence.MissedExpiration
+  name: MissedExpiration
+  href: api/Jbltx.Ugas.Persistence.MissedExpiration.html
+  commentId: T:Jbltx.Ugas.Persistence.MissedExpiration
+  fullName: Jbltx.Ugas.Persistence.MissedExpiration
+  nameWithType: MissedExpiration
+- uid: Jbltx.Ugas.Persistence.MissedExpiration.At
+  name: At
+  href: api/Jbltx.Ugas.Persistence.MissedExpiration.html#Jbltx_Ugas_Persistence_MissedExpiration_At
+  commentId: F:Jbltx.Ugas.Persistence.MissedExpiration.At
+  fullName: Jbltx.Ugas.Persistence.MissedExpiration.At
+  nameWithType: MissedExpiration.At
+- uid: Jbltx.Ugas.Persistence.MissedExpiration.Effects
+  name: Effects
+  href: api/Jbltx.Ugas.Persistence.MissedExpiration.html#Jbltx_Ugas_Persistence_MissedExpiration_Effects
+  commentId: F:Jbltx.Ugas.Persistence.MissedExpiration.Effects
+  fullName: Jbltx.Ugas.Persistence.MissedExpiration.Effects
+  nameWithType: MissedExpiration.Effects
+- uid: Jbltx.Ugas.Persistence.MissedExpiration.Owner
+  name: Owner
+  href: api/Jbltx.Ugas.Persistence.MissedExpiration.html#Jbltx_Ugas_Persistence_MissedExpiration_Owner
+  commentId: F:Jbltx.Ugas.Persistence.MissedExpiration.Owner
+  fullName: Jbltx.Ugas.Persistence.MissedExpiration.Owner
+  nameWithType: MissedExpiration.Owner
+- uid: Jbltx.Ugas.Persistence.MissedExpiration.Record
+  name: Record
+  href: api/Jbltx.Ugas.Persistence.MissedExpiration.html#Jbltx_Ugas_Persistence_MissedExpiration_Record
+  commentId: F:Jbltx.Ugas.Persistence.MissedExpiration.Record
+  fullName: Jbltx.Ugas.Persistence.MissedExpiration.Record
+  nameWithType: MissedExpiration.Record
 - uid: Jbltx.Ugas.Persistence.OfflineAdvance
   name: OfflineAdvance
   href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html
   commentId: T:Jbltx.Ugas.Persistence.OfflineAdvance
   fullName: Jbltx.Ugas.Persistence.OfflineAdvance
   nameWithType: OfflineAdvance
-- uid: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot,System.Double,System.Nullable{System.Double},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)
-  name: Advance(GCSnapshot, double, double?, out List<MissedExecutions>)
-  href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html#Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_GCSnapshot_System_Double_System_Nullable_System_Double__System_Collections_Generic_List_Jbltx_Ugas_Persistence_MissedExecutions___
-  commentId: M:Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot,System.Double,System.Nullable{System.Double},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)
-  name.vb: Advance(GCSnapshot, Double, Double?, List(Of MissedExecutions))
-  fullName: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot, double, double?, out System.Collections.Generic.List<Jbltx.Ugas.Persistence.MissedExecutions>)
-  fullName.vb: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot, Double, Double?, System.Collections.Generic.List(Of Jbltx.Ugas.Persistence.MissedExecutions))
-  nameWithType: OfflineAdvance.Advance(GCSnapshot, double, double?, out List<MissedExecutions>)
-  nameWithType.vb: OfflineAdvance.Advance(GCSnapshot, Double, Double?, List(Of MissedExecutions))
-- uid: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Scene.SceneDefinition,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)
-  name: Advance(WorldSave, double, double?, SceneDefinition, Func<string, GameplayControllerConfig>, out List<MissedExecutions>)
-  href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html#Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__Jbltx_Ugas_Scene_SceneDefinition_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Collections_Generic_List_Jbltx_Ugas_Persistence_MissedExecutions___
-  commentId: M:Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Scene.SceneDefinition,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)
-  name.vb: Advance(WorldSave, Double, Double?, SceneDefinition, Func(Of String, GameplayControllerConfig), List(Of MissedExecutions))
-  fullName: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, double, double?, Jbltx.Ugas.Scene.SceneDefinition, System.Func<string, Jbltx.Ugas.Definitions.GameplayControllerConfig>, out System.Collections.Generic.List<Jbltx.Ugas.Persistence.MissedExecutions>)
-  fullName.vb: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, Double, Double?, Jbltx.Ugas.Scene.SceneDefinition, System.Func(Of String, Jbltx.Ugas.Definitions.GameplayControllerConfig), System.Collections.Generic.List(Of Jbltx.Ugas.Persistence.MissedExecutions))
-  nameWithType: OfflineAdvance.Advance(WorldSave, double, double?, SceneDefinition, Func<string, GameplayControllerConfig>, out List<MissedExecutions>)
-  nameWithType.vb: OfflineAdvance.Advance(WorldSave, Double, Double?, SceneDefinition, Func(Of String, GameplayControllerConfig), List(Of MissedExecutions))
-- uid: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},System.Func{System.String,Jbltx.Ugas.Scene.SceneDefinition},System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)
-  name: Advance(WorldSave, double, double?, Func<string, SceneDefinition>, Func<string, GameplayControllerConfig>, out List<MissedExecutions>)
-  href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html#Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__System_Func_System_String_Jbltx_Ugas_Scene_SceneDefinition__System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Collections_Generic_List_Jbltx_Ugas_Persistence_MissedExecutions___
-  commentId: M:Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},System.Func{System.String,Jbltx.Ugas.Scene.SceneDefinition},System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)
-  name.vb: Advance(WorldSave, Double, Double?, Func(Of String, SceneDefinition), Func(Of String, GameplayControllerConfig), List(Of MissedExecutions))
-  fullName: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, double, double?, System.Func<string, Jbltx.Ugas.Scene.SceneDefinition>, System.Func<string, Jbltx.Ugas.Definitions.GameplayControllerConfig>, out System.Collections.Generic.List<Jbltx.Ugas.Persistence.MissedExecutions>)
-  fullName.vb: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, Double, Double?, System.Func(Of String, Jbltx.Ugas.Scene.SceneDefinition), System.Func(Of String, Jbltx.Ugas.Definitions.GameplayControllerConfig), System.Collections.Generic.List(Of Jbltx.Ugas.Persistence.MissedExecutions))
-  nameWithType: OfflineAdvance.Advance(WorldSave, double, double?, Func<string, SceneDefinition>, Func<string, GameplayControllerConfig>, out List<MissedExecutions>)
-  nameWithType.vb: OfflineAdvance.Advance(WorldSave, Double, Double?, Func(Of String, SceneDefinition), Func(Of String, GameplayControllerConfig), List(Of MissedExecutions))
+- uid: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})
+  name: Advance(GCSnapshot, double, double?, out MissedEvents, Func<string, bool>)
+  href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html#Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_GCSnapshot_System_Double_System_Nullable_System_Double__Jbltx_Ugas_Persistence_MissedEvents__System_Func_System_String_System_Boolean__
+  commentId: M:Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})
+  name.vb: Advance(GCSnapshot, Double, Double?, MissedEvents, Func(Of String, Boolean))
+  fullName: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot, double, double?, out Jbltx.Ugas.Persistence.MissedEvents, System.Func<string, bool>)
+  fullName.vb: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot, Double, Double?, Jbltx.Ugas.Persistence.MissedEvents, System.Func(Of String, Boolean))
+  nameWithType: OfflineAdvance.Advance(GCSnapshot, double, double?, out MissedEvents, Func<string, bool>)
+  nameWithType.vb: OfflineAdvance.Advance(GCSnapshot, Double, Double?, MissedEvents, Func(Of String, Boolean))
+- uid: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Scene.SceneDefinition,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})
+  name: Advance(WorldSave, double, double?, SceneDefinition, Func<string, GameplayControllerConfig>, out MissedEvents, Func<string, bool>)
+  href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html#Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__Jbltx_Ugas_Scene_SceneDefinition_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__Jbltx_Ugas_Persistence_MissedEvents__System_Func_System_String_System_Boolean__
+  commentId: M:Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Scene.SceneDefinition,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})
+  name.vb: Advance(WorldSave, Double, Double?, SceneDefinition, Func(Of String, GameplayControllerConfig), MissedEvents, Func(Of String, Boolean))
+  fullName: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, double, double?, Jbltx.Ugas.Scene.SceneDefinition, System.Func<string, Jbltx.Ugas.Definitions.GameplayControllerConfig>, out Jbltx.Ugas.Persistence.MissedEvents, System.Func<string, bool>)
+  fullName.vb: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, Double, Double?, Jbltx.Ugas.Scene.SceneDefinition, System.Func(Of String, Jbltx.Ugas.Definitions.GameplayControllerConfig), Jbltx.Ugas.Persistence.MissedEvents, System.Func(Of String, Boolean))
+  nameWithType: OfflineAdvance.Advance(WorldSave, double, double?, SceneDefinition, Func<string, GameplayControllerConfig>, out MissedEvents, Func<string, bool>)
+  nameWithType.vb: OfflineAdvance.Advance(WorldSave, Double, Double?, SceneDefinition, Func(Of String, GameplayControllerConfig), MissedEvents, Func(Of String, Boolean))
+- uid: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},System.Func{System.String,Jbltx.Ugas.Scene.SceneDefinition},System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})
+  name: Advance(WorldSave, double, double?, Func<string, SceneDefinition>, Func<string, GameplayControllerConfig>, out MissedEvents, Func<string, bool>)
+  href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html#Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__System_Func_System_String_Jbltx_Ugas_Scene_SceneDefinition__System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__Jbltx_Ugas_Persistence_MissedEvents__System_Func_System_String_System_Boolean__
+  commentId: M:Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},System.Func{System.String,Jbltx.Ugas.Scene.SceneDefinition},System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})
+  name.vb: Advance(WorldSave, Double, Double?, Func(Of String, SceneDefinition), Func(Of String, GameplayControllerConfig), MissedEvents, Func(Of String, Boolean))
+  fullName: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, double, double?, System.Func<string, Jbltx.Ugas.Scene.SceneDefinition>, System.Func<string, Jbltx.Ugas.Definitions.GameplayControllerConfig>, out Jbltx.Ugas.Persistence.MissedEvents, System.Func<string, bool>)
+  fullName.vb: Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave, Double, Double?, System.Func(Of String, Jbltx.Ugas.Scene.SceneDefinition), System.Func(Of String, Jbltx.Ugas.Definitions.GameplayControllerConfig), Jbltx.Ugas.Persistence.MissedEvents, System.Func(Of String, Boolean))
+  nameWithType: OfflineAdvance.Advance(WorldSave, double, double?, Func<string, SceneDefinition>, Func<string, GameplayControllerConfig>, out MissedEvents, Func<string, bool>)
+  nameWithType.vb: OfflineAdvance.Advance(WorldSave, Double, Double?, Func(Of String, SceneDefinition), Func(Of String, GameplayControllerConfig), MissedEvents, Func(Of String, Boolean))
 - uid: Jbltx.Ugas.Persistence.OfflineAdvance.Advance*
   name: Advance
   href: api/Jbltx.Ugas.Persistence.OfflineAdvance.html#Jbltx_Ugas_Persistence_OfflineAdvance_Advance_
@@ -8989,6 +9097,19 @@ references:
   commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.Source
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Source
   nameWithType: ActiveGameplayEffect.Source
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceAbility
+  commentId: P:Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility
+  nameWithType: ActiveGameplayEffect.SourceAbility
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility*
+  name: SourceAbility
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceAbility_
+  commentId: Overload:Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility
+  nameWithType: ActiveGameplayEffect.SourceAbility
 - uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(System.Int32,System.Single@)
   name: TryGetCaptured(int, out float)
   href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_System_Int32_System_Single__
@@ -11077,6 +11198,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.GrantedAbilities
   nameWithType: UgasController.GrantedAbilities
+- uid: Jbltx.Ugas.Runtime.UgasController.HasAnchor
+  name: HasAnchor
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_HasAnchor
+  commentId: P:Jbltx.Ugas.Runtime.UgasController.HasAnchor
+  fullName: Jbltx.Ugas.Runtime.UgasController.HasAnchor
+  nameWithType: UgasController.HasAnchor
+- uid: Jbltx.Ugas.Runtime.UgasController.HasAnchor*
+  name: HasAnchor
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_HasAnchor_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.HasAnchor
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.HasAnchor
+  nameWithType: UgasController.HasAnchor
 - uid: Jbltx.Ugas.Runtime.UgasController.InputState
   name: InputState
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_InputState

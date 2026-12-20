@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class OfflineAdvance | UGAS for Unity ">
       
-      <meta name="description" content="Offline duration advancement (SPEC &#167;14.5): advances a saved document by the time that passed between the save and the load, before the load. The advanced document is what a capture would write of a world loaded from the document and run for elapsed with no call from the host, except that no periodic execution is performed: each is listed instead. Base Values, ExecutionCount and every Stream stay as saved, and no event is emitted.">
+      <meta name="description" content="Offline duration advancement (SPEC &#167;14.5): advances a saved document by the time that passed between the save and the load, before the load. The advanced document is what a capture would write of a world loaded from the document and run for elapsed with no call from the host, except that no periodic execution is performed: each is listed instead, and no expiration effect (&#167;9.2) is applied: each is listed too. Base Values, ExecutionCount and every Stream stay as saved, and no event is emitted.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Persistence_OfflineAdvance" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance" class="text-break">
     <span dir="auto">Class OfflineAdvance</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -108,7 +108,7 @@
   <div class="markdown summary"><p>Offline duration advancement (SPEC §14.5): advances a saved document by the time that passed between the save and
 the load, before the load. The advanced document is what a capture would write of a world loaded from the document
 and run for <code>elapsed</code> with no call from the host, except that no periodic execution is performed: each is
-listed instead. Base Values, <code>ExecutionCount</code> and every <code>Stream</code> stay as saved, and no event is emitted.</p>
+listed instead, and no expiration effect (§9.2) is applied: each is listed too. Base Values, <code>ExecutionCount</code> and every <code>Stream</code> stay as saved, and no event is emitted.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -171,9 +171,9 @@ any time; the document it is given is not changed.</p>
 
   <a id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_GCSnapshot_System_Double_System_Nullable_System_Double__System_Collections_Generic_List_Jbltx_Ugas_Persistence_MissedExecutions___" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot,System.Double,System.Nullable{System.Double},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)">
-    <span dir="auto">Advance(GCSnapshot, double, double?, out List&lt;MissedExecutions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_GCSnapshot_System_Double_System_Nullable_System_Double__Jbltx_Ugas_Persistence_MissedEvents__System_Func_System_String_System_Boolean__" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.GCSnapshot,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})">
+    <span dir="auto">Advance(GCSnapshot, double, double?, out MissedEvents, Func&lt;string, bool&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L95"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Advances a lone snapshot by <code class="paramref">elapsed</code> tick-time units (§14.5 <code>AdvanceOfflineTime</code>).</p>
@@ -181,7 +181,7 @@ any time; the document it is given is not changed.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static GCSnapshot Advance(GCSnapshot snapshot, double elapsed, double? timestamp, out List&lt;MissedExecutions&gt; missed)</code></pre>
+    <pre><code class="lang-csharp hljs">public static GCSnapshot Advance(GCSnapshot snapshot, double elapsed, double? timestamp, out MissedEvents missed, Func&lt;string, bool&gt; knownEffect)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -196,8 +196,14 @@ any time; the document it is given is not changed.</p>
     <dd><p>The title's clock reading for the advanced document, written as its
 <code>CaptureTimestamp</code>; null removes it. An advance by 0 leaves it as saved.</p>
 </dd>
-    <dt><code>missed</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Persistence.MissedExecutions.html">MissedExecutions</a>&gt;</dt>
-    <dd><p>The executions of the gap, one entry per instance, in the order the instances became active.</p>
+    <dt><code>missed</code> <a class="xref" href="Jbltx.Ugas.Persistence.MissedEvents.html">MissedEvents</a></dt>
+    <dd><p>The executions of the gap, one entry per instance, in the order the instances became active, and
+the expiries whose <code>ExpirationEffects</code> were not applied, in the order they were processed.</p>
+</dd>
+    <dt><code>knownEffect</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd><p>Whether the game data has an effect of a name, for the <code>Effects</code> of each
+<a class="xref" href="Jbltx.Ugas.Persistence.MissedExpiration.html">MissedExpiration</a> (§14.5): the game data's lookup, the one that gives each record its effect. A listed
+name it does not have is left out, and a record whose names are all unknown is not listed. Required.</p>
 </dd>
   </dl>
 
@@ -232,9 +238,9 @@ owner, the attributes that GC registers and the regions of its world are not che
 
   <a id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__Jbltx_Ugas_Scene_SceneDefinition_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Collections_Generic_List_Jbltx_Ugas_Persistence_MissedExecutions___" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Scene.SceneDefinition,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)">
-    <span dir="auto">Advance(WorldSave, double, double?, SceneDefinition, Func&lt;string, GameplayControllerConfig&gt;, out List&lt;MissedExecutions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__Jbltx_Ugas_Scene_SceneDefinition_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__Jbltx_Ugas_Persistence_MissedEvents__System_Func_System_String_System_Boolean__" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},Jbltx.Ugas.Scene.SceneDefinition,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})">
+    <span dir="auto">Advance(WorldSave, double, double?, SceneDefinition, Func&lt;string, GameplayControllerConfig&gt;, out MissedEvents, Func&lt;string, bool&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L126"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Advances a world save by <code class="paramref">elapsed</code> tick-time units, as one document (§14.5, §14.6 rule 4): the
@@ -243,7 +249,7 @@ records that start in the gap rank across every controller as they would have li
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, SceneDefinition scene, Func&lt;string, GameplayControllerConfig&gt; configurations, out List&lt;MissedExecutions&gt; missed)</code></pre>
+    <pre><code class="lang-csharp hljs">public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, SceneDefinition scene, Func&lt;string, GameplayControllerConfig&gt; configurations, out MissedEvents missed, Func&lt;string, bool&gt; knownEffect)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -263,8 +269,12 @@ records that start in the gap rank across every controller as they would have li
     <dt><code>configurations</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html">GameplayControllerConfig</a>&gt;</dt>
     <dd><p>The controller configuration of a <code>Name</code>, or null when the data has none.</p>
 </dd>
-    <dt><code>missed</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Persistence.MissedExecutions.html">MissedExecutions</a>&gt;</dt>
-    <dd><p>The executions of the gap, one list for the save, in the order the instances became active.</p>
+    <dt><code>missed</code> <a class="xref" href="Jbltx.Ugas.Persistence.MissedEvents.html">MissedEvents</a></dt>
+    <dd><p>The executions and the expirations of the gap, each one list for the save.</p>
+</dd>
+    <dt><code>knownEffect</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd><p>Whether the game data has an effect of a name: the lookup that gives each record its
+effect. A listed name it does not have is left out (§14.5).</p>
 </dd>
   </dl>
 
@@ -301,9 +311,9 @@ caller error, with no reason of §14.4.1.</p>
 
   <a id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance*" data-overload></a>
 
-  <h3 id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__System_Func_System_String_Jbltx_Ugas_Scene_SceneDefinition__System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Collections_Generic_List_Jbltx_Ugas_Persistence_MissedExecutions___" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},System.Func{System.String,Jbltx.Ugas.Scene.SceneDefinition},System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Collections.Generic.List{Jbltx.Ugas.Persistence.MissedExecutions}@)">
-    <span dir="auto">Advance(WorldSave, double, double?, Func&lt;string, SceneDefinition&gt;, Func&lt;string, GameplayControllerConfig&gt;, out List&lt;MissedExecutions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Jbltx_Ugas_Persistence_OfflineAdvance_Advance_Jbltx_Ugas_Persistence_WorldSave_System_Double_System_Nullable_System_Double__System_Func_System_String_Jbltx_Ugas_Scene_SceneDefinition__System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__Jbltx_Ugas_Persistence_MissedEvents__System_Func_System_String_System_Boolean__" data-uid="Jbltx.Ugas.Persistence.OfflineAdvance.Advance(Jbltx.Ugas.Persistence.WorldSave,System.Double,System.Nullable{System.Double},System.Func{System.String,Jbltx.Ugas.Scene.SceneDefinition},System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},Jbltx.Ugas.Persistence.MissedEvents@,System.Func{System.String,System.Boolean})">
+    <span dir="auto">Advance(WorldSave, double, double?, Func&lt;string, SceneDefinition&gt;, Func&lt;string, GameplayControllerConfig&gt;, out MissedEvents, Func&lt;string, bool&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L141"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Advances a world save (§14.5), its scene found by the <a class="xref" href="Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_Scene">Scene</a> it names.</p>
@@ -311,7 +321,7 @@ caller error, with no reason of §14.4.1.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, Func&lt;string, SceneDefinition&gt; scenes, Func&lt;string, GameplayControllerConfig&gt; configurations, out List&lt;MissedExecutions&gt; missed)</code></pre>
+    <pre><code class="lang-csharp hljs">public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, Func&lt;string, SceneDefinition&gt; scenes, Func&lt;string, GameplayControllerConfig&gt; configurations, out MissedEvents missed, Func&lt;string, bool&gt; knownEffect)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -328,7 +338,9 @@ caller error, with no reason of §14.4.1.</p>
 </dd>
     <dt><code>configurations</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html">GameplayControllerConfig</a>&gt;</dt>
     <dd></dd>
-    <dt><code>missed</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Persistence.MissedExecutions.html">MissedExecutions</a>&gt;</dt>
+    <dt><code>missed</code> <a class="xref" href="Jbltx.Ugas.Persistence.MissedEvents.html">MissedEvents</a></dt>
+    <dd></dd>
+    <dt><code>knownEffect</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd></dd>
   </dl>
 
@@ -352,7 +364,7 @@ caller error, with no reason of §14.4.1.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L46" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/OfflineAdvance.cs/#L75" class="edit-link">Edit this page</a>
         </div>
 
 

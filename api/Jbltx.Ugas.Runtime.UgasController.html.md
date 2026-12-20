@@ -121,6 +121,20 @@ public IReadOnlyList<GameplayAbility> GrantedAbilities { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[GameplayAbility](Jbltx.Ugas.Runtime.GameplayAbility.md)\>
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_HasAnchor"></a> HasAnchor
+
+Whether this GC has an anchor (§17.1): true unless it is an instance of a loaded world placed with no position
+and given none since (§14.6 rule 9). An area application made to a GC without one, with no supplied origin, is
+not made (§17.3 "Origin and direction").
+
+```csharp
+public bool HasAnchor { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_InputState"></a> InputState
 
 The current input-action state for latent input tasks (§10.3 WaitInputRelease). Auto-wired by

@@ -273,6 +273,20 @@ public double NextExecutionAt { get; }
 
  [double](https://learn.microsoft.com/dotnet/api/system.double)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceAbility"></a> SourceAbility
+
+§9.9 <code>EffectContext.SourceAbility</code>: the <code>Name</code> of the ability whose Commit or task applied this
+instance (§8.4, §10.8), or the expired instance's for one an expiry applied (§9.2); null when none did. After a
+<code>RunInMerge</code> re-application it is the latest application's (§9.6, §14.3.2).
+
+```csharp
+public string SourceAbility { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_"></a> Capture\(int, int, float\)

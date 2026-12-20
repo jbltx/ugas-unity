@@ -94,6 +94,18 @@ public IReadOnlyList<UgasController> LastAffected { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[UgasController](Jbltx.Ugas.Runtime.UgasController.md)\>
 
+### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_SourceAbility"></a> SourceAbility
+
+The <code>Name</code> of the ability that runs this task: the <code>SourceAbility</code> of what it applies (§10.8, §9.9).
+
+```csharp
+public string SourceAbility { get; set; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Abilities_ApplyEffectInRadiusTask_Type"></a> Type
 
 Task type identifier (matches the schema <code>Type</code>).

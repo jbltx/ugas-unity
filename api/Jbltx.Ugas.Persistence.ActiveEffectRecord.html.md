@@ -244,6 +244,18 @@ public IUgasRuntime Source
 
  [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceAbility"></a> SourceAbility
+
+§14.3.2 <code>SourceAbility</code>: the <code>Name</code> of the ability that applied the instance; null when none did.
+
+```csharp
+public string SourceAbility
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues"></a> SourceLastValues
 
 §14.3.2 <code>SourceLastValues</code>: for each Attribute the effect reads from its instigator by a late

@@ -46,6 +46,26 @@ public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provi
 
 `abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float, string\)
+
+```csharp
+public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level, UgasController target, float abilityMaxRange, string sourceAbility)
+```
+
+#### Parameters
+
+`instigator` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`sourceAbility` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ## Fields
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityMaxRange"></a> AbilityMaxRange
@@ -89,6 +109,18 @@ public readonly ISpatialQueryProvider Provider
 #### Field Value
 
  [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_SourceAbility"></a> SourceAbility
+
+The <code>Name</code> of the ability whose tasks these are: the <code>SourceAbility</code> of what they apply (§10.8, §9.9).
+
+```csharp
+public readonly string SourceAbility
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Target"></a> Target
 

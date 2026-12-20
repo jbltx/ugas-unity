@@ -112,11 +112,25 @@ own executions is guaranteed to stay coincident after a restore: capture writes 
 may separate or change order by up to the instant tolerance.</p>
 <p><code>OfflineAdvance.Advance</code> advances a saved snapshot, or a world save as one document, by the time that passed
 offline, before the load (§14.5). Records expire and waiting records start as they would have live, and the
-scheduled executions of the gap are returned as <code>MissedExecutions</code>. The runtime performs none of them: Base
-Values, <code>ExecutionCount</code> and streams stay as saved. A title that wants their effect computes its own reward from
-the list, or performs the executions after the load. The advance compares times as live play does: a time at
+scheduled executions of the gap are returned as <code>MissedEvents.Executions</code>. The records that expire in the gap and
+whose effect lists <code>ExpirationEffects</code> (§9.2) are returned as <code>MissedEvents.Expirations</code>: each <code>MissedExpiration</code>
+has its <code>Owner</code>, the <code>Record</code> as saved, <code>At</code> (the tick time of the expiry after the capture) and <code>Effects</code>, the
+listed names the game data has, in order. <code>knownEffect</code> is required: it is the game data's effect lookup, the one that
+gives each record its effect. A name it does not have is left out, and a record whose names are all unknown is not listed.
+The runtime performs none of them: Base Values, <code>ExecutionCount</code> and streams stay as saved, and no expiration
+effect is applied. A title that wants their effect computes its own reward from the lists, or performs them after
+the load: the executions first, then each expiration's <code>Effects</code> in order with <code>ApplyEffect</code> on the GC <code>Owner</code> names,
+at the <code>Level</code> and with the <code>SetByCallerMagnitudes</code> of its <code>Record</code>, and with the instigator its record names when
+that GC exists. The advance compares times as live play does: a time at
 offset <code>t</code> into the gap is compared at the resolution above for a clock of <code>t</code> in a lone snapshot and <code>Time + t</code> in
 a world save.</p>
+<p>In live play an expiry applies its effect's <code>ExpirationEffects</code> (§9.2) after the expiry is complete: the execution due
+at it has fired, the instance is gone with its tags and cues, and a <code>RunInSequence</code> successor has started. Each name is
+resolved on the target with <code>ResolveEffect</code>, so the listed effects must be registered with <code>RegisterEffect</code>. Each is
+applied with the instance's Level, SetByCaller magnitudes, instigator and <code>SourceAbility</code>. An area entry is centred on
+the target's anchor; it is not made when the instance has no instigator or the target has no anchor. An instance
+that an expiry applied and that expires at that same instant applies none of its own list. That mark is not saved: a
+snapshot restores it as an ordinary instance. This runtime is the authority (§13.7) and makes these applications itself.</p>
 
 </article>
 
