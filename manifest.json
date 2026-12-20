@@ -185,6 +185,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Abilities.WaitAnyTask.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Abilities.WaitAnyTask.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Abilities.WaitAnyTask",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.WaitAnyTask.yml\" sourcestartlinenumber=\"1\">Waits on alternatives (SPEC §10.7 Concurrency, §10.8 <code>WaitAny</code>): activates its children in declaration\norder, completes when the first one completes and cancels the others. A child that completes during its own\nactivation completes the task at once, and the children after it are not activated. Children that complete\nin the same tick are taken in declaration order. Cancelling the task cancels every child still waiting.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Abilities.WaitDelayTask.yml",
       "output": {
         ".html": {

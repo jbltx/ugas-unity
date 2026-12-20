@@ -889,6 +889,99 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Abilities.TargetSelection.WithinRange
   nameWithType: TargetSelection.WithinRange
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask
+  name: WaitAnyTask
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html
+  commentId: T:Jbltx.Ugas.Abilities.WaitAnyTask
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask
+  nameWithType: WaitAnyTask
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.#ctor(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Abilities.IAbilityTask},System.Single,System.Int32)
+  name: WaitAnyTask(IReadOnlyList<IAbilityTask>, float, int)
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask__ctor_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Abilities_IAbilityTask__System_Single_System_Int32_
+  commentId: M:Jbltx.Ugas.Abilities.WaitAnyTask.#ctor(System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Abilities.IAbilityTask},System.Single,System.Int32)
+  name.vb: New(IReadOnlyList(Of IAbilityTask), Single, Integer)
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.WaitAnyTask(System.Collections.Generic.IReadOnlyList<Jbltx.Ugas.Abilities.IAbilityTask>, float, int)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitAnyTask.New(System.Collections.Generic.IReadOnlyList(Of Jbltx.Ugas.Abilities.IAbilityTask), Single, Integer)
+  nameWithType: WaitAnyTask.WaitAnyTask(IReadOnlyList<IAbilityTask>, float, int)
+  nameWithType.vb: WaitAnyTask.New(IReadOnlyList(Of IAbilityTask), Single, Integer)
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.#ctor*
+  name: WaitAnyTask
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask__ctor_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitAnyTask.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.WaitAnyTask
+  fullName.vb: Jbltx.Ugas.Abilities.WaitAnyTask.New
+  nameWithType: WaitAnyTask.WaitAnyTask
+  nameWithType.vb: WaitAnyTask.New
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.Children
+  name: Children
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_Children
+  commentId: P:Jbltx.Ugas.Abilities.WaitAnyTask.Children
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.Children
+  nameWithType: WaitAnyTask.Children
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.Children*
+  name: Children
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_Children_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitAnyTask.Children
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.Children
+  nameWithType: WaitAnyTask.Children
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.OnActivate
+  name: OnActivate()
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_OnActivate
+  commentId: M:Jbltx.Ugas.Abilities.WaitAnyTask.OnActivate
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.OnActivate()
+  nameWithType: WaitAnyTask.OnActivate()
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.OnActivate*
+  name: OnActivate
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_OnActivate_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitAnyTask.OnActivate
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.OnActivate
+  nameWithType: WaitAnyTask.OnActivate
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.OnCancel
+  name: OnCancel()
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_OnCancel
+  commentId: M:Jbltx.Ugas.Abilities.WaitAnyTask.OnCancel
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.OnCancel()
+  nameWithType: WaitAnyTask.OnCancel()
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.OnCancel*
+  name: OnCancel
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_OnCancel_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitAnyTask.OnCancel
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.OnCancel
+  nameWithType: WaitAnyTask.OnCancel
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.OnTick(System.Single)
+  name: OnTick(float)
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_OnTick_System_Single_
+  commentId: M:Jbltx.Ugas.Abilities.WaitAnyTask.OnTick(System.Single)
+  name.vb: OnTick(Single)
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.OnTick(float)
+  fullName.vb: Jbltx.Ugas.Abilities.WaitAnyTask.OnTick(Single)
+  nameWithType: WaitAnyTask.OnTick(float)
+  nameWithType.vb: WaitAnyTask.OnTick(Single)
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.OnTick*
+  name: OnTick
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_OnTick_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitAnyTask.OnTick
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.OnTick
+  nameWithType: WaitAnyTask.OnTick
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.Type
+  name: Type
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_Type
+  commentId: P:Jbltx.Ugas.Abilities.WaitAnyTask.Type
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.Type
+  nameWithType: WaitAnyTask.Type
+- uid: Jbltx.Ugas.Abilities.WaitAnyTask.Type*
+  name: Type
+  href: api/Jbltx.Ugas.Abilities.WaitAnyTask.html#Jbltx_Ugas_Abilities_WaitAnyTask_Type_
+  commentId: Overload:Jbltx.Ugas.Abilities.WaitAnyTask.Type
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Abilities.WaitAnyTask.Type
+  nameWithType: WaitAnyTask.Type
 - uid: Jbltx.Ugas.Abilities.WaitDelayTask
   name: WaitDelayTask
   href: api/Jbltx.Ugas.Abilities.WaitDelayTask.html
@@ -1439,6 +1532,38 @@ references:
   commentId: T:Jbltx.Ugas.Definitions.AbilityTaskDefinition
   fullName: Jbltx.Ugas.Definitions.AbilityTaskDefinition
   nameWithType: AbilityTaskDefinition
+- uid: Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks(System.String)
+  name: DecodeTasks(string)
+  href: api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.html#Jbltx_Ugas_Definitions_AbilityTaskDefinition_DecodeTasks_System_String_
+  commentId: M:Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks(System.String)
+  name.vb: DecodeTasks(String)
+  fullName: Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks(string)
+  fullName.vb: Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks(String)
+  nameWithType: AbilityTaskDefinition.DecodeTasks(string)
+  nameWithType.vb: AbilityTaskDefinition.DecodeTasks(String)
+- uid: Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks*
+  name: DecodeTasks
+  href: api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.html#Jbltx_Ugas_Definitions_AbilityTaskDefinition_DecodeTasks_
+  commentId: Overload:Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks
+  nameWithType: AbilityTaskDefinition.DecodeTasks
+- uid: Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks(System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.AbilityTaskDefinition})
+  name: EncodeTasks(IEnumerable<AbilityTaskDefinition>)
+  href: api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.html#Jbltx_Ugas_Definitions_AbilityTaskDefinition_EncodeTasks_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_AbilityTaskDefinition__
+  commentId: M:Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks(System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.AbilityTaskDefinition})
+  name.vb: EncodeTasks(IEnumerable(Of AbilityTaskDefinition))
+  fullName: Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks(System.Collections.Generic.IEnumerable<Jbltx.Ugas.Definitions.AbilityTaskDefinition>)
+  fullName.vb: Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks(System.Collections.Generic.IEnumerable(Of Jbltx.Ugas.Definitions.AbilityTaskDefinition))
+  nameWithType: AbilityTaskDefinition.EncodeTasks(IEnumerable<AbilityTaskDefinition>)
+  nameWithType.vb: AbilityTaskDefinition.EncodeTasks(IEnumerable(Of AbilityTaskDefinition))
+- uid: Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks*
+  name: EncodeTasks
+  href: api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.html#Jbltx_Ugas_Definitions_AbilityTaskDefinition_EncodeTasks_
+  commentId: Overload:Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks
+  nameWithType: AbilityTaskDefinition.EncodeTasks
 - uid: Jbltx.Ugas.Definitions.AbilityTaskDefinition.Params
   name: Params
   href: api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.html#Jbltx_Ugas_Definitions_AbilityTaskDefinition_Params

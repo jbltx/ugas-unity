@@ -22,6 +22,7 @@ public abstract class AbilityTaskBase : IAbilityTask
 [ApplyEffectToTargetTask](Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.md), 
 [NoOpTask](Jbltx.Ugas.Abilities.NoOpTask.md), 
 [RemoveEffectFromOwnerTask](Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.md), 
+[WaitAnyTask](Jbltx.Ugas.Abilities.WaitAnyTask.md), 
 [WaitDelayTask](Jbltx.Ugas.Abilities.WaitDelayTask.md), 
 [WaitInputReleaseTask](Jbltx.Ugas.Abilities.WaitInputReleaseTask.md), 
 [WaitTagTaskBase](Jbltx.Ugas.Abilities.WaitTagTaskBase.md)

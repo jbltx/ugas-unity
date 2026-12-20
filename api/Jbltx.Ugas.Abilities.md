@@ -53,6 +53,13 @@ Instantaneous: it completes during its own activation (§10.7 rule 2).
 
 Anchor and range tests shared by §8.3 check 8 and §10.8 target selection.
 
+ [WaitAnyTask](Jbltx.Ugas.Abilities.WaitAnyTask.md)
+
+Waits on alternatives (SPEC §10.7 Concurrency, §10.8 <code>WaitAny</code>): activates its children in declaration
+order, completes when the first one completes and cancels the others. A child that completes during its own
+activation completes the task at once, and the children after it are not activated. Children that complete
+in the same tick are taken in declaration order. Cancelling the task cancels every child still waiting.
+
  [WaitDelayTask](Jbltx.Ugas.Abilities.WaitDelayTask.md)
 
 A latent task that waits a fixed duration, then completes (SPEC §10.8) — the canonical cast-time /

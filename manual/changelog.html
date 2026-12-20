@@ -238,6 +238,12 @@ GameObject, so <code>E55</code>, <code>E57</code> and <code>E124</code> pass. A 
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><p>§10.7, §10.8: the <code>WaitAny</code> task (<code>WaitAnyTask</code>). It activates its <code>Params.Tasks</code> children in declaration order,
+completes when the first one completes and cancels the others; a child that completes during its own activation
+leaves the later ones unactivated, and children that complete in one tick are taken in declaration order. Cancelling
+the ability cancels every child. The importer reads nested children, kept in the <code>Tasks</code> param as encoded by
+<code>AbilityTaskDefinition.EncodeTasks</code> (<code>DecodeTasks</code> reads them back). Engine scenario E38 passes.</p>
+</li>
 <li><p>§9.2: <code>ExpirationEffects</code> are applied. When an instance expires (never on a removal), each listed effect is applied
 to its target in order, once the expiry is complete (the execution due at it, a <code>RunInSequence</code> successor's start),
 with the instance's Level, SetByCaller magnitudes, instigator and source ability, or with no instigator when it had

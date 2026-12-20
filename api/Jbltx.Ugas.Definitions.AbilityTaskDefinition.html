@@ -275,6 +275,85 @@ public string Type</code></pre>
 
 
 
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Jbltx_Ugas_Definitions_AbilityTaskDefinition_DecodeTasks_" data-uid="Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_AbilityTaskDefinition_DecodeTasks_System_String_" data-uid="Jbltx.Ugas.Definitions.AbilityTaskDefinition.DecodeTasks(System.String)">
+    <span dir="auto">DecodeTasks(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/GameplayAbilityDefinition.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Decodes a value written by <a class="xref" href="Jbltx.Ugas.Definitions.AbilityTaskDefinition.html#Jbltx_Ugas_Definitions_AbilityTaskDefinition_EncodeTasks_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_AbilityTaskDefinition__">EncodeTasks(IEnumerable&lt;AbilityTaskDefinition&gt;)</a>; an empty or absent value is no task.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static List&lt;AbilityTaskDefinition&gt; DecodeTasks(string value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.AbilityTaskDefinition.html">AbilityTaskDefinition</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Definitions_AbilityTaskDefinition_EncodeTasks_" data-uid="Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Definitions_AbilityTaskDefinition_EncodeTasks_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_AbilityTaskDefinition__" data-uid="Jbltx.Ugas.Definitions.AbilityTaskDefinition.EncodeTasks(System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.AbilityTaskDefinition})">
+    <span dir="auto">EncodeTasks(IEnumerable&lt;AbilityTaskDefinition&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Definitions/GameplayAbilityDefinition.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Encodes task definitions as one param value: the <code>Tasks</code> param of a <code>WaitAny</code> (§10.8), whose
+children are task definitions. A child's own <code>Tasks</code> param nests the same way.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static string EncodeTasks(IEnumerable&lt;AbilityTaskDefinition&gt; tasks)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>tasks</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="Jbltx.Ugas.Definitions.AbilityTaskDefinition.html">AbilityTaskDefinition</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
 
 </article>
 

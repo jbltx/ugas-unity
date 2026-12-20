@@ -87,7 +87,7 @@ Runtime/                         Jbltx.Ugas.Runtime (always compiled)
 │   ├── ActiveGameplayEffect (pooled) / GameplayEffectsSystem (§9)
 │   ├── GameplayAbility (lifecycle, §8)
 │   └── UgasController
-├── Abilities/                   AbilityState machine + IAbilityTask (§8/§10)
+├── Abilities/                   AbilityState machine + IAbilityTask and the core tasks, WaitAny included (§8/§10)
 └── Networking/                  Non-goal stub (§13)
 
 Dots/                            Jbltx.Ugas.Dots (compiled ONLY when com.unity.entities present)
@@ -260,6 +260,13 @@ Instantaneous: it completes during its own activation (§10.7 rule 2).
 
 Anchor and range tests shared by §8.3 check 8 and §10.8 target selection.
 
+ [WaitAnyTask](api/Jbltx.Ugas.Abilities.WaitAnyTask.md)
+
+Waits on alternatives (SPEC §10.7 Concurrency, §10.8 <code>WaitAny</code>): activates its children in declaration
+order, completes when the first one completes and cancels the others. A child that completes during its own
+activation completes the task at once, and the children after it are not activated. Children that complete
+in the same tick are taken in declaration order. Cancelling the task cancels every child still waiting.
+
  [WaitDelayTask](api/Jbltx.Ugas.Abilities.WaitDelayTask.md)
 
 A latent task that waits a fixed duration, then completes (SPEC §10.8) — the canonical cast-time /
@@ -388,6 +395,7 @@ public abstract class AbilityTaskBase : IAbilityTask
 [ApplyEffectToTargetTask](api/Jbltx.Ugas.Abilities.ApplyEffectToTargetTask.md), 
 [NoOpTask](api/Jbltx.Ugas.Abilities.NoOpTask.md), 
 [RemoveEffectFromOwnerTask](api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.md), 
+[WaitAnyTask](api/Jbltx.Ugas.Abilities.WaitAnyTask.md), 
 [WaitDelayTask](api/Jbltx.Ugas.Abilities.WaitDelayTask.md), 
 [WaitInputReleaseTask](api/Jbltx.Ugas.Abilities.WaitInputReleaseTask.md), 
 [WaitTagTaskBase](api/Jbltx.Ugas.Abilities.WaitTagTaskBase.md)
@@ -1491,6 +1499,105 @@ public static bool WithinRange(ISpatialQueryProvider provider, UgasController ow
 
 ---
 
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitAnyTask.md -->
+
+# <a id="Jbltx_Ugas_Abilities_WaitAnyTask"></a> Class WaitAnyTask
+
+Namespace: [Jbltx.Ugas.Abilities](api/Jbltx.Ugas.Abilities.md)  
+
+Waits on alternatives (SPEC §10.7 Concurrency, §10.8 <code>WaitAny</code>): activates its children in declaration
+order, completes when the first one completes and cancels the others. A child that completes during its own
+activation completes the task at once, and the children after it are not activated. Children that complete
+in the same tick are taken in declaration order. Cancelling the task cancels every child still waiting.
+
+```csharp
+public sealed class WaitAnyTask : AbilityTaskBase, IAbilityTask
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[AbilityTaskBase](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md) ← 
+[WaitAnyTask](api/Jbltx.Ugas.Abilities.WaitAnyTask.md)
+
+#### Implements
+
+[IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Abilities_WaitAnyTask__ctor_System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Abilities_IAbilityTask__System_Single_System_Int32_"></a> WaitAnyTask\(IReadOnlyList<IAbilityTask\>, float, int\)
+
+```csharp
+public WaitAnyTask(IReadOnlyList<IAbilityTask> children, float tickInterval = 0, int priority = 0)
+```
+
+#### Parameters
+
+`children` [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)\>
+
+`tickInterval` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`priority` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+## Properties
+
+### <a id="Jbltx_Ugas_Abilities_WaitAnyTask_Children"></a> Children
+
+The child tasks, in declaration order (for inspection/tests).
+
+```csharp
+public IReadOnlyList<IAbilityTask> Children { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[IAbilityTask](api/Jbltx.Ugas.Abilities.IAbilityTask.md)\>
+
+### <a id="Jbltx_Ugas_Abilities_WaitAnyTask_Type"></a> Type
+
+Task type identifier (matches the schema <code>Type</code>).
+
+```csharp
+public override string Type { get; }
+```
+
+#### Property Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Abilities_WaitAnyTask_OnActivate"></a> OnActivate\(\)
+
+Called once on Ready → Active. An instantaneous task does its work and completes here.
+
+```csharp
+protected override void OnActivate()
+```
+
+### <a id="Jbltx_Ugas_Abilities_WaitAnyTask_OnCancel"></a> OnCancel\(\)
+
+Called once when cancelled: release subscriptions and scheduled waits.
+
+```csharp
+protected override void OnCancel()
+```
+
+### <a id="Jbltx_Ugas_Abilities_WaitAnyTask_OnTick_System_Single_"></a> OnTick\(float\)
+
+Advances a polled task by one (interval-quantized) step; call [Complete()](api/Jbltx.Ugas.Abilities.AbilityTaskBase.md#Jbltx_Ugas_Abilities_AbilityTaskBase_Complete) when done.
+
+```csharp
+protected override void OnTick(float step)
+```
+
+#### Parameters
+
+`step` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+---
+
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Abilities.WaitDelayTask.md -->
 
 # <a id="Jbltx_Ugas_Abilities_WaitDelayTask"></a> Class WaitDelayTask
@@ -2486,6 +2593,41 @@ public string Type
 ```
 
 #### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+## Methods
+
+### <a id="Jbltx_Ugas_Definitions_AbilityTaskDefinition_DecodeTasks_System_String_"></a> DecodeTasks\(string\)
+
+Decodes a value written by [EncodeTasks(IEnumerable<AbilityTaskDefinition>)](api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.md#Jbltx_Ugas_Definitions_AbilityTaskDefinition_EncodeTasks_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_AbilityTaskDefinition__); an empty or absent value is no task.
+
+```csharp
+public static List<AbilityTaskDefinition> DecodeTasks(string value)
+```
+
+#### Parameters
+
+`value` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[AbilityTaskDefinition](api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.md)\>
+
+### <a id="Jbltx_Ugas_Definitions_AbilityTaskDefinition_EncodeTasks_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_AbilityTaskDefinition__"></a> EncodeTasks\(IEnumerable<AbilityTaskDefinition\>\)
+
+Encodes task definitions as one param value: the <code>Tasks</code> param of a <code>WaitAny</code> (§10.8), whose
+children are task definitions. A child's own <code>Tasks</code> param nests the same way.
+
+```csharp
+public static string EncodeTasks(IEnumerable<AbilityTaskDefinition> tasks)
+```
+
+#### Parameters
+
+`tasks` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)<[AbilityTaskDefinition](api/Jbltx.Ugas.Definitions.AbilityTaskDefinition.md)\>
+
+#### Returns
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
@@ -20824,6 +20966,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §10.7, §10.8: the `WaitAny` task (`WaitAnyTask`). It activates its `Params.Tasks` children in declaration order,
+  completes when the first one completes and cancels the others; a child that completes during its own activation
+  leaves the later ones unactivated, and children that complete in one tick are taken in declaration order. Cancelling
+  the ability cancels every child. The importer reads nested children, kept in the `Tasks` param as encoded by
+  `AbilityTaskDefinition.EncodeTasks` (`DecodeTasks` reads them back). Engine scenario E38 passes.
 - §9.2: `ExpirationEffects` are applied. When an instance expires (never on a removal), each listed effect is applied
   to its target in order, once the expiry is complete (the execution due at it, a `RunInSequence` successor's start),
   with the instance's Level, SetByCaller magnitudes, instigator and source ability, or with no instigator when it had

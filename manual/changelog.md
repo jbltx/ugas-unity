@@ -127,6 +127,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §10.7, §10.8: the `WaitAny` task (`WaitAnyTask`). It activates its `Params.Tasks` children in declaration order,
+  completes when the first one completes and cancels the others; a child that completes during its own activation
+  leaves the later ones unactivated, and children that complete in one tick are taken in declaration order. Cancelling
+  the ability cancels every child. The importer reads nested children, kept in the `Tasks` param as encoded by
+  `AbilityTaskDefinition.EncodeTasks` (`DecodeTasks` reads them back). Engine scenario E38 passes.
 - §9.2: `ExpirationEffects` are applied. When an instance expires (never on a removal), each listed effect is applied
   to its target in order, once the expiry is complete (the execution due at it, a `RunInSequence` successor's start),
   with the instance's Level, SetByCaller magnitudes, instigator and source ability, or with no instigator when it had

@@ -160,6 +160,14 @@ Instantaneous: it completes during its own activation (§10.7 rule 2).</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Abilities.WaitAnyTask.html">WaitAnyTask</a></dt>
+      <dd><p>Waits on alternatives (SPEC §10.7 Concurrency, §10.8 <code>WaitAny</code>): activates its children in declaration
+order, completes when the first one completes and cancels the others. A child that completes during its own
+activation completes the task at once, and the children after it are not activated. Children that complete
+in the same tick are taken in declaration order. Cancelling the task cancels every child still waiting.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Jbltx.Ugas.Abilities.WaitDelayTask.html">WaitDelayTask</a></dt>
       <dd><p>A latent task that waits a fixed duration, then completes (SPEC §10.8) — the canonical cast-time /
 wind-up primitive. Built from a <code>WaitDelay</code> task entry with a <code>Duration</code> parameter.</p>
