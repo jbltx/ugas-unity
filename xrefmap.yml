@@ -11687,6 +11687,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.InputState
   nameWithType: UgasController.InputState
+- uid: Jbltx.Ugas.Runtime.UgasController.IsDestroyed
+  name: IsDestroyed
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_IsDestroyed
+  commentId: P:Jbltx.Ugas.Runtime.UgasController.IsDestroyed
+  fullName: Jbltx.Ugas.Runtime.UgasController.IsDestroyed
+  nameWithType: UgasController.IsDestroyed
+- uid: Jbltx.Ugas.Runtime.UgasController.IsDestroyed*
+  name: IsDestroyed
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_IsDestroyed_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.IsDestroyed
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.IsDestroyed
+  nameWithType: UgasController.IsDestroyed
 - uid: Jbltx.Ugas.Runtime.UgasController.MaxActivationRequests
   name: MaxActivationRequests
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_MaxActivationRequests
@@ -11963,6 +11976,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasController.RemoveGrantedTag
   nameWithType: UgasController.RemoveGrantedTag
+- uid: Jbltx.Ugas.Runtime.UgasController.RequestDestroy
+  name: RequestDestroy()
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RequestDestroy
+  commentId: M:Jbltx.Ugas.Runtime.UgasController.RequestDestroy
+  fullName: Jbltx.Ugas.Runtime.UgasController.RequestDestroy()
+  nameWithType: UgasController.RequestDestroy()
+- uid: Jbltx.Ugas.Runtime.UgasController.RequestDestroy*
+  name: RequestDestroy
+  href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RequestDestroy_
+  commentId: Overload:Jbltx.Ugas.Runtime.UgasController.RequestDestroy
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.UgasController.RequestDestroy
+  nameWithType: UgasController.RequestDestroy
 - uid: Jbltx.Ugas.Runtime.UgasController.ResolveActivation(System.String,System.Boolean)
   name: ResolveActivation(string, bool)
   href: api/Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_ResolveActivation_System_String_System_Boolean_

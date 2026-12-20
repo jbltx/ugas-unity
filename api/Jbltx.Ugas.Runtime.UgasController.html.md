@@ -175,6 +175,19 @@ public IInputStateSource InputState { get; set; }
 
  [IInputStateSource](Jbltx.Ugas.Input.IInputStateSource.md)
 
+### <a id="Jbltx_Ugas_Runtime_UgasController_IsDestroyed"></a> IsDestroyed
+
+Whether this GC was destroyed by a destruction request (§4.3) or its GameObject is gone. A destroyed GC holds
+nothing and accepts nothing.
+
+```csharp
+public bool IsDestroyed { get; }
+```
+
+#### Property Value
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_UgasController_MaxActivationRequests"></a> MaxActivationRequests
 
 How many attempt IDs this controller can know (default 64). Every new ID counts, whatever its outcome,
@@ -1013,6 +1026,17 @@ public void RemoveGrantedTag(string tag)
 #### Parameters
 
 `tag` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Runtime_UgasController_RequestDestroy"></a> RequestDestroy\(\)
+
+Requests the destruction of this GC (§4.3). Made between operations, the cleanup is carried out inside the
+call; made while an operation of this GC is open, it is carried out when the outermost one completes. A
+request for a GC that is destroyed, or whose destruction is requested or under way, does nothing. The
+GameObject is left in place: the destroyed GC holds no effect, grant or tag, and reads its Base Values.
+
+```csharp
+public void RequestDestroy()
+```
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_ResolveActivation_System_String_System_Boolean_"></a> ResolveActivation\(string, bool\)
 
