@@ -383,7 +383,6 @@ namespace Jbltx.Ugas.Persistence
                         if (x.Count == 0) x.FirstAt = at;
                         x.Scheduled++;
                         x.Count++;
-                        if (!(x.NextExecutionAt > at)) throw UnresolvedPeriod(x.Period, at, elapsed);
                     }
                 foreach (var x in collected)
                     if (!x.Ended && GameplayEffectsSystem.InInstant(x.End, t, limit)) Expire(x);
@@ -400,7 +399,7 @@ namespace Jbltx.Ugas.Persistence
             Instant(now, double.PositiveInfinity);
             for (int instants = 0; ; instants++)
             {
-                SkipExecutions(runs, target, elapsed);
+                SkipExecutions(runs, target, elapsed, ref now);
                 double due = double.PositiveInfinity;
                 foreach (var x in runs)
                 {
@@ -520,11 +519,6 @@ namespace Jbltx.Ugas.Persistence
         private static ArgumentOutOfRangeException TooManyExecutions(double elapsed) =>
             new ArgumentOutOfRangeException("elapsed", elapsed, $"An offline advance lists at most {MaxCount} executions of one instance (§14.5).");
 
-        // A period that no longer moves the deadline at the clock it runs at: live play would run that execution forever.
-        private static ArgumentOutOfRangeException UnresolvedPeriod(double period, double clock, double elapsed) =>
-            new ArgumentOutOfRangeException("elapsed", elapsed,
-                $"A period of {period} does not advance a deadline at clock {clock}; an offline advance cannot settle it (§14.5).");
-
         // The instant at the end of the gap holds more executions of one instance than live play's capture closes.
         private static ArgumentOutOfRangeException UnsettledInstant(double clock, double elapsed) =>
             new ArgumentOutOfRangeException("elapsed", elapsed,
@@ -574,7 +568,9 @@ namespace Jbltx.Ugas.Persistence
         // instant holds one execution of each instance). The instant loop then
         // processes every instant from the cut exactly as live play groups them. The cost is per structural event and
         // instance (with a few tries for the cut), not per execution.
-        private static void SkipExecutions(List<Running> runs, double target, double elapsed)
+        // Deadlines that round to one clock are not stuck: each is processed in an instant of its own at that clock, and
+        // the exact schedule moves the clock again after a few of them (Deadline keeps the rounding error).
+        private static void SkipExecutions(List<Running> runs, double target, double elapsed, ref double now)
         {
             double limit = double.PositiveInfinity;
             foreach (var y in runs)
@@ -583,6 +579,13 @@ namespace Jbltx.Ugas.Persistence
             foreach (var x in runs)
                 if (!x.Ended && x.Period > 0) periodic.Add(x);
             if (periodic.Count == 0) return;
+            if (double.IsPositiveInfinity(limit))
+            {
+                // No expiry is pending: every execution due before the target instant is processed before it, whatever
+                // instants live play groups it into, and nothing else happens until the target.
+                foreach (var x in periodic) Take(x, k => GameplayEffectsSystem.BeforeTarget(Due(x, k), target), elapsed);
+                return;
+            }
             var until = new long[periodic.Count];
             var next = new double[periodic.Count];
             double cut = double.PositiveInfinity;
@@ -620,7 +623,57 @@ namespace Jbltx.Ugas.Persistence
                 // A skipped instant would reach another instance's execution left: cut before the latest that does.
                 cut = latest;
             }
-            // No cut found: the instant loop processes the next instant as live play does, and tries again after it.
+            // No cut found: the schedules are dense (each instant reaches the next execution of another instance).
+            Rounds(periodic, limit, target, elapsed, ref now);
+        }
+
+        // Dense schedules: while every instant holds exactly one execution of every periodic instance and no expiry,
+        // live play runs them in rounds, one instant each, opened at the earliest of the round's executions. Takes the
+        // longest run of such rounds at once (doubling then bisecting); the instant loop processes what follows.
+        private static void Rounds(List<Running> periodic, double limit, double target, double elapsed, ref double now)
+        {
+            double start = now;
+            long room = long.MaxValue;
+            foreach (var x in periodic) room = Math.Min(room, (long)MaxCount - x.Count);
+
+            double Opened(long r)
+            {
+                double first = double.PositiveInfinity;
+                foreach (var x in periodic) first = Math.Min(first, Due(x, x.Scheduled + r));
+                return Math.Max(start, first);
+            }
+
+            bool Round(long r)
+            {
+                double t = Opened(r);
+                double reach = t + GameplayEffectsSystem.TimeResolution(t);
+                if (!(limit > reach)) return false;
+                foreach (var x in periodic)
+                {
+                    double d = Due(x, x.Scheduled + r);
+                    if (d > reach || !GameplayEffectsSystem.BeforeTarget(d, target)) return false;
+                }
+                return true;
+            }
+
+            if (!Round(0)) return;
+            long lo = 0, step = 1;
+            while (true)
+            {
+                if (step >= room - lo) throw TooManyExecutions(elapsed);
+                if (!Round(lo + step)) break;
+                lo += step;
+                step *= 2;
+            }
+            long hi = lo + step;
+            while (hi - lo > 1)
+            {
+                long mid = lo + (hi - lo) / 2;
+                if (Round(mid)) lo = mid; else hi = mid;
+            }
+            // Rounds 0 to lo, then the clock of the last one.
+            now = Opened(lo);
+            foreach (var x in periodic) Commit(x, x.Scheduled + lo + 1, elapsed);
         }
 
         // The tries for a cut before the instant loop processes one instant of its own.
@@ -658,8 +711,6 @@ namespace Jbltx.Ugas.Persistence
         {
             long from = x.Scheduled;
             if (hi == from) return;
-            double last = Due(x, hi - 1);
-            if (!(Due(x, hi) > last)) throw UnresolvedPeriod(x.Period, last, elapsed);
             if (x.Count == 0) x.FirstAt = x.NextExecutionAt;
             x.Count += hi - from;
             x.Scheduled = hi;
