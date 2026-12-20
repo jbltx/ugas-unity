@@ -209,13 +209,9 @@ namespace Jbltx.Ugas.Runtime
 
         internal bool MuteEffectEvents;
 
-        // Rejected events raised so far: an application that raised none succeeded (RemoveEffectsWithTags, §9.1).
-        private long _rejections;
-
         private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime)
         {
             // A world load regenerates configuration effects silently (§14.6: no effect event).
-            if (kind == EffectEventKind.Rejected) _rejections++;
             if (MuteEffectEvents) return;
             var e = new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime);
             if (kind == EffectEventKind.Rejected && _batchDepth > 0) _batchRejections.Add(effect);
@@ -581,12 +577,27 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                long rejections = _rejections;
-                result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplied);
-                AfterEvent();
+                // Success is this application's own: a nested application a callback rejects does not fail it.
+                bool applied = false;
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+                // A notification failure after the application committed must not skip its removals: it is
+                // rethrown once they are done.
+                try { result = ApplyEffectCore(effect, level, instigatorId, source, setByCaller, ref instance, regionApplied, ref applied); }
+                catch (Exception e) when (applied || instance != 0)
+                {
+                    fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e);
+                    result = null;
+                }
+                try { AfterEvent(); }
+                catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 // §9.1: a successful application (applied, merged, queued or refreshed) then removes the matching
                 // instances, in the same operation; a failed one removes nothing.
-                if (_rejections == rejections && effect.RemoveEffectsWithTags.Count > 0) RemoveWithTags(effect);
+                if ((applied || instance != 0) && effect.RemoveEffectsWithTags.Count > 0)
+                {
+                    var removeFail = RemoveWithTags(effect);
+                    fail ??= removeFail;
+                }
+                fail?.Throw();
             }
             finally { EndOp(); }
             // A subscriber may have removed the instance during the flush; its pooled record may now be another effect's.
@@ -597,8 +608,9 @@ namespace Jbltx.Ugas.Runtime
         // §9.1 removal on application: the instances of other effects whose GrantedTags or EffectTags match a listed
         // tag (or a descendant of one, whole segments, §7.3), never a generated effect (§9.7). Removed together
         // (§9.6 rule 5): the waiting ones in the order they were applied, then the running ones in the order they
-        // became active. One that has ended when its turn comes is skipped.
-        private void RemoveWithTags(GameplayEffectDefinition applying)
+        // became active. One that has ended when its turn comes is skipped. A throwing callback does not stop the
+        // removals: the first failure is returned once every target is done.
+        private System.Runtime.ExceptionServices.ExceptionDispatchInfo RemoveWithTags(GameplayEffectDefinition applying)
         {
             var listed = applying.RemoveEffectsWithTags;
             var set = new List<ActiveGameplayEffect>();
@@ -611,13 +623,20 @@ namespace Jbltx.Ugas.Runtime
             set.AddRange(running);
             var serials = new long[set.Count];
             for (int i = 0; i < set.Count; i++) serials[i] = set[i].Serial;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             for (int i = 0; i < set.Count; i++)
             {
                 var a = set[i];
                 // Pooled records are reused: the record must still be the same live instance.
                 if (a.Serial != serials[i] || (!_active.Contains(a) && !_pending.Contains(a))) continue;
-                if (RemoveEffectCore(a.Handle)) AfterEvent();
+                bool removed = false;
+                try { removed = RemoveEffectCore(a.Handle); }
+                catch (Exception e) { removed = true; first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                if (!removed) continue;
+                try { AfterEvent(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
+            return first;
         }
 
         private static bool MatchesRemoval(GameplayEffectDefinition effect, GameplayEffectDefinition applying, IReadOnlyList<string> listed)
@@ -648,7 +667,8 @@ namespace Jbltx.Ugas.Runtime
         }
 
         private ActiveGameplayEffect ApplyEffectCore(GameplayEffectDefinition effect, int level, int instigatorId,
-            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref long instance, List<long> regionApplied)
+            IUgasRuntime source, IReadOnlyDictionary<string, float> setByCaller, ref long instance, List<long> regionApplied,
+            ref bool applied)
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
@@ -660,6 +680,7 @@ namespace Jbltx.Ugas.Runtime
 
             if (effect.DurationPolicy == DurationPolicy.Instant)
             {
+                applied = true;
                 var execFail = Execute(effect, level, source, setByCaller);
                 Emit(EffectEventKind.Applied, effect, 0, Now);
                 execFail?.Throw();
@@ -714,11 +735,21 @@ namespace Jbltx.Ugas.Runtime
                 }
             }
 
-            var made = ApplyBelowCap(effect, level, instigatorId, source, setByCaller, duration, existing, ref instance, regionApplied);
+            // Pooled records are reused: a callback may end the oldest and give its record to another instance.
+            long replacedSerial = replaced != null ? replaced.Serial : 0;
+            ActiveGameplayEffect made = null;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
+            // A notification failure once the new instance is in must not skip the replacement: rethrown after it.
+            try { made = ApplyBelowCap(effect, level, instigatorId, source, setByCaller, duration, existing, ref instance, regionApplied); }
+            catch (Exception e) when (instance != 0) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             // §9.6 ReplaceOldest: the new instance is made first, then the instance that was the oldest before the
             // application is removed as RemoveActiveGameplayEffect removes it, in the same operation.
-            if (replaced != null && IsLive(replaced.Handle) && (_active.Contains(replaced) || _pending.Contains(replaced)))
-                RemoveEffectCore(replaced.Handle);
+            if (replaced != null && replaced.Serial == replacedSerial && (_active.Contains(replaced) || _pending.Contains(replaced)))
+            {
+                try { RemoveEffectCore(replaced.Handle); }
+                catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            fail?.Throw();
             return made;
         }
 
