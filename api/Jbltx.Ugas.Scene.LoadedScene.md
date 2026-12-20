@@ -44,6 +44,18 @@ public LoadedScene(UgasSpatialWorld world, UgasLocalPlayers localPlayers)
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Scene_LoadedScene_Definition"></a> Definition
+
+The scene definition this world was loaded from (§18.3), or null.
+
+```csharp
+public SceneDefinition Definition { get; }
+```
+
+#### Property Value
+
+ [SceneDefinition](Jbltx.Ugas.Scene.SceneDefinition.md)
+
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_Instances"></a> Instances
 
 Every spawned instance, in placement order.
@@ -68,7 +80,70 @@ public IReadOnlyList<SpatialRegion> Regions { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[SpatialRegion](Jbltx.Ugas.Spatial.SpatialRegion.md)\>
 
+### <a id="Jbltx_Ugas_Scene_LoadedScene_World"></a> World
+
+The spatial world this scene's instances and regions are in.
+
+```csharp
+public UgasSpatialWorld World { get; }
+```
+
+#### Property Value
+
+ [UgasSpatialWorld](Jbltx.Ugas.Spatial.UgasSpatialWorld.md)
+
 ## Methods
+
+### <a id="Jbltx_Ugas_Scene_LoadedScene_AddSpawned_System_String_Jbltx_Ugas_Runtime_UgasController_System_String_System_Boolean_"></a> AddSpawned\(string, UgasController, string, bool\)
+
+Adds an instance the title spawned to this world (§14.6), after every instance already in it, so a world
+capture writes it with <code class="paramref">controller</code> (its configuration's <code>Name</code>) and its team, and a
+world load creates it again from them. <code class="paramref">anchored</code> says whether it is a spatial anchor
+(§17.1): its anchor is then its transform. Unloading the scene destroys it with the placements.
+
+```csharp
+public void AddSpawned(string instanceId, UgasController gc, string controller, bool anchored)
+```
+
+#### Parameters
+
+`instanceId` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`gc` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`controller` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`anchored` [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double__"></a> CaptureWorld\(double?\)
+
+Captures the world as a world save (SPEC §14.6): closes the instant once, for the whole world, then captures
+every GC of this scene, in creation order, with the anchor it has. The save's <code>Time</code> is the world's
+clock. Every running record carries its <code>ActivationOrder</code>, one order across every controller.
+
+```csharp
+public WorldSave CaptureWorld(double? captureTimestamp = null)
+```
+
+#### Parameters
+
+`captureTimestamp` [double](https://learn.microsoft.com/dotnet/api/system.double)?
+
+A title-defined clock reading (§14.5), written on the save and every snapshot; null for none.
+
+#### Returns
+
+ [WorldSave](Jbltx.Ugas.Persistence.WorldSave.md)
+
+#### Remarks
+
+Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.
+
+#### Exceptions
+
+ [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
+
+The instances are not on one clock, or an effects operation is in progress.
 
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_Instance_System_String_"></a> Instance\(string\)
 
@@ -86,6 +161,22 @@ public UgasController Instance(string instanceId)
 
  [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
 
+### <a id="Jbltx_Ugas_Scene_LoadedScene_InstanceIdOf_Jbltx_Ugas_Runtime_UgasController_"></a> InstanceIdOf\(UgasController\)
+
+The identity of <code class="paramref">gc</code> in this world (§14.6 <code>InstanceId</code>), or null.
+
+```csharp
+public string InstanceIdOf(UgasController gc)
+```
+
+#### Parameters
+
+`gc` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_PlacedFor_System_Int32_"></a> PlacedFor\(int\)
 
 The instance the scene placed for local player <code class="paramref">playerIndex</code> (§18.2), or null.
@@ -101,6 +192,22 @@ public UgasController PlacedFor(int playerIndex)
 #### Returns
 
  [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+### <a id="Jbltx_Ugas_Scene_LoadedScene_SetAnchor_Jbltx_Ugas_Runtime_UgasController_UnityEngine_Vector3_"></a> SetAnchor\(UgasController, Vector3\)
+
+The host reports the anchor of an instance of this world (§17.1): its transform takes
+<code class="paramref">position</code>, and an instance that had no anchor becomes a spatial anchor. The next region
+evaluation reads it, and a world capture writes it.
+
+```csharp
+public void SetAnchor(UgasController gc, Vector3 position)
+```
+
+#### Parameters
+
+`gc` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`position` Vector3
 
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_SpawnPoint_System_String_"></a> SpawnPoint\(string\)
 

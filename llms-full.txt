@@ -9329,6 +9329,16 @@ A snapshot of a controller's persistable state (SPEC §14.2): attribute base val
 <i>derived</i> — recomputed on restore from the base values + re-applied effects — and are never
 the authoritative snapshot state (§14.2).
 
+ [SavedInstance](api/Jbltx.Ugas.Persistence.SavedInstance.md)
+
+One GC of a [WorldSave](api/Jbltx.Ugas.Persistence.WorldSave.md) (SPEC §14.6 <code>SavedInstance</code>).
+
+ [WorldSave](api/Jbltx.Ugas.Persistence.WorldSave.md)
+
+The state of every GC of a world and what they share (SPEC §14.6): the world's clock, and every instance in
+creation order with its anchor and its snapshot. A world save holds no stream of its own: every stream is in the
+snapshot of the GC that holds it (§14.3.6).
+
 ### Structs
 
  [AbilityGrant](api/Jbltx.Ugas.Persistence.AbilityGrant.md)
@@ -9430,6 +9440,21 @@ public struct ActiveEffectRecord
 
 
 ## Fields
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ActivationOrder"></a> ActivationOrder
+
+§14.3.5: the running instance's rank among the running instances of its world, in the order they became
+active. A capture writes it on every running record; a world save carries it on each (§14.6) and a world
+load ranks the restored instances of all its controllers by it. A restore of one snapshot does not read it.
+Null on a waiting record.
+
+```csharp
+public long? ActivationOrder
+```
+
+#### Field Value
+
+ [long](https://learn.microsoft.com/dotnet/api/system.int64)?
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes"></a> CapturedMagnitudes
 
@@ -9546,6 +9571,20 @@ public int InstigatorId
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorInstanceId"></a> InstigatorInstanceId
+
+§14.3.2 / §14.6: in a world save, the <code>InstanceId</code> of the instigator, a GC of the save; null otherwise. A
+world load resolves it once every instance is created, against the instances of the save, and binds
+[Source](api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_Source) to the one it names. A self-applied record's is its own instance's.
+
+```csharp
+public string InstigatorInstanceId
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther"></a> InstigatorIsOther
 
@@ -9949,6 +9988,213 @@ public SpatialRegion Region
 #### Field Value
 
  [SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.SavedInstance.md -->
+
+# <a id="Jbltx_Ugas_Persistence_SavedInstance"></a> Class SavedInstance
+
+Namespace: [Jbltx.Ugas.Persistence](api/Jbltx.Ugas.Persistence.md)  
+
+One GC of a [WorldSave](api/Jbltx.Ugas.Persistence.WorldSave.md) (SPEC §14.6 <code>SavedInstance</code>).
+
+```csharp
+public sealed class SavedInstance
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[SavedInstance](api/Jbltx.Ugas.Persistence.SavedInstance.md)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Persistence_SavedInstance_Controller"></a> Controller
+
+<code>Name</code> of the controller configuration; null for a placement of the scene. An entry with one is created
+from it and its [Team](api/Jbltx.Ugas.Persistence.SavedInstance.md#Jbltx_Ugas_Persistence_SavedInstance_Team), also when the scene has a placement of its [InstanceId](api/Jbltx.Ugas.Persistence.SavedInstance.md#Jbltx_Ugas_Persistence_SavedInstance_InstanceId) (rule 2).
+
+```csharp
+public string Controller
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Persistence_SavedInstance_InstanceId"></a> InstanceId
+
+The placement's <code>InstanceId</code> (§18.2), or the identity the title gave a spawned instance.
+
+```csharp
+public string InstanceId
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Persistence_SavedInstance_Position"></a> Position
+
+The anchor's position (§17.1), or null: the loaded instance has no anchor (rule 9).
+
+```csharp
+public Vector3? Position
+```
+
+#### Field Value
+
+ Vector3?
+
+### <a id="Jbltx_Ugas_Persistence_SavedInstance_Rotation"></a> Rotation
+
+The anchor's orientation; null is identity. Only with [Position](api/Jbltx.Ugas.Persistence.SavedInstance.md#Jbltx_Ugas_Persistence_SavedInstance_Position) (§14.4.1).
+
+```csharp
+public Quaternion? Rotation
+```
+
+#### Field Value
+
+ Quaternion?
+
+### <a id="Jbltx_Ugas_Persistence_SavedInstance_Snapshot"></a> Snapshot
+
+The instance's state. Its [OwnerActorId](api/Jbltx.Ugas.Persistence.GCSnapshot.md#Jbltx_Ugas_Persistence_GCSnapshot_OwnerActorId) equals [InstanceId](api/Jbltx.Ugas.Persistence.SavedInstance.md#Jbltx_Ugas_Persistence_SavedInstance_InstanceId).
+
+```csharp
+public GCSnapshot Snapshot
+```
+
+#### Field Value
+
+ [GCSnapshot](api/Jbltx.Ugas.Persistence.GCSnapshot.md)
+
+### <a id="Jbltx_Ugas_Persistence_SavedInstance_Team"></a> Team
+
+The team of an instance that is no placement (§17.2); null for none. Ignored without [Controller](api/Jbltx.Ugas.Persistence.SavedInstance.md#Jbltx_Ugas_Persistence_SavedInstance_Controller).
+
+```csharp
+public string Team
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.WorldSave.md -->
+
+# <a id="Jbltx_Ugas_Persistence_WorldSave"></a> Class WorldSave
+
+Namespace: [Jbltx.Ugas.Persistence](api/Jbltx.Ugas.Persistence.md)  
+
+The state of every GC of a world and what they share (SPEC §14.6): the world's clock, and every instance in
+creation order with its anchor and its snapshot. A world save holds no stream of its own: every stream is in the
+snapshot of the GC that holds it (§14.3.6).
+
+```csharp
+public sealed class WorldSave
+```
+
+#### Inheritance
+
+[Object](https://learn.microsoft.com/dotnet/api/system.object) ← 
+[WorldSave](api/Jbltx.Ugas.Persistence.WorldSave.md)
+
+## Remarks
+
+Written by [CaptureWorld(double?)](api/Jbltx.Ugas.Scene.LoadedScene.md#Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double__) and loaded by
+[LoadWorld(WorldSave, LoadedScene, UgasWorld, Func<string, GameplayControllerConfig>, Func<string, bool>, Action<string, UgasController>)](api/Jbltx.Ugas.Scene.SceneLoader.md#Jbltx_Ugas_Scene_SceneLoader_LoadWorld_Jbltx_Ugas_Persistence_WorldSave_Jbltx_Ugas_Scene_LoadedScene_Jbltx_Ugas_Runtime_UgasWorld_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Func_System_String_System_Boolean__System_Action_System_String_Jbltx_Ugas_Runtime_UgasController__). Like [GCSnapshot](api/Jbltx.Ugas.Persistence.GCSnapshot.md), it holds live definition
+references; a document format maps names at its boundary.
+
+## Fields
+
+### <a id="Jbltx_Ugas_Persistence_WorldSave_CaptureTimestamp"></a> CaptureTimestamp
+
+Title-defined clock reading at capture (§14.5), written on every snapshot too; null for none.
+
+```csharp
+public double? CaptureTimestamp
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)?
+
+### <a id="Jbltx_Ugas_Persistence_WorldSave_ContentVersion"></a> ContentVersion
+
+Title-defined name of the data the world was captured against. The runtime does not read it.
+
+```csharp
+public string ContentVersion
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Persistence_WorldSave_CurrentVersion"></a> CurrentVersion
+
+The world save format this runtime reads and writes (§14.6 <code>Version</code>).
+
+```csharp
+public const int CurrentVersion = 1
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_WorldSave_Instances"></a> Instances
+
+Every GC of the world, in creation order (§17.2).
+
+```csharp
+public readonly List<SavedInstance> Instances
+```
+
+#### Field Value
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[SavedInstance](api/Jbltx.Ugas.Persistence.SavedInstance.md)\>
+
+### <a id="Jbltx_Ugas_Persistence_WorldSave_Scene"></a> Scene
+
+<code>Name</code> of the scene the world was loaded from (§18.3).
+
+```csharp
+public string Scene
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Persistence_WorldSave_Time"></a> Time
+
+The world's tick-time clock at capture (§9.2). Never negative.
+
+```csharp
+public double Time
+```
+
+#### Field Value
+
+ [double](https://learn.microsoft.com/dotnet/api/system.double)
+
+### <a id="Jbltx_Ugas_Persistence_WorldSave_Version"></a> Version
+
+Version of the save format. A load refuses any other (<code>unsupported-version</code>, §14.4.1).
+
+```csharp
+public int Version
+```
+
+#### Field Value
+
+ [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 ---
 
@@ -16030,6 +16276,20 @@ public void Tick(float deltaSeconds)
 
 `deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_WorldLoaded"></a> WorldLoaded
+
+Raised once an accepted world load has completed (§14.6), before any later operation, with the scene that
+now holds the world's instances. Every GC the world held before has ended: code that observes GCs registers
+again from here. Not a GC event and not a cue notification; a refused load raises nothing.
+
+```csharp
+public event Action<LoadedScene> WorldLoaded
+```
+
+#### Event Type
+
+ [Action](https://learn.microsoft.com/dotnet/api/system.action-1)<[LoadedScene](api/Jbltx.Ugas.Scene.LoadedScene.md)\>
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Scene.md -->
@@ -16166,6 +16426,18 @@ public LoadedScene(UgasSpatialWorld world, UgasLocalPlayers localPlayers)
 
 ## Properties
 
+### <a id="Jbltx_Ugas_Scene_LoadedScene_Definition"></a> Definition
+
+The scene definition this world was loaded from (§18.3), or null.
+
+```csharp
+public SceneDefinition Definition { get; }
+```
+
+#### Property Value
+
+ [SceneDefinition](api/Jbltx.Ugas.Scene.SceneDefinition.md)
+
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_Instances"></a> Instances
 
 Every spawned instance, in placement order.
@@ -16190,7 +16462,70 @@ public IReadOnlyList<SpatialRegion> Regions { get; }
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[SpatialRegion](api/Jbltx.Ugas.Spatial.SpatialRegion.md)\>
 
+### <a id="Jbltx_Ugas_Scene_LoadedScene_World"></a> World
+
+The spatial world this scene's instances and regions are in.
+
+```csharp
+public UgasSpatialWorld World { get; }
+```
+
+#### Property Value
+
+ [UgasSpatialWorld](api/Jbltx.Ugas.Spatial.UgasSpatialWorld.md)
+
 ## Methods
+
+### <a id="Jbltx_Ugas_Scene_LoadedScene_AddSpawned_System_String_Jbltx_Ugas_Runtime_UgasController_System_String_System_Boolean_"></a> AddSpawned\(string, UgasController, string, bool\)
+
+Adds an instance the title spawned to this world (§14.6), after every instance already in it, so a world
+capture writes it with <code class="paramref">controller</code> (its configuration's <code>Name</code>) and its team, and a
+world load creates it again from them. <code class="paramref">anchored</code> says whether it is a spatial anchor
+(§17.1): its anchor is then its transform. Unloading the scene destroys it with the placements.
+
+```csharp
+public void AddSpawned(string instanceId, UgasController gc, string controller, bool anchored)
+```
+
+#### Parameters
+
+`instanceId` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`gc` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`controller` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`anchored` [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double__"></a> CaptureWorld\(double?\)
+
+Captures the world as a world save (SPEC §14.6): closes the instant once, for the whole world, then captures
+every GC of this scene, in creation order, with the anchor it has. The save's <code>Time</code> is the world's
+clock. Every running record carries its <code>ActivationOrder</code>, one order across every controller.
+
+```csharp
+public WorldSave CaptureWorld(double? captureTimestamp = null)
+```
+
+#### Parameters
+
+`captureTimestamp` [double](https://learn.microsoft.com/dotnet/api/system.double)?
+
+A title-defined clock reading (§14.5), written on the save and every snapshot; null for none.
+
+#### Returns
+
+ [WorldSave](api/Jbltx.Ugas.Persistence.WorldSave.md)
+
+#### Remarks
+
+Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.
+
+#### Exceptions
+
+ [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
+
+The instances are not on one clock, or an effects operation is in progress.
 
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_Instance_System_String_"></a> Instance\(string\)
 
@@ -16208,6 +16543,22 @@ public UgasController Instance(string instanceId)
 
  [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
 
+### <a id="Jbltx_Ugas_Scene_LoadedScene_InstanceIdOf_Jbltx_Ugas_Runtime_UgasController_"></a> InstanceIdOf\(UgasController\)
+
+The identity of <code class="paramref">gc</code> in this world (§14.6 <code>InstanceId</code>), or null.
+
+```csharp
+public string InstanceIdOf(UgasController gc)
+```
+
+#### Parameters
+
+`gc` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_PlacedFor_System_Int32_"></a> PlacedFor\(int\)
 
 The instance the scene placed for local player <code class="paramref">playerIndex</code> (§18.2), or null.
@@ -16223,6 +16574,22 @@ public UgasController PlacedFor(int playerIndex)
 #### Returns
 
  [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+### <a id="Jbltx_Ugas_Scene_LoadedScene_SetAnchor_Jbltx_Ugas_Runtime_UgasController_UnityEngine_Vector3_"></a> SetAnchor\(UgasController, Vector3\)
+
+The host reports the anchor of an instance of this world (§17.1): its transform takes
+<code class="paramref">position</code>, and an instance that had no anchor becomes a spatial anchor. The next region
+evaluation reads it, and a world capture writes it.
+
+```csharp
+public void SetAnchor(UgasController gc, Vector3 position)
+```
+
+#### Parameters
+
+`gc` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`position` Vector3
 
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_SpawnPoint_System_String_"></a> SpawnPoint\(string\)
 
@@ -16447,6 +16814,71 @@ The scene has an authoring error (§17.4, §18.2): an unknown controller,
 a duplicate <code>InstanceId</code> or <code>PlayerIndex</code>, an unresolved startup effect, an override on an
 unregistered Attribute, or an invalid region. It is found before anything is created, logged, and
 nothing of the scene is instantiated.
+
+### <a id="Jbltx_Ugas_Scene_SceneLoader_LoadWorld_Jbltx_Ugas_Persistence_WorldSave_Jbltx_Ugas_Scene_LoadedScene_Jbltx_Ugas_Runtime_UgasWorld_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Func_System_String_System_Boolean__System_Action_System_String_Jbltx_Ugas_Runtime_UgasController__"></a> LoadWorld\(WorldSave, LoadedScene, UgasWorld, Func<string, GameplayControllerConfig\>, Func<string, bool\>, Action<string, UgasController\>\)
+
+Loads a world save (SPEC §14.6) into the world <code class="paramref">current</code> holds, and returns the scene that
+then holds it. The load is accepted or refused as a whole: every check is made, and every instance created
+and restored apart from the world, before anything of the world changes.
+
+```csharp
+public static LoadedScene LoadWorld(WorldSave save, LoadedScene current, UgasWorld clock, Func<string, GameplayControllerConfig> configurations, Func<string, bool> scenes = null, Action<string, UgasController> onCreated = null)
+```
+
+#### Parameters
+
+`save` [WorldSave](api/Jbltx.Ugas.Persistence.WorldSave.md)
+
+The world save.
+
+`current` [LoadedScene](api/Jbltx.Ugas.Scene.LoadedScene.md)
+
+The scene the host loaded, which holds the world's instances and regions.
+
+`clock` [UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md)
+
+The world's clock: the [UgasWorld](api/Jbltx.Ugas.Runtime.UgasWorld.md) every instance of the world is on.
+
+`configurations` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [GameplayControllerConfig](api/Jbltx.Ugas.Definitions.GameplayControllerConfig.md)\>
+
+The controller configuration of a <code>Name</code>, or null when the data has none.
+
+`scenes` [Func](https://learn.microsoft.com/dotnet/api/system.func-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [bool](https://learn.microsoft.com/dotnet/api/system.boolean)\>
+
+Whether the data has a scene of a <code>Name</code>; null: only the one <code class="paramref">current</code> holds.
+
+`onCreated` [Action](https://learn.microsoft.com/dotnet/api/system.action-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)\>
+
+Called for each instance right after its controller is created, before anything is
+applied to it or restored, with its <code>InstanceId</code>: the host registers what its effects read (effects,
+curves, calculations) and gives it its Seed. It must not move the controller to another world.
+
+#### Returns
+
+ [LoadedScene](api/Jbltx.Ugas.Scene.LoadedScene.md)
+
+#### Remarks
+
+<p>The scene itself is the host's to load (§14.6 "Load"): <code class="paramref">current</code> must hold the scene
+the save names. A load requested before the host has loaded it is refused with an
+[InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception), and changes nothing.</p>
+<p>An accepted load ends every GC the world held, with no effect event and no cue notification, sets
+the clock to the save's <code>Time</code> (no time passes), creates the instances in the save's order (a placement
+from its placement, with its <code>StartupTags</code> and no startup effect; any other entry from its
+<code>Controller</code> and <code>Team</code>), gives each the anchor of its entry, restores each from its snapshot
+(§14.4), ranks the running instances of every controller by their saved <code>ActivationOrder</code>, and binds
+the region memberships. No region is evaluated. Local players then control the placements their
+<code>PlayerIndex</code> names (§11.9). Last, [WorldLoaded](api/Jbltx.Ugas.Runtime.UgasWorld.md#Jbltx_Ugas_Runtime_UgasWorld_WorldLoaded) is raised once.</p>
+<p>Not supported yet: a GC the host keeps outside the world on the world's clock (rule 10), streams
+(rule 8), and a silent end in Play mode: an ended GC is destroyed, so its OnDestroy still retires its pending
+attempts and active abilities with their outcomes. Tags granted with <code>GrantTag</code> are not restored by a world
+load: an instance's tags come from its configuration, its placement, its effects and its regions.</p>
+
+#### Exceptions
+
+ [SnapshotRefusedException](api/Jbltx.Ugas.Runtime.SnapshotRefusedException.md)
+
+The save is refused with a §14.4.1 reason; nothing changed.
 
 ---
 
@@ -18887,6 +19319,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   errors and scene unload (§18.3) are not in the runtime: `E102`–`E118` are listed in `KnownFailures`.
 
 ### Added
+
+- §14.6 world saves. `LoadedScene.CaptureWorld()` writes a `WorldSave`: the world's clock, every instance in creation
+  order with its anchor, and each snapshot, whose running records carry their `ActivationOrder` (new
+  `ActiveEffectRecord.ActivationOrder`) and name their instigator by `InstanceId` (new
+  `ActiveEffectRecord.InstigatorInstanceId`). `SceneLoader.LoadWorld(...)` loads one into the scene the host has
+  loaded: it checks the whole save first (§14.4.1), creates and restores every instance apart from the world, then
+  ends every GC the world held with no event, sets the clock to `Time`, ranks the running instances of all controllers
+  by their saved order, binds the region memberships by region `Name` (§14.2; two regions of one name in the scene
+  are an authoring error, an `InvalidOperationException`) and raises the new `UgasWorld.WorldLoaded` once (a throwing
+  listener is logged; the others are still told). A load made
+  before the host loaded the scene is refused with an `InvalidOperationException`. `LoadedScene.AddSpawned` puts a
+  title-spawned instance in the world (an anchored one is registered with the spatial world), and `LoadedScene.SetAnchor` reports an anchor. A world load does not restore
+  tags granted with `GrantTag`. Not yet: abilities cancelled for the capture, streams, offline advance of a world
+  save, GCs kept outside the world on its clock (§14.6 rules 10 and 11: such a load is refused with an
+  `InvalidOperationException`, not a §14.4.1 reason, where the spec loads it and keeps their deadlines' time left), and a silent end of the old GCs in Play mode (their `OnDestroy` still retires
+  attempts and abilities with outcomes).
 
 - §9.8: effect grants. `GameplayEffectDefinition.GrantedAbilities` (`EffectAbilityGrant`: ability, level, input); a
   running instance holds one grant per entry at the entry's level (`GameplayAbility.HeldByEffect`,

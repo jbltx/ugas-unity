@@ -230,6 +230,38 @@ player controlling one of its instances, whether the scene or title code assigne
 </h2>
 
 
+  <a id="Jbltx_Ugas_Scene_LoadedScene_Definition_" data-uid="Jbltx.Ugas.Scene.LoadedScene.Definition*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene_Definition" data-uid="Jbltx.Ugas.Scene.LoadedScene.Definition">
+    <span dir="auto">Definition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The scene definition this world was loaded from (§18.3), or null.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public SceneDefinition Definition { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Scene.SceneDefinition.html">SceneDefinition</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Scene_LoadedScene_Instances_" data-uid="Jbltx.Ugas.Scene.LoadedScene.Instances*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_Instances" data-uid="Jbltx.Ugas.Scene.LoadedScene.Instances">
@@ -294,8 +326,130 @@ player controlling one of its instances, whether the scene or title code assigne
 
 
 
+  <a id="Jbltx_Ugas_Scene_LoadedScene_World_" data-uid="Jbltx.Ugas.Scene.LoadedScene.World*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene_World" data-uid="Jbltx.Ugas.Scene.LoadedScene.World">
+    <span dir="auto">World</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The spatial world this scene's instances and regions are in.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public UgasSpatialWorld World { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Spatial.UgasSpatialWorld.html">UgasSpatialWorld</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
+
+
+  <a id="Jbltx_Ugas_Scene_LoadedScene_AddSpawned_" data-uid="Jbltx.Ugas.Scene.LoadedScene.AddSpawned*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene_AddSpawned_System_String_Jbltx_Ugas_Runtime_UgasController_System_String_System_Boolean_" data-uid="Jbltx.Ugas.Scene.LoadedScene.AddSpawned(System.String,Jbltx.Ugas.Runtime.UgasController,System.String,System.Boolean)">
+    <span dir="auto">AddSpawned(string, UgasController, string, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L75"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Adds an instance the title spawned to this world (§14.6), after every instance already in it, so a world
+capture writes it with <code class="paramref">controller</code> (its configuration's <code>Name</code>) and its team, and a
+world load creates it again from them. <code class="paramref">anchored</code> says whether it is a spatial anchor
+(§17.1): its anchor is then its transform. Unloading the scene destroys it with the placements.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void AddSpawned(string instanceId, UgasController gc, string controller, bool anchored)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>instanceId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+    <dt><code>controller</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>anchored</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_" data-uid="Jbltx.Ugas.Scene.LoadedScene.CaptureWorld*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double__" data-uid="Jbltx.Ugas.Scene.LoadedScene.CaptureWorld(System.Nullable{System.Double})">
+    <span dir="auto">CaptureWorld(double?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L99"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Captures the world as a world save (SPEC §14.6): closes the instant once, for the whole world, then captures
+every GC of this scene, in creation order, with the anchor it has. The save's <code>Time</code> is the world's
+clock. Every running record carries its <code>ActivationOrder</code>, one order across every controller.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public WorldSave CaptureWorld(double? captureTimestamp = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>captureTimestamp</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a>?</dt>
+    <dd><p>A title-defined clock reading (§14.5), written on the save and every snapshot; null for none.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Persistence.WorldSave.html">WorldSave</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double___remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The instances are not on one clock, or an effects operation is in progress.</p>
+</dd>
+  </dl>
+
 
 
   <a id="Jbltx_Ugas_Scene_LoadedScene_Instance_" data-uid="Jbltx.Ugas.Scene.LoadedScene.Instance*" data-overload></a>
@@ -335,6 +489,43 @@ player controlling one of its instances, whether the scene or title code assigne
 
 
 
+  <a id="Jbltx_Ugas_Scene_LoadedScene_InstanceIdOf_" data-uid="Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene_InstanceIdOf_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf(Jbltx.Ugas.Runtime.UgasController)">
+    <span dir="auto">InstanceIdOf(UgasController)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The identity of <code class="paramref">gc</code> in this world (§14.6 <code>InstanceId</code>), or null.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string InstanceIdOf(UgasController gc)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Scene_LoadedScene_PlacedFor_" data-uid="Jbltx.Ugas.Scene.LoadedScene.PlacedFor*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_PlacedFor_System_Int32_" data-uid="Jbltx.Ugas.Scene.LoadedScene.PlacedFor(System.Int32)">
@@ -361,6 +552,42 @@ player controlling one of its instances, whether the scene or title code assigne
     <dt><a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
     <dd></dd>
   </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Scene_LoadedScene_SetAnchor_" data-uid="Jbltx.Ugas.Scene.LoadedScene.SetAnchor*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_LoadedScene_SetAnchor_Jbltx_Ugas_Runtime_UgasController_UnityEngine_Vector3_" data-uid="Jbltx.Ugas.Scene.LoadedScene.SetAnchor(Jbltx.Ugas.Runtime.UgasController,UnityEngine.Vector3)">
+    <span dir="auto">SetAnchor(UgasController, Vector3)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L55"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The host reports the anchor of an instance of this world (§17.1): its transform takes
+<code class="paramref">position</code>, and an instance that had no anchor becomes a spatial anchor. The next region
+evaluation reads it, and a world capture writes it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void SetAnchor(UgasController gc, Vector3 position)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>gc</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a></dt>
+    <dd></dd>
+    <dt><code>position</code> <a class="xref" href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3">Vector3</a></dt>
+    <dd></dd>
+  </dl>
+
 
 
 
@@ -413,7 +640,7 @@ player controlling one of its instances, whether the scene or title code assigne
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_Unload" data-uid="Jbltx.Ugas.Scene.LoadedScene.Unload">
     <span dir="auto">Unload()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L84"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L87"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unloads the scene (SPEC §18.3): despawns instances (unregistering them from the world) and

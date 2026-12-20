@@ -6492,6 +6492,12 @@ references:
   commentId: T:Jbltx.Ugas.Persistence.ActiveEffectRecord
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord
   nameWithType: ActiveEffectRecord
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.ActivationOrder
+  name: ActivationOrder
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_ActivationOrder
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.ActivationOrder
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.ActivationOrder
+  nameWithType: ActiveEffectRecord.ActivationOrder
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.CapturedMagnitudes
   name: CapturedMagnitudes
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes
@@ -6546,6 +6552,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorId
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorId
   nameWithType: ActiveEffectRecord.InstigatorId
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorInstanceId
+  name: InstigatorInstanceId
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorInstanceId
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorInstanceId
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorInstanceId
+  nameWithType: ActiveEffectRecord.InstigatorInstanceId
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorIsOther
   name: InstigatorIsOther
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther
@@ -6726,6 +6738,96 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.RegionMembership.Region
   fullName: Jbltx.Ugas.Persistence.RegionMembership.Region
   nameWithType: RegionMembership.Region
+- uid: Jbltx.Ugas.Persistence.SavedInstance
+  name: SavedInstance
+  href: api/Jbltx.Ugas.Persistence.SavedInstance.html
+  commentId: T:Jbltx.Ugas.Persistence.SavedInstance
+  fullName: Jbltx.Ugas.Persistence.SavedInstance
+  nameWithType: SavedInstance
+- uid: Jbltx.Ugas.Persistence.SavedInstance.Controller
+  name: Controller
+  href: api/Jbltx.Ugas.Persistence.SavedInstance.html#Jbltx_Ugas_Persistence_SavedInstance_Controller
+  commentId: F:Jbltx.Ugas.Persistence.SavedInstance.Controller
+  fullName: Jbltx.Ugas.Persistence.SavedInstance.Controller
+  nameWithType: SavedInstance.Controller
+- uid: Jbltx.Ugas.Persistence.SavedInstance.InstanceId
+  name: InstanceId
+  href: api/Jbltx.Ugas.Persistence.SavedInstance.html#Jbltx_Ugas_Persistence_SavedInstance_InstanceId
+  commentId: F:Jbltx.Ugas.Persistence.SavedInstance.InstanceId
+  fullName: Jbltx.Ugas.Persistence.SavedInstance.InstanceId
+  nameWithType: SavedInstance.InstanceId
+- uid: Jbltx.Ugas.Persistence.SavedInstance.Position
+  name: Position
+  href: api/Jbltx.Ugas.Persistence.SavedInstance.html#Jbltx_Ugas_Persistence_SavedInstance_Position
+  commentId: F:Jbltx.Ugas.Persistence.SavedInstance.Position
+  fullName: Jbltx.Ugas.Persistence.SavedInstance.Position
+  nameWithType: SavedInstance.Position
+- uid: Jbltx.Ugas.Persistence.SavedInstance.Rotation
+  name: Rotation
+  href: api/Jbltx.Ugas.Persistence.SavedInstance.html#Jbltx_Ugas_Persistence_SavedInstance_Rotation
+  commentId: F:Jbltx.Ugas.Persistence.SavedInstance.Rotation
+  fullName: Jbltx.Ugas.Persistence.SavedInstance.Rotation
+  nameWithType: SavedInstance.Rotation
+- uid: Jbltx.Ugas.Persistence.SavedInstance.Snapshot
+  name: Snapshot
+  href: api/Jbltx.Ugas.Persistence.SavedInstance.html#Jbltx_Ugas_Persistence_SavedInstance_Snapshot
+  commentId: F:Jbltx.Ugas.Persistence.SavedInstance.Snapshot
+  fullName: Jbltx.Ugas.Persistence.SavedInstance.Snapshot
+  nameWithType: SavedInstance.Snapshot
+- uid: Jbltx.Ugas.Persistence.SavedInstance.Team
+  name: Team
+  href: api/Jbltx.Ugas.Persistence.SavedInstance.html#Jbltx_Ugas_Persistence_SavedInstance_Team
+  commentId: F:Jbltx.Ugas.Persistence.SavedInstance.Team
+  fullName: Jbltx.Ugas.Persistence.SavedInstance.Team
+  nameWithType: SavedInstance.Team
+- uid: Jbltx.Ugas.Persistence.WorldSave
+  name: WorldSave
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html
+  commentId: T:Jbltx.Ugas.Persistence.WorldSave
+  fullName: Jbltx.Ugas.Persistence.WorldSave
+  nameWithType: WorldSave
+- uid: Jbltx.Ugas.Persistence.WorldSave.CaptureTimestamp
+  name: CaptureTimestamp
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_CaptureTimestamp
+  commentId: F:Jbltx.Ugas.Persistence.WorldSave.CaptureTimestamp
+  fullName: Jbltx.Ugas.Persistence.WorldSave.CaptureTimestamp
+  nameWithType: WorldSave.CaptureTimestamp
+- uid: Jbltx.Ugas.Persistence.WorldSave.ContentVersion
+  name: ContentVersion
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_ContentVersion
+  commentId: F:Jbltx.Ugas.Persistence.WorldSave.ContentVersion
+  fullName: Jbltx.Ugas.Persistence.WorldSave.ContentVersion
+  nameWithType: WorldSave.ContentVersion
+- uid: Jbltx.Ugas.Persistence.WorldSave.CurrentVersion
+  name: CurrentVersion
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_CurrentVersion
+  commentId: F:Jbltx.Ugas.Persistence.WorldSave.CurrentVersion
+  fullName: Jbltx.Ugas.Persistence.WorldSave.CurrentVersion
+  nameWithType: WorldSave.CurrentVersion
+- uid: Jbltx.Ugas.Persistence.WorldSave.Instances
+  name: Instances
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_Instances
+  commentId: F:Jbltx.Ugas.Persistence.WorldSave.Instances
+  fullName: Jbltx.Ugas.Persistence.WorldSave.Instances
+  nameWithType: WorldSave.Instances
+- uid: Jbltx.Ugas.Persistence.WorldSave.Scene
+  name: Scene
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_Scene
+  commentId: F:Jbltx.Ugas.Persistence.WorldSave.Scene
+  fullName: Jbltx.Ugas.Persistence.WorldSave.Scene
+  nameWithType: WorldSave.Scene
+- uid: Jbltx.Ugas.Persistence.WorldSave.Time
+  name: Time
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_Time
+  commentId: F:Jbltx.Ugas.Persistence.WorldSave.Time
+  fullName: Jbltx.Ugas.Persistence.WorldSave.Time
+  nameWithType: WorldSave.Time
+- uid: Jbltx.Ugas.Persistence.WorldSave.Version
+  name: Version
+  href: api/Jbltx.Ugas.Persistence.WorldSave.html#Jbltx_Ugas_Persistence_WorldSave_Version
+  commentId: F:Jbltx.Ugas.Persistence.WorldSave.Version
+  fullName: Jbltx.Ugas.Persistence.WorldSave.Version
+  nameWithType: WorldSave.Version
 - uid: Jbltx.Ugas.Prediction
   name: Jbltx.Ugas.Prediction
   href: api/Jbltx.Ugas.Prediction.html
@@ -11496,6 +11598,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.UgasWorld.Tick
   nameWithType: UgasWorld.Tick
+- uid: Jbltx.Ugas.Runtime.UgasWorld.WorldLoaded
+  name: WorldLoaded
+  href: api/Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_WorldLoaded
+  commentId: E:Jbltx.Ugas.Runtime.UgasWorld.WorldLoaded
+  fullName: Jbltx.Ugas.Runtime.UgasWorld.WorldLoaded
+  nameWithType: UgasWorld.WorldLoaded
 - uid: Jbltx.Ugas.Scene
   name: Jbltx.Ugas.Scene
   href: api/Jbltx.Ugas.Scene.html
@@ -11554,6 +11662,51 @@ references:
   fullName.vb: Jbltx.Ugas.Scene.LoadedScene.New
   nameWithType: LoadedScene.LoadedScene
   nameWithType.vb: LoadedScene.New
+- uid: Jbltx.Ugas.Scene.LoadedScene.AddSpawned(System.String,Jbltx.Ugas.Runtime.UgasController,System.String,System.Boolean)
+  name: AddSpawned(string, UgasController, string, bool)
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_AddSpawned_System_String_Jbltx_Ugas_Runtime_UgasController_System_String_System_Boolean_
+  commentId: M:Jbltx.Ugas.Scene.LoadedScene.AddSpawned(System.String,Jbltx.Ugas.Runtime.UgasController,System.String,System.Boolean)
+  name.vb: AddSpawned(String, UgasController, String, Boolean)
+  fullName: Jbltx.Ugas.Scene.LoadedScene.AddSpawned(string, Jbltx.Ugas.Runtime.UgasController, string, bool)
+  fullName.vb: Jbltx.Ugas.Scene.LoadedScene.AddSpawned(String, Jbltx.Ugas.Runtime.UgasController, String, Boolean)
+  nameWithType: LoadedScene.AddSpawned(string, UgasController, string, bool)
+  nameWithType.vb: LoadedScene.AddSpawned(String, UgasController, String, Boolean)
+- uid: Jbltx.Ugas.Scene.LoadedScene.AddSpawned*
+  name: AddSpawned
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_AddSpawned_
+  commentId: Overload:Jbltx.Ugas.Scene.LoadedScene.AddSpawned
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.LoadedScene.AddSpawned
+  nameWithType: LoadedScene.AddSpawned
+- uid: Jbltx.Ugas.Scene.LoadedScene.CaptureWorld(System.Nullable{System.Double})
+  name: CaptureWorld(double?)
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double__
+  commentId: M:Jbltx.Ugas.Scene.LoadedScene.CaptureWorld(System.Nullable{System.Double})
+  name.vb: CaptureWorld(Double?)
+  fullName: Jbltx.Ugas.Scene.LoadedScene.CaptureWorld(double?)
+  fullName.vb: Jbltx.Ugas.Scene.LoadedScene.CaptureWorld(Double?)
+  nameWithType: LoadedScene.CaptureWorld(double?)
+  nameWithType.vb: LoadedScene.CaptureWorld(Double?)
+- uid: Jbltx.Ugas.Scene.LoadedScene.CaptureWorld*
+  name: CaptureWorld
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_
+  commentId: Overload:Jbltx.Ugas.Scene.LoadedScene.CaptureWorld
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.LoadedScene.CaptureWorld
+  nameWithType: LoadedScene.CaptureWorld
+- uid: Jbltx.Ugas.Scene.LoadedScene.Definition
+  name: Definition
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_Definition
+  commentId: P:Jbltx.Ugas.Scene.LoadedScene.Definition
+  fullName: Jbltx.Ugas.Scene.LoadedScene.Definition
+  nameWithType: LoadedScene.Definition
+- uid: Jbltx.Ugas.Scene.LoadedScene.Definition*
+  name: Definition
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_Definition_
+  commentId: Overload:Jbltx.Ugas.Scene.LoadedScene.Definition
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.LoadedScene.Definition
+  nameWithType: LoadedScene.Definition
 - uid: Jbltx.Ugas.Scene.LoadedScene.Instance(System.String)
   name: Instance(string)
   href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_Instance_System_String_
@@ -11570,6 +11723,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Scene.LoadedScene.Instance
   nameWithType: LoadedScene.Instance
+- uid: Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf(Jbltx.Ugas.Runtime.UgasController)
+  name: InstanceIdOf(UgasController)
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_InstanceIdOf_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf(Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf(Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: LoadedScene.InstanceIdOf(UgasController)
+- uid: Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf*
+  name: InstanceIdOf
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_InstanceIdOf_
+  commentId: Overload:Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.LoadedScene.InstanceIdOf
+  nameWithType: LoadedScene.InstanceIdOf
 - uid: Jbltx.Ugas.Scene.LoadedScene.Instances
   name: Instances
   href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_Instances
@@ -11612,6 +11778,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Scene.LoadedScene.Regions
   nameWithType: LoadedScene.Regions
+- uid: Jbltx.Ugas.Scene.LoadedScene.SetAnchor(Jbltx.Ugas.Runtime.UgasController,UnityEngine.Vector3)
+  name: SetAnchor(UgasController, Vector3)
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_SetAnchor_Jbltx_Ugas_Runtime_UgasController_UnityEngine_Vector3_
+  commentId: M:Jbltx.Ugas.Scene.LoadedScene.SetAnchor(Jbltx.Ugas.Runtime.UgasController,UnityEngine.Vector3)
+  fullName: Jbltx.Ugas.Scene.LoadedScene.SetAnchor(Jbltx.Ugas.Runtime.UgasController, UnityEngine.Vector3)
+  nameWithType: LoadedScene.SetAnchor(UgasController, Vector3)
+- uid: Jbltx.Ugas.Scene.LoadedScene.SetAnchor*
+  name: SetAnchor
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_SetAnchor_
+  commentId: Overload:Jbltx.Ugas.Scene.LoadedScene.SetAnchor
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.LoadedScene.SetAnchor
+  nameWithType: LoadedScene.SetAnchor
 - uid: Jbltx.Ugas.Scene.LoadedScene.SpawnPoint(System.String)
   name: SpawnPoint(string)
   href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_SpawnPoint_System_String_
@@ -11641,6 +11820,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Scene.LoadedScene.Unload
   nameWithType: LoadedScene.Unload
+- uid: Jbltx.Ugas.Scene.LoadedScene.World
+  name: World
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_World
+  commentId: P:Jbltx.Ugas.Scene.LoadedScene.World
+  fullName: Jbltx.Ugas.Scene.LoadedScene.World
+  nameWithType: LoadedScene.World
+- uid: Jbltx.Ugas.Scene.LoadedScene.World*
+  name: World
+  href: api/Jbltx.Ugas.Scene.LoadedScene.html#Jbltx_Ugas_Scene_LoadedScene_World_
+  commentId: Overload:Jbltx.Ugas.Scene.LoadedScene.World
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.LoadedScene.World
+  nameWithType: LoadedScene.World
 - uid: Jbltx.Ugas.Scene.SceneDefinition
   name: SceneDefinition
   href: api/Jbltx.Ugas.Scene.SceneDefinition.html
@@ -11749,6 +11941,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Scene.SceneLoader.Load
   nameWithType: SceneLoader.Load
+- uid: Jbltx.Ugas.Scene.SceneLoader.LoadWorld(Jbltx.Ugas.Persistence.WorldSave,Jbltx.Ugas.Scene.LoadedScene,Jbltx.Ugas.Runtime.UgasWorld,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Func{System.String,System.Boolean},System.Action{System.String,Jbltx.Ugas.Runtime.UgasController})
+  name: LoadWorld(WorldSave, LoadedScene, UgasWorld, Func<string, GameplayControllerConfig>, Func<string, bool>, Action<string, UgasController>)
+  href: api/Jbltx.Ugas.Scene.SceneLoader.html#Jbltx_Ugas_Scene_SceneLoader_LoadWorld_Jbltx_Ugas_Persistence_WorldSave_Jbltx_Ugas_Scene_LoadedScene_Jbltx_Ugas_Runtime_UgasWorld_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Func_System_String_System_Boolean__System_Action_System_String_Jbltx_Ugas_Runtime_UgasController__
+  commentId: M:Jbltx.Ugas.Scene.SceneLoader.LoadWorld(Jbltx.Ugas.Persistence.WorldSave,Jbltx.Ugas.Scene.LoadedScene,Jbltx.Ugas.Runtime.UgasWorld,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Func{System.String,System.Boolean},System.Action{System.String,Jbltx.Ugas.Runtime.UgasController})
+  name.vb: LoadWorld(WorldSave, LoadedScene, UgasWorld, Func(Of String, GameplayControllerConfig), Func(Of String, Boolean), Action(Of String, UgasController))
+  fullName: Jbltx.Ugas.Scene.SceneLoader.LoadWorld(Jbltx.Ugas.Persistence.WorldSave, Jbltx.Ugas.Scene.LoadedScene, Jbltx.Ugas.Runtime.UgasWorld, System.Func<string, Jbltx.Ugas.Definitions.GameplayControllerConfig>, System.Func<string, bool>, System.Action<string, Jbltx.Ugas.Runtime.UgasController>)
+  fullName.vb: Jbltx.Ugas.Scene.SceneLoader.LoadWorld(Jbltx.Ugas.Persistence.WorldSave, Jbltx.Ugas.Scene.LoadedScene, Jbltx.Ugas.Runtime.UgasWorld, System.Func(Of String, Jbltx.Ugas.Definitions.GameplayControllerConfig), System.Func(Of String, Boolean), System.Action(Of String, Jbltx.Ugas.Runtime.UgasController))
+  nameWithType: SceneLoader.LoadWorld(WorldSave, LoadedScene, UgasWorld, Func<string, GameplayControllerConfig>, Func<string, bool>, Action<string, UgasController>)
+  nameWithType.vb: SceneLoader.LoadWorld(WorldSave, LoadedScene, UgasWorld, Func(Of String, GameplayControllerConfig), Func(Of String, Boolean), Action(Of String, UgasController))
+- uid: Jbltx.Ugas.Scene.SceneLoader.LoadWorld*
+  name: LoadWorld
+  href: api/Jbltx.Ugas.Scene.SceneLoader.html#Jbltx_Ugas_Scene_SceneLoader_LoadWorld_
+  commentId: Overload:Jbltx.Ugas.Scene.SceneLoader.LoadWorld
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Scene.SceneLoader.LoadWorld
+  nameWithType: SceneLoader.LoadWorld
 - uid: Jbltx.Ugas.Scene.ScenePlacement
   name: ScenePlacement
   href: api/Jbltx.Ugas.Scene.ScenePlacement.html

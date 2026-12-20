@@ -109,6 +109,18 @@ Classes
 the authoritative snapshot state (§14.2).</p>
 </dd>
     </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Persistence.SavedInstance.html">SavedInstance</a></dt>
+      <dd><p>One GC of a <a class="xref" href="Jbltx.Ugas.Persistence.WorldSave.html">WorldSave</a> (SPEC §14.6 <code>SavedInstance</code>).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Jbltx.Ugas.Persistence.WorldSave.html">WorldSave</a></dt>
+      <dd><p>The state of every GC of a world and what they share (SPEC §14.6): the world's clock, and every instance in
+creation order with its anchor and its snapshot. A world save holds no stream of its own: every stream is in the
+snapshot of the GC that holds it (§14.3.6).</p>
+</dd>
+    </dl>
     <h3 id="structs">
 Structs
 </h3>

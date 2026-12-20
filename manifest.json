@@ -1627,6 +1627,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.SavedInstance.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.SavedInstance.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.SavedInstance",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.SavedInstance.yml\" sourcestartlinenumber=\"1\">One GC of a <xref href=\"Jbltx.Ugas.Persistence.WorldSave\" data-throw-if-not-resolved=\"false\"></xref> (SPEC §14.6 <code>SavedInstance</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.WorldSave.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.WorldSave.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.WorldSave",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.WorldSave.yml\" sourcestartlinenumber=\"1\">The state of every GC of a world and what they share (SPEC §14.6): the world's clock, and every instance in\ncreation order with its anchor and its snapshot. A world save holds no stream of its own: every stream is in the\nsnapshot of the GC that holds it (§14.3.6).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Persistence.yml",
       "output": {
         ".html": {

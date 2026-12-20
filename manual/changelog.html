@@ -159,34 +159,58 @@ errors and scene unload (§18.3) are not in the runtime: <code>E102</code>–<co
 </ul>
 <h3 id="added">Added</h3>
 <ul>
-<li>§9.8: effect grants. <code>GameplayEffectDefinition.GrantedAbilities</code> (<code>EffectAbilityGrant</code>: ability, level, input); a
+<li><p>§14.6 world saves. <code>LoadedScene.CaptureWorld()</code> writes a <code>WorldSave</code>: the world's clock, every instance in creation
+order with its anchor, and each snapshot, whose running records carry their <code>ActivationOrder</code> (new
+<code>ActiveEffectRecord.ActivationOrder</code>) and name their instigator by <code>InstanceId</code> (new
+<code>ActiveEffectRecord.InstigatorInstanceId</code>). <code>SceneLoader.LoadWorld(...)</code> loads one into the scene the host has
+loaded: it checks the whole save first (§14.4.1), creates and restores every instance apart from the world, then
+ends every GC the world held with no event, sets the clock to <code>Time</code>, ranks the running instances of all controllers
+by their saved order, binds the region memberships by region <code>Name</code> (§14.2; two regions of one name in the scene
+are an authoring error, an <code>InvalidOperationException</code>) and raises the new <code>UgasWorld.WorldLoaded</code> once (a throwing
+listener is logged; the others are still told). A load made
+before the host loaded the scene is refused with an <code>InvalidOperationException</code>. <code>LoadedScene.AddSpawned</code> puts a
+title-spawned instance in the world (an anchored one is registered with the spatial world), and <code>LoadedScene.SetAnchor</code> reports an anchor. A world load does not restore
+tags granted with <code>GrantTag</code>. Not yet: abilities cancelled for the capture, streams, offline advance of a world
+save, GCs kept outside the world on its clock (§14.6 rules 10 and 11: such a load is refused with an
+<code>InvalidOperationException</code>, not a §14.4.1 reason, where the spec loads it and keeps their deadlines' time left), and a silent end of the old GCs in Play mode (their <code>OnDestroy</code> still retires
+attempts and abilities with outcomes).</p>
+</li>
+<li><p>§9.8: effect grants. <code>GameplayEffectDefinition.GrantedAbilities</code> (<code>EffectAbilityGrant</code>: ability, level, input); a
 running instance holds one grant per entry at the entry's level (<code>GameplayAbility.HeldByEffect</code>,
 <code>ActiveGameplayEffect.GrantHandles</code>). Grants are made after the tags and before the execution on application, and
 go when the instance ends, after its attempts are cancelled and before its tags leave. A merge or a waiting
 instance makes none. <code>RemoveAbility</code> returns false for a held grant. An entry whose ability breaks §8.3 (Cost not
-Instant, bad Cooldown) is refused and reported (<code>OnGrantRefused</code>, a warning). The importer reads the entries.</li>
-<li>§14: a record lists the grant handles it holds (<code>ActiveEffectRecord.GrantHandles</code>); held grants are not in
+Instant, bad Cooldown) is refused and reported (<code>OnGrantRefused</code>, a warning). The importer reads the entries.</p>
+</li>
+<li><p>§14: a record lists the grant handles it holds (<code>ActiveEffectRecord.GrantHandles</code>); held grants are not in
 <code>GrantedAbilities</code>, and a restore makes them again under their handles. A load is refused with a
 <code>SnapshotRefusedException</code> carrying its §14.4.1 reason for a waiting record with handles, a handle count that
-disagrees with the effect, a handle used twice, or a <code>LastGrantHandle</code> below one.</li>
-<li><code>TryActivateAbility(handle, target)</code>, <code>BeginActivation(attemptId, handle, ...)</code>, <code>RemoveAbility(handle)</code> (cancels
+disagrees with the effect, a handle used twice, or a <code>LastGrantHandle</code> below one.</p>
+</li>
+<li><p><code>TryActivateAbility(handle, target)</code>, <code>BeginActivation(attemptId, handle, ...)</code>, <code>RemoveAbility(handle)</code> (cancels
 the grant's pending or active attempt, §8.6 case 5), <code>GetAbility(handle)</code>, <code>GetAbilityHandles(name)</code>,
 <code>GrantedAbilities</code> / <code>GetGrantedAbilities()</code>, <code>GameplayAbility.Handle</code> / <code>InputID</code>, <code>TryActivateAbilitiesByInputID</code>, and
-<code>GameplayControllerConfig.SetGrantedAbilities</code>. Startup grants get handles in declaration order with their <code>InputID</code>.</li>
-<li>§8.3 activation by name (<code>TryActivateAbilityByName(name, target)</code>, <code>BeginActivation(id, name)</code>) attempts the ability's grants in
-ascending handle order and stops at the first that activates; with no grant it fails the Granted check once.</li>
-<li>§11.5: axis bindings. <code>BindingKind.Axis</code> reads <code>Inputs</code> as independent X/Y/Z components, or one 2D input
+<code>GameplayControllerConfig.SetGrantedAbilities</code>. Startup grants get handles in declaration order with their <code>InputID</code>.</p>
+</li>
+<li><p>§8.3 activation by name (<code>TryActivateAbilityByName(name, target)</code>, <code>BeginActivation(id, name)</code>) attempts the ability's grants in
+ascending handle order and stops at the first that activates; with no grant it fails the Granted check once.</p>
+</li>
+<li><p>§11.5: axis bindings. <code>BindingKind.Axis</code> reads <code>Inputs</code> as independent X/Y/Z components, or one 2D input
 (<code>Gamepad.LeftStick</code>, <code>Mouse.Axis</code>) as a vector through the new <code>IInputSource.GetVector</code>. The importer picks
 chord or axis from the Action's <code>ValueType</code> in the pack, or from the inputs when the pack does not declare it.
-<code>UgasInputSystem.GetActionValue</code> returns the action's vector.</li>
-<li>§11.5/§11.6: binding <code>Modifiers</code> are resolved by name from the pack's modifier files and applied. New modifier
+<code>UgasInputSystem.GetActionValue</code> returns the action's vector.</p>
+</li>
+<li><p>§11.5/§11.6: binding <code>Modifiers</code> are resolved by name from the pack's modifier files and applied. New modifier
 types <code>AxisScale</code>, <code>AxisSwizzle</code>, <code>RadialScaling</code>, <code>Custom</code> (via <code>InputModifiers.RegisterCustom</code>; passes through
 when nothing is registered), per-axis <code>Sensitivity</code> and <code>Custom</code> response curves. Omitted params take the spec
-main (draft.19) defaults, and one-component values follow its rules.</li>
-<li>§11.5: <code>HoldThreshold</code> (the binding turns on once its value after modifiers has stayed nonzero that long) and
-<code>Tags.RequiredTags</code> (the binding applies only while the controlled GC has every tag).</li>
-<li>The pack import menu copies modifier and action files as plain <code>.yaml</code> next to the mappings, which read them.
-All 15 vendored genre input mappings now import.</li>
+main (draft.19) defaults, and one-component values follow its rules.</p>
+</li>
+<li><p>§11.5: <code>HoldThreshold</code> (the binding turns on once its value after modifiers has stayed nonzero that long) and
+<code>Tags.RequiredTags</code> (the binding applies only while the controlled GC has every tag).</p>
+</li>
+<li><p>The pack import menu copies modifier and action files as plain <code>.yaml</code> next to the mappings, which read them.
+All 15 vendored genre input mappings now import.</p>
+</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>

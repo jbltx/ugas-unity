@@ -176,3 +176,17 @@ public void Tick(float deltaSeconds)
 #### Parameters
 
 `deltaSeconds` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Runtime_UgasWorld_WorldLoaded"></a> WorldLoaded
+
+Raised once an accepted world load has completed (§14.6), before any later operation, with the scene that
+now holds the world's instances. Every GC the world held before has ended: code that observes GCs registers
+again from here. Not a GC event and not a cue notification; a refused load raises nothing.
+
+```csharp
+public event Action<LoadedScene> WorldLoaded
+```
+
+#### Event Type
+
+ [Action](https://learn.microsoft.com/dotnet/api/system.action-1)<[LoadedScene](Jbltx.Ugas.Scene.LoadedScene.md)\>

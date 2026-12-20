@@ -9,6 +9,16 @@ A snapshot of a controller's persistable state (SPEC §14.2): attribute base val
 <i>derived</i> — recomputed on restore from the base values + re-applied effects — and are never
 the authoritative snapshot state (§14.2).
 
+ [SavedInstance](Jbltx.Ugas.Persistence.SavedInstance.md)
+
+One GC of a [WorldSave](Jbltx.Ugas.Persistence.WorldSave.md) (SPEC §14.6 <code>SavedInstance</code>).
+
+ [WorldSave](Jbltx.Ugas.Persistence.WorldSave.md)
+
+The state of every GC of a world and what they share (SPEC §14.6): the world's clock, and every instance in
+creation order with its anchor and its snapshot. A world save holds no stream of its own: every stream is in the
+snapshot of the GC that holds it (§14.3.6).
+
 ### Structs
 
  [AbilityGrant](Jbltx.Ugas.Persistence.AbilityGrant.md)

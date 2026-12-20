@@ -153,9 +153,43 @@ state — they are captured implicitly through the attribute base values.</p>
 
 
 
+  <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ActivationOrder" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.ActivationOrder">
+    <span dir="auto">ActivationOrder</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L172"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§14.3.5: the running instance's rank among the running instances of its world, in the order they became
+active. A capture writes it on every running record; a world save carries it on each (§14.6) and a world
+load ranks the restored instances of all its controllers by it. A restore of one snapshot does not read it.
+Null on a waiting record.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long? ActivationOrder</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.CapturedMagnitudes">
     <span dir="auto">CapturedMagnitudes</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L179"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L194"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Magnitudes captured at application, by modifier index (§9.4.2, §14.3 <code>CapturedAttributes</code>): a
@@ -251,7 +285,7 @@ This in-memory record stores the resolved magnitude, not the backing attribute's
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ExecutionPolicyState" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.ExecutionPolicyState">
     <span dir="auto">ExecutionPolicyState</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L185"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L200"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
@@ -283,7 +317,7 @@ queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instan
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_GrantHandles" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.GrantHandles">
     <span dir="auto">GrantHandles</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L192"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L207"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§9.8 / §14.3: the handles of the grants a running instance holds, one per granted entry of its effect's
@@ -430,6 +464,39 @@ holds live definition references); disk serialization would resolve <a class="xr
   <h4 class="section">Field Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorInstanceId" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.InstigatorInstanceId">
+    <span dir="auto">InstigatorInstanceId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L164"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§14.3.2 / §14.6: in a world save, the <code>InstanceId</code> of the instigator, a GC of the save; null otherwise. A
+world load resolves it once every instance is created, against the instances of the save, and binds
+<a class="xref" href="Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_Source">Source</a> to the one it names. A self-applied record's is its own instance's.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string InstigatorInstanceId</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
   </dl>
 
@@ -604,7 +671,7 @@ Restore expires the instance this long after the restoring clock's current time.
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SetByCaller" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.SetByCaller">
     <span dir="auto">SetByCaller</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L170"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L185"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Per-application SetByCaller magnitudes (§9.4.2), so a durational SetByCaller effect resolves
@@ -666,7 +733,7 @@ to the same values after restore instead of falling back to the static magnitude
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceLastValues">
     <span dir="auto">SourceLastValues</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L166"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L181"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§14.3.2 <code>SourceLastValues</code>: for each Attribute the effect reads from its instigator by a late

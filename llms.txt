@@ -148,13 +148,15 @@ Package `com.jbltx.ugas` 0.2.0, Unity 6000.3+. Every page of this site is availa
 
 ## API: Jbltx.Ugas.Persistence
 
-- [Namespace Jbltx.Ugas.Persistence](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.md): 6 types.
+- [Namespace Jbltx.Ugas.Persistence](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.md): 8 types.
 - [<a id="Jbltx_Ugas_Persistence_AbilityGrant"></a> Struct AbilityGrant](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.AbilityGrant.md): A granted ability not sourced from an active effect (§14.2).
 - [<a id="Jbltx_Ugas_Persistence_ActiveEffectRecord"></a> Struct ActiveEffectRecord](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md): A non-Instant active effect's resumable state (SPEC §14.3). Instant effects leave no active state — they are captured implicitly through the attribute base values.
 - [<a id="Jbltx_Ugas_Persistence_AttributeState"></a> Struct AttributeState](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.AttributeState.md): A restored attribute's authoritative base value (§14.2).
 - [<a id="Jbltx_Ugas_Persistence_ExecutionPolicyState"></a> Struct ExecutionPolicyState](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.ExecutionPolicyState.md): A RunInSequence record's place in its queue (SPEC §14.3.4).
 - [<a id="Jbltx_Ugas_Persistence_GCSnapshot"></a> Class GCSnapshot](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.GCSnapshot.md): A snapshot of a controller's persistable state (SPEC §14.2): attribute base values, active (non-Instant) effects, and directly-granted abilities. Current values and owned tags are derived — recomputed on restore from…
 - [<a id="Jbltx_Ugas_Persistence_RegionMembership"></a> Struct RegionMembership](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.RegionMembership.md): A region the controller is a member of, and the instances it applied to it (SPEC §14.2 RegionMembership).
+- [<a id="Jbltx_Ugas_Persistence_SavedInstance"></a> Class SavedInstance](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.SavedInstance.md): One GC of a WorldSave (SPEC §14.6 SavedInstance).
+- [<a id="Jbltx_Ugas_Persistence_WorldSave"></a> Class WorldSave](https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Persistence.WorldSave.md): The state of every GC of a world and what they share (SPEC §14.6): the world's clock, and every instance in creation order with its anchor and its snapshot. A world save holds no stream of its own: every stream is in…
 
 ## API: Jbltx.Ugas.Prediction
 

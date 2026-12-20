@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Scene_SceneLoader" data-uid="Jbltx.Ugas.Scene.SceneLoader" class="text-break">
     <span dir="auto">Class SceneLoader</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L132"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L139"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -168,7 +168,7 @@ spawn points, then one region evaluation.</p>
 
   <h3 id="Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_" data-uid="Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld)">
     <span dir="auto">Load(SceneDefinition, UgasSpatialWorld)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L135"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L142"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Loads <code class="paramref">scene</code> without assigning local players; see the overload.</p>
@@ -207,7 +207,7 @@ spawn points, then one region evaluation.</p>
 
   <h3 id="Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_" data-uid="Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers)">
     <span dir="auto">Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L149"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L156"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Loads <code class="paramref">scene</code> into <code class="paramref">world</code>. Each enabled placement with a
@@ -264,7 +264,7 @@ of the scene is left behind.</p>
 
   <h3 id="Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_System_Action_Jbltx_Ugas_Scene_ScenePlacement_Jbltx_Ugas_Runtime_UgasController__" data-uid="Jbltx.Ugas.Scene.SceneLoader.Load(Jbltx.Ugas.Scene.SceneDefinition,Jbltx.Ugas.Spatial.UgasSpatialWorld,Jbltx.Ugas.Input.UgasLocalPlayers,System.Action{Jbltx.Ugas.Scene.ScenePlacement,Jbltx.Ugas.Runtime.UgasController})">
     <span dir="auto">Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers, Action&lt;ScenePlacement, UgasController&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L162"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L169"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>As <a class="xref" href="Jbltx.Ugas.Scene.SceneLoader.html#Jbltx_Ugas_Scene_SceneLoader_Load_Jbltx_Ugas_Scene_SceneDefinition_Jbltx_Ugas_Spatial_UgasSpatialWorld_Jbltx_Ugas_Input_UgasLocalPlayers_">Load(SceneDefinition, UgasSpatialWorld, UgasLocalPlayers)</a>, calling
@@ -315,11 +315,90 @@ nothing of the scene is instantiated.</p>
 
 
 
+  <a id="Jbltx_Ugas_Scene_SceneLoader_LoadWorld_" data-uid="Jbltx.Ugas.Scene.SceneLoader.LoadWorld*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Scene_SceneLoader_LoadWorld_Jbltx_Ugas_Persistence_WorldSave_Jbltx_Ugas_Scene_LoadedScene_Jbltx_Ugas_Runtime_UgasWorld_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Func_System_String_System_Boolean__System_Action_System_String_Jbltx_Ugas_Runtime_UgasController__" data-uid="Jbltx.Ugas.Scene.SceneLoader.LoadWorld(Jbltx.Ugas.Persistence.WorldSave,Jbltx.Ugas.Scene.LoadedScene,Jbltx.Ugas.Runtime.UgasWorld,System.Func{System.String,Jbltx.Ugas.Definitions.GameplayControllerConfig},System.Func{System.String,System.Boolean},System.Action{System.String,Jbltx.Ugas.Runtime.UgasController})">
+    <span dir="auto">LoadWorld(WorldSave, LoadedScene, UgasWorld, Func&lt;string, GameplayControllerConfig&gt;, Func&lt;string, bool&gt;, Action&lt;string, UgasController&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L255"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Loads a world save (SPEC §14.6) into the world <code class="paramref">current</code> holds, and returns the scene that
+then holds it. The load is accepted or refused as a whole: every check is made, and every instance created
+and restored apart from the world, before anything of the world changes.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static LoadedScene LoadWorld(WorldSave save, LoadedScene current, UgasWorld clock, Func&lt;string, GameplayControllerConfig&gt; configurations, Func&lt;string, bool&gt; scenes = null, Action&lt;string, UgasController&gt; onCreated = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>save</code> <a class="xref" href="Jbltx.Ugas.Persistence.WorldSave.html">WorldSave</a></dt>
+    <dd><p>The world save.</p>
+</dd>
+    <dt><code>current</code> <a class="xref" href="Jbltx.Ugas.Scene.LoadedScene.html">LoadedScene</a></dt>
+    <dd><p>The scene the host loaded, which holds the world's instances and regions.</p>
+</dd>
+    <dt><code>clock</code> <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html">UgasWorld</a></dt>
+    <dd><p>The world's clock: the <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html">UgasWorld</a> every instance of the world is on.</p>
+</dd>
+    <dt><code>configurations</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="Jbltx.Ugas.Definitions.GameplayControllerConfig.html">GameplayControllerConfig</a>&gt;</dt>
+    <dd><p>The controller configuration of a <code>Name</code>, or null when the data has none.</p>
+</dd>
+    <dt><code>scenes</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd><p>Whether the data has a scene of a <code>Name</code>; null: only the one <code class="paramref">current</code> holds.</p>
+</dd>
+    <dt><code>onCreated</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-2">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html">UgasController</a>&gt;</dt>
+    <dd><p>Called for each instance right after its controller is created, before anything is
+applied to it or restored, with its <code>InstanceId</code>: the host registers what its effects read (effects,
+curves, calculations) and gives it its Seed. It must not move the controller to another world.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Scene.LoadedScene.html">LoadedScene</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Jbltx_Ugas_Scene_SceneLoader_LoadWorld_Jbltx_Ugas_Persistence_WorldSave_Jbltx_Ugas_Scene_LoadedScene_Jbltx_Ugas_Runtime_UgasWorld_System_Func_System_String_Jbltx_Ugas_Definitions_GameplayControllerConfig__System_Func_System_String_System_Boolean__System_Action_System_String_Jbltx_Ugas_Runtime_UgasController___remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The scene itself is the host's to load (§14.6 "Load"): <code class="paramref">current</code> must hold the scene
+the save names. A load requested before the host has loaded it is refused with an
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a>, and changes nothing.</p>
+<p>An accepted load ends every GC the world held, with no effect event and no cue notification, sets
+the clock to the save's <code>Time</code> (no time passes), creates the instances in the save's order (a placement
+from its placement, with its <code>StartupTags</code> and no startup effect; any other entry from its
+<code>Controller</code> and <code>Team</code>), gives each the anchor of its entry, restores each from its snapshot
+(§14.4), ranks the running instances of every controller by their saved <code>ActivationOrder</code>, and binds
+the region memberships. No region is evaluated. Local players then control the placements their
+<code>PlayerIndex</code> names (§11.9). Last, <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_UgasWorld_WorldLoaded">WorldLoaded</a> is raised once.</p>
+<p>Not supported yet: a GC the host keeps outside the world on the world's clock (rule 10), streams
+(rule 8), and a silent end in Play mode: an ended GC is destroyed, so its OnDestroy still retires its pending
+attempts and active abilities with their outcomes. Tags granted with <code>GrantTag</code> are not restored by a world
+load: an instance's tags come from its configuration, its placement, its effects and its regions.</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Jbltx.Ugas.Runtime.SnapshotRefusedException.html">SnapshotRefusedException</a></dt>
+    <dd><p>The save is refused with a §14.4.1 reason; nothing changed.</p>
+</dd>
+  </dl>
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L132" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/SceneLoader.cs/#L139" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -12,6 +12,21 @@ public struct ActiveEffectRecord
 
 ## Fields
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ActivationOrder"></a> ActivationOrder
+
+§14.3.5: the running instance's rank among the running instances of its world, in the order they became
+active. A capture writes it on every running record; a world save carries it on each (§14.6) and a world
+load ranks the restored instances of all its controllers by it. A restore of one snapshot does not read it.
+Null on a waiting record.
+
+```csharp
+public long? ActivationOrder
+```
+
+#### Field Value
+
+ [long](https://learn.microsoft.com/dotnet/api/system.int64)?
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes"></a> CapturedMagnitudes
 
 Magnitudes captured at application, by modifier index (§9.4.2, §14.3 <code>CapturedAttributes</code>): a
@@ -127,6 +142,20 @@ public int InstigatorId
 #### Field Value
 
  [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorInstanceId"></a> InstigatorInstanceId
+
+§14.3.2 / §14.6: in a world save, the <code>InstanceId</code> of the instigator, a GC of the save; null otherwise. A
+world load resolves it once every instance is created, against the instances of the save, and binds
+[Source](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_Source) to the one it names. A self-applied record's is its own instance's.
+
+```csharp
+public string InstigatorInstanceId
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_InstigatorIsOther"></a> InstigatorIsOther
 
