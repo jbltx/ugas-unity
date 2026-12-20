@@ -220,6 +220,25 @@ namespace Jbltx.Ugas.Tests.Editor
             Object.DestroyImmediate(gc.gameObject);
         }
 
+        // Unity can destroy a source without running OnDestroy (Edit Mode, a never-active GameObject): a later
+        // capture still keeps its values from the attribute data the controller holds, so the snapshot loads.
+        [Test]
+        public void Capture_AfterASourceIsDestroyedWithoutOnDestroy_KeepsItsValues()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            ally.ApplyEffect(Anthem(), 1, bard);
+            Object.DestroyImmediate(bard.gameObject); // Edit Mode: OnDestroy does not run
+
+            var snap = ally.CaptureSnapshot();
+            var record = snap.ActiveEffects[0];
+            Assert.That(record.InstigatorIsOther, Is.True);
+            Assert.That(record.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f));
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+        }
+
         // A source that backs only a periodic Add still keeps its values when destroyed, so a later capture loads.
         [Test]
         public void Capture_AfterAPeriodicOnlySourceIsDestroyed_KeepsItsValues()

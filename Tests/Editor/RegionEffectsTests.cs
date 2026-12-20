@@ -993,6 +993,47 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(fresh.OwnedTags.HasTag("Zone.Mud"), Is.False, "exit removes the regenerated tags instance");
         }
 
+        // A callback that throws while the first restored membership regenerates its tags still leaves every later
+        // membership bound, so exiting removes the later region's restored instance too.
+        [Test]
+        public void RestoreThrowingInAMembership_StillBindsTheLaterMemberships()
+        {
+            var gc = Actor("A", Vector3.zero);
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Stats", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Attack", DefaultBaseValue = 1f, Category = AttributeCategory.Statistic } });
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            var mmc = new ThrowOnTagMagnitude { Gc = gc, Armed = false };
+            gc.RegisterMagnitudeCalculation("ThrowOnTag", mmc);
+            var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(custom);
+            custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "ThrowOnTag" } } },
+                null, null, null);
+            gc.ApplyEffect(custom);
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition>(), "Zone.Mud"), Vector3.zero);
+            var bog = Effect("GE_Bog", DurationPolicy.Infinite, "State.Boggy");
+            var bogRegion = world.AddRegion(Region("Bog", 5f, new List<GameplayEffectDefinition> { bog }), Vector3.zero);
+            world.Tick();
+            var snap = gc.CaptureSnapshot();
+            snap.Regions.Sort((a, b) => a.Region == mud ? -1 : b.Region == mud ? 1 : 0); // Mud's membership first
+            gc.transform.position = new Vector3(50f, 0f, 0f);
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("State.Boggy"), Is.False, "precondition: exited");
+
+            mmc.Armed = true;
+            Assert.Throws<System.InvalidOperationException>(() => gc.RestoreSnapshot(snap));
+            Assert.That(gc.OwnedTags.HasTag("State.Boggy"), Is.True, "precondition: Bog's instance was restored");
+
+            world.Tick();
+
+            Assert.That(gc.OwnedTags.HasTag("State.Boggy"), Is.False, "exiting Bog removes its restored instance");
+            Assert.That(gc.OwnedTags.HasTag("Zone.Mud"), Is.False);
+        }
+
         private sealed class ApplyOnTagMagnitude : IMagnitudeCalculation
         {
             public UgasController Gc;

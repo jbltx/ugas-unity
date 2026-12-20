@@ -109,12 +109,23 @@ namespace Jbltx.Ugas.Runtime
         // An Attribute it never registered reads zero (§9.4.2), and that read is kept too.
         private IReadOnlyDictionary<string, float> ValuesAtDestroy(GameplayEffectDefinition effect)
         {
+            // Unity can skip OnDestroy (Edit Mode, a never-active GameObject): take the values from the attribute
+            // data this controller still holds.
+            if (_valuesAtDestroy == null && this == null) _valuesAtDestroy = CurrentValues();
             if (_valuesAtDestroy == null) return null;
             var reads = LateSourceReads(effect);
             if (reads.Count == 0) return null;
             var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
             foreach (var attr in reads) kept[attr] = _valuesAtDestroy.TryGetValue(attr, out var v) ? v : 0f;
             return kept;
+        }
+
+        private Dictionary<string, float> CurrentValues()
+        {
+            var values = new Dictionary<string, float>(StringComparer.Ordinal);
+            foreach (var set in _sets.Values)
+                foreach (var attr in set.Attributes) values[attr.Name] = attr.CurrentValue;
+            return values;
         }
 
         // Set once a destroyed controller released its live dependents (deferred past an in-flight commit).
@@ -127,9 +138,7 @@ namespace Jbltx.Ugas.Runtime
             if (_destroyed) return;
             _destroyed = true;
             // §14.3.2: the values a rolled-back commit may need to keep for a record it restores to this source.
-            _valuesAtDestroy = new Dictionary<string, float>(StringComparer.Ordinal);
-            foreach (var set in _sets.Values)
-                foreach (var attr in set.Attributes) _valuesAtDestroy[attr.Name] = attr.CurrentValue;
+            _valuesAtDestroy = CurrentValues();
             // During a commit the attributes may still roll back: dependents keep the settled value.
             if (_committing) _afterCommit.Add(ReleaseLiveDependents);
             else ReleaseLiveDependents();
@@ -2150,6 +2159,9 @@ namespace Jbltx.Ugas.Runtime
         {
             // A region dropped before the handle reset may have been re-entered by a restore-time callback.
             DropUnlistedRegionMemberships(snapshot);
+            // A callback that throws while one membership regenerates its tags does not leave the later ones unbound:
+            // every restored instance keeps a region that removes it, then the first exception is rethrown.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             foreach (var m in snapshot.Regions)
             {
                 var serials = new List<long>();
@@ -2159,8 +2171,10 @@ namespace Jbltx.Ugas.Runtime
                         long serial = _effects.SerialOfHandle(h);
                         if (serial != 0) serials.Add(serial);
                     }
-                m.Region.RestoreMember(this, serials, _instanceId);
+                try { m.Region.RestoreMember(this, serials, _instanceId); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
+            first?.Throw();
         }
 
         // ---- IUgasRuntime ----
