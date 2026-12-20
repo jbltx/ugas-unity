@@ -18054,7 +18054,7 @@ public UgasSpatialWorld World { get; }
 Adds an instance the title spawned to this world (§14.6), after every instance already in it, so a world
 capture writes it with <code class="paramref">controller</code> (its configuration's <code>Name</code>) and its team, and a
 world load creates it again from them. <code class="paramref">anchored</code> says whether it is a spatial anchor
-(§17.1): its anchor is then its transform. Unloading the scene destroys it with the placements.
+(§17.1): its anchor is then its transform. Unloading the scene does not destroy it (§18.3).
 
 ```csharp
 public void AddSpawned(string instanceId, UgasController gc, string controller, bool anchored)
@@ -18182,8 +18182,8 @@ public SceneSpawnPoint SpawnPoint(string name)
 
 ### <a id="Jbltx_Ugas_Scene_LoadedScene_Unload"></a> Unload\(\)
 
-Unloads the scene (SPEC §18.3): despawns instances (unregistering them from the world) and
-drops the scene's regions. Capture per-instance state via §14 before unloading if it must resume.
+Unloads the scene (SPEC §18.3): destroys the instances of its placements (§4.3, unregistering them from
+the world), keeps the instances the title spawned, and drops the scene's regions. Capture per-instance state via §14 before unloading if it must resume.
 
 ```csharp
 public void Unload()
