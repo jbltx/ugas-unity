@@ -586,13 +586,28 @@ namespace Jbltx.Ugas.Persistence
         // A safe point g before the event with no due of any instance in [g - TimeResolution(g) - margin, g): every
         // instant opened before g reaches no further than g, and every due before g opens or joins one. So when live
         // play's clock first reaches g, each instance has run exactly its executions due before g, however they were
-        // grouped: a closed-form count per instance. False when no such point is found above the clock.
+        // grouped: a closed-form count per instance. The latest point is tried first, then points further back at
+        // doubling distances (the schedules may be dense near the event only); each is checked as it is. False when no
+        // such point is found above the clock.
         private static bool QuietSkip(List<Running> periodic, double limit, double target, double now, double elapsed)
         {
             double bound = Math.Min(limit, target);
-            double g = bound - 2 * GameplayEffectsSystem.TimeResolution(bound) - Margin(bound);
+            double latest = bound - 2 * GameplayEffectsSystem.TimeResolution(bound) - Margin(bound);
             // No instant opened before g processes the expiry, and every due before g is before the target instant.
-            if (!(g + GameplayEffectsSystem.TimeResolution(g) < limit) || !GameplayEffectsSystem.BeforeTarget(g, target)) return false;
+            if (!(latest + GameplayEffectsSystem.TimeResolution(latest) < limit) || !GameplayEffectsSystem.BeforeTarget(latest, target)) return false;
+            double back = GameplayEffectsSystem.TimeResolution(latest);
+            for (int probe = 0; probe < 2100; probe++, back *= 2)
+            {
+                double g = probe == 0 ? latest : latest - back;
+                if (!(now < g) || double.IsInfinity(back)) return false;
+                if (QuietAt(periodic, g, now, elapsed)) return true;
+            }
+            return false;
+        }
+
+        // Commits the counts before a quiet point found at or just below g; false when none is found there.
+        private static bool QuietAt(List<Running> periodic, double g, double now, double elapsed)
+        {
             for (int attempt = 0; attempt < MaxQuietAttempts; attempt++)
             {
                 double from = g - GameplayEffectsSystem.TimeResolution(g) - Margin(g);
@@ -614,18 +629,19 @@ namespace Jbltx.Ugas.Persistence
             return false;
         }
 
-        // The tries for a quiet point before the dense skip is tried.
-        private const int MaxQuietAttempts = 32;
+        // The tries for a quiet point just below one probe.
+        private const int MaxQuietAttempts = 8;
 
         // Dense schedules, where no quiet point exists. From the next instant, at M_1 (the earliest due), the instances
         // due in it (`lead`) are taken to execute in every one of K instants, the clock of instant k being
         // M_k = min over lead of its (k-1)-th next due; each other instance (`rest`) is not due in instant 1 and then
         // executes in an instant exactly when the instant's reach X_k = M_k + TimeResolution(M_k) passes one more of its
         // dues, so it has run every due up to X_k after instant k (live play's rule, InInstant, for an instance that
-        // gains at most one due per instant). That holds for every k in 1..K when:
+        // gains at most one due per instant). A rest whose next due is past X_K takes no part (idle). That holds for
+        // every k in 1..K when:
         //  (a) each lead's due is in its instant: due_j(k) - M_k <= TimeResolution;
-        //  (b) with a rest, the clock is the lead's: M_k <= X_(k-1), which every rest due exceeds;
-        //  (c) each rest gains at most one due per instant: X_k - X_(k-1) < its period;
+        //  (b) with a rest that is not idle, the clock is the lead's: M_k <= X_(k-1), which every rest due exceeds;
+        //  (c) each rest that is not idle gains at most one due per instant: X_k - X_(k-1) < its period;
         //  (d) no expiry is reached and every due is before the target instant: X_K < limit, BeforeTarget(X_K).
         // The exact dues are linear in k (Deadline rounds them by at most an ulp), so M is concave, due_j - M is convex
         // and the steps of M shrink: (a) holds over 1..K when it holds at 1 and K, (b) and (c) when they hold at the
@@ -664,13 +680,15 @@ namespace Jbltx.Ugas.Persistence
                 if (lead.Count > 1)
                     foreach (var x in lead)
                         if (!(Due(x, x.Scheduled) - m1 <= reach) || !(Due(x, x.Scheduled + k - 1) - mk <= reach)) return false;
-                if (k >= 2 && rest.Count > 0)
+                if (k >= 2)
                 {
                     double step = Clock(2) - m1;
-                    if (!(step <= reach)) return false;
                     double window = (step + margin) * (1 + 1e-15) + margin;
                     foreach (var x in rest)
-                        if (!(window < x.Period - margin)) return false;
+                    {
+                        if (Due(x, x.Scheduled) > xk) continue;   // idle
+                        if (!(step <= reach) || !(window < x.Period - margin)) return false;
+                    }
                 }
                 return true;
             }
@@ -698,13 +716,16 @@ namespace Jbltx.Ugas.Persistence
             now = clock;
         }
 
-        // A few ulps of a clock: the rounding a Deadline and a comparison of two of them may carry.
+        // The rounding the checks above allow for, in ulps of the largest clock involved: a Deadline's Value is its exact
+        // sum rounded (half an ulp), so the difference of two dues is off by at most one ulp, and an instant's reach
+        // M + TimeResolution(M) by half an ulp more (the product 1e-15 * M is exact to far less). Three ulps cover
+        // that; TimeResolution is at least 4.5 ulps of the clock, so a reach is never consumed by it.
         private static double Margin(double clock)
         {
             double a = Math.Abs(clock);
-            if (a == 0 || double.IsInfinity(a) || double.IsNaN(a)) return 8 * double.Epsilon;
+            if (a == 0 || double.IsInfinity(a) || double.IsNaN(a)) return 3 * double.Epsilon;
             double next = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(a) + 1);
-            return 8 * (next - a);
+            return 3 * (next - a);
         }
 
         // Counts the executions of x from its next one while `due` holds of their index, doubling then bisecting:

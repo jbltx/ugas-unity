@@ -503,20 +503,18 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(missed[1].Count, Is.InRange((long)(5e-7f / 1.1e-16) - 1000, (long)(5e-7f / 1.1e-16) + 1000));
         }
 
-        [Test]
-        [Timeout(60000)]
-        public void DeadlinesAndReachesThatRoundApart_AdvanceAsLivePlayRunsThem()
+        // A world at clock 100, where the clock's spacing u is 2^-46 and an instant reaches about 7u: A infinite with a
+        // period of 1.25u, B with a period of 1.5u and `remaining` u left; both with no time of their period elapsed.
+        // Advances the save by `gap` u and runs it live: the executions of A and B each way.
+        private void RoundingClock(double remaining, double gap, out List<MissedExecutions> missed, out long a, out long b)
         {
-            // At clock 100 the clock's spacing u is 2^-46 and the reach of an instant is about 7u: deadlines of 1.25u
-            // and 1.5u and their reaches round independently, so whether the next instant holds B is no monotone
-            // function of how many instants are skipped. The advance runs what live play runs.
             double u = Math.Pow(2, -46);
             var clock = new UgasWorld();
             var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
             _spawned.Add(set);
             set.Populate("S", null, new List<AttributeDefinition>
             {
-                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100f, Category = AttributeCategory.Statistic },
+                new AttributeDefinition { Name = "Health", DefaultBaseValue = 100000f, Category = AttributeCategory.Statistic },
                 new AttributeDefinition { Name = "Armor", DefaultBaseValue = 0f, Category = AttributeCategory.Statistic },
             });
             var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
@@ -538,25 +536,71 @@ namespace Jbltx.Ugas.Tests.Editor
             {
                 var r = records[i];
                 r.PeriodElapsed = 0;
-                if (r.HasDuration) r.RemainingDuration = 42 * u;
+                if (r.HasDuration) r.RemainingDuration = remaining * u;
                 records[i] = r;
             }
 
-            OfflineAdvance.Advance(save, 100 * u, null, definition, n => config, out var missed);
+            OfflineAdvance.Advance(save, gap * u, null, definition, n => config, out missed);
 
             var live = SceneLoader.LoadWorld(save, scene, clock, n => config);
             _scenes.Add(live);
             var gcLive = live.Instance("a");
             float armor = gcLive.GetBaseValue("Armor"), health = gcLive.GetBaseValue("Health");
-            clock.Tick((float)(100 * u));
+            clock.Tick((float)(gap * u));
             live.CaptureWorld();
-            long a = (long)Math.Round(gcLive.GetBaseValue("Armor") - armor);
-            long b = (long)Math.Round(health - gcLive.GetBaseValue("Health"));
+            a = (long)Math.Round(gcLive.GetBaseValue("Armor") - armor);
+            b = (long)Math.Round(health - gcLive.GetBaseValue("Health"));
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DeadlinesAndReachesThatRoundApart_AdvanceAsLivePlayRunsThem()
+        {
+            // Deadlines of 1.25u and 1.5u and their reaches round independently, so whether the next instant holds B is
+            // no monotone function of how many instants are skipped. The advance runs what live play runs.
+            RoundingClock(42, 100, out var missed, out long a, out long b);
 
             Assert.That(missed, Has.Count.EqualTo(2));
             Assert.That(b, Is.EqualTo(27), "live play");
             Assert.That(missed[0].Count, Is.EqualTo(a), "A");
             Assert.That(missed[1].Count, Is.EqualTo(b), "B");
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesAboveClockOne_AdvanceAsLivePlayCounts()
+        {
+            // Thousands of instants where an instant reaches only a few ulps of the clock: the batches the advance takes
+            // there group the executions as live play does.
+            RoundingClock(3000, 6000, out var missed, out long a, out long b);
+
+            Assert.That(missed, Has.Count.EqualTo(2));
+            Assert.That(b, Is.GreaterThan(1500));
+            Assert.That(missed[0].Count, Is.EqualTo(a), "A");
+            Assert.That(missed[1].Count, Is.EqualTo(b), "B");
+        }
+
+        [Test]
+        [Timeout(60000)]
+        public void DenseSchedulesAboveClockOne_BesideASlowerEffect_AdvanceQuickly()
+        {
+            // A and B share a period of 1e-14, below an instant's reach past clock 10; C runs once a second. Two
+            // thousand trillion instants, counted in batches between C's executions and B's expiry.
+            var gc = Controller();
+            gc.ApplyEffect(Effect("A", DurationPolicy.Infinite, 0f, 1e-14, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("B", DurationPolicy.HasDuration, 10f, 1e-14, false, ExecutionPolicy.RunInParallel, "Armor", 1f), 1);
+            gc.ApplyEffect(Effect("C", DurationPolicy.Infinite, 0f, 1.0, false, ExecutionPolicy.RunInParallel, "Health", -1f), 1);
+            var saved = gc.CaptureSnapshot();
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            OfflineAdvance.Advance(saved, 20, null, out var missed);
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+            Assert.That(missed, Has.Count.EqualTo(3));
+            Assert.That((double)missed[0].Count, Is.EqualTo(2e15).Within(2e6));
+            Assert.That((double)missed[1].Count, Is.EqualTo(1e15).Within(1e6));
+            Assert.That(missed[2].Count, Is.EqualTo(20));
         }
 
         [Test]
