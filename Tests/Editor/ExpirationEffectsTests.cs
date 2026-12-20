@@ -4,10 +4,15 @@ using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Persistence;
 using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Scene;
 using Jbltx.Ugas.Spatial;
+using System;
+using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Cues;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace Jbltx.Ugas.Tests.Editor
 {
@@ -21,10 +26,13 @@ namespace Jbltx.Ugas.Tests.Editor
     {
         private readonly List<Object> _spawned = new List<Object>();
         private readonly List<string> _events = new List<string>();
+        private readonly List<LoadedScene> _scenes = new List<LoadedScene>();
 
         [TearDown]
         public void TearDown()
         {
+            foreach (var s in _scenes) s.Unload();
+            _scenes.Clear();
             foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
             _spawned.Clear();
             _events.Clear();
@@ -418,14 +426,206 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(e.At, Is.EqualTo(1).Within(1e-9));
             Assert.That(e.Effects, Is.EqualTo(new[] { "StunImmunity", "StunImmunity" }));
 
-            OfflineAdvance.Advance(saved, 3, null, out var all);
-            Assert.That(all.Expirations, Has.Count.EqualTo(2), "with no data, every name is listed");
+            OfflineAdvance.Advance(saved, 3, null, out var all, _ => true);
+            Assert.That(all.Expirations, Has.Count.EqualTo(2), "data that has every name lists every name");
             Assert.That(all.Expirations[0].Record.Effect, Is.EqualTo(plain), "in the order the expiries were processed");
             Assert.That(all.Expirations[0].At, Is.EqualTo(0.5).Within(1e-9));
 
-            OfflineAdvance.Advance(saved, 0, null, out var none);
+            OfflineAdvance.Advance(saved, 0, null, out var none, _ => true);
             Assert.That(none.Executions, Is.Empty);
             Assert.That(none.Expirations, Is.Empty);
+        }
+
+        // ---- Review and rulings of PR 122 ----
+
+        // An area effect applied to `gc` over a sphere of `radius` about its target, Affiliation Any.
+        private GameplayEffectDefinition AreaEffect(string name, DurationPolicy policy, double duration, List<ModifierDefinition> mods,
+            MagnitudeDefinition? radius = null, params string[] expiration)
+        {
+            var e = Effect(name, policy, duration, ExecutionPolicy.RunInParallel, mods, null, null, 0f, expiration);
+            e.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = radius ?? MagnitudeDefinition.Scalable(5f), Affiliation = Affiliation.Any });
+            return e;
+        }
+
+        private static UgasSpatialWorld Spatial(params UgasController[] gcs)
+        {
+            var world = new UgasSpatialWorld();
+            foreach (var gc in gcs) { world.Register(gc); gc.SpatialProvider = world.Provider; }
+            world.Tick();
+            return world;
+        }
+
+        // Review P1: an instance an area application of an expiry made is one an expiry made (rule 7): expiring at that
+        // same instant, it applies none of its list.
+        [Test]
+        public void AreaApplication_OfAnExpiry_MarksTheInstancesItMakes()
+        {
+            var gc = Gc();
+            Spatial(gc);
+            var mark = Effect("Mark", DurationPolicy.Instant, mods: Add("Count", 1f));
+            var blast = AreaEffect("Blast", DurationPolicy.HasDuration, 1e-17, null, null, "Mark");
+            var pulse = Effect("Pulse", DurationPolicy.HasDuration, 1f, expiration: "Blast");
+            Register(gc, mark, blast, pulse);
+            gc.ApplyEffect(pulse);
+            Run(gc, 1f);
+            Run(gc, 1f);
+            Assert.That(EventsOf("Blast"), Is.EqualTo(new[] { "Blast:Applied@1", "Blast:Expired@1" }));
+            Assert.That(gc.GetBaseValue("Count"), Is.EqualTo(0f), "Blast expired at the instant of the expiry that applied it");
+        }
+
+        // Review P2: an area entry is applied with the expired instance's SetByCaller magnitudes, for its radius and its
+        // modifiers.
+        [Test]
+        public void AreaApplication_OfAnExpiry_CarriesSetByCaller()
+        {
+            var gc = Gc();
+            Spatial(gc);
+            var blast = AreaEffect("Blast", DurationPolicy.Instant, 0, new List<ModifierDefinition>
+            {
+                new ModifierDefinition { Attribute = "Count", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.SetByCaller, DataTag = "Data.Amount" } },
+            }, new MagnitudeDefinition { Type = MagnitudeType.SetByCaller, DataTag = "Data.Radius" });
+            var pulse = Effect("Pulse", DurationPolicy.HasDuration, 1f, expiration: "Blast");
+            Register(gc, blast, pulse);
+            gc.ApplyEffect(pulse, 1, null, new Dictionary<string, float> { ["Data.Amount"] = 4f, ["Data.Radius"] = 5f });
+            Run(gc, 1f);
+            Assert.That(gc.GetBaseValue("Count"), Is.EqualTo(4f));
+        }
+
+        // Review P2: the expiry's tag notifications are dispatched before its list is applied (rule 2): a handler of the
+        // removal grants the tag the listed effect requires.
+        [Test]
+        public void TheExpirysTagNotifications_RunBeforeTheList()
+        {
+            var gc = Gc();
+            var mark = Effect("Mark", DurationPolicy.Instant, mods: Add("Count", 1f), required: new List<string> { "State.Ready" });
+            var stun = Effect("Stun", DurationPolicy.HasDuration, 1f, granted: new List<string> { "State.Stunned" }, expiration: "Mark");
+            Register(gc, mark, stun);
+            gc.ApplyEffect(stun);
+            gc.OwnedTags.OnTagChanged += (tag, added) => { if (!added) gc.GrantTag("State.Ready"); };
+            Run(gc, 1f);
+            Assert.That(gc.GetBaseValue("Count"), Is.EqualTo(1f));
+        }
+
+        // Review P2: an expiry with no instigator that refreshes an instance at its cap (RefreshDuration) leaves that
+        // instance's instigator as it was.
+        [Test]
+        public void ARefresh_ByAnExpiryWithNoInstigator_KeepsTheInstancesInstigator()
+        {
+            var mage = Gc("mage", power: 30f);
+            var ghost = Gc("ghost", power: 1f);
+            var dummy = Gc("dummy", power: 5f);
+            var explosion = Effect("Explosion", DurationPolicy.Instant, mods: new List<ModifierDefinition>
+            {
+                new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = new MagnitudeDefinition
+                    { Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Source, Coefficient = -1f } },
+            });
+            var bomb = Effect("Bomb", DurationPolicy.HasDuration, 5f, expiration: "Explosion");
+            bomb.SetMaxInstances(1);
+            bomb.SetOverflowPolicy(OverflowPolicy.RefreshDuration);
+            var fuse = Effect("Fuse", DurationPolicy.HasDuration, 1f, expiration: "Bomb");
+            Register(dummy, explosion, bomb, fuse);
+            dummy.ApplyEffect(bomb, 1, mage);
+            dummy.ApplyEffect(fuse, 1, ghost);
+            Object.DestroyImmediate(ghost.gameObject);
+            Run(dummy, 1f);   // Fuse expires with no instigator: Bomb is refreshed to end at 6
+            Run(dummy, 5f);
+            Assert.That(dummy.GetBaseValue("Health"), Is.EqualTo(70f).Within(1e-4f), "with mage's Power");
+        }
+
+        // Review P2: the instigator is read again for each entry: an earlier entry's cue callback that destroys it leaves the
+        // later entries with none.
+        [Test]
+        public void TheInstigator_IsReadAgainForEachEntry()
+        {
+            var mage = Gc("mage", power: 30f);
+            var dummy = Gc("dummy", power: 5f);
+            var kill = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(kill);
+            kill.Populate("Kill", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(5f), default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, new List<string> { "GameplayCue.Kill" });
+            var explosion = Effect("Explosion", DurationPolicy.Instant, mods: new List<ModifierDefinition>
+            {
+                new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = new MagnitudeDefinition
+                    { Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Source, Coefficient = -1f } },
+            });
+            var bomb = Effect("Bomb", DurationPolicy.HasDuration, 1f, expiration: new[] { "Kill", "Explosion" });
+            Register(dummy, kill, explosion, bomb);
+            dummy.Effects.OnCue += (tag, type, handle) => { if (type == CueNotifyType.Add && mage != null) Object.DestroyImmediate(mage.gameObject); };
+            dummy.ApplyEffect(bomb, 1, mage);
+            Run(dummy, 1f);
+            Assert.That(dummy.GetBaseValue("Health"), Is.EqualTo(95f).Within(1e-4f), "no instigator: the Source read reads the target");
+        }
+
+        // Ruling 1: an area entry is centred on the anchor of the GC the instance was on, and not made when it has none.
+        [TestCase(true, 1f)]
+        [TestCase(false, 0f)]
+        public void AreaApplication_OfAnExpiry_NeedsTheAnchor(bool anchored, float expected)
+        {
+            var definition = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(definition);
+            definition.Populate("Camp", new List<ScenePlacement>(), new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            var spatial = new UgasSpatialWorld();
+            var scene = SceneLoader.Load(definition, spatial);
+            _scenes.Add(scene);
+            var host = Gc("host");
+            var near = Gc("near");
+            scene.AddSpawned("near", near, "Unit", true);
+            scene.AddSpawned("host", host, "Unit", anchored);
+            host.SpatialProvider = spatial.Provider;
+            spatial.Tick();
+            var blast = AreaEffect("Blast", DurationPolicy.Instant, 0, Add("Count", 1f));
+            var pulse = Effect("Pulse", DurationPolicy.HasDuration, 1f, expiration: "Blast");
+            Register(host, blast, pulse);
+            host.ApplyEffect(pulse);
+            Run(host, 1f);
+            Assert.That(near.GetBaseValue("Count"), Is.EqualTo(expected));
+        }
+
+        // Ruling 2: an ability's Commit and its tasks apply with it as SourceAbility; an expiry passes it on; a save writes
+        // it and a restore keeps it.
+        [Test]
+        public void SourceAbility_IsCarried_AndSaved()
+        {
+            var gc = Gc();
+            var after = Effect("After", DurationPolicy.HasDuration, 5f);
+            var buff = Effect("Buff", DurationPolicy.HasDuration, 1f, expiration: "After");
+            var cooldown = Effect("Cooldown", DurationPolicy.HasDuration, 10f, granted: new List<string> { "Cooldown.Stun" });
+            Register(gc, after, buff, cooldown);
+            var ability = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(ability);
+            ability.Populate("GA_Rally", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "ApplyEffectToOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "Buff" } } },
+            }, null, null);
+            ability.BindEffects(null, cooldown);
+            gc.GrantAbility(ability);
+            Assert.That(gc.TryActivateAbilityByName("GA_Rally"), Is.True);
+            gc.Effects.CloseInstant();
+            Assert.That(new List<ActiveGameplayEffect>(gc.Effects.ActiveEffects).Find(e => e.Definition == cooldown)?.SourceAbility, Is.EqualTo("GA_Rally"), "Commit");
+            Assert.That(new List<ActiveGameplayEffect>(gc.Effects.ActiveEffects).Find(e => e.Definition == buff)?.SourceAbility, Is.EqualTo("GA_Rally"), "task");
+            gc.ApplyEffect(buff);
+            Run(gc, 1f);
+            var made = new List<ActiveGameplayEffect>(gc.Effects.ActiveEffects).FindAll(e => e.Definition == after);
+            Assert.That(made.ConvertAll(e => e.SourceAbility), Is.EqualTo(new[] { "GA_Rally", null }), "the expired instance's");
+
+            var saved = gc.CaptureSnapshot();
+            var records = new List<ActiveEffectRecord>(saved.ActiveEffects).FindAll(r => r.Effect == after);
+            Assert.That(records.ConvertAll(r => r.SourceAbility), Is.EqualTo(new[] { "GA_Rally", null }));
+            var copy = Gc("copy");
+            Register(copy, after, buff, cooldown);
+            copy.RestoreSnapshot(saved);
+            var restored = new List<ActiveGameplayEffect>(copy.Effects.ActiveEffects).FindAll(e => e.Definition == after);
+            Assert.That(restored.ConvertAll(e => e.SourceAbility), Is.EqualTo(new[] { "GA_Rally", null }));
+        }
+
+        // Ruling 4: the advance always takes the game data's lookup; there is no mode that lists every name.
+        [Test]
+        public void Advance_RequiresTheLookup()
+        {
+            var gc = Gc();
+            var saved = gc.CaptureSnapshot();
+            Assert.Throws<ArgumentNullException>(() => OfflineAdvance.Advance(saved, 1, null, out _, null));
         }
     }
 }

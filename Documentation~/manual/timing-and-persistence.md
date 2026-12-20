@@ -23,7 +23,8 @@ offline, before the load (§14.5). Records expire and waiting records start as t
 scheduled executions of the gap are returned as `MissedEvents.Executions`. The records that expire in the gap and
 whose effect lists `ExpirationEffects` (§9.2) are returned as `MissedEvents.Expirations`: each `MissedExpiration`
 has its `Owner`, the `Record` as saved, `At` (the tick time of the expiry after the capture) and `Effects`, the
-listed names in order. Pass `knownEffect` to keep only the names the game data has; without it every name is listed.
+listed names the game data has, in order. `knownEffect` is required: it is the game data's effect lookup, the one that
+gives each record its effect. A name it does not have is left out, and a record whose names are all unknown is not listed.
 The runtime performs none of them: Base Values, `ExecutionCount` and streams stay as saved, and no expiration
 effect is applied. A title that wants their effect computes its own reward from the lists, or performs them after
 the load: the executions first, then each expiration's `Effects` in order with `ApplyEffect` on the GC `Owner` names,
@@ -34,6 +35,8 @@ a world save.
 
 In live play an expiry applies its effect's `ExpirationEffects` (§9.2) after the expiry is complete: the execution due
 at it has fired, the instance is gone with its tags and cues, and a `RunInSequence` successor has started. Each name is
-resolved on the target with `ResolveEffect`, so the listed effects must be registered with `RegisterEffect`. An instance
+resolved on the target with `ResolveEffect`, so the listed effects must be registered with `RegisterEffect`. Each is
+applied with the instance's Level, SetByCaller magnitudes, instigator and `SourceAbility`. An area entry is centred on
+the target's anchor; it is not made when the instance has no instigator or the target has no anchor. An instance
 that an expiry applied and that expires at that same instant applies none of its own list. That mark is not saved: a
 snapshot restores it as an ordinary instance. This runtime is the authority (§13.7) and makes these applications itself.

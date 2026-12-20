@@ -113,6 +113,13 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal double ExpiryAppliedAt = double.NaN;
 
+        /// <summary>
+        /// §9.9 <c>EffectContext.SourceAbility</c>: the <c>Name</c> of the ability whose Commit or task applied this
+        /// instance (§8.4, §10.8), or the expired instance's for one an expiry applied (§9.2); null when none did. After a
+        /// <c>RunInMerge</c> re-application it is the latest application's (§9.6, §14.3.2).
+        /// </summary>
+        public string SourceAbility { get; internal set; }
+
         // §12.4: running, but its cue tags are not counted yet (between joining the running set and starting its
         // cues). An instance that ends in that window never took a count, so it sends no Remove.
         internal bool CuesPending;
@@ -186,6 +193,7 @@ namespace Jbltx.Ugas.Runtime
             KeptSourceValues = null;
             NoInstigator = false;
             ExpiryAppliedAt = double.NaN;
+            SourceAbility = null;
             PendingCapture = false;
             HeldGrants.Clear();
         }

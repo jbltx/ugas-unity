@@ -165,6 +165,9 @@ namespace Jbltx.Ugas.Persistence
         /// </summary>
         public bool NoInstigator;
 
+        /// <summary>§14.3.2 <c>SourceAbility</c>: the <c>Name</c> of the ability that applied the instance; null when none did.</summary>
+        public string SourceAbility;
+
         /// <summary>
         /// §14.3.2 / §14.6: in a world save, the <c>InstanceId</c> of the instigator, a GC of the save; null otherwise. A
         /// world load resolves it once every instance is created, against the instances of the save, and binds

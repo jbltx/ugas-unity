@@ -84,16 +84,18 @@ namespace Jbltx.Ugas.Persistence
         /// <param name="missed">The executions of the gap, one entry per instance, in the order the instances became active, and
         /// the expiries whose <c>ExpirationEffects</c> were not applied, in the order they were processed.</param>
         /// <param name="knownEffect">Whether the game data has an effect of a name, for the <c>Effects</c> of each
-        /// <see cref="MissedExpiration"/> (§14.5); null lists every name.</param>
+        /// <see cref="MissedExpiration"/> (§14.5): the game data's lookup, the one that gives each record its effect. A listed
+        /// name it does not have is left out, and a record whose names are all unknown is not listed. Required.</param>
         /// <returns>The advanced document.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="elapsed"/> is negative or not finite: refused, with
         /// no reason of §14.4.1.</exception>
         /// <exception cref="SnapshotRefusedException">The document fails the check of §14.4.1 (except
         /// <c>value-mismatch</c> and <c>dependency-cycle</c>). A lone snapshot does not say which GC it is for, so its
         /// owner, the attributes that GC registers and the regions of its world are not checked: the load checks them.</exception>
-        public static GCSnapshot Advance(GCSnapshot snapshot, double elapsed, double? timestamp, out MissedEvents missed, Func<string, bool> knownEffect = null)
+        public static GCSnapshot Advance(GCSnapshot snapshot, double elapsed, double? timestamp, out MissedEvents missed, Func<string, bool> knownEffect)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            if (knownEffect == null) throw new ArgumentNullException(nameof(knownEffect));
             CheckElapsed(elapsed);
             UgasController.CheckDocument(snapshot, regionsResolved: false);
             var copy = Clone(snapshot);
@@ -113,7 +115,8 @@ namespace Jbltx.Ugas.Persistence
         /// <param name="scene">The scene definition of the data named <see cref="WorldSave.Scene"/>, or null when the data has none.</param>
         /// <param name="configurations">The controller configuration of a <c>Name</c>, or null when the data has none.</param>
         /// <param name="missed">The executions and the expirations of the gap, each one list for the save.</param>
-        /// <param name="knownEffect">Whether the game data has an effect of a name; null lists every name.</param>
+        /// <param name="knownEffect">Whether the game data has an effect of a name: the lookup that gives each record its
+        /// effect. A listed name it does not have is left out (§14.5).</param>
         /// <returns>The advanced world save, its <c>Time</c> increased by <paramref name="elapsed"/>.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="elapsed"/> is negative or not finite.</exception>
         /// <exception cref="ArgumentException"><paramref name="scene"/> is a scene other than the one the save names: a
@@ -121,9 +124,10 @@ namespace Jbltx.Ugas.Persistence
         /// <exception cref="SnapshotRefusedException">The save fails the check a world load makes (§14.4.1), except
         /// <c>value-mismatch</c> and <c>dependency-cycle</c>; each instance is checked against its configuration.</exception>
         public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, SceneDefinition scene,
-            Func<string, GameplayControllerConfig> configurations, out MissedEvents missed, Func<string, bool> knownEffect = null)
+            Func<string, GameplayControllerConfig> configurations, out MissedEvents missed, Func<string, bool> knownEffect)
         {
             if (save == null) throw new ArgumentNullException(nameof(save));
+            if (knownEffect == null) throw new ArgumentNullException(nameof(knownEffect));
             if (scene != null && !string.IsNullOrEmpty(save.Scene) && LoadedScene.SceneNameOfDefinition(scene) != save.Scene)
                 throw new ArgumentException($"World save names scene '{save.Scene}'; the scene given is '{LoadedScene.SceneNameOfDefinition(scene)}' (§14.5).", nameof(scene));
             return Advance(save, elapsed, timestamp, n => scene, configurations, out missed, knownEffect);
@@ -135,10 +139,11 @@ namespace Jbltx.Ugas.Persistence
         /// <param name="scenes">The scene definition of a scene name, or null when the data has none
         /// (refused as <c>unknown-reference</c>).</param>
         public static WorldSave Advance(WorldSave save, double elapsed, double? timestamp, Func<string, SceneDefinition> scenes,
-            Func<string, GameplayControllerConfig> configurations, out MissedEvents missed, Func<string, bool> knownEffect = null)
+            Func<string, GameplayControllerConfig> configurations, out MissedEvents missed, Func<string, bool> knownEffect)
         {
             if (save == null) throw new ArgumentNullException(nameof(save));
             if (scenes == null) throw new ArgumentNullException(nameof(scenes));
+            if (knownEffect == null) throw new ArgumentNullException(nameof(knownEffect));
             CheckElapsed(elapsed);
             CheckWorldSave(save, scenes, configurations);
             var copy = new WorldSave
@@ -412,7 +417,7 @@ namespace Jbltx.Ugas.Persistence
                 var listed = x.Slot.Record.Effect != null ? x.Slot.Record.Effect.ExpirationEffects : null;
                 if (listed == null || listed.Count == 0) return;
                 var names = new List<string>(listed.Count);
-                foreach (var n in listed) if (knownEffect == null || knownEffect(n)) names.Add(n);
+                foreach (var n in listed) if (knownEffect(n)) names.Add(n);
                 if (names.Count == 0) return;   // every entry is unknown: it applies nothing (§9.2 rule 8)
                 events.Expirations.Add(new MissedExpiration
                 {

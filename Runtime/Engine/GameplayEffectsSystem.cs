@@ -568,9 +568,42 @@ namespace Jbltx.Ugas.Runtime
         // soon as the instance is inserted (or merged), before any tag, cue, attribute or effect-event callback
         // runs, so a caller that must track the instance still gets it when one of those callbacks throws.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null)
+            IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied = null, ApplyContext context = default)
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
+            // The context is this application's: a nested application a callback makes has its own, and this one's is
+            // back once that returns.
+            var outer = _context;
+            _context = context;
+            try { return ApplyEffectScoped(effect, level, instigatorId, source, setByCaller, out instance, regionApplied); }
+            finally { _context = outer; }
+        }
+
+        /// <summary>
+        /// What an application carries beyond its arguments, set on the record it makes as that record is inserted,
+        /// before any event or callback can see it: the source ability (§9.9), and for an application an expiry makes
+        /// (§9.2) its instant (rule 7) and whether it has no instigator (rule 4).
+        /// </summary>
+        internal struct ApplyContext
+        {
+            public string SourceAbility;
+            public bool ByExpiry;
+            public bool NoInstigator;
+        }
+
+        private ApplyContext _context;
+
+        // Sets the context of the application in progress on a record it inserts.
+        private void TakeContext(ActiveGameplayEffect a, bool regionApplied)
+        {
+            a.NoInstigator = regionApplied || _context.NoInstigator;
+            a.SourceAbility = _context.SourceAbility;
+            if (_context.ByExpiry) a.ExpiryAppliedAt = Now;
+        }
+
+        private ActiveGameplayEffect ApplyEffectScoped(GameplayEffectDefinition effect, int level, int instigatorId, IUgasRuntime source,
+            IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied)
+        {
             ActiveGameplayEffect result;
             instance = 0;
             // §8.4/§8.8.3: a commit cannot stage removals, and its rollback cannot restore a removed record, so an
@@ -840,7 +873,10 @@ namespace Jbltx.Ugas.Runtime
                         existing.Source = source;
                         // §14.3.2: values kept from a destroyed previous source belong to it, not to this one.
                         existing.KeptSourceValues = null;
-                        existing.NoInstigator = regionApplied != null;
+                        // §9.6, §14.3.2: the latest application's context; a merge is not marked as made by an
+                        // expiry (§9.2 rule 7 bounds the instances an expiry makes).
+                        existing.NoInstigator = regionApplied != null || _context.NoInstigator;
+                        existing.SourceAbility = _context.SourceAbility;
                         existing.SetByCaller = setByCaller;
                         // §9.6: the instance takes this application's Level, which its curve magnitudes (and
                         // later periodic executions) then read.
@@ -870,7 +906,7 @@ namespace Jbltx.Ugas.Runtime
                         // The record waits, and a waiting record makes no grant (§14.4 step 2): its saved handles are dropped,
             // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
-                        queued.NoInstigator = regionApplied != null;
+                        TakeContext(queued, regionApplied != null);
                         _pending.Add(queued);
                         instance = queued.Serial;
                         regionApplied?.Add(queued.Serial);
@@ -989,7 +1025,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var active = NewRecord(effect, level, instigatorId, source, setByCaller, duration);
             StartSchedule(active, Deadline.At(Now));
-            active.NoInstigator = regionApplied != null;
+            TakeContext(active, regionApplied != null);
             active.ActivationOrder = World.NextActivationOrder();
             active.CuesPending = true;
             _active.Add(active);
@@ -1416,6 +1452,13 @@ namespace Jbltx.Ugas.Runtime
             foreach (var a in _pending) if (a.Handle == handle) { a.NoInstigator = true; return; }
         }
 
+        /// <summary>§14.3.2: sets the <c>SourceAbility</c> of the restored instance under <paramref name="handle"/>.</summary>
+        internal void SetSourceAbility(int handle, string sourceAbility)
+        {
+            foreach (var a in _active) if (a.Handle == handle) { a.SourceAbility = sourceAbility; return; }
+            foreach (var a in _pending) if (a.Handle == handle) { a.SourceAbility = sourceAbility; return; }
+        }
+
         internal void DropGeneratedForRestore(long serial)
         {
             int i = _active.FindIndex(x => x.Serial == serial);
@@ -1558,6 +1601,7 @@ namespace Jbltx.Ugas.Runtime
             var source = active.Source;
             var setByCaller = active.SetByCaller;
             bool noInstigator = active.NoInstigator;
+            var sourceAbility = active.SourceAbility;
             Emit(EffectEventKind.Expired, expired, active.Handle, active.ExpiresAt);
             if (!lists)
             {
@@ -1570,9 +1614,13 @@ namespace Jbltx.Ugas.Runtime
             System.Runtime.ExceptionServices.ExceptionDispatchInfo fail = null;
             try { RemoveAt(idx, t, expired: true); AfterEvent(); }
             catch (Exception e) { fail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            // The expiry's notifications held until it settled (its tag changes, §9.8 rule 4) are dispatched before the
+            // list is applied, so a handler of them runs before the first listed application.
+            try { World.FlushSettled(); }
+            catch (Exception e) { fail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             if (!Departed && _runtime is UgasController gc)
             {
-                var applyFail = gc.ApplyExpirationEffects(expired, level, source, noInstigator, setByCaller);
+                var applyFail = gc.ApplyExpirationEffects(expired, level, source, noInstigator, setByCaller, sourceAbility);
                 fail ??= applyFail;
             }
             fail?.Throw();
@@ -1581,20 +1629,6 @@ namespace Jbltx.Ugas.Runtime
         // Two clock readings are one instant when they differ by at most the time resolution (§9.3 rule 7).
         internal static bool SameInstant(double a, double b) =>
             Math.Abs(a - b) <= TimeResolution(Math.Max(Math.Abs(a), Math.Abs(b)));
-
-        /// <summary>The serial the next record this system makes will carry: an application made one when its instance is at or above it.</summary>
-        internal long NextSerial => _lastSerial + 1;
-
-        // §9.2: the instance `serial` names, which an expiry's application at `Now` made or merged into. One it made (at or
-        // above `firstNew`) is marked for the chain bound (rule 7); either has no instigator when the application had none.
-        internal void MarkExpiryApplied(long serial, long firstNew, bool noInstigator)
-        {
-            if (serial == 0) return;
-            var a = FindBySerial(serial);
-            if (a == null) return;
-            if (serial >= firstNew) a.ExpiryAppliedAt = Now;
-            if (noInstigator) a.NoInstigator = true;
-        }
 
         // True when this system can move to a world whose clock reads `now` without re-timing anything: it has
         // no active instance, queued RunInSequence instance or pending wait, or its clock reads exactly `now`.

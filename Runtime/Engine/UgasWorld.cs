@@ -458,7 +458,7 @@ namespace Jbltx.Ugas.Runtime
         // The settle point: runs every member's notifications held until the mutation just processed settled (see
         // HoldUntilSettled). Every member flushes even if one throws; the first failure is rethrown after. A handler
         // may queue a notification on a member already drained, so the drain repeats until every queue is empty.
-        private void FlushSettled()
+        internal void FlushSettled()
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             bool again = true;

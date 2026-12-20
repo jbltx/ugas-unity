@@ -17,6 +17,9 @@ namespace Jbltx.Ugas.Tests.Editor
     [TestFixture]
     public class WorldSaveTests
     {
+        // The game data's effect lookup for an advance (§14.5): these documents list no ExpirationEffects.
+        private static bool NoData(string name) => false;
+
         private readonly List<Object> _spawned = new List<Object>();
         private readonly List<LoadedScene> _scenes = new List<LoadedScene>();
 
@@ -805,7 +808,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var save = scene.CaptureWorld();
 
             var e = Assert.Throws<SnapshotRefusedException>(() =>
-                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _));
+                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData));
             Assert.That(e.Reason, Is.EqualTo("malformed"));
         }
 
@@ -819,11 +822,11 @@ namespace Jbltx.Ugas.Tests.Editor
             var other = New<SceneDefinition>();
             other.Populate("Other", new List<ScenePlacement>(), new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
 
-            var e = Assert.Throws<ArgumentException>(() => OfflineAdvance.Advance(save, 1, null, other, configs, out _));
+            var e = Assert.Throws<ArgumentException>(() => OfflineAdvance.Advance(save, 1, null, other, configs, out _, NoData));
             Assert.That(e, Is.Not.InstanceOf<SnapshotRefusedException>());
-            var refused = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(save, 1, null, (SceneDefinition)null, configs, out _));
+            var refused = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(save, 1, null, (SceneDefinition)null, configs, out _, NoData));
             Assert.That(refused.Reason, Is.EqualTo("unknown-reference"));
-            Assert.That(OfflineAdvance.Advance(save, 1, null, _scene, configs, out _).Time, Is.EqualTo(save.Time + 1).Within(1e-9));
+            Assert.That(OfflineAdvance.Advance(save, 1, null, _scene, configs, out _, NoData).Time, Is.EqualTo(save.Time + 1).Within(1e-9));
         }
 
         [Test]
@@ -835,7 +838,7 @@ namespace Jbltx.Ugas.Tests.Editor
             save.Time = 1e308;
 
             var e = Assert.Throws<ArgumentOutOfRangeException>(() =>
-                OfflineAdvance.Advance(save, 1e308, null, _scene, n => n == "Soldier" ? _config : null, out _));
+                OfflineAdvance.Advance(save, 1e308, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData));
             Assert.That(e.ParamName, Is.EqualTo("elapsed"));
         }
 
@@ -853,7 +856,7 @@ namespace Jbltx.Ugas.Tests.Editor
             save.Time = 1e308;
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _));
+                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData));
         }
 }
 }

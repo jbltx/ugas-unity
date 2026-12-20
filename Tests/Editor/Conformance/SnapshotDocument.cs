@@ -88,6 +88,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 else if (r.NoInstigator) { }
                 else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
                 else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
+                // §14.3.2: the ability that applied the instance, whenever one did.
+                if (r.SourceAbility != null) d["SourceAbility"] = r.SourceAbility;
                 if (r.SourceLastValues != null && r.SourceLastValues.Count > 0)
                 {
                     var kept = new Dictionary<string, object>();
@@ -233,6 +235,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     var other = controllerById?.Invoke(instigatorGc);
                     if (other != null && other != gc) record.Source = other;
                 }
+                if (r.TryGetValue("SourceAbility", out var sa) && sa is string sourceAbility) record.SourceAbility = sourceAbility;
                 if (r.TryGetValue("SourceLastValues", out var sl) && sl is Dictionary<string, object> lastValues && lastValues.Count > 0)
                 {
                     var values = new Dictionary<string, float>();

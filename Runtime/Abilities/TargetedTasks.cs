@@ -33,6 +33,10 @@ namespace Jbltx.Ugas.Abilities
 
         public override string Type => "ApplyEffectToTarget";
 
+        /// <summary>The <c>Name</c> of the ability that runs this task: the <c>SourceAbility</c> of what it applies (§10.8, §9.9).</summary>
+        public string SourceAbility { get; set; }
+
+
         /// <summary>The controller hit by the most recent execution, or null if none was selected (for inspection/tests).</summary>
         public UgasController LastTarget { get; private set; }
 
@@ -76,7 +80,7 @@ namespace Jbltx.Ugas.Abilities
                 if (target != null)
                 {
                     LastTarget = target;
-                    target.ApplyEffect(_effect, _level, _instigator); // instigator is the source (§9.4.2)
+                    target.ApplyEffect(_effect, _level, _instigator, null, SourceAbility); // instigator is the source (§9.4.2)
                 }
             }
 
