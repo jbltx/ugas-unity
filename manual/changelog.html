@@ -131,7 +131,7 @@ an earlier one activated (§11.9), before any <code>BindAction</code> binding.</
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
-<li>Pinned to UGAS spec 1.0.0-draft.25 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
+<li>Pinned to UGAS spec 1.0.0-draft.26 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
 (<code>GameplayControllerConfig.StartupEffects</code> / <code>SetStartupEffects</code>; serialized data migrates). The importer reads
 <code>StartupEffects</code> and no saved state from a <code>gameplay_controller</code> (<code>CurrentValue</code>, grant <code>Handle</code>, <code>bIsActive</code>,
 <code>ActiveActionSets</code>). A scene placement's <code>StartupEffects</code> entries carry a <code>Level</code> (<code>ScenePlacement.StartupEffectLevels</code>).</li>
@@ -156,6 +156,11 @@ goes back to it. World saves (§14.6) are not in the runtime: in a scene scenari
 <code>advance</code> is not made, and the scenarios that need one are listed in <code>KnownFailures</code>.</li>
 <li>Conformance driver (draft.25): area applications (§17.3, <code>ApplyGameplayEffectInArea</code>), the new <code>Area</code> authoring
 errors and scene unload (§18.3) are not in the runtime: <code>E102</code>–<code>E118</code> are listed in <code>KnownFailures</code>.</li>
+<li>Conformance driver (draft.26): inline <code>GameplayCues</code>, the <code>cues</code> and <code>active_cues</code> checks, and an <code>affordable</code>
+check's <code>level</code>. The runtime sends cue <code>Add</code>/<code>Remove</code> per instance rather than by the count of a cue tag, sends a
+periodic effect's <code>Execute</code> on application before its <code>Add</code>, and lists <code>GetActiveCues</code> per instance (§12.4):
+<code>Q03</code>–<code>Q06</code>, <code>Q08</code> and <code>Q10</code> are listed in <code>KnownFailures</code>.</li>
+<li><code>SceneLoader.Load</code> refuses a scene with two regions of one <code>Name</code> as an authoring error (§18.5).</li>
 </ul>
 <h3 id="added">Added</h3>
 <ul>
