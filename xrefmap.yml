@@ -9431,6 +9431,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.CloseInstant
   nameWithType: GameplayEffectsSystem.CloseInstant
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.GetActiveCues
+  name: GetActiveCues()
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_GetActiveCues
+  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.GetActiveCues
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.GetActiveCues()
+  nameWithType: GameplayEffectsSystem.GetActiveCues()
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.GetActiveCues*
+  name: GetActiveCues
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_GetActiveCues_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayEffectsSystem.GetActiveCues
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.GetActiveCues
+  nameWithType: GameplayEffectsSystem.GetActiveCues
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.InWaitContinuation
   name: InWaitContinuation
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_InWaitContinuation

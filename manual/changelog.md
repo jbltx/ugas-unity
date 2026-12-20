@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- §14.4: a restore sends no cue notification. The replaced instances get no `Remove`, the restored ones no `Add`,
+  and an instance moved to another handle gets neither. New `GameplayEffectsSystem.GetActiveCues()` (§12.4) lists
+  the looping cues of the running instances, so a host brings its loops to the restored state from it.
+- §14.3.3: a record's `ExecutionCount` leaves out the execution on application; a restore adds it back for a running
+  instance of an effect that executes on application.
+- §14.4.1: an unsupported `Version` (`unsupported-version`), a `QueueIndex` gap or repeat (`malformed`), and an
+  `ExecutionPolicyState` on a non-sequence effect or none on a sequence one (`content-mismatch`) now throw
+  `SnapshotRefusedException` with that reason.
 - §14.2-§14.4: a restore keeps effect handles. Each record saves its `Handle` (new `ActiveEffectRecord.Handle`) and
   the restore makes the running and waiting instances under it again; new handles are issued above the save's
   `LastEffectHandle` (new `GCSnapshot.LastEffectHandle`; 0 means absent: the greatest saved handle), and handles

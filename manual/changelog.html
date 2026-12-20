@@ -100,6 +100,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li>§14.4: a restore sends no cue notification. The replaced instances get no <code>Remove</code>, the restored ones no <code>Add</code>,
+and an instance moved to another handle gets neither. New <code>GameplayEffectsSystem.GetActiveCues()</code> (§12.4) lists
+the looping cues of the running instances, so a host brings its loops to the restored state from it.</li>
+<li>§14.3.3: a record's <code>ExecutionCount</code> leaves out the execution on application; a restore adds it back for a running
+instance of an effect that executes on application.</li>
+<li>§14.4.1: an unsupported <code>Version</code> (<code>unsupported-version</code>), a <code>QueueIndex</code> gap or repeat (<code>malformed</code>), and an
+<code>ExecutionPolicyState</code> on a non-sequence effect or none on a sequence one (<code>content-mismatch</code>) now throw
+<code>SnapshotRefusedException</code> with that reason.</li>
 <li>§14.2-§14.4: a restore keeps effect handles. Each record saves its <code>Handle</code> (new <code>ActiveEffectRecord.Handle</code>) and
 the restore makes the running and waiting instances under it again; new handles are issued above the save's
 <code>LastEffectHandle</code> (new <code>GCSnapshot.LastEffectHandle</code>; 0 means absent: the greatest saved handle), and handles

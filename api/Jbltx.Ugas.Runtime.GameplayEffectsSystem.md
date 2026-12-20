@@ -202,6 +202,21 @@ controller in it, in the one order of §9.3 rule 4.
 public void CloseInstant()
 ```
 
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_GetActiveCues"></a> GetActiveCues\(\)
+
+The looping cue state of this GC, read without a notification (SPEC §12.4): one (tag, handle) pair for
+each cue of each running instance, in the order the instances became active. Reading it sends nothing.
+A restore sends no cue notification (§14.4): a host brings its looping cues to the restored state from
+this list, once it has handled every notification sent before the restore.
+
+```csharp
+public List<(string Tag, int Handle)> GetActiveCues()
+```
+
+#### Returns
+
+ [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<\([string](https://learn.microsoft.com/dotnet/api/system.string) [Tag](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.int32-.tag), [int](https://learn.microsoft.com/dotnet/api/system.int32) [Handle](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.int32-.handle)\)\>
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_NotifyRejected_Jbltx_Ugas_Definitions_GameplayEffectDefinition_"></a> NotifyRejected\(GameplayEffectDefinition\)
 
 Records an application that failed before reaching the system (e.g. a tag gate).
@@ -246,8 +261,9 @@ Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own c
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
 its scheduled execution j (j = 1, 2, …) is due at Now + <code class="paramref">timeToNextExecution</code>
 + (j − 1) × Period, computed from that anchor and never accumulated. Pass Period − PeriodElapsed
-as <code class="paramref">timeToNextExecution</code>. Tags are re-granted, then attributes recompute. It
-does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
+as <code class="paramref">timeToNextExecution</code>. <code class="paramref">executionCount</code> is the saved
+ExecutionCount, which leaves the execution on application out (§14.3.3). Tags are re-granted, then
+attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
 public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0)
@@ -312,9 +328,8 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 
 Ends a restore (SPEC §14.4, §12.4): takes the Snapshot captures a snapshot did not carry (§9.4.2),
-against the restored Current Values, then starts the looping cues of every instance restored since
-[ClearForRestore()](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore), under its new handle. Nothing executes; no burst cue is replayed.
-An instance a cue subscriber removed before its turn is skipped.
+against the restored Current Values, then marks the cues of every instance restored since
+[ClearForRestore()](Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_ClearForRestore) as held. Nothing executes and no cue notification is sent (§14.4).
 
 ```csharp
 public void StartRestoredCues()
