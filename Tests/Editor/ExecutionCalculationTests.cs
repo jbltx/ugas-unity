@@ -257,5 +257,26 @@ namespace Jbltx.Ugas.Tests.Editor
             var e2 = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(unknown));
             Assert.That(e2.Reason, Is.EqualTo("unknown-reference"));
         }
+
+        [Test]
+        public void Restore_OfALegacyRecordWithoutAStream_GivesItOne_SoTheNextCaptureLoads()
+        {
+            // Review PR 129, P2: a record with no Stream and no HasStream (older or code-built) takes its stream at the
+            // restore, so a capture before its first execution writes one and loads again.
+            var gc = Combatant("Target");
+            gc.RandomSeed = 42;
+            gc.RegisterExecution("Roll", new RollExecution());
+            gc.ApplyEffect(Hail("Roll"), 1);
+            gc.Tick(0.5f);
+            var legacy = gc.CaptureSnapshot();
+            var r = legacy.ActiveEffects[0];
+            r.Stream = null;
+            r.HasStream = null;
+            legacy.ActiveEffects[0] = r;
+            gc.RestoreSnapshot(legacy);
+            var again = gc.CaptureSnapshot();
+            Assert.That(again.ActiveEffects[0].Stream.HasValue, Is.True);
+            Assert.DoesNotThrow(() => gc.RestoreSnapshot(again));
+        }
     }
 }

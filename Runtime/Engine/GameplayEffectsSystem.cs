@@ -1434,11 +1434,20 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // §14.4 step 2: a restored instance holds the stream of its record, as is. An effect without an execution holds none.
-        private static void SetRestoredStream(ActiveGameplayEffect a, Jbltx.Ugas.Prediction.UgasRandom? stream)
+        // A record of an effect with an execution that has no stream (an older or code-built record, or the RestoreActive
+        // overload without one) takes it now, the derived seed its first execution would have drawn (§9.5 rule 3), in
+        // record order, so a capture made before that execution writes a stream and loads again (§14.3.6).
+        private void SetRestoredStream(ActiveGameplayEffect a, Jbltx.Ugas.Prediction.UgasRandom? stream)
         {
-            if (stream is Jbltx.Ugas.Prediction.UgasRandom st && a.Definition != null && a.Definition.HasExecution)
+            if (a.Definition == null || !a.Definition.HasExecution) return;
+            if (stream is Jbltx.Ugas.Prediction.UgasRandom st)
             {
                 a.StreamValue = st;
+                a.HasStreamValue = true;
+            }
+            else if (Gate != null)
+            {
+                a.StreamValue = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
                 a.HasStreamValue = true;
             }
         }
