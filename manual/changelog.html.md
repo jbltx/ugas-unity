@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- §12.4: cue `Add` and `Remove` follow, per GC and cue tag, the count of running instances that carry the tag: `Add`
+  when it goes 0 → 1 (handle of the instance that started), `Remove` when it goes 1 → 0 (handle of the instance
+  whose end took it to 0). Two effects, or two parallel instances, with one looping cue now share one loop, so a
+  host should key its loops by (target, cue tag), not by handle. A tag listed twice in one effect is notified once.
+  A periodic effect's execution on application now sends its `Execute` after the instance's `Add`.
+  `GetActiveCues()` lists each tag once, naming the first-active running instance that carries it. After a restore
+  the count is the restored state's, with no notification.
 - §14.4: a restore sends no cue notification. The replaced instances get no `Remove`, the restored ones no `Add`,
   and an instance moved to another handle gets neither. New `GameplayEffectsSystem.GetActiveCues()` (§12.4) lists
   the looping cues of the running instances, so a host brings its loops to the restored state from it.

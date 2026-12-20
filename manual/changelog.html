@@ -100,6 +100,13 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li>§12.4: cue <code>Add</code> and <code>Remove</code> follow, per GC and cue tag, the count of running instances that carry the tag: <code>Add</code>
+when it goes 0 → 1 (handle of the instance that started), <code>Remove</code> when it goes 1 → 0 (handle of the instance
+whose end took it to 0). Two effects, or two parallel instances, with one looping cue now share one loop, so a
+host should key its loops by (target, cue tag), not by handle. A tag listed twice in one effect is notified once.
+A periodic effect's execution on application now sends its <code>Execute</code> after the instance's <code>Add</code>.
+<code>GetActiveCues()</code> lists each tag once, naming the first-active running instance that carries it. After a restore
+the count is the restored state's, with no notification.</li>
 <li>§14.4: a restore sends no cue notification. The replaced instances get no <code>Remove</code>, the restored ones no <code>Add</code>,
 and an instance moved to another handle gets neither. New <code>GameplayEffectsSystem.GetActiveCues()</code> (§12.4) lists
 the looping cues of the running instances, so a host brings its loops to the restored state from it.</li>

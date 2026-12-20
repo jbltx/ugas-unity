@@ -205,7 +205,9 @@ public void CloseInstant()
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_GetActiveCues"></a> GetActiveCues\(\)
 
 The looping cue state of this GC, read without a notification (SPEC §12.4): one (tag, handle) pair for
-each cue of each running instance, in the order the instances became active. Reading it sends nothing.
+each cue tag whose count is at least 1, naming the running instance that carries it and became active
+first, in the order those instances became active (two tags of one instance in GameplayCues order).
+Reading it sends nothing.
 A restore sends no cue notification (§14.4): a host brings its looping cues to the restored state from
 this list, once it has handled every notification sent before the restore.
 
@@ -365,9 +367,10 @@ Callbacks run from the post-commit event flush may advance time.
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_OnCue"></a> OnCue
 
-Raised for each of an effect's <code>GameplayCue.*</code> tags (SPEC §12): Execute on an instant /
-periodic execution (handle -1), Add when a durational effect activates, Remove when it ends
-(handle = the active-effect handle). Carries tags only — never presentation assets.
+Raised for each distinct <code>GameplayCue.*</code> tag of an effect (SPEC §12.4): Execute on an instant /
+periodic execution (handle -1). Add and Remove follow the count of the running instances on this GC that
+carry the tag: Add when it goes 0 → 1 (handle = the instance that started), Remove when it goes 1 → 0
+(handle = the instance whose end took it to 0). Carries tags only — never presentation assets.
 
 ```csharp
 public event Action<string, CueNotifyType, int> OnCue
