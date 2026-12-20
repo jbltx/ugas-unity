@@ -36,6 +36,9 @@ namespace Jbltx.Ugas.Abilities
         /// <summary>The <c>Name</c> of the ability that runs this task: the <c>SourceAbility</c> of what it applies (§10.8, §9.9).</summary>
         public string SourceAbility { get; set; }
 
+        /// <summary>The activation stream of the activation that runs this task (§9.5 rule 3); null: none.</summary>
+        public ActivationStream Activation { get; set; }
+
 
         /// <summary>The controller hit by the most recent execution, or null if none was selected (for inspection/tests).</summary>
         public UgasController LastTarget { get; private set; }
@@ -80,7 +83,7 @@ namespace Jbltx.Ugas.Abilities
                 if (target != null)
                 {
                     LastTarget = target;
-                    target.ApplyEffect(_effect, _level, _instigator, null, SourceAbility); // instigator is the source (§9.4.2)
+                    target.ApplyEffect(_effect, _level, _instigator, null, SourceAbility, Activation); // instigator is the source (§9.4.2)
                 }
             }
 

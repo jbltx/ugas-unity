@@ -108,6 +108,18 @@ namespace Jbltx.Ugas.Prediction
             return false;
         }
 
+        /// <summary>
+        /// A derived seed (§9.5.1): draws two raw words, <c>high</c> then <c>low</c>, and returns
+        /// <c>high × 2^32 + low</c>. Both words count as draws of this stream. The child stream is
+        /// <c>new UgasRandom(seed, 0)</c>, with no word drawn.
+        /// </summary>
+        public ulong DeriveSeed()
+        {
+            ulong high = NextUInt32();
+            ulong low = NextUInt32();
+            return (high << 32) | low;
+        }
+
         /// <summary>True with probability <paramref name="chance"/> (e.g. a crit roll); draws nothing outside (0, 1).</summary>
         public bool Chance(float chance)
         {
@@ -124,5 +136,55 @@ namespace Jbltx.Ugas.Prediction
             int rotation = (int)(old >> 59);
             return (x >> rotation) | (x << (-rotation & 31));
         }
+    }
+
+    /// <summary>
+    /// A saved stream (§9.5.1, §14.3.6): the profile name, the generator state, the increment and the number of raw
+    /// words drawn. The next word depends on <see cref="State"/> and <see cref="Increment"/> alone; <see cref="Draws"/>
+    /// is a count for checks and reports. A document writes <c>State</c> and <c>Increment</c> as decimal text.
+    /// </summary>
+    public readonly struct StreamState : IEquatable<StreamState>
+    {
+        /// <summary>The profile name, e.g. <see cref="UgasRandom.Profile"/>.</summary>
+        public readonly string Profile;
+        /// <summary>The 64-bit generator state.</summary>
+        public readonly ulong State;
+        /// <summary>The stream increment; odd.</summary>
+        public readonly ulong Increment;
+        /// <summary>Raw words drawn.</summary>
+        public readonly ulong Draws;
+
+        public StreamState(string profile, ulong state, ulong increment, ulong draws)
+        {
+            Profile = profile;
+            State = state;
+            Increment = increment;
+            Draws = draws;
+        }
+
+        /// <summary>The state of <paramref name="stream"/>, under the <see cref="UgasRandom.Profile"/> profile.</summary>
+        public static StreamState Of(in UgasRandom stream) =>
+            new StreamState(UgasRandom.Profile, stream.State, stream.Increment, stream.Draws);
+
+        /// <summary>Whether this runtime implements <see cref="Profile"/>.</summary>
+        public bool IsKnownProfile => string.Equals(Profile, UgasRandom.Profile, StringComparison.Ordinal);
+
+        /// <summary>The stream this state describes, installed as is (no seed is drawn).</summary>
+        /// <exception cref="ArgumentException">The profile is not <see cref="UgasRandom.Profile"/>, or the increment is even.</exception>
+        public UgasRandom ToStream()
+        {
+            if (!IsKnownProfile) throw new ArgumentException($"stream profile '{Profile}' is not implemented", nameof(Profile));
+            return UgasRandom.FromState(State, Increment, Draws);
+        }
+
+        public bool Equals(StreamState other) =>
+            string.Equals(Profile, other.Profile, StringComparison.Ordinal) && State == other.State
+            && Increment == other.Increment && Draws == other.Draws;
+
+        public override bool Equals(object obj) => obj is StreamState s && Equals(s);
+
+        public override int GetHashCode() => unchecked(((int)State * 397) ^ (int)Increment ^ (int)Draws);
+
+        public override string ToString() => $"{Profile} State={State} Increment={Increment} Draws={Draws}";
     }
 }

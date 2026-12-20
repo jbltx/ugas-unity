@@ -31,8 +31,16 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>The effect level.</summary>
         public int Level = 1;
 
-        /// <summary>The deterministic random stream for this execution (§9 context.RNG).</summary>
+        /// <summary>
+        /// <c>context.RNG</c> (§9.5): the effect stream of the application being executed. An Instant application's
+        /// stream lives for its one execution; a durational instance's stream is continued by each of its executions,
+        /// so the words drawn here are taken back onto the instance when <c>Execute</c> returns.
+        /// </summary>
         public UgasRandom Rng;
+
+        // §9.5 "Order of the writes": while the runtime executes an effect, the results are collected here and written
+        // after the effect's Modifiers, in one Base Value write. Null: written at once (a context built by other code).
+        internal System.Collections.Generic.List<(string Attribute, Jbltx.Ugas.Kernel.ModifierOp Operation, float Magnitude)> Results;
 
         /// <summary>Per-application SetByCaller magnitudes (§9.4.2), keyed by DataTag; null = none supplied.</summary>
         public System.Collections.Generic.IReadOnlyDictionary<string, float> SetByCaller;
@@ -47,10 +55,29 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Current value of a target attribute (0 if absent).</summary>
         public float TargetAttribute(string name) => Target != null ? Target.GetCurrentValue(name) : 0f;
 
-        /// <summary>Adds <paramref name="delta"/> to a target attribute's base value (the calc's output).</summary>
-        public void AddToTarget(string attribute, float delta) => Target?.AddToBaseValue(attribute, delta);
+        /// <summary>
+        /// Returns an <c>Add</c> result: <paramref name="delta"/> is added to a target attribute's Base Value. In an
+        /// execution the runtime makes, the results are written after the effect's Modifiers, in the order returned, in
+        /// the execution's one Base Value write (§9.5).
+        /// </summary>
+        public void AddToTarget(string attribute, float delta)
+        {
+            if (Results != null) Results.Add((attribute, Jbltx.Ugas.Kernel.ModifierOp.Add, delta));
+            else Target?.AddToBaseValue(attribute, delta);
+        }
 
-        /// <summary>Overrides a target attribute's base value.</summary>
-        public void SetTarget(string attribute, float value) => Target?.SetBaseValue(attribute, value);
+        /// <summary>Returns an <c>Override</c> result: a target attribute's Base Value is set (§9.5), as <see cref="AddToTarget"/>.</summary>
+        public void SetTarget(string attribute, float value)
+        {
+            if (Results != null) Results.Add((attribute, Jbltx.Ugas.Kernel.ModifierOp.Override, value));
+            else Target?.SetBaseValue(attribute, value);
+        }
+
+        /// <summary>Returns a <c>Multiply</c> result: a target attribute's Base Value is scaled by <c>1 + magnitude</c> (§9.5).</summary>
+        public void MultiplyTarget(string attribute, float magnitude)
+        {
+            if (Results != null) Results.Add((attribute, Jbltx.Ugas.Kernel.ModifierOp.Multiply, magnitude));
+            else Target?.MultiplyBaseValue(attribute, magnitude);
+        }
     }
 }

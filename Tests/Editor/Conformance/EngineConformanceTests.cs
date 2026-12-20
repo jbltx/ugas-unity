@@ -33,23 +33,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Kept source values (draft.22)
 
             // Random streams of several controllers and of activations, world saves (draft.24)
-            ["E62-an-activation-seeds-its-effects"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
-            ["E63-an-activation-without-a-seed-takes-one-from-its-controller"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
-            ["E64-an-effect-on-another-controller-takes-its-seed-from-the-activation"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
-            ["E65-a-load-ends-the-ability-and-keeps-the-streams-of-its-effects"] = "a save holds no ability in progress (§14.2): the runtime's restore leaves the ability active, and it has no effect streams (§9.5)",
-            ["E66-a-region-effect-takes-its-seed-from-the-controller-it-lands-on"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
-            ["E67-an-attempt-whose-commit-fails-draws-nothing"] = "the runtime has no per-controller or per-activation streams (§9.5, §9.5.1): it draws one stream per execution from RandomSeed",
             ["E69-a-saved-state-with-a-cycle-is-refused"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the document is loaded",
             ["E76-source-and-target-captures-of-one-name-are-saved-apart"] = "the runtime's snapshot keeps the captured magnitudes, not the attribute values they were read from (§14.3 CapturedAttributes): a saved record has no `CapturedAttributes`",
             ["E77-a-world-save-holds-the-whole-world-as-if-its-abilities-were-cancelled"] = "a world capture does not compute the state as if every active attempt had been cancelled (§14.2, §14.6 rule 1): the caster's ability effects stay in the save",
-            ["E78-a-world-save-holds-each-controllers-streams-and-a-load-continues-them"] = "the runtime has no per-controller or per-effect streams (§9.5, §14.3.6): a world save holds no Stream, and its draws depend on how time is split",
-            ["E79-an-instance-loaded-without-a-stream-has-the-stream-of-its-seed"] = "the runtime has no per-controller or per-effect streams (§9.5, §14.3.6): a world save holds no Stream, and its draws depend on how time is split",
             ["E80-a-world-load-puts-a-played-world-back-at-its-save"] = "the runtime has no §4.3 destruction request: a `destroy` entry destroys the GameObject, which does not end the instance as §4.3 does before the load",
             ["E97-a-cycle-across-two-controllers-refuses-the-world-load"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the world save is loaded",
 
             // Area applications, scene unload (draft.25)
-            ["E114-an-area-application-draws-one-seed-for-each-target-it-applies-to"] = "the runtime has no per-controller streams (§9.5 rule 4): an area application does not draw one seed from each target's stream",
-            ["E115-an-activation-s-area-application-draws-its-seeds-in-target-order"] = "the runtime has no per-activation streams (§9.5 rule 4): an area application does not draw its seeds in target order",
             ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
         };
 

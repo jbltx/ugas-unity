@@ -77,6 +77,11 @@ namespace Jbltx.Ugas.Persistence
         /// placed (§18.3), each with the handles of the saved instances it applied. Empty: a member of none.
         /// </summary>
         public readonly List<RegionMembership> Regions = new List<RegionMembership>();
+        /// <summary>
+        /// §14.3.6 <c>Stream</c>: the controller stream (§9.5 rule 3). A capture always writes it, whether or not anything
+        /// has drawn from it. Null: the snapshot says nothing of it, and a restore leaves the controller stream as it is.
+        /// </summary>
+        public Jbltx.Ugas.Prediction.StreamState? Stream;
     }
 
     /// <summary>A region the controller is a member of, and the instances it applied to it (SPEC §14.2 <c>RegionMembership</c>).</summary>
@@ -231,6 +236,18 @@ namespace Jbltx.Ugas.Persistence
         /// The grants themselves are not in <see cref="GCSnapshot.GrantedAbilities"/>: the restore makes them again.
         /// </summary>
         public List<AbilitySpecHandle> GrantHandles;
+        /// <summary>
+        /// §14.3.6 <c>Stream</c>: the instance's effect stream (§9.5 rule 3), present exactly when its effect has an
+        /// execution. A waiting record carries the stream it took when it was applied, with <c>Draws</c> 0. A restore
+        /// installs it as is: no seed is drawn.
+        /// </summary>
+        public Jbltx.Ugas.Prediction.StreamState? Stream;
+        /// <summary>
+        /// Whether the document holds a <c>Stream</c> for the record. A load refuses a record of an effect with an
+        /// execution that has none, and a <c>Stream</c> on an effect without one (<c>content-mismatch</c>, §14.4.1).
+        /// Null: not stated (a record built in code), and the missing stream is not checked.
+        /// </summary>
+        public bool? HasStream;
     }
 
     /// <summary>A RunInSequence record's place in its queue (SPEC §14.3.4).</summary>

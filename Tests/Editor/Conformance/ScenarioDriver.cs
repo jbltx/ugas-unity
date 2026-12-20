@@ -445,10 +445,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             if (entry.Handle == null)
                             {
                                 wasActive = ActiveGrants(actor.Gc, entry.Activate);
-                                ok = actor.Gc.TryActivateAbilityByName(entry.Activate, target);
+                                ok = entry.Seed is ulong bySeed
+                                    ? actor.Gc.TryActivateAbilityByName(entry.Activate, target, new ActivationSeed(bySeed))
+                                    : actor.Gc.TryActivateAbilityByName(entry.Activate, target);
                             }
                             else if ((grant = GrantOf(s, entry, entry.Activate, actor.Gc, granted, handles)).IsValid)
-                                ok = actor.Gc.TryActivateAbility(grant, target);
+                                ok = entry.Seed is ulong grantSeed
+                                    ? actor.Gc.TryActivateAbility(grant, target, new ActivationSeed(grantSeed))
+                                    : actor.Gc.TryActivateAbility(grant, target);
                             else
                                 Note(world, $"`activate` {entry.Activate} by handle {MiniJson.Write(entry.Handle)} (no such grant)");
                             if (ok == true)

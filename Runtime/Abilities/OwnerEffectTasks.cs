@@ -20,6 +20,9 @@ namespace Jbltx.Ugas.Abilities
         /// <summary>The <c>Name</c> of the ability that runs this task: the <c>SourceAbility</c> of what it applies (§10.8, §9.9).</summary>
         public string SourceAbility { get; set; }
 
+        /// <summary>The activation stream of the activation that runs this task (§9.5 rule 3); null: none.</summary>
+        public ActivationStream Activation { get; set; }
+
 
         public ApplyEffectToOwnerTask(UgasController owner, GameplayEffectDefinition effect, int level, float tickInterval = 0f, int priority = 0)
             : base(tickInterval, priority)
@@ -32,7 +35,7 @@ namespace Jbltx.Ugas.Abilities
         protected override void OnActivate()
         {
             // A condition continuation the application meets may throw: the task still completes (§10.7 rule 2).
-            try { if (_owner != null && _effect != null) _owner.ApplyEffect(_effect, _level, _owner, null, SourceAbility); }
+            try { if (_owner != null && _effect != null) _owner.ApplyEffect(_effect, _level, _owner, null, SourceAbility, Activation); }
             finally { Complete(); }
         }
     }

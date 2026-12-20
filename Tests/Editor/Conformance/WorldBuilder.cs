@@ -84,10 +84,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var world = new World();
             if (s.World.TryGetValue("seed", out var seed))
             {
-                world.Seed = ulong.Parse((string)seed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
-                // §9.5 rule 3: the Seed starts the controller stream (Sub 0), from which each instance's effect stream is
-                // derived. The runtime seeds a fresh (Seed, Sub) stream per execution instead.
-                world.Unsupported.Add("world.seed (controller and effect streams, §9.5): the runtime draws one stream per execution from RandomSeed");
+                // §9.5 rule 3: the Seed starts the controller stream (Sub 0), from which each application of an effect with
+                // an execution takes a derived seed. The configuration gives it (InlineConfig), as a host would.
+                world.Seed = ParseSeed(seed);
             }
             if (s.World.TryGetValue("curves", out var curves))
                 foreach (var o in (List<object>)curves) AddCurve(world, (Dictionary<string, object>)o);
@@ -265,8 +264,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var config = world.New<GameplayControllerConfig>();
             config.Populate(owned, null, ControllerReplication.Mixed, displayName);
             config.SetAttributeSets(new List<AttributeSetDefinition> { set });
+            // §9.5 rule 5: `seed` on the world, a `controllers` entry or a configuration is the Seed its controllers are given.
+            if (c.TryGetValue("seed", out var seed)) config.SetSeed(ParseSeed(seed));
             return config;
         }
+
+        /// <summary>A `seed` (unsigned 64-bit decimal text, §9.5.1).</summary>
+        internal static ulong ParseSeed(object text) =>
+            ulong.Parse((string)text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
 
         private static AttributeBound Bound(object v) =>
             v is string name ? AttributeBound.FromReference(name) : AttributeBound.FromLiteral((float)Scenario.Num(v));

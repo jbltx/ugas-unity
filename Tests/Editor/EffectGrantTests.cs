@@ -579,8 +579,9 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Named(new Dictionary<string, object> { ["held_by"] = "k", ["entry"] = 2.0 }).IsValid, Is.False);
         }
 
+        // §14.4: a restore drops the pending attempt of an effect's grant with no event: no callback runs during it.
         [Test]
-        public void Restore_GrantMadeFromAnEffectGrantCancelCallback_Survives()
+        public void Restore_DropsAPendingAttemptOfAnEffectGrant_WithNoEvent()
         {
             var src = Gc();
             var snap = src.CaptureSnapshot();
@@ -603,8 +604,8 @@ namespace Jbltx.Ugas.Tests.Editor
 
             dst.RestoreSnapshot(snap);
 
-            Assert.That(granted, Is.True);
-            Assert.That(dst.GetAbility("Kick"), Is.Not.Null, "the restore does not delete a grant its callbacks made");
+            Assert.That(granted, Is.False, "no event (§14.4)");
+            Assert.That(dst.GetActivationAttempt("A").Phase, Is.EqualTo(ActivationPhase.Ended));
         }
 
         // Review PR 105 (round 9), finding 1: a restore started from a cancel callback of an instance's teardown is

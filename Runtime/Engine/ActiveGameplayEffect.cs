@@ -163,6 +163,14 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         internal bool IsDerived => Definition != null && Definition.IsGenerated;
 
+        // §9.5 rule 3: the instance's effect stream, held for as long as it exists (the time it waits in a queue
+        // included). Every execution continues it. Only an instance of an effect with an execution has one.
+        internal Jbltx.Ugas.Prediction.UgasRandom StreamValue;
+        internal bool HasStreamValue;
+
+        /// <summary>The instance's effect stream (§9.5 rule 3), or null when its effect has no execution.</summary>
+        public Jbltx.Ugas.Prediction.UgasRandom? Stream => HasStreamValue ? StreamValue : (Jbltx.Ugas.Prediction.UgasRandom?)null;
+
         public bool IsInfinite => Definition != null && Definition.DurationPolicy == DurationPolicy.Infinite;
         public bool IsPeriodic => Definition != null && Definition.IsPeriodic;
 
@@ -196,6 +204,8 @@ namespace Jbltx.Ugas.Runtime
             SourceAbility = null;
             PendingCapture = false;
             HeldGrants.Clear();
+            StreamValue = default;
+            HasStreamValue = false;
         }
     }
 }
