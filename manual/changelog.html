@@ -100,6 +100,12 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li>§14.5: <code>GCSnapshot.CaptureTimestamp</code> is now <code>double?</code> (null: none), and <code>AttributeState</code> has a <code>CurrentValue</code> copy
+that a capture fills. A world capture given no reading writes none on its snapshots instead of <code>0</code>.</li>
+<li>§14.4.1: a restore also refuses a running record after a waiting one, a waiting record with period progress or an
+<code>ActivationOrder</code>, <code>ActivationOrder</code> on some but not all running records or not ascending (<code>malformed</code>), and a
+record whose <code>DurationPolicy</code> differs from its effect, a <code>PeriodElapsed</code> not below the <code>Period</code>, or two records of
+one <code>RunInMerge</code> effect (<code>content-mismatch</code>).</li>
 <li>§12.4: cue <code>Add</code> and <code>Remove</code> follow, per GC and cue tag, the count of running instances that carry the tag: <code>Add</code>
 when it goes 0 → 1 (handle of the instance that started), <code>Remove</code> when it goes 1 → 0 (handle of the instance
 whose end took it to 0). Two effects, or two parallel instances, with one looping cue now share one loop, so a
@@ -171,6 +177,13 @@ periodic effect's <code>Execute</code> on application before its <code>Add</code
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><p>§14.5: offline duration advancement. <code>OfflineAdvance.Advance</code> advances a lone <code>GCSnapshot</code>, or a <code>WorldSave</code> as one
+document, by an elapsed tick time before the load: records expire and waiting records start as in live play (in
+activation order across controllers, with grant handles and <code>ActivationOrder</code>), and the scheduled executions of the
+gap are returned as <code>MissedExecutions</code>, one entry per instance, not performed. Base Values, <code>ExecutionCount</code> and
+streams stay as saved; <code>CurrentValue</code> copies are removed when a record ended or started; the last handles and the
+given clock reading are written. The document is checked as a load checks it.</p>
+</li>
 <li><p>§14.6 world saves. <code>LoadedScene.CaptureWorld()</code> writes a <code>WorldSave</code>: the world's clock, every instance in creation
 order with its anchor, and each snapshot, whose running records carry their <code>ActivationOrder</code> (new
 <code>ActiveEffectRecord.ActivationOrder</code>) and name their instigator by <code>InstanceId</code> (new

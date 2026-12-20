@@ -171,7 +171,7 @@ and resolving them through registries on load — is a follow-up that reuses
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_ActiveEffects" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.ActiveEffects">
     <span dir="auto">ActiveEffects</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L44"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -201,7 +201,7 @@ and resolving them through registries on load — is a follow-up that reuses
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_Attributes" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.Attributes">
     <span dir="auto">Attributes</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -231,15 +231,16 @@ and resolving them through registries on load — is a follow-up that reuses
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_CaptureTimestamp" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.CaptureTimestamp">
     <span dir="auto">CaptureTimestamp</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Game/wall-clock time at capture; the reference point for offline advancement (§14.5).</p>
+  <div class="markdown level1 summary"><p>The title's clock reading at capture, not tick time: the reference point for offline advancement (§14.5).
+Null: none. An advance writes the reading it is given, or removes it.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public double CaptureTimestamp</code></pre>
+    <pre><code class="lang-csharp hljs">public double? CaptureTimestamp</code></pre>
   </div>
 
 
@@ -247,7 +248,7 @@ and resolving them through registries on load — is a follow-up that reuses
 
   <h4 class="section">Field Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a></dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a>?</dt>
     <dd></dd>
   </dl>
 
@@ -293,7 +294,7 @@ and resolving them through registries on load — is a follow-up that reuses
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_GrantedAbilities" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.GrantedAbilities">
     <span dir="auto">GrantedAbilities</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L42"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L45"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -323,7 +324,7 @@ and resolving them through registries on load — is a follow-up that reuses
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_LastEffectHandle" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.LastEffectHandle">
     <span dir="auto">LastEffectHandle</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L55"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The greatest effect handle the controller had issued at capture (§14.2). 0 means absent: a restore then
@@ -356,7 +357,7 @@ issues effect handles above it (§14.4 step 2).</p>
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_LastGrantHandle" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.LastGrantHandle">
     <span dir="auto">LastGrantHandle</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L51"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The greatest grant handle the controller had issued at capture (§14.2). 0 means absent: a restore then
@@ -388,7 +389,7 @@ takes the greatest saved grant handle. After a restore the controller issues gra
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_OwnedTags" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.OwnedTags">
     <span dir="auto">OwnedTags</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L66"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Tags owned by the controller that are NOT contributed by an active effect's <code>GrantedTags</code>
@@ -453,7 +454,7 @@ they are deliberately excluded here to avoid double-granting a ref-counted tag.<
 
   <h3 id="Jbltx_Ugas_Persistence_GCSnapshot_Regions" data-uid="Jbltx.Ugas.Persistence.GCSnapshot.Regions">
     <span dir="auto">Regions</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L69"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L72"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§14.2 region memberships: the regions the controller is a member of, in the order the regions were

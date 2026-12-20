@@ -111,6 +111,13 @@ own executions is guaranteed to stay coincident after a restore: capture writes 
 <code>RemainingDuration = (Period − PeriodElapsed) + n × Period</code> and never adjusts <code>PeriodElapsed</code>
 (§14.3.3); other coincidences, across effects,
 may separate or change order by up to the instant tolerance.</p>
+<p><code>OfflineAdvance.Advance</code> advances a saved snapshot, or a world save as one document, by the time that passed
+offline, before the load (§14.5). Records expire and waiting records start as they would have live, and the
+scheduled executions of the gap are returned as <code>MissedExecutions</code>. The runtime performs none of them: Base
+Values, <code>ExecutionCount</code> and streams stay as saved. A title that wants their effect computes its own reward from
+the list, or performs the executions after the load. The advance compares times at the resolution above, on a
+clock of <code>elapsed</code> for a lone snapshot and <code>Time + elapsed</code> for a world save. For a running record the
+non-periodic scale is its <code>RemainingDuration</code> at the advance, not its full Duration.</p>
 
 </article>
 

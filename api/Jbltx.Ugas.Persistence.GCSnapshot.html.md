@@ -48,15 +48,16 @@ public readonly List<AttributeState> Attributes
 
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_CaptureTimestamp"></a> CaptureTimestamp
 
-Game/wall-clock time at capture; the reference point for offline advancement (§14.5).
+The title's clock reading at capture, not tick time: the reference point for offline advancement (§14.5).
+Null: none. An advance writes the reading it is given, or removes it.
 
 ```csharp
-public double CaptureTimestamp
+public double? CaptureTimestamp
 ```
 
 #### Field Value
 
- [double](https://learn.microsoft.com/dotnet/api/system.double)
+ [double](https://learn.microsoft.com/dotnet/api/system.double)?
 
 ### <a id="Jbltx_Ugas_Persistence_GCSnapshot_CurrentVersion"></a> CurrentVersion
 

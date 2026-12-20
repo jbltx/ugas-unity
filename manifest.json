@@ -1613,6 +1613,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.MissedExecutions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.MissedExecutions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.MissedExecutions",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.MissedExecutions.yml\" sourcestartlinenumber=\"1\">The scheduled executions of one instance that an offline advance lists and does not perform (SPEC §14.5\n<code>MissedExecutions</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Persistence.OfflineAdvance.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Persistence.OfflineAdvance.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Persistence.OfflineAdvance",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Persistence.OfflineAdvance.yml\" sourcestartlinenumber=\"1\">Offline duration advancement (SPEC §14.5): advances a saved document by the time that passed between the save and\nthe load, before the load. The advanced document is what a capture would write of a world loaded from the document\nand run for <code>elapsed</code> with no call from the host, except that no periodic execution is performed: each is\nlisted instead. Base Values, <code>ExecutionCount</code> and every <code>Stream</code> stay as saved, and no event is emitted.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Persistence.RegionMembership.yml",
       "output": {
         ".html": {

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- §14.5: `GCSnapshot.CaptureTimestamp` is now `double?` (null: none), and `AttributeState` has a `CurrentValue` copy
+  that a capture fills. A world capture given no reading writes none on its snapshots instead of `0`.
+- §14.4.1: a restore also refuses a running record after a waiting one, a waiting record with period progress or an
+  `ActivationOrder`, `ActivationOrder` on some but not all running records or not ascending (`malformed`), and a
+  record whose `DurationPolicy` differs from its effect, a `PeriodElapsed` not below the `Period`, or two records of
+  one `RunInMerge` effect (`content-mismatch`).
 - §12.4: cue `Add` and `Remove` follow, per GC and cue tag, the count of running instances that carry the tag: `Add`
   when it goes 0 → 1 (handle of the instance that started), `Remove` when it goes 1 → 0 (handle of the instance
   whose end took it to 0). Two effects, or two parallel instances, with one looping cue now share one loop, so a
@@ -80,6 +86,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §14.5: offline duration advancement. `OfflineAdvance.Advance` advances a lone `GCSnapshot`, or a `WorldSave` as one
+  document, by an elapsed tick time before the load: records expire and waiting records start as in live play (in
+  activation order across controllers, with grant handles and `ActivationOrder`), and the scheduled executions of the
+  gap are returned as `MissedExecutions`, one entry per instance, not performed. Base Values, `ExecutionCount` and
+  streams stay as saved; `CurrentValue` copies are removed when a record ended or started; the last handles and the
+  given clock reading are written. The document is checked as a load checks it.
 - §14.6 world saves. `LoadedScene.CaptureWorld()` writes a `WorldSave`: the world's clock, every instance in creation
   order with its anchor, and each snapshot, whose running records carry their `ActivationOrder` (new
   `ActiveEffectRecord.ActivationOrder`) and name their instigator by `InstanceId` (new

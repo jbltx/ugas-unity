@@ -9,6 +9,18 @@ A snapshot of a controller's persistable state (SPEC §14.2): attribute base val
 <i>derived</i> — recomputed on restore from the base values + re-applied effects — and are never
 the authoritative snapshot state (§14.2).
 
+ [MissedExecutions](Jbltx.Ugas.Persistence.MissedExecutions.md)
+
+The scheduled executions of one instance that an offline advance lists and does not perform (SPEC §14.5
+<code>MissedExecutions</code>).
+
+ [OfflineAdvance](Jbltx.Ugas.Persistence.OfflineAdvance.md)
+
+Offline duration advancement (SPEC §14.5): advances a saved document by the time that passed between the save and
+the load, before the load. The advanced document is what a capture would write of a world loaded from the document
+and run for <code>elapsed</code> with no call from the host, except that no periodic execution is performed: each is
+listed instead. Base Values, <code>ExecutionCount</code> and every <code>Stream</code> stay as saved, and no event is emitted.
+
  [SavedInstance](Jbltx.Ugas.Persistence.SavedInstance.md)
 
 One GC of a [WorldSave](Jbltx.Ugas.Persistence.WorldSave.md) (SPEC §14.6 <code>SavedInstance</code>).
