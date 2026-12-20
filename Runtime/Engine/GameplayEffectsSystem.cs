@@ -205,8 +205,12 @@ namespace Jbltx.Ugas.Runtime
         private int _opDepth;
         private bool _flushing;
 
+        internal bool MuteEffectEvents;
+
         private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime)
         {
+            // A world load regenerates configuration effects silently (§14.6: no effect event).
+            if (MuteEffectEvents) return;
             var e = new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime);
             if (kind == EffectEventKind.Rejected && _batchDepth > 0) _batchRejections.Add(effect);
             _eventBuffer.Add(() => OnEffectEvent?.Invoke(e));

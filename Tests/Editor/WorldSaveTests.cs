@@ -741,5 +741,42 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(e.Reason, Is.EqualTo("malformed"));
             Assert.That(a != null, Is.True, "a refused load changes nothing");
         }
+
+        [Test]
+        public void ALoadEmitsNoEffectEventForTheConfigurationsOwnedTags()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            int events = 0;
+            var next = SceneLoader.LoadWorld(save, scene, clock, n => n == "Soldier" ? _config : null, n => n == "Camp",
+                (id, gc) => gc.Effects.OnEffectEvent += _ => events++);
+            _scenes.Add(next);
+            Assert.That(next.Instance("a").OwnedTags.GetTagCount("Unit"), Is.EqualTo(1));
+            Assert.That(events, Is.Zero, "a load emits no effect event");
+        }
+
+        [Test]
+        public void ACaptureOfAnInstanceWithNoIdentityIsRefused()
+        {
+            var clock = new UgasWorld();
+            Setup(clock, new UgasSpatialWorld());
+            var scene = New<SceneDefinition>();
+            scene.Populate("Camp", new List<ScenePlacement> { new ScenePlacement { Controller = _config, InstanceId = "", HasPosition = false } },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld(), null, (p, gc) => clock.Add(gc));
+            _scenes.Add(loaded);
+            Assert.Throws<InvalidOperationException>(() => loaded.CaptureWorld());
+        }
+
+        [Test]
+        public void TheReplacedSceneCannotBeCapturedAfterALoad()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            Load(save, scene, clock);
+            Assert.Throws<InvalidOperationException>(() => scene.CaptureWorld());
+        }
 }
 }

@@ -280,7 +280,13 @@ namespace Jbltx.Ugas.Runtime
             // Infinite effect held for the controller's lifetime, so every owned tag is held by an effect.
             // The definition is shared per config, so no controller owns (or leaks) a copy.
             var ownedTagsEffect = config.GetOwnedTagsEffect();
-            if (ownedTagsEffect != null) ApplyEffect(ownedTagsEffect);
+            if (ownedTagsEffect != null)
+            {
+                // A world load regenerates it with no effect event (§14.6), before the load is even accepted.
+                Effects.MuteEffectEvents = !startup;
+                try { ApplyEffect(ownedTagsEffect); }
+                finally { Effects.MuteEffectEvents = false; }
+            }
 
             if (!startup) return;
             // §4.3 step 6: initial effects, in declared order.

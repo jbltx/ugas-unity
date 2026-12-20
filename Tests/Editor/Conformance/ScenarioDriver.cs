@@ -169,6 +169,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         {
                             string id = scene.InstanceIdOf(gc);
                             if (!byId.TryGetValue(id, out var l)) { l = new Live { Id = id }; live.Add(l); byId[id] = l; }
+                            // A restored effect keeps its handle: the entries that applied to the ended GC now
+                            // name its replacement, so `held_by` still finds them (§9.8, §14.6).
+                            var replaced = l.Gc;
+                            if (!ReferenceEquals(replaced, null))
+                                foreach (var k in new List<int>(appliedTo.Keys))
+                                    if (ReferenceEquals(appliedTo[k], replaced)) appliedTo[k] = gc;
                             l.Observe(gc, offsetNow);
                         }
                     };

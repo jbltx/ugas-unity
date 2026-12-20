@@ -103,7 +103,8 @@ namespace Jbltx.Ugas.Scene
             // §14.2: a capture with no loaded scene is refused and leaves the clock untouched.
             if (Definition == null)
                 throw new InvalidOperationException("A world capture needs a loaded scene (§14.2, §14.6).");
-            var clock = SharedClock(out _);
+            var clock = SharedClock(out var before);
+            ThrowIfUnidentified(before);
             if (clock != null)
             {
                 if (!clock.CanReplaceMembers)
@@ -116,6 +117,7 @@ namespace Jbltx.Ugas.Scene
             if (settled != null && clock != null && settled != clock)
                 throw new InvalidOperationException("A world capture needs every instance on one clock (§9.3 rule 4): add them to one UgasWorld.");
             clock ??= settled;
+            ThrowIfUnidentified(alive);
 
             var idOf = new Dictionary<UgasController, string>();
             foreach (var e in alive) idOf[e.Gc] = e.Id;
@@ -154,6 +156,14 @@ namespace Jbltx.Ugas.Scene
                 save.Instances.Add(saved);
             }
             return save;
+        }
+
+        // A save names each instance by its InstanceId (§14.6): one without an identity could not be loaded again.
+        private static void ThrowIfUnidentified(List<Entry> alive)
+        {
+            foreach (var e in alive)
+                if (string.IsNullOrEmpty(e.Id))
+                    throw new InvalidOperationException($"A world capture needs every instance to have an InstanceId (§14.6): '{e.Gc.name}' has none.");
         }
 
         // The one clock every live instance is on (§9.3 rule 4), and those instances in creation order. A world with no
@@ -205,6 +215,8 @@ namespace Jbltx.Ugas.Scene
             _regions.Clear();
             _spawnPoints.Clear();
             _players.Clear();
+            // No scene is held here any more: a capture through a kept reference is refused, not an empty save.
+            Definition = null;
         }
     }
 
