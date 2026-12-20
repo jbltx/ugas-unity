@@ -215,9 +215,8 @@ namespace Jbltx.Ugas.Spatial
             Part(gc);
             if (gc == null) return; // destroyed while inside: its effects went with it
             gc.RegionTransitions++;
-            gc.RegionExits++;
             try { RemoveApplied(gc, handles, ref first); }
-            finally { if ((object)gc != null) { gc.RegionTransitions--; gc.RegionExits--; } }
+            finally { if ((object)gc != null) gc.RegionTransitions--; }
         }
 
         private static void RemoveApplied(UgasController gc, List<long> handles, ref ExceptionDispatchInfo first)
@@ -332,8 +331,9 @@ namespace Jbltx.Ugas.Spatial
             _occupants.Add(gc);
             _exited.Remove(gc);
             Join(gc);
-            if (tags == 0 && _grantedTagsEffect != null) tags = gc.Effects.RestoreGenerated(_grantedTagsEffect, instigatorId);
             if (tags != 0) list.Add(tags);
+            // Tracked as it is inserted, so a recalculation that throws still leaves it removable on exit.
+            else if (_grantedTagsEffect != null) gc.Effects.RestoreGenerated(_grantedTagsEffect, instigatorId, list);
         }
 
         private static ActiveGameplayEffect FindInstance(UgasController gc, long serial)

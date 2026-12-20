@@ -103,6 +103,11 @@ namespace Jbltx.Ugas.Runtime
 
         // Set once the GameObject is destroyed: no attempt can commit afterwards (§8.8.3).
         private bool _destroyed;
+        private Dictionary<string, float> _valuesAtDestroy;
+
+        // The late Source reads of `effect` as this controller held them when destroyed; null when none.
+        private IReadOnlyDictionary<string, float> ValuesAtDestroy(GameplayEffectDefinition effect)
+            => _valuesAtDestroy == null ? null : Restrict(effect, _valuesAtDestroy);
 
         // Set once a destroyed controller released its live dependents (deferred past an in-flight commit).
         private bool _liveReleased;
@@ -113,6 +118,10 @@ namespace Jbltx.Ugas.Runtime
         {
             if (_destroyed) return;
             _destroyed = true;
+            // §14.3.2: the values a rolled-back commit may need to keep for a record it restores to this source.
+            _valuesAtDestroy = new Dictionary<string, float>(StringComparer.Ordinal);
+            foreach (var set in _sets.Values)
+                foreach (var attr in set.Attributes) _valuesAtDestroy[attr.Name] = attr.CurrentValue;
             // During a commit the attributes may still roll back: dependents keep the settled value.
             if (_committing) _afterCommit.Add(ReleaseLiveDependents);
             else ReleaseLiveDependents();
@@ -889,10 +898,12 @@ namespace Jbltx.Ugas.Runtime
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
                 a.PendingCapture = PendingCapture;
-                // A source destroyed during the commit stays destroyed: keep the values it left (§9.4.2, §14.3.2).
-                if (KeptSourceValues != null || a.KeptSourceValues == null || !ReferenceEquals(a.Source, Source))
-                    a.KeptSourceValues = KeptSourceValues;
+                a.KeptSourceValues = KeptSourceValues;
                 a.Source = Source;
+                // A source destroyed during the commit stays destroyed: keep the values it had when destroyed
+                // (§9.4.2, §14.3.2), whether or not the record was still subscribed to it then.
+                if (a.KeptSourceValues == null && Source is UgasController c && !c.Exists)
+                    a.KeptSourceValues = c.ValuesAtDestroy(a.Definition);
             }
         }
 
@@ -1585,10 +1596,10 @@ namespace Jbltx.Ugas.Runtime
             // Refuse before touching any state, so the caller can catch it and the enclosing operation carries on.
             if (_effects.OperationInProgress)
                 throw new UgasException("CaptureSnapshot was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation), where the current instant is not settled (§14.3.1). Capture after the outer call returns, or from a post-commit event callback.");
-            // A region exit removes its membership before its instances: a capture from a removal handler would save
-            // the instances still to be removed without the region that owns them, so it is refused (§14.4).
-            if (RegionExits > 0)
-                throw new UgasException("CaptureSnapshot cannot run while a region exit on this controller is in progress. Capture after the region evaluation returns.");
+            // A region entry or exit is not settled: mid-entry the membership lists only the instances applied so far,
+            // and a restore would skip the rest; mid-exit it is gone while instances remain (§14.4, §17.4). Refused.
+            if (RegionTransitions > 0)
+                throw new UgasException("CaptureSnapshot cannot run while a region entry or exit on this controller is in progress. Capture after the region evaluation returns.");
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
             _effects.CloseInstant();
@@ -1951,11 +1962,8 @@ namespace Jbltx.Ugas.Runtime
             finally { EndTx(); }
         }
 
-        // The region entries and exits (§17.4) in progress on this controller; a restore is refused while any is.
+        // The region entries and exits (§17.4) in progress on this controller; a capture or restore is refused while any is.
         internal int RegionTransitions;
-
-        // The region exits (§17.4) in progress on this controller; a capture is refused while any is.
-        internal int RegionExits;
 
         // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
         private bool _restoring;

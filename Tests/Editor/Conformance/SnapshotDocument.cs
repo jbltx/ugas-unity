@@ -76,7 +76,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 }
-                else if (regionApplied.Contains(r.Handle)) { }
+                else if (r.Source == null && regionApplied.Contains(r.Handle)) { }
                 else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
                 else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 if (r.SourceLastValues != null && r.SourceLastValues.Count > 0)

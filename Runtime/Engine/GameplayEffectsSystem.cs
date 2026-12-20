@@ -1159,23 +1159,20 @@ namespace Jbltx.Ugas.Runtime
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
         }
 
-        // The serial of the instance RestoreGenerated inserts, taken before anything else can be applied.
-        private bool _takeGeneratedSerial;
-        private long _generatedSerial;
+        // Where RestoreGenerated tracks the instance it inserts, before anything else can be applied.
+        private List<long> _trackGenerated;
 
         /// <summary>
         /// §14.4 step 4: generates a region's <c>GrantedTags</c> effect again for a restored membership, as a restore
-        /// does (no event). Returns the instance's identity, or 0.
+        /// does (no event). The instance's identity is added to <paramref name="track"/> as it is inserted, before the
+        /// recalculation that follows (which may apply other effects, or throw).
         /// </summary>
-        internal long RestoreGenerated(GameplayEffectDefinition effect, int instigatorId)
+        internal void RestoreGenerated(GameplayEffectDefinition effect, int instigatorId, List<long> track)
         {
-            if (effect == null) return 0;
-            // The recalculation that ends the restore may apply other effects: take the serial as the instance is inserted.
-            _generatedSerial = 0;
-            _takeGeneratedSerial = true;
+            if (effect == null) return;
+            _trackGenerated = track;
             try { RestoreActive(effect, 1, false, -1.0, double.PositiveInfinity, 0, 1, null, instigatorId, null, Array.Empty<float>()); }
-            finally { _takeGeneratedSerial = false; }
-            return _generatedSerial;
+            finally { _trackGenerated = null; }
         }
 
         /// <summary>
@@ -1202,7 +1199,7 @@ namespace Jbltx.Ugas.Runtime
             a.ActivationOrder = World.NextActivationOrder();
             _active.Add(a);
             _restoredSerials.Add(a.Serial);
-            if (_takeGeneratedSerial) { _generatedSerial = a.Serial; _takeGeneratedSerial = false; }
+            if (_trackGenerated != null) { _trackGenerated.Add(a.Serial); _trackGenerated = null; }
             var granted = a.Definition.GrantedTags;
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             // §14.4 step 3: a restored running instance holds its grants again, each under its saved handle.
