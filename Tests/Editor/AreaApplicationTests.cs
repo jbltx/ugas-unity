@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Jbltx.Ugas.Abilities;
+using Jbltx.Ugas.Cues;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor;
 using Jbltx.Ugas.Kernel;
@@ -264,6 +265,64 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(Health(a), Is.EqualTo(90f));
             Assert.That(Health(b), Is.EqualTo(100f), "a's Applied handler shielded b before b's turn");
+        }
+
+        [Test]
+        public void AreaApplication_FromACueCallback_KeepsTheEnclosingApplicationsEventsHeld()
+        {
+            // Review PR 124, P2: dispatching a target's events before the next must not also deliver the events of an
+            // enclosing application that has not finished (an Add cue callback runs before its application completes).
+            var provider = new SimpleSpatialProvider();
+            var a = Combatant("a", Vector3.zero, provider);
+            Combatant("b", new Vector3(2, 0, 0), provider);
+            var blast = Blast(4f, Affiliation.Any);
+            var aura = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(aura);
+            aura.Populate("Aura", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(5f), default,
+                ExecutionPolicy.RunInParallel, 0, null, null, null, new List<string> { "Cue.Aura" });
+            bool areaDone = false;
+            bool? appliedAfterArea = null;
+            a.Effects.OnCue += (tag, type, handle) =>
+            {
+                if (tag != "Cue.Aura" || type != CueNotifyType.Add) return;
+                a.ApplyEffectInArea(blast, 1, a);
+                areaDone = true;
+            };
+            a.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "Aura" && e.Kind == EffectEventKind.Applied) appliedAfterArea = areaDone;
+            };
+
+            a.ApplyEffect(aura);
+
+            Assert.That(appliedAfterArea, Is.True, "Aura's Applied waits for its own application to finish");
+            Assert.That(Health(a), Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void AreaApplication_FromAnEffectEventSubscriber_DispatchesEachTargetsEventsBeforeTheNext()
+        {
+            // Review PR 124, P2: an area application started while its instigator flushes its events still dispatches
+            // the instigator's own events (it is the first target) before the next target's application begins.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var blast = Blast(4f, Affiliation.Any);
+            blast.SetApplicationBlockedTags(new List<string> { "State.Shielded" });
+            var trigger = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(trigger);
+            trigger.Populate("Trigger", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            caster.Effects.OnEffectEvent += e =>
+            {
+                if (e.Kind != EffectEventKind.Applied) return;
+                if (e.EffectName == "Trigger") caster.ApplyEffectInArea(blast, 1, caster);
+                else if (e.EffectName == "Blast") b.GrantTag("State.Shielded");
+            };
+
+            caster.ApplyEffect(trigger);
+
+            Assert.That(Health(caster), Is.EqualTo(90f));
+            Assert.That(Health(b), Is.EqualTo(100f), "caster's Applied handler shielded b before b's turn");
         }
     }
 }

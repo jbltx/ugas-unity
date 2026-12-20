@@ -433,25 +433,56 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
-        // §17.3 rule 6: dispatches the events held so far while an outer operation (a world instant, a task) stays
-        // open, so an area application's target is told of its application before the next target's begins. Held
-        // events run in order, as at the close of the operation; later events are held again. Not inside a caller-level
-        // batch (it may still roll back) or while this system is already flushing (the flush runs them in order).
-        internal void DispatchHeldNow()
+        // §17.3 rule 6: where the held events stand before one target's application of an area application begins.
+        internal (int Events, int Settled) HeldMark => (_eventBuffer.Count, _settleBuffer.Count);
+
+        // §17.3 rule 6: dispatches the events one target's application held since `mark`, so it is told of its
+        // application before the next target's begins, even while an outer operation (a world instant, a task, an
+        // effect-event flush) stays open. Events held before the mark belong to that outer operation, which may not be
+        // finished (an Add cue callback runs before its application completes), so they stay held. An area application
+        // is refused while any commit is in progress (§8.8.3), so what it held cannot be rolled back and is durable,
+        // even inside a caller-level batch; the check below only keeps that true if a commit were ever open here.
+        // Events raised by these subscribers are dispatched with them, in order, as in a flush.
+        internal void DispatchHeldSince((int Events, int Settled) mark)
         {
-            if (_batchDepth > 0 || _flushing || _opDepth == 0) return;
+            if (_opDepth == 0 && !_flushing) return;   // nothing is held: the application ran its events inline
+            if (World != null && World.AnyCommitting()) return;
+            // Entries before the mark may have run meanwhile (a settle drain, a flush); never reach behind the mark.
+            mark = (Math.Min(mark.Events, _eventBuffer.Count), Math.Min(mark.Settled, _settleBuffer.Count));
+            // A loop notification must not overtake one of the same tag held by the outer operation (§12.4): keep it held.
+            for (int i = mark.Events; i < _eventBuffer.Count; i++)
+            {
+                if (!_heldCues.TryGetValue(_eventBuffer[i], out var tag)) continue;
+                for (int j = 0; j < mark.Events && j < _eventBuffer.Count; j++)
+                    if (_heldCues.TryGetValue(_eventBuffer[j], out var earlier) && earlier == tag) return;
+            }
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
-            if (_settleBuffer.Count > 0)
+            if (_settleBuffer.Count > mark.Settled)
             {
-                try { FlushSettled(); }
-                catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                var all = _settleBuffer.ToArray();
+                _settleBuffer.Clear();
+                for (int i = 0; i < mark.Settled; i++) _settleBuffer.Enqueue(all[i]);
+                for (int i = mark.Settled; i < all.Length; i++)
+                {
+                    try { all[i](); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
             }
-            if (_eventBuffer.Count > 0)
+            bool wasFlushing = _flushing;
+            _flushing = true;
+            try
             {
-                _flushing = true;
-                try { FlushHeld(); }
-                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                while (_eventBuffer.Count > mark.Events)
+                {
+                    var n = _eventBuffer[mark.Events];
+                    _eventBuffer.RemoveAt(mark.Events);
+                    _keptCues.Remove(n);
+                    try { n(); }
+                    catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                    _heldCues.Remove(n);
+                }
             }
+            finally { _flushing = wasFlushing; }
             first?.Throw();
         }
 

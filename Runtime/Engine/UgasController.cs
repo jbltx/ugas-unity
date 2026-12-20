@@ -1711,11 +1711,13 @@ namespace Jbltx.Ugas.Runtime
                 var t = targets[i];
                 ActiveGameplayEffect one = null;
                 if (t.Exists) t.EnsureInitialized();
+                var held = t._effects.HeldMark;
                 if (t.Exists && !t._effects.Departed)
                     one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context);
                 made.Add((t, one));
-                // Its events are dispatched before the next begins, even inside an open operation (a tick, a task).
-                try { t._effects.DispatchHeldNow(); }
+                // Its events are dispatched before the next begins, even inside an open operation (a tick, a task, a
+                // flush); events an unfinished outer operation held before it stay held.
+                try { t._effects.DispatchHeldSince(held); }
                 catch (Exception e) { dispatchFail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
             // A later target's subscriber may have removed an earlier instance; its pooled record may now be another effect's.
