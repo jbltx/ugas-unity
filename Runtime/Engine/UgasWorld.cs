@@ -185,6 +185,9 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>Whether a world load can replace this world's members now: no operation is in progress.</summary>
+        // Counts CloseInstant calls (tests read it: a world capture closes the instant once).
+        internal int CloseInstantCalls;
+
         internal bool CanReplaceMembers => !OperationInProgress && !InWaitContinuation && _instantDepth == 0;
 
         // §14.6 "Load": every member of this world ends, the clock is set to `time` (no time passes, nothing is
@@ -336,6 +339,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void CloseInstant()
         {
+            CloseInstantCalls++;
             if (AnyCommitting() && DeferWhileCommitting(CloseInstant)) return;
             // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
             // here would let later waits and executions overtake the rest of this wait's task chain.

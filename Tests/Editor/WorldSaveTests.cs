@@ -459,6 +459,42 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void AListenerCannotLoadAWorldIntoTheSceneAWorldLoadIsReplacing()
+        {
+            var clock = new UgasWorld();
+            var players = new Jbltx.Ugas.Input.UgasLocalPlayers();
+            var scene = Setup(clock, new UgasSpatialWorld(), null, players);
+            players.SetControlled(0, scene.Instance("a"));
+            var save = scene.CaptureWorld();
+            bool nested = false;
+            players.ControlChanged += (_, __, ___) =>
+            {
+                if (nested) return;
+                nested = true;
+                Load(save, scene, clock);
+            };
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("InvalidOperationException.*world load"));
+            var next = Load(save, scene, clock);
+            Assert.That(nested, Is.True);
+            Assert.That(next.Instance("a"), Is.Not.Null);
+            int named = 0;
+            foreach (var gc in Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None)) if (gc.name == "a") named++;
+            Assert.That(named, Is.EqualTo(1), "no controller of a nested load is left behind");
+        }
+
+        [Test]
+        public void ACaptureClosesTheWorldsInstantOnce()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var field = typeof(UgasWorld).GetField("CloseInstantCalls", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null);
+            int before = (int)field.GetValue(clock);
+            scene.CaptureWorld();
+            Assert.That((int)field.GetValue(clock) - before, Is.EqualTo(1), "one close for the whole world, not one per controller");
+        }
+
+        [Test]
         public void AListenerCannotUnloadTheSceneAWorldLoadIsReplacing()
         {
             var clock = new UgasWorld();

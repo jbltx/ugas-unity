@@ -119,7 +119,8 @@ namespace Jbltx.Ugas.Scene
             };
             foreach (var e in alive)
             {
-                var snapshot = e.Gc.CaptureSnapshot();
+                // The instant is closed for the whole world above: each controller is read as it stands.
+                var snapshot = e.Gc.CaptureSnapshot(closeInstant: false);
                 snapshot.OwnerActorId = e.Id;
                 snapshot.CaptureTimestamp = captureTimestamp ?? 0.0;
                 for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
@@ -238,6 +239,9 @@ namespace Jbltx.Ugas.Scene
             if (save == null) throw new ArgumentNullException(nameof(save));
             if (current == null) throw new ArgumentNullException(nameof(current));
             if (clock == null) throw new ArgumentNullException(nameof(clock));
+            // A listener of the commit replacing `current` cannot load over it again: the outer load would replace
+            // the nested load's instances without ending them.
+            current.ThrowIfWorldLoadCommitting("A world load");
             if (!clock.CanReplaceMembers)
                 throw new InvalidOperationException("A world load cannot run while an effects operation is in progress.");
 

@@ -184,13 +184,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     foreach (var r in loaded.Regions) if (r.Definition.RegionName == name) return r;
                     return null;
                 }
-                void LoadWorld(WorldSave save, double at)
+                // decode: the save read again once the scene is loaded, so its memberships name that scene's regions.
+                void LoadWorld(WorldSave save, double at, Func<WorldSave> decode = null)
                 {
                     try { SceneLoader.LoadWorld(save, loaded, clock, world.Configuration, name => name == world.Scene.name, Created); }
                     catch (InvalidOperationException) when (save.Scene == world.Scene.name && loaded.Definition == null)
                     {
-                        // The world holds no scene: the host loads the one the save names, then makes the call again (§14.4, §14.6).
-                        loaded = LoadScene();
+                        // The world holds no scene: the host loads the one the save names, then makes the call again
+                        // (§14.4, §14.6). That preparatory load is not observed: its GCs are replaced at once.
+                        loaded = SceneLoader.Load(world.Scene, spatialWorld, null, (p, gc) => { clock.Add(gc); Created(p.InstanceId, gc); });
+                        if (decode != null) save = decode();
                         SceneLoader.LoadWorld(save, loaded, clock, world.Configuration, name => name == world.Scene.name, Created);
                     }
                     clockOffset = at - save.Time;
@@ -220,7 +223,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     else
                     {
                         var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
-                        try { LoadWorld(WorldSaveDocument.Read(entry.Load, world, RegionNamed), at); }
+                        WorldSave Decode() => WorldSaveDocument.Read(entry.Load, world, RegionNamed);
+                        try { LoadWorld(Decode(), at, Decode); }
                         catch (SnapshotRefusedException e) { outcome["outcome"] = "refused"; outcome["reason"] = e.Reason; }
                         catch (Exception) { outcome["outcome"] = "refused"; }
                         for (int i = 0; i < s.Expect.Count; i++)

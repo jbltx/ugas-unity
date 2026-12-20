@@ -1629,7 +1629,10 @@ namespace Jbltx.Ugas.Runtime
         /// </remarks>
         /// <exception cref="UgasException">Called while an effects operation is in progress; nothing is
         /// changed.</exception>
-        public GCSnapshot CaptureSnapshot()
+        public GCSnapshot CaptureSnapshot() => CaptureSnapshot(closeInstant: true);
+
+        // closeInstant false: the caller has just closed the instant of this controller's world (a world capture).
+        internal GCSnapshot CaptureSnapshot(bool closeInstant)
         {
             EnsureInitialized();
             // Refuse before touching any state, so the caller can catch it and the enclosing operation carries on.
@@ -1641,7 +1644,7 @@ namespace Jbltx.Ugas.Runtime
                 throw new UgasException("CaptureSnapshot cannot run while a region entry or exit on this controller is in progress. Capture after the region evaluation returns.");
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
-            _effects.CloseInstant();
+            if (closeInstant) _effects.CloseInstant();
             var snapshot = new GCSnapshot { OwnerActorId = name };
 
             foreach (var set in _sets.Values)
