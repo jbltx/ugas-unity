@@ -168,9 +168,10 @@ namespace Jbltx.Ugas.Runtime
         public event Action<GameplayEffectDefinition, int> OnEffectExecuted;
 
         /// <summary>
-        /// Raised for each of an effect's <c>GameplayCue.*</c> tags (SPEC §12): Execute on an instant /
-        /// periodic execution (handle -1), Add when a durational effect activates, Remove when it ends
-        /// (handle = the active-effect handle). Carries tags only — never presentation assets.
+        /// Raised for each distinct <c>GameplayCue.*</c> tag of an effect (SPEC §12.4): Execute on an instant /
+        /// periodic execution (handle -1). Add and Remove follow the count of the running instances on this GC that
+        /// carry the tag: Add when it goes 0 → 1 (handle = the instance that started), Remove when it goes 1 → 0
+        /// (handle = the instance whose end took it to 0). Carries tags only — never presentation assets.
         /// </summary>
         public event Action<string, CueNotifyType, int> OnCue;
 
@@ -267,42 +268,62 @@ namespace Jbltx.Ugas.Runtime
             Action remove = null;
             remove = () => { _heldRemoves.Remove(remove); OnCue?.Invoke(tag, type, handle); };
             Raise(remove);
-            TrackHeldRemove(remove, handle);
+            TrackHeldRemove(remove, tag);
         }
 
-        // Loop Removes still waiting in the event buffer, with their handle. Handles are preserved and reused across
-        // restores (§14.4), so a loop Add on a handle with a held Remove is held behind it: delivered inline, the
-        // predecessor's Remove would stop the new loop.
-        private readonly Dictionary<Action, int> _heldRemoves = new Dictionary<Action, int>();
+        // Loop Removes still waiting in the event buffer, with their cue tag. A looping cue is identified by
+        // (GC, cue tag) (§12.4), so an Add of a tag with a held Remove is held behind it: delivered inline, the held
+        // Remove would stop the new loop.
+        private readonly Dictionary<Action, string> _heldRemoves = new Dictionary<Action, string>();
 
-        private void TrackHeldRemove(Action remove, int handle)
+        private void TrackHeldRemove(Action remove, string tag)
         {
-            if (_eventBuffer.Count > 0 && _eventBuffer[_eventBuffer.Count - 1] == remove) _heldRemoves[remove] = handle;
+            if (_eventBuffer.Count > 0 && _eventBuffer[_eventBuffer.Count - 1] == remove) _heldRemoves[remove] = tag;
         }
 
-        private bool HasHeldRemove(int handle)
+        private bool HasHeldRemove(string tag)
         {
-            foreach (var h in _heldRemoves.Values) if (h == handle) return true;
+            foreach (var t in _heldRemoves.Values) if (t == tag) return true;
             return false;
         }
 
-        // §12: starts one looping cue of a live instance: inline, or held behind a held Remove on the same handle.
-        private void StartLoopCue(string tag, ActiveGameplayEffect record, long serial, int handle)
+        // §12.4: the effect's distinct cue tags, in GameplayCues order (a tag listed twice counts once).
+        private static List<string> DistinctCues(GameplayEffectDefinition effect)
         {
-            if (HasHeldRemove(handle)) HoldCueWhileLive(tag, record, serial, handle);
-            else RaiseCue(tag, CueNotifyType.Add, handle);
+            var cues = effect.GameplayCues;
+            var distinct = new List<string>(cues.Count);
+            for (int i = 0; i < cues.Count; i++) if (!distinct.Contains(cues[i])) distinct.Add(cues[i]);
+            return distinct;
         }
 
-        // Restore cues (§14.4, §12.4) wait behind the held teardown of the instances the restore replaced: a restore
-        // run inside an open operation (e.g. from OnEffectExecuted during a Tick) buffers their Removes, and a
-        // preserved handle means an inline Add would be stopped by its predecessor's Remove.
-        private void HoldCue(string tag, CueNotifyType type, int handle)
+        // §12.4: true when a running instance other than `except` carries the cue tag (the count is at least 1
+        // without it). The count is read from the running set itself, so a restore, which replaces that set without
+        // a notification (§14.4), leaves it rebuilt from the restored state.
+        private bool OtherInstanceCarries(string tag, ActiveGameplayEffect except)
         {
-            if (type != CueNotifyType.Remove) { Hold(() => OnCue?.Invoke(tag, type, handle)); return; }
-            Action remove = null;
-            remove = () => { _heldRemoves.Remove(remove); OnCue?.Invoke(tag, type, handle); };
-            Hold(remove);
-            TrackHeldRemove(remove, handle);
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var a = _active[i];
+                if (a == except) continue;
+                var cues = a.Definition.GameplayCues;
+                for (int c = 0; c < cues.Count; c++) if (cues[c] == tag) return true;
+            }
+            return false;
+        }
+
+        // §12.4: an instance that started running sends Add for each of its cue tags whose count it took 0 → 1:
+        // inline, or held behind a held Remove of the same tag. A cue callback may remove the instance or move it
+        // (a restore): stop at that point.
+        private void StartLoopCues(ActiveGameplayEffect record, long serial, int handle)
+        {
+            var cues = DistinctCues(record.Definition);
+            for (int i = 0; i < cues.Count; i++)
+            {
+                if (record.Serial != serial || !_active.Contains(record) || record.Handle != handle) break;
+                if (OtherInstanceCarries(cues[i], record)) continue;
+                if (HasHeldRemove(cues[i])) HoldCueWhileLive(cues[i], record, serial, handle);
+                else RaiseCue(cues[i], CueNotifyType.Add, handle);
+            }
         }
 
         // A held loop Add is delivered only if its instance still runs under that handle when the operation commits:
@@ -437,7 +458,9 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>
         /// The looping cue state of this GC, read without a notification (SPEC §12.4): one (tag, handle) pair for
-        /// each cue of each running instance, in the order the instances became active. Reading it sends nothing.
+        /// each cue tag whose count is at least 1, naming the running instance that carries it and became active
+        /// first, in the order those instances became active (two tags of one instance in GameplayCues order).
+        /// Reading it sends nothing.
         /// A restore sends no cue notification (§14.4): a host brings its looping cues to the restored state from
         /// this list, once it has handled every notification sent before the restore.
         /// </summary>
@@ -446,8 +469,10 @@ namespace Jbltx.Ugas.Runtime
             var running = new List<ActiveGameplayEffect>(_active);
             running.Sort((x, y) => x.ActivationOrder.CompareTo(y.ActivationOrder));
             var cues = new List<(string, int)>();
+            var seen = new HashSet<string>();
             foreach (var a in running)
-                foreach (var tag in a.Definition.GameplayCues) cues.Add((tag, a.Handle));
+                foreach (var tag in a.Definition.GameplayCues)
+                    if (seen.Add(tag)) cues.Add((tag, a.Handle));
             return cues;
         }
 
@@ -751,7 +776,11 @@ namespace Jbltx.Ugas.Runtime
             // §9.8 rule 1: its grants after its modifiers and tags, before its execution on application.
             Gate?.GrantForEffect(active, handle);
 
-            if (active.IsPeriodic && effect.Period.ExecuteOnApplication)
+            // §12.4: the instance's Add comes right after its application, before its execution on application.
+            long serial = instance;
+            StartLoopCues(active, serial, active.Handle);
+
+            if (active.IsPeriodic && effect.Period.ExecuteOnApplication && active.Serial == serial && _active.Contains(active))
             {
                 // §9.2/§9.3: the instance is active at t0, so its held Multiply modifiers are in the Current
                 // Values the execution on application reads.
@@ -759,18 +788,6 @@ namespace Jbltx.Ugas.Runtime
                 Emit(EffectEventKind.Executed, effect, active.Handle, Now);
                 Execute(effect, level, source, setByCaller);
                 active.ExecutionCount++;
-            }
-
-            // §12: a durational effect starts its looping cues on activation.
-            // A cue callback may remove the instance or move it (a restore, which then starts its loops under the
-            // new handle): stop at that point, as PromoteNext does.
-            var addCues = effect.GameplayCues;
-            long serial = instance;
-            int cueHandle = active.Handle; // a callback above may already have moved it; its loops start here
-            for (int i = 0; i < addCues.Count; i++)
-            {
-                if (active.Serial != serial || !_active.Contains(active) || active.Handle != cueHandle) break;
-                StartLoopCue(addCues[i], active, serial, cueHandle);
             }
 
             _runtime.RecalculateAttributes();
@@ -1332,8 +1349,10 @@ namespace Jbltx.Ugas.Runtime
                 int moved = _movedOnRestore.FindIndex(m => m.record == active);
                 if (moved >= 0) { cueHandle = _movedOnRestore[moved].from; _movedOnRestore.RemoveAt(moved); }
             }
-            var removeCues = endedDef.GameplayCues;
-            for (int i = 0; i < removeCues.Count; i++) RaiseCue(removeCues[i], CueNotifyType.Remove, cueHandle);
+            // §12.4: Remove only for the tags whose count this end takes 1 → 0.
+            var removeCues = DistinctCues(endedDef);
+            for (int i = 0; i < removeCues.Count; i++)
+                if (!OtherInstanceCarries(removeCues[i], active)) RaiseCue(removeCues[i], CueNotifyType.Remove, cueHandle);
 
             Return(active);
 
@@ -1405,31 +1424,18 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < granted.Count; i++) _runtime.GrantTag(granted[i]);
             // §9.8 rule 2: a waiting instance makes its grants when it starts, after its predecessor's are gone.
             Gate?.GrantForEffect(next, handle);
-            if (next.IsPeriodic && def.Period.ExecuteOnApplication)
+            // The successor is named by its serial: a callback may remove it (its record pooled and reused) or move
+            // it to another handle (a restore).
+            bool Live() => next.Serial == serial && _active.Contains(next);
+            // §12.4: the promoted successor sends its Add as it starts, before its execution on application.
+            if (startCues && Live()) StartLoopCues(next, serial, next.Handle);
+            if (next.IsPeriodic && def.Period.ExecuteOnApplication && Live())
             {
                 // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.
                 _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, def, next.Handle, at);
                 Execute(def, next.Level, next.Source);
                 next.ExecutionCount++;
-            }
-            // §12: the promoted successor starts its looping cues, as a fresh activation does.
-            if (startCues)
-            {
-                // The successor is named by its serial: a callback above may have removed it (its record pooled and
-                // reused) or moved it to another handle (a restore); its loops start under its handle now.
-                bool Live() => next.Serial == serial && _active.Contains(next);
-                if (Live())
-                {
-                    int h = next.Handle;
-                    var cues = def.GameplayCues;
-                    for (int c = 0; c < cues.Count; c++)
-                    {
-                        // A cue callback may remove or move the successor; its Remove cues already fired.
-                        if (!Live() || next.Handle != h) break;
-                        StartLoopCue(cues[c], next, serial, h);
-                    }
-                }
             }
             return true;
         }
@@ -1510,7 +1516,7 @@ namespace Jbltx.Ugas.Runtime
             Raise(() => OnEffectExecuted?.Invoke(effect, level));
 
             // §12: an instant execution or a periodic tick fires burst cues.
-            var cues = effect.GameplayCues;
+            var cues = DistinctCues(effect);
             for (int i = 0; i < cues.Count; i++) RaiseCue(cues[i], CueNotifyType.Execute, -1);
         }
 

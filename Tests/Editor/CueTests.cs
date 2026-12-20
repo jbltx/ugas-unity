@@ -208,5 +208,116 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(events.Select(ev => ev.Type),
                 Is.EqualTo(new[] { CueNotifyType.Remove, CueNotifyType.Add }));
         }
+
+        // §12.4 counting: helpers for the per-tag tests below.
+        private GameplayEffectDefinition Cues(string name, DurationPolicy policy, PeriodDefinition period, params string[] cues)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, default, period, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), null, null, new List<string>(cues));
+            return e;
+        }
+
+        private static List<string> Record(UgasController gc)
+        {
+            var sent = new List<string>();
+            gc.OnGameplayCue += ev => sent.Add($"{ev.Type} {ev.CueTag}");
+            return sent;
+        }
+
+        // §12.4: two effects carrying one cue tag share one loop: Add on 0 -> 1, Remove on 1 -> 0.
+        [Test]
+        public void TwoEffectsOneCueTag_SendAddOnce_AndRemoveWhenTheLastEnds()
+        {
+            var gc = Actor();
+            var sent = Record(gc);
+            int a = gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, "GameplayCue.Glow")).Handle;
+            int b = gc.ApplyEffect(Cues("GE_B", DurationPolicy.Infinite, default, "GameplayCue.Glow")).Handle;
+            Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.Glow" }));
+
+            gc.RemoveEffect(a);
+            Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.Glow" }), "the count is still 1");
+            gc.RemoveEffect(b);
+            Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.Glow", "Remove GameplayCue.Glow" }));
+        }
+
+        // §12.4: parallel instances of one effect count like distinct effects; the Remove names the last instance.
+        [Test]
+        public void ParallelInstances_SendAddOnce_AndRemoveNamesTheLastInstance()
+        {
+            var gc = Actor();
+            var e = Cues("GE_P", DurationPolicy.Infinite, default, "GameplayCue.Glow");
+            var events = new List<GameplayCueEvent>();
+            gc.OnGameplayCue += ev => events.Add(ev);
+            int first = gc.ApplyEffect(e).Handle;
+            int second = gc.ApplyEffect(e).Handle;
+            gc.RemoveEffect(first);
+            gc.RemoveEffect(second);
+            Assert.That(events.Select(ev => (ev.Type, ev.EffectHandle)),
+                Is.EqualTo(new[] { (CueNotifyType.Add, first), (CueNotifyType.Remove, second) }));
+        }
+
+        // §12.4: the Execute of an execution on application comes after the instance's Add.
+        [Test]
+        public void PeriodicExecuteOnApplication_SendsAddBeforeExecute()
+        {
+            var gc = Actor();
+            var sent = Record(gc);
+            gc.ApplyEffect(Cues("GE_Tick", DurationPolicy.Infinite,
+                new PeriodDefinition { Period = 1f, ExecuteOnApplication = true }, "GameplayCue.Tick"));
+            Assert.That(sent, Is.EqualTo(new[] { "Add GameplayCue.Tick", "Execute GameplayCue.Tick" }));
+        }
+
+        // §12.4: a tag listed twice in one effect counts once and is notified once.
+        [Test]
+        public void TagListedTwice_IsNotifiedOnce_AndListedOnce()
+        {
+            var gc = Actor();
+            var sent = Record(gc);
+            gc.ApplyEffect(Cues("GE_I", DurationPolicy.Instant, default, "GameplayCue.Hit", "GameplayCue.Hit"));
+            int h = gc.ApplyEffect(Cues("GE_D", DurationPolicy.Infinite, default, "GameplayCue.Glow", "GameplayCue.Glow")).Handle;
+            Assert.That(gc.Effects.GetActiveCues(), Is.EqualTo(new List<(string, int)> { ("GameplayCue.Glow", h) }));
+            gc.RemoveEffect(h);
+            Assert.That(sent, Is.EqualTo(new[] { "Execute GameplayCue.Hit", "Add GameplayCue.Glow", "Remove GameplayCue.Glow" }));
+        }
+
+        // §12.4 State: one entry per cue tag, naming the running instance that became active first, in that order.
+        [Test]
+        public void GetActiveCues_ListsEachTagOnce_FromTheFirstActiveInstance()
+        {
+            var gc = Actor();
+            int a = gc.ApplyEffect(Cues("GE_A", DurationPolicy.Infinite, default, "GameplayCue.X")).Handle;
+            int b = gc.ApplyEffect(Cues("GE_B", DurationPolicy.Infinite, default, "GameplayCue.Y", "GameplayCue.X")).Handle;
+            Assert.That(gc.Effects.GetActiveCues(),
+                Is.EqualTo(new List<(string, int)> { ("GameplayCue.X", a), ("GameplayCue.Y", b) }));
+            gc.RemoveEffect(a);
+            Assert.That(gc.Effects.GetActiveCues(),
+                Is.EqualTo(new List<(string, int)> { ("GameplayCue.Y", b), ("GameplayCue.X", b) }));
+        }
+
+        // §14.4 / §12.4: a restore sends no cue, and the per-tag count is the restored state's: removing one of two
+        // restored carriers sends nothing, removing the last sends Remove.
+        [Test]
+        public void AfterARestore_TheCountIsTheRestoredStates()
+        {
+            var e = Cues("GE_R", DurationPolicy.Infinite, default, "GameplayCue.Glow");
+            var src = Actor();
+            src.ApplyEffect(e);
+            src.ApplyEffect(e);
+            var snapshot = src.CaptureSnapshot();
+
+            var gc = Actor();
+            gc.ApplyEffect(Cues("GE_Other", DurationPolicy.Infinite, default, "GameplayCue.Glow"));
+            var sent = Record(gc);
+            gc.RestoreSnapshot(snapshot);
+            Assert.That(sent, Is.Empty, "a restore sends no cue notification");
+            var handles = gc.Effects.ActiveEffects.Select(x => x.Handle).ToList();
+            Assert.That(handles, Has.Count.EqualTo(2));
+            gc.RemoveEffect(handles[0]);
+            Assert.That(sent, Is.Empty, "one restored carrier still runs");
+            gc.RemoveEffect(handles[1]);
+            Assert.That(sent, Is.EqualTo(new[] { "Remove GameplayCue.Glow" }));
+        }
     }
 }

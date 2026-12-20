@@ -55,6 +55,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 gc.Effects.OnEffectEvent += e =>
                 {
                     if (Gc != gc) return;
+                    // A Remove names the instance whose end took the count to 0, which may never have sent an Add.
+                    if (e.Kind == EffectEventKind.Applied && e.EffectName != null) _cueEffects[e.Handle] = e.EffectName;
                     Events.Add(e);
                     Offsets.Add(offset());
                 };

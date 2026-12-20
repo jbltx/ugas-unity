@@ -93,14 +93,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["S74-an-unknown-profile-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
             ["S75-a-stream-state-above-64-bits-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
             ["S76-an-advance-leaves-every-stream-as-saved"] = "the runtime has no offline advance (§14.5), and its snapshot keeps no controller or effect Stream (§14.3.6)",
-
-            // Gameplay Cue notifications (series Q, draft.26)
-            ["Q03-two-effects-one-tag-add-once"] = "the runtime sends Add and Remove per instance, not by the count of active instances that carry the cue tag (§12.4)",
-            ["Q04-parallel-instances-of-one-effect-add-once"] = "the runtime sends Add and Remove per instance, not by the count of active instances that carry the cue tag (§12.4)",
-            ["Q05-periodic-add-then-execute"] = "the runtime sends the Execute of an execution on application before the Add of the instance (§12.4: Add first)",
-            ["Q06-a-queued-instance-counts-from-its-start"] = "the runtime sends Add and Remove per instance, not by the count of active instances that carry the cue tag (§12.4)",
-            ["Q08-a-tag-listed-twice-counts-once"] = "the runtime sends Add and Remove per instance, not by the count of active instances that carry the cue tag (§12.4), and GetActiveCues lists a tag once per instance and per listing, not once per tag",
-            ["Q10-active-cues-name-the-first-active-instance"] = "the runtime sends Add and Remove per instance, not by the count of active instances that carry the cue tag (§12.4), and GetActiveCues lists a tag once per instance, not once per tag from the first active instance",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();
