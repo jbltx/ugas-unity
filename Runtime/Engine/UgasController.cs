@@ -178,6 +178,13 @@ namespace Jbltx.Ugas.Runtime
 
         internal bool Closed => _closed;
 
+        // Set when a destruction was requested while the notifications drained: it runs once the drain ends.
+        private bool _destroyAfterDrain;
+
+        // Abilities activated through GameplayAbility.TryActivate on this GC: they hold no attempt record and may be
+        // in no grant, so the destruction cancels them from here (§4.3 step 1).
+        private readonly List<GameplayAbility> _directActivations = new List<GameplayAbility>();
+
         // Set by the host's teardown (OnDestroy), even while the cleanup it requested waits for an operation.
         private bool _tornDown;
 
@@ -187,6 +194,9 @@ namespace Jbltx.Ugas.Runtime
         {
             _destroyRequested = true;
             if (_committing || InTx) DeferRequest(() => _effects.RunWhenSettled(CarryOutDestruction));
+            // Made while the held notifications drain: carried out once they are all delivered, so a handler of an
+            // earlier event (a cancellation's) finishes before the cut.
+            else if (_draining) _destroyAfterDrain = true;
             else _effects.RunWhenSettled(CarryOutDestruction);
         }
 
@@ -209,6 +219,10 @@ namespace Jbltx.Ugas.Runtime
             // An activation made with no attempt record (TryActivateAbility) is cancelled too, in grant order.
             foreach (var g in _grants.ToArray())
                 if (g.State == AbilityState.Active && _grantsByHandle.ContainsKey(g.Handle)) Step(g.CancelAbility);
+            // And one made through GameplayAbility.TryActivate, in activation order.
+            foreach (var a in _directActivations.ToArray())
+                if (a.State == AbilityState.Active) Step(a.CancelAbility);
+            _directActivations.Clear();
             // Step 2: references other GCs hold end. A live Source read keeps the Current Value this GC has now (§9.4.2).
             _destroyed = true;
             _valuesAtDestroy = CurrentValues();
@@ -835,7 +849,13 @@ namespace Jbltx.Ugas.Runtime
             // §4.3: from the start of its cleanup a destroyed GC refuses every activation.
             if (_closed) return false;
             BeginTx();
-            try { return ability.TryActivate(this, null); }
+            try
+            {
+                if (!ability.TryActivate(this, null)) return false;
+                _directActivations.RemoveAll(a => a.State != AbilityState.Active);
+                if (!_directActivations.Contains(ability)) _directActivations.Add(ability);
+                return true;
+            }
             finally { EndTx(); }
         }
 
@@ -1510,13 +1530,13 @@ namespace Jbltx.Ugas.Runtime
                 return;
             }
             _draining = true;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
             try
             {
                 // Effect events first (the cost was applied before the attempt was accepted), then the held
                 // notifications and requests. Anything these callbacks start appends to the same queue.
                 // A throwing subscriber must not lose the queued lifecycle requests: every one still runs,
                 // and the first failure is rethrown once the queue is drained.
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
                 try { _effects.EndBatch(); }
                 catch (Exception e) { first = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 for (int i = 0; i < _deferred.Count; i++)
@@ -1524,7 +1544,6 @@ namespace Jbltx.Ugas.Runtime
                     try { _deferred[i](); }
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 }
-                first?.Throw();
             }
             finally
             {
@@ -1533,6 +1552,14 @@ namespace Jbltx.Ugas.Runtime
                 _publicCueTags.Clear();
                 _draining = false;
             }
+            // §4.3: a destruction requested during the drain runs once every held notification was delivered.
+            if (_destroyAfterDrain)
+            {
+                _destroyAfterDrain = false;
+                try { _effects.RunWhenSettled(CarryOutDestruction); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         private bool InTx => _txDepth > 0;
@@ -1700,12 +1727,20 @@ namespace Jbltx.Ugas.Runtime
 
         // §4.3, §9.1: an application to a destroyed GC, or in the name of one, fails and changes nothing. Every
         // application path (the controller's, a region's, the effects system's own) asks this first.
-        internal bool RefusesApplication(GameplayEffectDefinition effect, IUgasRuntime source)
+        internal bool RefusesApplication(GameplayEffectDefinition effect, IUgasRuntime source,
+            GameplayEffectsSystem.ApplyContext context = default)
         {
             if (_closed) return true;
             if (source is UgasController instigator && !ReferenceEquals(instigator, this) && instigator._closed)
             {
                 EnsureInitialized();
+                // §9.5 rule 3: the seed is drawn before the tests of §9.1, whatever their result. An area application
+                // draws per target, and a refused one has none.
+                if (effect != null && effect.HasExecution && !effect.HasArea && !context.Seeded)
+                {
+                    if (context.Applier != null) context.Applier.DrawSeed();
+                    else DrawFromControllerStream();
+                }
                 _effects.NotifyRejected(effect);
                 return true;
             }
@@ -1720,7 +1755,7 @@ namespace Jbltx.Ugas.Runtime
         {
             instance = 0;
             EnsureInitialized();
-            if (RefusesApplication(effect, source)) return null;
+            if (RefusesApplication(effect, source, context)) return null;
             // §17.3: every application of an effect with an Area is an area application made to this GC. It has no
             // instance of its own (§4.5). A region applies nothing with an Area: such a region refuses its scene.
             if (effect != null && effect.HasArea && regionApplied == null)

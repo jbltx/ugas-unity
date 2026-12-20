@@ -678,7 +678,7 @@ namespace Jbltx.Ugas.Runtime
         {
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             instance = 0;
-            if (Gate is not null && Gate.RefusesApplication(effect, source)) return null;
+            if (Gate is not null && Gate.RefusesApplication(effect, source, context)) return null;
             // The context is this application's: a nested application a callback makes has its own, and this one's is
             // back once that returns.
             var outer = _context;

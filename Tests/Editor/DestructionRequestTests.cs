@@ -524,6 +524,77 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ARequestFromTheNotificationDrain_WaitsForTheCancellationHandlers()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 50f);
+            var boost = mage.ApplyEffect(Effect("Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f)));
+            ally.ApplyEffect(Effect("Aura", DurationPolicy.Infinite, "Health", LivePower()), 1, mage, null);
+            Grant(mage, "GA_Focus", Task("WaitDelay", "Duration", "10"));
+            mage.OnActivationAttempt += (attempt, e) =>
+            {
+                if (e == ActivationEvent.Accepted) mage.RequestDestroy();
+                else if (e == ActivationEvent.Ended) mage.RemoveEffect(boost.Handle);
+            };
+            mage.BeginActivation("a", "GA_Focus");
+
+            mage.ResolveActivation("a", true);
+
+            Assert.That(mage.IsDestroyed, Is.True);
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(80f), "the Ended handler ran before the cut");
+        }
+
+        [Test]
+        public void AStandaloneActiveAbility_IsCancelledByTheDestruction()
+        {
+            var mage = Controller("Power", 30f);
+            var ally = Controller("Health", 50f);
+            mage.RegisterEffect(Effect("GE_Boost", DurationPolicy.Infinite, "Power", MagnitudeDefinition.Scalable(10f)));
+            var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(so);
+            so.Populate("GA_Focus", default, new List<AbilityTaskDefinition>
+            {
+                Task("ApplyEffectToOwner", "EffectClass", "GE_Boost"),
+                Task("WaitDelay", "Duration", "10"),
+                Task("RemoveEffectFromOwner", "EffectClass", "GE_Boost"),
+            }, null, null);
+            var ability = new GameplayAbility(so);
+            ability.Grant(mage);
+            Assert.That(ability.TryActivate(mage), Is.True);
+            ally.ApplyEffect(Effect("Aura", DurationPolicy.Infinite, "Health", LivePower()), 1, mage, null);
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(90f));
+
+            mage.RequestDestroy();
+
+            Assert.That(ability.State, Is.Not.EqualTo(AbilityState.Active));
+            Assert.That(ally.GetCurrentValue("Health"), Is.EqualTo(80f), "the cleanup task ran before the cut");
+        }
+
+        private sealed class NoOpCalc : IExecutionCalculation
+        {
+            public void Execute(ExecutionContext ctx) { }
+        }
+
+        [Test]
+        public void AnApplicationRefusedForADestroyedSource_HasStillDrawnItsSeed([Values] bool throughEffectsSystem)
+        {
+            var target = Controller("Health", 100f);
+            var source = Controller("Health", 100f);
+            target.RandomSeed = 42;
+            target.RegisterExecution("NoOp", new NoOpCalc());
+            var hit = Effect("Hit", DurationPolicy.Instant, null, default);
+            hit.SetExecutionClass("NoOp");
+            source.RequestDestroy();
+
+            var applied = throughEffectsSystem
+                ? target.Effects.ApplyEffect(hit, 1, -1, source)
+                : target.ApplyEffect(hit, 1, source, null);
+
+            Assert.That(applied, Is.Null);
+            Assert.That(target.ControllerStream.Draws, Is.EqualTo(2UL), "the seed is drawn before the tests of 9.1");
+        }
+
+        [Test]
         public void ARegionEntryCallback_ThatDestroysAnotherHit_DoesNotEnterIt()
         {
             var first = Controller("Health", 1f);
