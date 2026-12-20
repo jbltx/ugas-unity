@@ -479,6 +479,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                                     (float)Scenario.Num(entry.Origin[1]), (float)Scenario.Num(entry.Origin[2]));
                                 var result = actor.Gc.ApplyEffectInArea(applied, entry.Level, source, origin);
                                 appliedTo[entry.Index] = actor.Gc;
+                                // One that is not made raises no event (§17.3 rule 1); a timeline entry records it as
+                                // rejected at its time (core README "An area application").
+                                if (!result.Made)
+                                {
+                                    actor.Events.Add(new EffectEvent(EffectEventKind.Rejected, entry.Apply, 0, t));
+                                    actor.Offsets.Add(0);
+                                }
                                 RecordArea(s, observations, entry, result, live, starts);
                                 Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
                                 continue;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor;
+using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Scene;
 using Jbltx.Ugas.Spatial;
@@ -43,6 +44,49 @@ namespace Jbltx.Ugas.Tests.Editor
             cfg.SetAttributeSets(new List<AttributeSetDefinition> { set });
             cfg.Populate(new List<string>(), new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, name);
             return cfg;
+        }
+
+        [Test]
+        public void Load_ConfigurationStartupAreaEffect_FindsItsOwnAnchor()
+        {
+            // §18.2 rule 2 / §17.3 rule 8: a placement with a Position is an anchor before any of its startup effects,
+            // the configuration's included, so a configuration startup area effect is made and finds it.
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+
+            var cfg = Config("Bomb", RpgSet());
+            cfg.SetStartupEffects(new List<StartupEffectConfig>
+            {
+                new StartupEffectConfig { Effect = nova, Level = 1 },
+            });
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Field",
+                new List<ScenePlacement>
+                {
+                    new ScenePlacement
+                    {
+                        Controller = cfg, InstanceId = "bomb", Position = Vector3.zero,
+                        AttributeOverrides = new List<AttributeOverride>
+                        {
+                            new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                            new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+                        },
+                    },
+                },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld());
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(loaded.Instance("bomb").GetBaseValue("Health"), Is.EqualTo(90f));
         }
 
         [Test]

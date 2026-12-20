@@ -127,6 +127,23 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void AreaApplication_NotMade_RaisesNoEvent()
+        {
+            // §17.3 rule 1: an area application that is not made changes nothing and raises no event.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var ghost = Combatant("ghost", Vector3.zero, provider, anchored: false);
+            var events = new List<EffectEventKind>();
+            ghost.Effects.OnEffectEvent += e => events.Add(e.Kind);
+            caster.Effects.OnEffectEvent += e => events.Add(e.Kind);
+
+            Assert.That(ghost.ApplyEffectInArea(Blast(4f), 1, caster).Made, Is.False);
+            Assert.That(ghost.ApplyEffect(Blast(4f), 1, caster), Is.Null);
+            Assert.That(caster.ApplyEffectInArea(Blast(0f), 1, caster).Made, Is.False);
+            Assert.That(events, Is.Empty);
+        }
+
+        [Test]
         public void ApplyEffect_WithArea_DoesNotTestTheControllerAppliedTo()
         {
             var provider = new SimpleSpatialProvider();

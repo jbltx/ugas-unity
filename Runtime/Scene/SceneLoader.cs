@@ -206,6 +206,11 @@ namespace Jbltx.Ugas.Scene
                     loaded.AddInstance(p.InstanceId, gc, p, null, p.HasPosition);
                     // §18.3: the host sees the controller before any startup state is applied to it.
                     onCreated?.Invoke(p, gc);
+                    // §18.2 rule 2: only a placement with a Position is a spatial anchor. It is one before any of its
+                    // startup effects, the configuration's included, so a startup area effect has its origin and
+                    // finds it with the instances created before it (§17.3 rule 8).
+                    if (p.HasPosition) world.Register(gc);
+                    if (gc.SpatialProvider == null) gc.SpatialProvider = world.Provider;
                     // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
                     // Startup state order (§18.2 rule 3): attribute overrides become Base Values inside the §4.3
                     // sequence, before the configuration's OwnedTags and startup effects; tags and effects follow.
@@ -216,12 +221,6 @@ namespace Jbltx.Ugas.Scene
 
                     var tags = p.StartupTags;
                     for (int t = 0; t < tags.Count; t++) gc.GrantTag(tags[t]);
-
-                    // §18.2 rule 2: only a placement with a Position is a spatial anchor. It is one before its startup
-                    // effects, so a startup area effect has its origin and finds it with the instances created
-                    // before it (§17.3 rule 8).
-                    if (p.HasPosition) world.Register(gc);
-                    if (gc.SpatialProvider == null) gc.SpatialProvider = world.Provider;
 
                     var effects = p.StartupEffects;
                     for (int e = 0; e < effects.Count; e++) gc.ApplyEffect(effects[e], p.StartupEffectLevel(e));

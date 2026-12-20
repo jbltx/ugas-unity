@@ -1504,7 +1504,7 @@ namespace Jbltx.Ugas.Runtime
                         // (§17.3 rule 1). It supplies no WorldOrigin, so the origin is this controller's anchor, and it is
                         // not made when this controller has none (§17.3 "Origin and direction").
                         if (none || !HasAnchor) continue;
-                        MakeAreaApplication(effect, level, source, setByCaller, context, null, notifyNotMade: false);
+                        MakeAreaApplication(effect, level, source, setByCaller, context, null);
                         continue;
                     }
                     ApplyEffect(effect, level, none ? null : source, setByCaller, out _, null, context);
@@ -1642,10 +1642,9 @@ namespace Jbltx.Ugas.Runtime
         // an instigator (the source, or this GC when none is named; none for an application with no instigator), both
         // existing and on one clock, an origin (the supplied one, else this GC's anchor; never the instigator's otherwise),
         // the instigator's anchor for a Cone, then a radius greater than zero, read last. One that is not made changes
-        // nothing; this GC is told Rejected, as an application to it that failed.
+        // nothing and raises no event or cue (§17.3 rule 1); its result says so.
         internal AreaApplicationResult MakeAreaApplication(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context, Vector3? worldOrigin,
-            bool notifyNotMade = true)
+            IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context, Vector3? worldOrigin)
         {
             var instigator = context.NoInstigator ? null : source == null ? this : source as UgasController;
             List<(UgasController, ActiveGameplayEffect)> made = null;
@@ -1657,12 +1656,7 @@ namespace Jbltx.Ugas.Runtime
                     made = RunAreaApplication(instigator, effect, level, setByCaller, context,
                         worldOrigin ?? transform.position, provider);
             }
-            if (made == null)
-            {
-                if (notifyNotMade && Exists && !_effects.Departed) _effects.NotifyRejected(effect);
-                return AreaApplicationResult.NotMade;
-            }
-            return new AreaApplicationResult(true, made);
+            return made == null ? AreaApplicationResult.NotMade : new AreaApplicationResult(true, made);
         }
 
         // The query and the applications of an area application made to this GC by `instigator` about `origin`; null when
