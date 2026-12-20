@@ -141,6 +141,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Ungrant = e.TryGetValue("ungrant", out var ug) ? (string)ug : null,
                     Handle = e.TryGetValue("handle", out var hd) ? (Dictionary<string, object>)hd : null,
                     Destroy = e.TryGetValue("destroy", out var ds) ? (string)ds : null,
+                    Unload = e.TryGetValue("unload", out var ul) ? (string)ul : null,
                     Advance = e.TryGetValue("advance", out var adv) ? adv : null,
                     By = e.TryGetValue("by", out var by) ? Num(by) : (double?)null,
                     As = e.TryGetValue("as", out var asName) ? (string)asName : null,
@@ -208,6 +209,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         /// <summary>Engine part: the controller the title destroys at this time (§4.3).</summary>
         public string Destroy;
+        /// <summary>`unload`: the Name of the scene to unload (§18.3).</summary>
+        public string Unload;
 
         /// <summary>Series S: the document to advance offline (§14.5): a save's or an earlier advance's name, or an inline GCSnapshot.</summary>
         public object Advance;

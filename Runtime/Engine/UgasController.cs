@@ -217,6 +217,18 @@ namespace Jbltx.Ugas.Runtime
         /// (§18.2 rule 4); checked before anything is initialised, and no Attribute is created.</exception>
         public void Bootstrap(GameplayControllerConfig config, string team,
             IEnumerable<KeyValuePair<string, float>> baseValueOverrides)
+            => Bootstrap(config, team, baseValueOverrides, true);
+
+        // A world load creates its instances with no startup effect applied and no startup ability granted (§14.6
+        // rule 2): the configuration's sets, starting values and OwnedTags effect only; the snapshot gives the rest.
+        internal void BootstrapForWorldLoad(GameplayControllerConfig config, string team)
+            => Bootstrap(config, team, null, false);
+
+        /// <summary>A number unique to this controller in the process, which its own applications carry as their instigator.</summary>
+        internal int InstanceNumber { get { EnsureInitialized(); return _instanceId; } }
+
+        private void Bootstrap(GameplayControllerConfig config, string team,
+            IEnumerable<KeyValuePair<string, float>> baseValueOverrides, bool startup)
         {
             if (baseValueOverrides != null)
             {
@@ -249,6 +261,7 @@ namespace Jbltx.Ugas.Runtime
                 foreach (var o in baseValueOverrides) FindAttribute(o.Key).BaseValue = o.Value;
             }
 
+            if (startup)
             foreach (var grant in config.GrantedAbilities)
             {
                 if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level), grant.InputID); // handles in declaration order
@@ -262,16 +275,17 @@ namespace Jbltx.Ugas.Runtime
             var ownedTagsEffect = config.GetOwnedTagsEffect();
             if (ownedTagsEffect != null) ApplyEffect(ownedTagsEffect);
 
+            if (!startup) return;
             // §4.3 step 6: initial effects, in declared order.
-            foreach (var startup in config.StartupEffects)
+            foreach (var initial in config.StartupEffects)
             {
-                var effect = startup.Effect != null ? startup.Effect : ResolveEffect(startup.EffectClass);
+                var effect = initial.Effect != null ? initial.Effect : ResolveEffect(initial.EffectClass);
                 if (effect == null)
                 {
-                    Debug.LogWarning($"UGAS: startup effect '{startup.EffectClass}' of '{name}' is not assigned or registered; skipped.");
+                    Debug.LogWarning($"UGAS: startup effect '{initial.EffectClass}' of '{name}' is not assigned or registered; skipped.");
                     continue;
                 }
-                ApplyEffect(effect, Mathf.Max(1, startup.Level));
+                ApplyEffect(effect, Mathf.Max(1, initial.Level));
             }
         }
 
@@ -1656,6 +1670,7 @@ namespace Jbltx.Ugas.Runtime
                     ExecutionPolicyState = ae.Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence
                         ? new ExecutionPolicyState { QueueIndex = 0 } : (ExecutionPolicyState?)null,
                     GrantHandles = ae.HeldGrants.Count > 0 ? new List<AbilitySpecHandle>(ae.HeldGrants) : null,
+                    ActivationOrder = ae.ActivationOrder,
                 });
             }
 
@@ -2163,6 +2178,16 @@ namespace Jbltx.Ugas.Runtime
             foreach (var region in new List<SpatialRegion>(RegionMemberships))
                 if (!listed.Contains(region)) region.DropMemberForRestore(this);
         }
+
+        // §14.6: a world load checks the memberships of every snapshot before anything changes, and binds them once
+        // every instance is restored and the world's regions hold no member of the world it replaces.
+        internal static void ValidateRegionsForWorldLoad(GCSnapshot snapshot)
+        {
+            var handles = PlanEffectHandles(snapshot, out _);
+            ValidateRegions(snapshot, handles);
+        }
+
+        internal void RestoreRegionMembershipsForWorldLoad(GCSnapshot snapshot) => RestoreRegionMemberships(snapshot);
 
         private void RestoreRegionMemberships(GCSnapshot snapshot)
         {

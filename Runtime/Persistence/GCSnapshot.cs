@@ -157,6 +157,21 @@ namespace Jbltx.Ugas.Persistence
         public bool NoInstigator;
 
         /// <summary>
+        /// §14.3.2 / §14.6: in a world save, the <c>InstanceId</c> of the instigator, a GC of the save; null otherwise. A
+        /// world load resolves it once every instance is created, against the instances of the save, and binds
+        /// <see cref="Source"/> to the one it names. A self-applied record's is its own instance's.
+        /// </summary>
+        public string InstigatorInstanceId;
+
+        /// <summary>
+        /// §14.3.5: the running instance's rank among the running instances of its world, in the order they became
+        /// active. A capture writes it on every running record; a world save carries it on each (§14.6) and a world
+        /// load ranks the restored instances of all its controllers by it. A restore of one snapshot does not read it.
+        /// Null on a waiting record.
+        /// </summary>
+        public long? ActivationOrder;
+
+        /// <summary>
         /// §14.3.2 <c>SourceLastValues</c>: for each Attribute the effect reads from its instigator by a late
         /// <c>Source</c> read (a live <c>Source</c> magnitude, or one evaluated at a periodic execution, §9.4.2), its
         /// value at the capture, or the kept value once the instigator no longer exists. Written when

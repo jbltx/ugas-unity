@@ -40,6 +40,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         /// <summary>Scene part: the scene the placements are loaded from (SceneLoader), or null.</summary>
         public SceneDefinition Scene;
+        /// <summary>Scene part: the controller configuration of a <c>name</c>, or null when the data has none (§14.6).</summary>
+        public Func<string, GameplayControllerConfig> Configuration = _ => null;
         /// <summary>Scene part: the placements' InstanceIds, in declared order.</summary>
         public readonly List<string> SceneIds = new List<string>();
         /// <summary>`world.curves` as written (§9.4.2): the data set each controller registers, which validates it.</summary>
@@ -108,6 +110,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     if (c.TryGetValue("team", out var team)) config.SetTeam((string)team);
                     configs[cname] = config;
                 }
+                world.Configuration = name => configs.TryGetValue(name, out var known) ? known : null;
                 BuildScene(s, world, (Dictionary<string, object>)inlineScene, name =>
                     configs.TryGetValue(name, out var cfg) ? cfg : throw new InvalidOperationException($"{s.Id}: no configuration '{name}'"));
                 return world;
@@ -633,6 +636,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     config.SetStartupEffects(startup);
                     return configs[name] = config;
                 }
+                world.Configuration = name => controllers.ContainsKey(name) ? ConfigOf(name) : null;
                 BuildScene(s, world, sceneMap, ConfigOf);
                 return world;
             }

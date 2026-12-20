@@ -68,6 +68,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- §14.6 world saves. `LoadedScene.CaptureWorld()` writes a `WorldSave`: the world's clock, every instance in creation
+  order with its anchor, and each snapshot, whose running records carry their `ActivationOrder` (new
+  `ActiveEffectRecord.ActivationOrder`) and name their instigator by `InstanceId` (new
+  `ActiveEffectRecord.InstigatorInstanceId`). `SceneLoader.LoadWorld(...)` loads one into the scene the host has
+  loaded: it checks the whole save first (§14.4.1), creates and restores every instance apart from the world, then
+  ends every GC the world held with no event, sets the clock to `Time`, ranks the running instances of all controllers
+  by their saved order, binds the region memberships and raises the new `UgasWorld.WorldLoaded` once. A load made
+  before the host loaded the scene is refused with an `InvalidOperationException`. `LoadedScene.AddSpawned` puts a
+  title-spawned instance in the world, and `LoadedScene.SetAnchor` reports an anchor. A world load does not restore
+  tags granted with `GrantTag`. Not yet: abilities cancelled for the capture, streams, offline advance of a world
+  save, GCs kept outside the world, and a silent end of the old GCs in Play mode (their `OnDestroy` still retires
+  attempts and abilities with outcomes).
+
 - §9.8: effect grants. `GameplayEffectDefinition.GrantedAbilities` (`EffectAbilityGrant`: ability, level, input); a
   running instance holds one grant per entry at the entry's level (`GameplayAbility.HeldByEffect`,
   `ActiveGameplayEffect.GrantHandles`). Grants are made after the tags and before the execution on application, and

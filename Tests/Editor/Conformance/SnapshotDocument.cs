@@ -32,12 +32,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         /// <param name="idOf">The scenario id of a controller, in a scenario with several (README "World saves");
         /// null for one controller, which is <see cref="Owner"/>.</param>
-        public static Dictionary<string, object> Write(UgasController gc, GCSnapshot snap, Func<UgasController, string> idOf = null)
+        /// <param name="inWorldSave">The snapshot of a world save (§14.6): its owner and instigators are the InstanceIds
+        /// the runtime wrote, and every running record carries its ActivationOrder (§14.3.5).</param>
+        public static Dictionary<string, object> Write(UgasController gc, GCSnapshot snap, Func<UgasController, string> idOf = null, bool inWorldSave = false)
         {
             var doc = new Dictionary<string, object>
             {
                 ["Version"] = DocumentVersion,
-                ["OwnerActorID"] = idOf?.Invoke(gc) ?? Owner,
+                ["OwnerActorID"] = inWorldSave ? snap.OwnerActorId : idOf?.Invoke(gc) ?? Owner,
             };
 
             // One entry per registered set, in the order the runtime captured them.
@@ -68,7 +70,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 };
                 // §14.3.2: another GC is named while it exists; one that no longer exists is not named. A region's
                 // instance has no instigator unless another application (the owner's or another GC's) has since merged into it.
-                if (r.InstigatorIsOther)
+                if (inWorldSave)
+                {
+                    // The runtime names the instigator by its InstanceId; one that no longer exists is not named.
+                    if (!r.NoInstigator && r.InstigatorInstanceId != null) d["InstigatorGC"] = r.InstigatorInstanceId;
+                }
+                else if (r.InstigatorIsOther)
                 {
                     if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 }
@@ -81,6 +88,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     foreach (var kv in r.SourceLastValues) kept[kv.Key] = (double)kv.Value;
                     d["SourceLastValues"] = kept;
                 }
+                if (inWorldSave && r.ActivationOrder is long order && (!r.ExecutionPolicyState.HasValue || r.ExecutionPolicyState.Value.QueueIndex == 0))
+                    d["ActivationOrder"] = order;
                 if (r.HasDuration) d["RemainingDuration"] = r.RemainingDuration;
                 if (r.Effect.IsPeriodic)
                     d["PeriodicState"] = new Dictionary<string, object>
@@ -156,8 +165,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// none (§14.3.2); null for a world of one controller.</param>
         /// <param name="regionByName">The live region a document's <c>Regions</c> entry names (§17.4); a document with
         /// memberships and no resolver is unmappable rather than read without them.</param>
+        /// <param name="inWorldSave">A snapshot of a world save (§14.6): <paramref name="gc"/> is null, instigators are kept
+        /// as InstanceIds for the runtime to resolve, ActivationOrder is read, and a region the resolver does not know is
+        /// passed on as none for the runtime to refuse (unknown-reference).</param>
         public static GCSnapshot Read(Dictionary<string, object> doc, World world, UgasController gc,
-            Func<string, UgasController> controllerById = null, Func<string, Jbltx.Ugas.Spatial.SpatialRegion> regionByName = null)
+            Func<string, UgasController> controllerById = null, Func<string, Jbltx.Ugas.Spatial.SpatialRegion> regionByName = null,
+            bool inWorldSave = false)
         {
             int version = (int)Scenario.Num(Required(doc, "Version", "the document"));
             var snap = new GCSnapshot
@@ -184,12 +197,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
             }
 
-            int instigator = InstanceId(gc);
+            int instigator = gc != null ? InstanceId(gc) : 0;
             foreach (var o in List(Required(doc, "ActiveEffects", "the document")))
             {
                 var r = (Dictionary<string, object>)o;
                 string name = (string)Required(r, "EffectClass", "a record");
-                var effect = world.Effects.TryGetValue(name, out var def) ? def : gc.ResolveEffect(name);
+                var effect = world.Effects.TryGetValue(name, out var def) ? def : gc?.ResolveEffect(name);
                 if (effect == null) throw new Unmappable($"no effect named '{name}'");
                 var record = new ActiveEffectRecord
                 {
@@ -201,6 +214,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     InstanceCount = 1,
                     InstigatorId = instigator,
                 };
+                if (inWorldSave)
+                {
+                    if (r.TryGetValue("InstigatorGC", out var named) && named is string namedGc) record.InstigatorInstanceId = namedGc;
+                    if (r.TryGetValue("ActivationOrder", out var ao) && ao != null) record.ActivationOrder = (long)Scenario.Num(ao);
+                }
                 // §14.3.2: InstigatorGC names the owner (self-applied) or another GC, which is bound when it exists.
                 if (r.TryGetValue("InstigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != snap.OwnerActorId)
                 {
@@ -262,7 +280,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     var m = (Dictionary<string, object>)o;
                     string regionName = (string)Required(m, "Region", "a Regions entry");
-                    var region = regionByName(regionName) ?? throw new Unmappable($"no region named '{regionName}'");
+                    var region = regionByName(regionName);
+                    if (region == null && !inWorldSave) throw new Unmappable($"no region named '{regionName}'");
                     var applied = new List<int>();
                     foreach (var h in List(Required(m, "AppliedEffects", $"region '{regionName}'"))) applied.Add((int)HandleNumber(h));
                     snap.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
@@ -290,6 +309,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public static void Compare(Dictionary<string, object> x, Dictionary<string, object> doc, string where, List<string> failures)
         {
             if (doc == null) { failures.Add($"{where}: no document"); return; }
+            // A scene scenario's save is a world save (§14.6): a check reads it whole, or one instance's snapshot.
+            if (doc.ContainsKey("Instances")) { WorldSaveDocument.Compare(x, doc, where, failures); return; }
             if (x.TryGetValue("base", out var b))
             {
                 var bases = new Dictionary<string, object>();

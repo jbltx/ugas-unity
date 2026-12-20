@@ -36,6 +36,23 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             public string Id;
             public UgasController Gc;
             public readonly List<EffectEvent> Events = new List<EffectEvent>();
+            // Per event, what to add to its DueTime to read it on scenario time: after a world load the world's clock
+            // reads the save's Time at the scenario time of the load (core README "World saves").
+            public readonly List<double> Offsets = new List<double>();
+
+            // Records the events of `gc` while it is the GC this id names: a world load replaces it (§14.6).
+            public void Observe(UgasController gc, Func<double> offset)
+            {
+                Gc = gc;
+                gc.Effects.OnEffectEvent += e =>
+                {
+                    if (Gc != gc) return;
+                    Events.Add(e);
+                    Offsets.Add(offset());
+                };
+            }
+
+            public double At(int i) => Events[i].DueTime + Offsets[i];
         }
 
         public static List<object> Run(Scenario s, World world, StepMode mode)
@@ -52,29 +69,37 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var spatial = new SimpleSpatialProvider();
                 // The controllers of a scenario can affect one another, so they share one clock (§9.3 rule 4).
                 var clock = new UgasWorld();
+                double clockOffset = 0;
+                Func<double> offsetNow = () => clockOffset;
 
                 // Scene part: the placements are the controllers, loaded by the runtime's SceneLoader (§18.3).
                 UgasSpatialWorld spatialWorld = null;
+                // The hook runs before each placement's startup state is applied (§18.3), so its startup
+                // effects' events are observed and the curves and effects they read are registered.
+                LoadedScene LoadScene() => SceneLoader.Load(world.Scene, spatialWorld, null, OnCreated);
+                void OnCreated(ScenePlacement placement, UgasController gc)
+                {
+                    // A scene loaded again holds new GCs under the same identities: an id names the GC it holds now.
+                    if (!byId.TryGetValue(placement.InstanceId, out var l))
+                    {
+                        l = new Live { Id = placement.InstanceId };
+                        live.Add(l);
+                        byId[placement.InstanceId] = l;
+                    }
+                    clock.Add(gc);
+                    l.Observe(gc, offsetNow);
+                    foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
+                    gc.RegisterCurves(world.Curves);
+                    world.Prepare(gc);
+                    gc.SpatialProvider = spatial;
+                }
+
                 if (world.Scene != null)
                 {
                     spatialWorld = new UgasSpatialWorld(spatial);
                     bool ignore = UnityEngine.TestTools.LogAssert.ignoreFailingMessages;
                     UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // a refused scene logs an error
-                    // The hook runs before each placement's startup state is applied (§18.3), so its startup
-                    // effects' events are observed and the curves and effects they read are registered.
-                    void OnCreated(ScenePlacement placement, UgasController gc)
-                    {
-                        var l = new Live { Id = placement.InstanceId, Gc = gc };
-                        clock.Add(gc);
-                        gc.Effects.OnEffectEvent += e => l.Events.Add(e);
-                        foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
-                        gc.RegisterCurves(world.Curves);
-                        world.Prepare(gc);
-                        gc.SpatialProvider = spatial;
-                        live.Add(l);
-                        byId[placement.InstanceId] = l;
-                    }
-                    try { loaded = SceneLoader.Load(world.Scene, spatialWorld, null, OnCreated); }
+                    try { loaded = LoadScene(); }
                     catch (UgasException) { loaded = null; }
                     finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = ignore; }
                     for (int i = 0; i < s.Expect.Count; i++)
@@ -92,9 +117,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     objects.Add(go);
                     if (spec.Position is Vector3 position) go.transform.position = position;
                     var gc = go.AddComponent<UgasController>();
-                    var l = new Live { Id = spec.Id, Gc = gc };
+                    var l = new Live { Id = spec.Id };
                     clock.Add(gc);
-                    gc.Effects.OnEffectEvent += e => l.Events.Add(e);
+                    l.Observe(gc, offsetNow);
                     foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
                     gc.RegisterCurves(world.Curves);
                     world.Prepare(gc);
@@ -133,6 +158,77 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 // The entry whose attempt each ability is running: `cancel_at` cancels that attempt only, so a cancel
                 // for an attempt that ended and was followed by another activation is a no-op.
                 var attempt = new Dictionary<GameplayAbility, int>();
+                // A scene scenario saves, restores, loads and advances world saves (§14.6, core README "World saves").
+                var worldSaves = new Dictionary<string, WorldSave>();
+                if (world.Scene != null)
+                    clock.WorldLoaded += scene =>
+                    {
+                        // The runtime says the load has completed: observe the GCs it created, by identity (§14.6).
+                        loaded = scene;
+                        foreach (var gc in scene.Instances)
+                        {
+                            string id = scene.InstanceIdOf(gc);
+                            if (!byId.TryGetValue(id, out var l)) { l = new Live { Id = id }; live.Add(l); byId[id] = l; }
+                            l.Observe(gc, offsetNow);
+                        }
+                    };
+                void Created(string id, UgasController gc)
+                {
+                    foreach (var effect in world.Effects.Values) gc.RegisterEffect(effect);
+                    gc.RegisterCurves(world.Curves);
+                    world.Prepare(gc);
+                    gc.SpatialProvider = spatial;
+                }
+                Jbltx.Ugas.Spatial.SpatialRegion RegionNamed(string name)
+                {
+                    foreach (var r in loaded.Regions) if (r.Definition.RegionName == name) return r;
+                    return null;
+                }
+                void LoadWorld(WorldSave save, double at)
+                {
+                    try { SceneLoader.LoadWorld(save, loaded, clock, world.Configuration, name => name == world.Scene.name, Created); }
+                    catch (InvalidOperationException) when (save.Scene == world.Scene.name && loaded.Definition == null)
+                    {
+                        // The world holds no scene: the host loads the one the save names, then makes the call again (§14.4, §14.6).
+                        loaded = LoadScene();
+                        SceneLoader.LoadWorld(save, loaded, clock, world.Configuration, name => name == world.Scene.name, Created);
+                    }
+                    clockOffset = at - save.Time;
+                }
+                void PersistWorld(TimelineEntry entry, double at)
+                {
+                    if (entry.Save != null)
+                    {
+                        var save = loaded.CaptureWorld();
+                        worldSaves[entry.Save] = save;
+                        var doc = WorldSaveDocument.Write(save);
+                        for (int i = 0; i < s.Expect.Count; i++)
+                            if ((string)s.Expect[i]["check"] == "saved" && (string)s.Expect[i]["save"] == entry.Save)
+                                observations[i] = new Dictionary<string, object> { ["document"] = doc };
+                    }
+                    else if (entry.Restore != null)
+                    {
+                        if (!worldSaves.TryGetValue(entry.Restore, out var save))
+                        {
+                            Note(world, $"`restore` of {entry.Restore}, an advanced world save (no §14.5 offline advance)");
+                            return;
+                        }
+                        LoadWorld(save, at);
+                    }
+                    else if (entry.Advance != null)
+                        Note(world, $"`advance` of a world save as {entry.As} (no §14.5 offline advance)");
+                    else
+                    {
+                        var outcome = new Dictionary<string, object> { ["outcome"] = "loaded" };
+                        try { LoadWorld(WorldSaveDocument.Read(entry.Load, world, RegionNamed), at); }
+                        catch (SnapshotRefusedException e) { outcome["outcome"] = "refused"; outcome["reason"] = e.Reason; }
+                        catch (Exception) { outcome["outcome"] = "refused"; }
+                        for (int i = 0; i < s.Expect.Count; i++)
+                            if ((string)s.Expect[i]["check"] == "load" && (string)s.Expect[i]["id"] == entry.Id)
+                                observations[i] = outcome;
+                    }
+                }
+
                 double now = 0;
                 foreach (double t in Stops(s, mode))
                 {
@@ -148,12 +244,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         if (entry.Move != null)
                         {
                             var to = entry.To;
-                            actor.Gc.transform.position = new Vector3((float)Scenario.Num(to[0]), (float)Scenario.Num(to[1]), (float)Scenario.Num(to[2]));
+                            var position = new Vector3((float)Scenario.Num(to[0]), (float)Scenario.Num(to[1]), (float)Scenario.Num(to[2]));
+                            // In a scene the host reports the anchor to the world, which makes one of an instance without (§17.1).
+                            if (loaded != null) loaded.SetAnchor(actor.Gc, position);
+                            else actor.Gc.transform.position = position;
                         }
                         else if (entry.Evaluate != null)
                         {
                             if (spatialWorld == null) throw new InvalidOperationException($"{s.Id}: `evaluate` needs a scene");
                             spatialWorld.Tick();
+                        }
+                        else if (entry.Unload != null)
+                        {
+                            // §18.3: the host unloads the scene; the world then holds no scene.
+                            if (loaded == null) throw new InvalidOperationException($"{s.Id}: `unload` needs a scene");
+                            loaded.Unload();
                         }
                         else if (entry.Destroy != null)
                         {
@@ -247,9 +352,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         Observe(s, observations, x => Is(x, "before", entry.Id), Observed);
                         if (world.Scene != null)
                         {
-                            // A scene scenario saves, loads and advances world saves (§14.6): the runtime has none,
-                            // so the entry is not made and its `saved`, `load` and `missed` checks stay unobserved.
-                            Note(world, WorldSavesUnsupported);
+                            PersistWorld(entry, t);
                             Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
                             continue;
                         }
@@ -325,10 +428,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     switch ((string)x["check"])
                     {
                         case "executions":
-                            observations[i] = ObserveExecutions(x, Observed(x).Events);
+                            observations[i] = ObserveExecutions(x, Observed(x));
                             break;
                         case "events":
-                            observations[i] = ObserveEvents(x, Observed(x).Events);
+                            observations[i] = ObserveEvents(x, Observed(x));
                             break;
                         // `affordable` and `active` are observed at their instant.
                     }
@@ -383,9 +486,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             now = target;
         }
-
-        /// <summary>Recorded in <see cref="World.Unsupported"/> when a scene scenario's save, restore, load or advance is skipped.</summary>
-        internal const string WorldSavesUnsupported = "world saves (§14.6): a `save`, `restore`, `load` or `advance` in a scene scenario";
 
         private static void Note(World world, string unsupported)
         {
@@ -526,24 +626,25 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
         }
 
-        private static Dictionary<string, object> ObserveExecutions(Dictionary<string, object> x, List<EffectEvent> events)
+        private static Dictionary<string, object> ObserveExecutions(Dictionary<string, object> x, Live l)
         {
             string effect = (string)x["effect"];
             double until = x.TryGetValue("until", out var u) ? Scenario.Num(u) : double.PositiveInfinity;
             int count = 0;
-            foreach (var e in events)
-                if (e.Kind == EffectEventKind.Executed && e.EffectName == effect && e.DueTime <= until + 1e-6) count++;
+            for (int i = 0; i < l.Events.Count; i++)
+                if (l.Events[i].Kind == EffectEventKind.Executed && l.Events[i].EffectName == effect && l.At(i) <= until + 1e-6) count++;
             return new Dictionary<string, object> { ["count"] = count };
         }
 
-        private static Dictionary<string, object> ObserveEvents(Dictionary<string, object> x, List<EffectEvent> events)
+        private static Dictionary<string, object> ObserveEvents(Dictionary<string, object> x, Live l)
         {
             string effect = (string)x["effect"];
             var seq = new List<object>();
-            foreach (var e in events)
+            for (int i = 0; i < l.Events.Count; i++)
             {
+                var e = l.Events[i];
                 if (e.EffectName != effect) continue;
-                seq.Add(new Dictionary<string, object> { ["event"] = e.Kind.ToString().ToLowerInvariant(), ["at"] = e.DueTime });
+                seq.Add(new Dictionary<string, object> { ["event"] = e.Kind.ToString().ToLowerInvariant(), ["at"] = l.At(i) });
             }
             return new Dictionary<string, object> { ["sequence"] = seq };
         }

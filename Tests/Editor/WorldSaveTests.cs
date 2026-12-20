@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Editor;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Persistence;
+using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Scene;
+using Jbltx.Ugas.Spatial;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>World saves (SPEC §14.6): <see cref="LoadedScene.CaptureWorld"/> and <see cref="SceneLoader.LoadWorld"/>.</summary>
+    [TestFixture]
+    public class WorldSaveTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+        private readonly List<LoadedScene> _scenes = new List<LoadedScene>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var s in _scenes) s.Unload();
+            _scenes.Clear();
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private T New<T>() where T : ScriptableObject
+        {
+            var so = ScriptableObject.CreateInstance<T>();
+            _spawned.Add(so);
+            return so;
+        }
+
+        private GameplayControllerConfig _config;
+        private GameplayEffectDefinition _buff, _hit;
+        private SceneDefinition _scene;
+
+        private LoadedScene Setup(UgasWorld clock, UgasSpatialWorld world)
+        {
+            var set = New<AttributeSetDefinition>();
+            SpecEntityMapper.PopulateAttributeSet(set,
+                (Jbltx.Ugas.Editor.Yaml.YamlMapping)Jbltx.Ugas.Editor.Yaml.YamlParser.Parse(SpecData.Read("rpg_attribute_set.yaml.txt")));
+            _config = New<GameplayControllerConfig>();
+            _config.SetAttributeSets(new List<AttributeSetDefinition> { set });
+            _config.Populate(new List<string> { "Unit" }, new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, "Soldier");
+            _config.SetTeam("red");
+
+            _buff = New<GameplayEffectDefinition>();
+            _buff.Populate("Buff", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(10f), default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(5f) } },
+                new List<string> { "State.Buffed" }, null, null);
+            _hit = New<GameplayEffectDefinition>();
+            _hit.Populate("Hit", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) } },
+                null, null, null);
+
+            _scene = New<SceneDefinition>();
+            _scene.Populate("Camp",
+                new List<ScenePlacement>
+                {
+                    new ScenePlacement { Controller = _config, InstanceId = "a", Position = new Vector3(1, 0, 0), StartupTags = new List<string> { "Rank.Elite" } },
+                    new ScenePlacement { Controller = _config, InstanceId = "b", HasPosition = false },
+                },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+            var loaded = SceneLoader.Load(_scene, world, null, (p, gc) => clock.Add(gc));
+            _scenes.Add(loaded);
+            return loaded;
+        }
+
+        private LoadedScene Load(WorldSave save, LoadedScene current, UgasWorld clock)
+        {
+            var next = SceneLoader.LoadWorld(save, current, clock, n => n == "Soldier" ? _config : null, n => n == "Camp");
+            _scenes.Add(next);
+            return next;
+        }
+
+        [Test]
+        public void ALoadPutsAPlayedWorldBackAtItsSave()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world);
+            var a = scene.Instance("a");
+            a.ApplyEffect(_buff);
+            a.ApplyEffect(_hit);
+            clock.Tick(2f);
+            var save = scene.CaptureWorld();
+
+            Assert.That(save.Scene, Is.EqualTo("Camp"));
+            Assert.That(save.Time, Is.EqualTo(2.0).Within(1e-9));
+            Assert.That(save.Instances.ConvertAll(i => i.InstanceId), Is.EqualTo(new[] { "a", "b" }));
+            Assert.That(save.Instances[0].Position, Is.EqualTo(new Vector3(1, 0, 0)));
+            Assert.That(save.Instances[1].Position, Is.Null, "a placement without Position has no anchor");
+            Assert.That(save.Instances[0].Controller, Is.Null, "a placement is written without Controller");
+            Assert.That(save.Instances[0].Snapshot.ActiveEffects[0].ActivationOrder, Is.Not.Null);
+            float health = a.GetBaseValue("Health");
+
+            // The world goes on, then the save is loaded over it.
+            a.ApplyEffect(_hit);
+            clock.Tick(3f);
+            var oldEvents = 0;
+            a.Effects.OnEffectEvent += _ => oldEvents++;
+            int loadedCount = 0;
+            LoadedScene notified = null;
+            clock.WorldLoaded += s => { loadedCount++; notified = s; };
+
+            var next = Load(save, scene, clock);
+
+            Assert.That(loadedCount, Is.EqualTo(1), "the host is told once that the load completed");
+            Assert.That(notified, Is.SameAs(next));
+            Assert.That(oldEvents, Is.Zero, "an ended GC emits nothing");
+            Assert.That(a == null, Is.True, "every GC the world held ended");
+            Assert.That(clock.Now, Is.EqualTo(2.0).Within(1e-9), "the clock is set to Time");
+            var a2 = next.Instance("a");
+            Assert.That(a2, Is.Not.Null.And.Not.SameAs(a));
+            Assert.That(a2.GetBaseValue("Health"), Is.EqualTo(health).Within(1e-4f));
+            Assert.That(a2.GetCurrentValue("Health"), Is.EqualTo(health + 5f).Within(1e-4f));
+            Assert.That(a2.OwnedTags.GetTagCount("Rank.Elite"), Is.EqualTo(1), "startup tags are generated once");
+            Assert.That(a2.OwnedTags.GetTagCount("Unit"), Is.EqualTo(1));
+            Assert.That(a2.OwnedTags.GetTagCount("State.Buffed"), Is.EqualTo(1));
+            Assert.That(a2.transform.position, Is.EqualTo(new Vector3(1, 0, 0)));
+
+            // The restored Buff expires 8 after the load, on the world's clock.
+            clock.Tick(7.9f);
+            Assert.That(a2.OwnedTags.GetTagCount("State.Buffed"), Is.EqualTo(1));
+            clock.Tick(0.2f);
+            Assert.That(a2.OwnedTags.GetTagCount("State.Buffed"), Is.Zero);
+        }
+
+        [Test]
+        public void AnEntryWithAControllerIsCreatedFromItAndItsTeam()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            var template = save.Instances[1].Snapshot;
+            var snapshot = new GCSnapshot { OwnerActorId = "summon", Version = template.Version };
+            snapshot.Attributes.AddRange(template.Attributes);
+            save.Instances.Add(new SavedInstance { InstanceId = "summon", Controller = "Soldier", Team = "blue", Position = Vector3.zero, Snapshot = snapshot });
+            save.Instances.RemoveAt(0); // a was destroyed: the load does not instantiate it
+
+            var next = Load(save, scene, clock);
+            Assert.That(next.Instance("a"), Is.Null);
+            var summon = next.Instance("summon");
+            Assert.That(summon.Team, Is.EqualTo("blue"));
+            Assert.That(summon.OwnedTags.GetTagCount("Unit"), Is.EqualTo(1));
+            Assert.That(summon.OwnedTags.GetTagCount("Rank.Elite"), Is.Zero);
+
+            var again = next.CaptureWorld();
+            Assert.That(again.Instances.ConvertAll(i => i.InstanceId), Is.EqualTo(new[] { "b", "summon" }));
+            Assert.That(again.Instances[1].Controller, Is.EqualTo("Soldier"));
+            Assert.That(again.Instances[1].Team, Is.EqualTo("blue"));
+        }
+
+        [Test]
+        public void AnEntryWithAControllerUnderAPlacementsIdIsCreatedFromIt()
+        {
+            // §14.6 rule 2 (draft.25): an entry with Controller is created from it and its Team, also when the scene has a
+            // placement of its InstanceId; that placement is then not instantiated.
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            save.Instances[0].Controller = "Soldier";
+            save.Instances[0].Team = "blue";
+
+            var next = Load(save, scene, clock);
+            Assert.That(next.Instances.Count, Is.EqualTo(2));
+            var a = next.Instance("a");
+            Assert.That(a.Team, Is.EqualTo("blue"));
+            Assert.That(a.OwnedTags.GetTagCount("Rank.Elite"), Is.Zero, "no StartupTags: it is the instance of no placement");
+            Assert.That(a.OwnedTags.GetTagCount("Unit"), Is.EqualTo(1));
+
+            var again = next.CaptureWorld();
+            Assert.That(again.Instances[0].Controller, Is.EqualTo("Soldier"));
+            Assert.That(again.Instances[0].Team, Is.EqualTo("blue"));
+            Assert.That(again.Instances[1].Controller, Is.Null);
+        }
+
+        [Test]
+        public void ARefusedLoadChangesNothing()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            a.ApplyEffect(_buff);
+            var save = scene.CaptureWorld();
+            save.Instances.Add(save.Instances[0]);
+            int loadedCount = 0;
+            clock.WorldLoaded += _ => loadedCount++;
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => SceneLoader.LoadWorld(save, scene, clock, _ => _config));
+            Assert.That(e.Reason, Is.EqualTo("malformed"));
+            Assert.That(loadedCount, Is.Zero);
+            Assert.That(scene.Instance("a"), Is.SameAs(a));
+            Assert.That(a != null, Is.True);
+            Assert.That(clock.Members.Count, Is.EqualTo(2));
+            Assert.That(a.OwnedTags.GetTagCount("State.Buffed"), Is.EqualTo(1));
+
+            // A snapshot refused once its instance is created leaves no staged instance behind.
+            save.Instances.RemoveAt(2);
+            save.Instances[1].Snapshot.Version = 99;
+            int objects = Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None).Length;
+            e = Assert.Throws<SnapshotRefusedException>(() => SceneLoader.LoadWorld(save, scene, clock, _ => _config));
+            Assert.That(e.Reason, Is.EqualTo("unsupported-version"));
+            Assert.That(Object.FindObjectsByType<UgasController>(FindObjectsSortMode.None).Length, Is.EqualTo(objects));
+            Assert.That(clock.Members.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ALoadBeforeTheHostLoadedTheSceneIsRefused()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world);
+            var save = scene.CaptureWorld();
+            scene.Unload();
+
+            Assert.Throws<InvalidOperationException>(() => SceneLoader.LoadWorld(save, scene, clock, _ => _config, n => n == "Camp"));
+            save.Scene = "Elsewhere";
+            var e = Assert.Throws<SnapshotRefusedException>(() => SceneLoader.LoadWorld(save, scene, clock, _ => _config, n => n == "Camp"));
+            Assert.That(e.Reason, Is.EqualTo("unknown-reference"));
+
+            // Once the host has loaded the scene, the load is made and the scene's own instances end.
+            save.Scene = "Camp";
+            var reloaded = SceneLoader.Load(_scene, world, null, (p, gc) => clock.Add(gc));
+            _scenes.Add(reloaded);
+            var placed = reloaded.Instance("a");
+            var next = Load(save, reloaded, clock);
+            Assert.That(placed == null, Is.True);
+            Assert.That(next.Instance("a"), Is.Not.Null);
+        }
+
+        [Test]
+        public void ALoadRanksRunningInstancesAcrossControllersByActivationOrder()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            scene.Instance("b").ApplyEffect(_buff);
+            scene.Instance("a").ApplyEffect(_buff);
+            var save = scene.CaptureWorld();
+            long b = save.Instances[1].Snapshot.ActiveEffects[0].ActivationOrder.Value;
+            long a = save.Instances[0].Snapshot.ActiveEffects[0].ActivationOrder.Value;
+            Assert.That(b, Is.LessThan(a));
+
+            var next = Load(save, scene, clock);
+            long order(UgasController gc)
+            {
+                foreach (var x in gc.Effects.ActiveEffects) if (x.Definition == _buff) return x.ActivationOrder;
+                return -1;
+            }
+            Assert.That(order(next.Instance("b")), Is.LessThan(order(next.Instance("a"))),
+                "b's Buff became active first, though a is listed first");
+        }
+    }
+}

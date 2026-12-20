@@ -161,6 +161,40 @@ namespace Jbltx.Ugas.Runtime
             else Remove(system);
         }
 
+        /// <summary>
+        /// Raised once an accepted world load has completed (§14.6), before any later operation, with the scene that
+        /// now holds the world's instances. Every GC the world held before has ended: code that observes GCs registers
+        /// again from here. Not a GC event and not a cue notification; a refused load raises nothing.
+        /// </summary>
+        public event Action<Jbltx.Ugas.Scene.LoadedScene> WorldLoaded;
+
+        internal void RaiseWorldLoaded(Jbltx.Ugas.Scene.LoadedScene scene) => WorldLoaded?.Invoke(scene);
+
+        /// <summary>Whether a world load can replace this world's members now: no operation is in progress.</summary>
+        internal bool CanReplaceMembers => !OperationInProgress && !InWaitContinuation && _instantDepth == 0;
+
+        // §14.6 "Load": every member of this world ends, the clock is set to `time` (no time passes, nothing is
+        // processed), and the members of `staged`, created and restored on a clock that reads `time`, join it keeping
+        // the activation and wait orders they were given there, so the order across controllers a load rebuilt stands.
+        internal void ReplaceMembersForWorldLoad(UgasWorld staged, double time)
+        {
+            // Each ending member leaves on a clock of its own that reads the same time, so nothing it scheduled moves
+            // and this world never advances it again; the caller then destroys it.
+            foreach (var system in _members.ToArray()) { system.Departed = true; Remove(system); }
+            _departing.Clear();
+            SetClock(time);
+            foreach (var system in staged._members)
+            {
+                system.World = this;
+                _members.Add(system);
+            }
+            staged._members.Clear();
+            staged._memberArray = Array.Empty<GameplayEffectsSystem>();
+            _memberArray = _members.ToArray();
+            if (staged._nextActivation > _nextActivation) _nextActivation = staged._nextActivation;
+            if (staged._nextWaitOrder > _nextWaitOrder) _nextWaitOrder = staged._nextWaitOrder;
+        }
+
         private void DrainDeparting()
         {
             if (_departing.Count == 0 || OperationInProgress || InWaitContinuation) return;
@@ -169,7 +203,7 @@ namespace Jbltx.Ugas.Runtime
             foreach (var system in pending) Remove(system);
         }
 
-        private void SetClock(double now)
+        internal void SetClock(double now)
         {
             _clockSum = now;
             _clockComp = 0.0;
