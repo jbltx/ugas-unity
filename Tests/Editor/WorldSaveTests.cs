@@ -908,5 +908,45 @@ namespace Jbltx.Ugas.Tests.Editor
                 OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData));
             Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
         }
+
+        // Review of PR 125 (§14.4.1, §14.5): a set the entry lists, empty or not, that its configuration does not
+        // register is refused by the load and by the advance alike.
+        [Test]
+        public void ALoadAndAnAdvanceRefuseAnUnregisteredAttributeSet()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            var entry = save.Instances[0].Snapshot;
+            entry.AttributeSets = new List<string>();
+            foreach (var a in entry.Attributes) if (!entry.AttributeSets.Contains(a.Set)) entry.AttributeSets.Add(a.Set);
+            Assert.DoesNotThrow(() => OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData),
+                "the sets it registers are accepted");
+            entry.AttributeSets.Add("Default");
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => Load(save, scene, clock));
+            Assert.That(e.Reason, Is.EqualTo("unknown-reference"));
+            e = Assert.Throws<SnapshotRefusedException>(() =>
+                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData));
+            Assert.That(e.Reason, Is.EqualTo("unknown-reference"));
+        }
+
+        // Ruling 1 on PR 125 (§4.2, §14.4.1): OwnerActorID is the GC's identity, the placement's InstanceId, not its
+        // configuration's Name. Two GCs of one configuration do not take each other's captures.
+        [Test]
+        public void ACaptureOfOneGCIsRefusedByAnotherOfTheSameConfiguration()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            var b = scene.Instance("b");
+            var snapshot = a.CaptureSnapshot();
+            Assert.That(snapshot.OwnerActorId, Is.EqualTo("a"));
+            Assert.That(snapshot.OwnerActorId, Is.Not.EqualTo(_config.name));
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => b.RestoreSnapshot(snapshot));
+            Assert.That(e.Reason, Is.EqualTo("unknown-reference"));
+            Assert.DoesNotThrow(() => a.RestoreSnapshot(a.CaptureSnapshot()));
+        }
     }
 }
