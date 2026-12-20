@@ -16171,7 +16171,7 @@ public AbilitySpecHandle GrantAbility(GameplayAbilityDefinition ability, int lev
 ### <a id="Jbltx_Ugas_Runtime_UgasController_GrantRefusal_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_"></a> GrantRefusal\(GameplayAbilityDefinition\)
 
 Why <code class="paramref">ability</code> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
-effect that is not durational or grants no <code>Cooldown.*</code> tag, or either one that lists <code>RemoveEffectsWithTags</code>), or null when it may.
+effect that is not durational or grants no <code>Cooldown.*</code> tag, or either one that lists <code>RemoveEffectsWithTags</code> or declares an Area), or null when it may.
 
 ```csharp
 public static string GrantRefusal(GameplayAbilityDefinition ability)
@@ -16656,8 +16656,9 @@ public event Action<GameplayCueEvent> OnGameplayCue
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_OnGrantRefused"></a> OnGrantRefused
 
-Raised when the runtime refuses to grant an ability an effect's <code>GrantedAbilities</code> entry names
-(§9.8 rule 7, §8.3): the ability's name and the reason. The effect is applied without that grant.
+Raised when the runtime refuses to grant an ability (§8.3): one an effect's <code>GrantedAbilities</code> entry
+names (§9.8 rule 7; the effect is applied without that grant), or one [GrantAbility(GameplayAbilityDefinition, int, string)](api/Jbltx.Ugas.Runtime.UgasController.md#Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_System_String_) or the
+configuration grants (§4.3; no grant is made). Carries the ability's name and the reason.
 
 ```csharp
 public event Action<string, string> OnGrantRefused

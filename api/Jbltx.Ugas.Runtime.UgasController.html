@@ -460,7 +460,7 @@ from a spec pack) and the controller bootstraps itself in <code>Awake</code>.</p
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ActivationAttempts" data-uid="Jbltx.Ugas.Runtime.UgasController.ActivationAttempts">
     <span dir="auto">ActivationAttempts</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L689"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L724"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Every attempt ID this controller knows, in start order.</p>
@@ -492,7 +492,7 @@ from a spec pack) and the controller bootstraps itself in <code>Awake</code>.</p
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ActivationCommitHook" data-uid="Jbltx.Ugas.Runtime.UgasController.ActivationCommitHook">
     <span dir="auto">ActivationCommitHook</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L683"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L718"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The adapter's commit step (§8.8.3), for instance an idempotent remote reserve/commit keyed by the
@@ -590,7 +590,7 @@ is constructed. Spatial queries break distance ties by it (nearest-first, earlie
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_DefaultActivationTimeoutMs" data-uid="Jbltx.Ugas.Runtime.UgasController.DefaultActivationTimeoutMs">
     <span dir="auto">DefaultActivationTimeoutMs</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L661"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L696"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The documented default for an omitted timeout (§8.8.1): 5000 ms. Must be finite and positive.</p>
@@ -654,7 +654,7 @@ is constructed. Spatial queries break distance ties by it (nearest-first, earlie
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GrantedAbilities" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantedAbilities">
     <span dir="auto">GrantedAbilities</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L527"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L562"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Every grant on this controller, in grant order (ascending handle, §8.1).</p>
@@ -686,7 +686,7 @@ is constructed. Spatial queries break distance ties by it (nearest-first, earlie
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_HasAnchor" data-uid="Jbltx.Ugas.Runtime.UgasController.HasAnchor">
     <span dir="auto">HasAnchor</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1412"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1447"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether this GC has an anchor (§17.1): true unless it is an instance of a loaded world placed with no position
@@ -720,7 +720,7 @@ not made (§17.3 &quot;Origin and direction&quot;).</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_InputState" data-uid="Jbltx.Ugas.Runtime.UgasController.InputState">
     <span dir="auto">InputState</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1605"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1640"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The current input-action state for latent input tasks (§10.3 WaitInputRelease). Auto-wired by
@@ -755,7 +755,7 @@ complete immediately rather than hanging.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_MaxActivationRequests" data-uid="Jbltx.Ugas.Runtime.UgasController.MaxActivationRequests">
     <span dir="auto">MaxActivationRequests</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L676"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L711"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>How many attempt IDs this controller can know (default 64). Every new ID counts, whatever its outcome,
@@ -788,7 +788,7 @@ until <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Ru
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_MonotonicClock" data-uid="Jbltx.Ugas.Runtime.UgasController.MonotonicClock">
     <span dir="auto">MonotonicClock</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L645"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L680"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The monotonic clock (milliseconds) that activation deadlines are measured on (§8.8.1). Elapsed
@@ -822,7 +822,7 @@ assign one to drive deadlines from a server clock or a test.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_MonotonicMillis" data-uid="Jbltx.Ugas.Runtime.UgasController.MonotonicMillis">
     <span dir="auto">MonotonicMillis</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L652"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L687"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Milliseconds on <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_MonotonicClock">MonotonicClock</a>.</p>
@@ -886,7 +886,7 @@ assign one to drive deadlines from a server clock or a test.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RandomSeed" data-uid="Jbltx.Ugas.Runtime.UgasController.RandomSeed">
     <span dir="auto">RandomSeed</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1633"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1668"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Base seed for this controller's deterministic execution RNG (§13.8.1). Set it for reproducible
@@ -919,7 +919,7 @@ prediction/tests; when 0 (the default) the process-local instance id is used.</p
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_SpatialProvider" data-uid="Jbltx.Ugas.Runtime.UgasController.SpatialProvider">
     <span dir="auto">SpatialProvider</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1597"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1632"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The spatial index this controller queries for area/perception gameplay (§17.2). Set by the
@@ -1053,7 +1053,7 @@ relations are not a partition into teams; data that relies on a replaced model i
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_World" data-uid="Jbltx.Ugas.Runtime.UgasController.World">
     <span dir="auto">World</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1679"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1714"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The world whose clock this controller runs on (§9.3 rule 4). A controller starts in a world of its
@@ -1090,7 +1090,7 @@ own; <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_AddToBaseValue_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.AddToBaseValue(System.String,System.Single)">
     <span dir="auto">AddToBaseValue(string, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2509"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2545"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds <code class="paramref">delta</code> to the named attribute's base value (Instant effects).</p>
@@ -1124,7 +1124,7 @@ own; <a class="xref" href="Jbltx.Ugas.Runtime.UgasWorld.html#Jbltx_Ugas_Runtime_
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ApplyAreaEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_UnityEngine_Vector3_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyAreaEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,UnityEngine.Vector3,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32)">
     <span dir="auto">ApplyAreaEffect(GameplayEffectDefinition, Vector3, ISpatialQueryProvider, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1549"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1584"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies <code class="paramref">effect</code> over an area (SPEC §17.3): resolves the target set with a
@@ -1178,7 +1178,7 @@ swept about this controller's facing (<code>transform.forward</code>) via <code>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32)">
     <span dir="auto">ApplyEffect(GameplayEffectDefinition, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1371"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1406"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies a gameplay effect to this controller (e.g. an ability's cost/cooldown).</p>
@@ -1217,7 +1217,7 @@ swept about this controller's facing (<code>transform.forward</code>) via <code>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ApplyEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.ApplyEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">ApplyEffect(GameplayEffectDefinition, int, IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1381"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1416"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies an effect from a given <code class="paramref">source</code> (the instigator), so Source-scaled
@@ -1304,7 +1304,7 @@ the team is fixed after that. An empty string means no team.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String,Jbltx.Ugas.Runtime.AbilitySpecHandle,System.Nullable{System.Double},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L707"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L742"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts an asynchronous activation (§8.8.1, §8.8.3) under the immutable <code class="paramref">attemptId</code>.
@@ -1359,7 +1359,7 @@ returns the existing attempt unchanged; a different payload throws.
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_System_String_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.BeginActivation(System.String,System.String,System.Nullable{System.Double},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">BeginActivation(string, string, double?, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L716"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L751"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>As <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_BeginActivation_System_String_Jbltx_Ugas_Runtime_AbilitySpecHandle_System_Nullable_System_Double__System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__">BeginActivation(string, AbilitySpecHandle, double?, IReadOnlyDictionary&lt;string, float&gt;)</a>, naming
@@ -1518,7 +1518,7 @@ effect and startup effects included) is applied. An initial Base Value is not a 
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.CanAfford(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32)">
     <span dir="auto">CanAfford(GameplayEffectDefinition, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L3113"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L3176"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The §8.3 cost check: true when applying <code class="paramref">cost</code>'s modifiers to each Base Value,
@@ -1559,7 +1559,7 @@ in authored order and without clamping, leaves every modified attribute at or ab
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_CanAfford_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.CanAfford(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">CanAfford(GameplayEffectDefinition, int, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L3116"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L3179"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§8.3 cost check with SetByCaller values for the cost's magnitudes (§9.4.2).</p>
@@ -1600,7 +1600,7 @@ in authored order and without clamping, leaves every modified attribute at or ab
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_CancelActivation_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.CancelActivation(System.String)">
     <span dir="auto">CancelActivation(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1027"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1062"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Cancels a pending attempt (Cancelled, nothing to reverse), or ends an active one (§8.6: its cost and
@@ -1633,7 +1633,7 @@ cooldown stay, and its outcome stays Accepted). Ignored for unknown or ended att
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_CaptureSnapshot" data-uid="Jbltx.Ugas.Runtime.UgasController.CaptureSnapshot">
     <span dir="auto">CaptureSnapshot()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1719"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1754"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Captures this controller's persistable state (SPEC §14.2): attribute base values, active
@@ -1681,7 +1681,7 @@ changed.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_FindAttribute_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.FindAttribute(System.String)">
     <span dir="auto">FindAttribute(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L336"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L356"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1717,7 +1717,7 @@ changed.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ForgetEndedActivationAttempts" data-uid="Jbltx.Ugas.Runtime.UgasController.ForgetEndedActivationAttempts">
     <span dir="auto">ForgetEndedActivationAttempts()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1170"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1205"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Drops the identities of ended attempts (a new epoch, §8.8.1), freeing request budget. Their IDs are
@@ -1745,7 +1745,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GetAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)">
     <span dir="auto">GetAbility(AbilitySpecHandle)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L533"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L568"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The grant with this handle, or null when it was never issued or has been ungranted.</p>
@@ -1782,7 +1782,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GetAbility_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetAbility(System.String)">
     <span dir="auto">GetAbility(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L537"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L572"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The lowest-handle grant of the ability named <code class="paramref">abilityName</code>, or null.</p>
@@ -1819,7 +1819,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GetAbilityHandles_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetAbilityHandles(System.String)">
     <span dir="auto">GetAbilityHandles(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L545"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L580"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The handles of every grant of the ability named <code class="paramref">abilityName</code>, ascending.</p>
@@ -1856,7 +1856,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GetActivationAttempt_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetActivationAttempt(System.String)">
     <span dir="auto">GetActivationAttempt(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L692"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L727"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The attempt with this ID, or null.</p>
@@ -1893,7 +1893,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GetBaseValue_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetBaseValue(System.String)">
     <span dir="auto">GetBaseValue(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L344"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L364"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -1929,7 +1929,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GetCurrentValue_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GetCurrentValue(System.String)">
     <span dir="auto">GetCurrentValue(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L343"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L363"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reads the named attribute's current (derived) value; 0 if absent.</p>
@@ -1966,7 +1966,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GetGrantedAbilities" data-uid="Jbltx.Ugas.Runtime.UgasController.GetGrantedAbilities">
     <span dir="auto">GetGrantedAbilities()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L530"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L565"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A copy of this controller's grants, in grant order (§4.5). Reading them changes nothing.</p>
@@ -1998,7 +1998,7 @@ then unknown: a late message for one is ignored, and a start with one is a new a
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,System.Int32,System.String)">
     <span dir="auto">GrantAbility(GameplayAbilityDefinition, int, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L354"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L374"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Grants <code class="paramref">ability</code> (§4.5) and returns the new grant's handle, the next in this controller's
@@ -2042,11 +2042,11 @@ activation state; cost and cooldown stay per ability definition, as they are eff
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GrantRefusal_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantRefusal(Jbltx.Ugas.Definitions.GameplayAbilityDefinition)">
     <span dir="auto">GrantRefusal(GameplayAbilityDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L395"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L426"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Why <code class="paramref">ability</code> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
-effect that is not durational or grants no <code>Cooldown.*</code> tag, or either one that lists <code>RemoveEffectsWithTags</code>), or null when it may.</p>
+effect that is not durational or grants no <code>Cooldown.*</code> tag, or either one that lists <code>RemoveEffectsWithTags</code> or declares an Area), or null when it may.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -2080,7 +2080,7 @@ effect that is not durational or grants no <code>Cooldown.*</code> tag, or eithe
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_GrantTag_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.GrantTag(System.String)">
     <span dir="auto">GrantTag(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2527"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2563"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Grants a tag (by name) for the lifetime of an active effect.</p>
@@ -2112,7 +2112,7 @@ effect that is not durational or grants no <code>Cooldown.*</code> tag, or eithe
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_MultiplyBaseValue_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.MultiplyBaseValue(System.String,System.Single)">
     <span dir="auto">MultiplyBaseValue(string, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2521"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2557"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Scales the named attribute's base value by <code>(1 + <code class="paramref">magnitude</code>)</code> — the
@@ -2148,7 +2148,7 @@ effect that is not durational or grants no <code>Cooldown.*</code> tag, or eithe
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_NextExecutionRandom" data-uid="Jbltx.Ugas.Runtime.UgasController.NextExecutionRandom">
     <span dir="auto">NextExecutionRandom()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1651"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1686"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.
@@ -2182,7 +2182,7 @@ next group takes a new deterministically derived Seed, so no (Seed, Sub) stream 
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ProcessActivationTimeouts" data-uid="Jbltx.Ugas.Runtime.UgasController.ProcessActivationTimeouts">
     <span dir="auto">ProcessActivationTimeouts()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1062"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1097"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Rejects every pending attempt whose deadline is reached on <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_MonotonicClock">MonotonicClock</a>, in deadline
@@ -2210,7 +2210,7 @@ order then start order. Runs from <a class="xref" href="Jbltx.Ugas.Runtime.UgasC
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RecalculateAttributes" data-uid="Jbltx.Ugas.Runtime.UgasController.RecalculateAttributes">
     <span dir="auto">RecalculateAttributes()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2535"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2571"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Recomputes every attribute's current value through the §5 kernel from the active-effect
@@ -2239,7 +2239,7 @@ and aggregated via <a class="xref" href="Jbltx.Ugas.Kernel.AttributeKernel.html"
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterAttributeSet_Jbltx_Ugas_Runtime_RuntimeAttributeSet_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterAttributeSet(Jbltx.Ugas.Runtime.RuntimeAttributeSet)">
     <span dir="auto">RegisterAttributeSet(RuntimeAttributeSet)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L319"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L339"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2270,7 +2270,7 @@ and aggregated via <a class="xref" href="Jbltx.Ugas.Kernel.AttributeKernel.html"
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterCurve_System_String_System_Func_System_Single_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterCurve(System.String,System.Func{System.Single,System.Single})">
     <span dir="auto">RegisterCurve(string, Func&lt;float, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2440"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2476"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a named curve table (SPEC §9.4.2): a ScalableFloat magnitude whose <code>Curve</code> names
@@ -2306,7 +2306,7 @@ this table resolves to <code>Value × curve(CurveInput)</code>. The curve data i
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterCurves_System_Collections_Generic_IEnumerable_Jbltx_Ugas_Definitions_CurveDefinition__" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterCurves(System.Collections.Generic.IEnumerable{Jbltx.Ugas.Definitions.CurveDefinition})">
     <span dir="auto">RegisterCurves(IEnumerable&lt;CurveDefinition&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2454"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2490"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a curve data set (SPEC §9.4.2): every <a class="xref" href="Jbltx.Ugas.Definitions.CurveDefinition.html">CurveDefinition</a> that
@@ -2347,7 +2347,7 @@ and its Name resolves nothing afterwards, so a magnitude that names it fails its
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)">
     <span dir="auto">RegisterEffect(GameplayEffectDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1610"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1645"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an effect by its <a class="xref" href="Jbltx.Ugas.Definitions.GameplayEffectDefinition.html#Jbltx_Ugas_Definitions_GameplayEffectDefinition_EffectName">EffectName</a> so tasks can resolve it by name (§10).</p>
@@ -2379,7 +2379,7 @@ and its Name resolves nothing afterwards, so a magnitude that names it fails its
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterExecution_System_String_Jbltx_Ugas_Runtime_IExecutionCalculation_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterExecution(System.String,Jbltx.Ugas.Runtime.IExecutionCalculation)">
     <span dir="auto">RegisterExecution(string, IExecutionCalculation)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1636"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1671"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an execution calculation by the name effects reference via <code>ExecutionClass</code> (§9.6).</p>
@@ -2413,7 +2413,7 @@ and its Name resolves nothing afterwards, so a magnitude that names it fails its
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RegisterMagnitudeCalculation_System_String_Jbltx_Ugas_Runtime_IMagnitudeCalculation_" data-uid="Jbltx.Ugas.Runtime.UgasController.RegisterMagnitudeCalculation(System.String,Jbltx.Ugas.Runtime.IMagnitudeCalculation)">
     <span dir="auto">RegisterMagnitudeCalculation(string, IMagnitudeCalculation)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2502"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2538"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a Modifier Magnitude Calculator (MMC) by name (SPEC §9.4.2 CustomCalculation): a
@@ -2449,7 +2449,7 @@ Like the §9.6 ExecutionCalculation, the MMC is adopter-supplied and not shipped
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RemoveAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle)">
     <span dir="auto">RemoveAbility(AbilitySpecHandle)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1100"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1135"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ungrants the grant <code class="paramref">handle</code> (§8.6 case 5): retires its attempts in start order (pending ones
@@ -2489,7 +2489,7 @@ when no such grant exists.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RemoveEffect_System_Int32_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveEffect(System.Int32)">
     <span dir="auto">RemoveEffect(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1506"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1541"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2525,7 +2525,7 @@ when no such grant exists.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RemoveEffectByName_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveEffectByName(System.String)">
     <span dir="auto">RemoveEffectByName(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1517"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1552"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Removes the first active effect whose definition name matches (§10.3 RemoveEffectFromOwner
@@ -2563,7 +2563,7 @@ payload). Returns false if no such effect is active.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RemoveGrantedTag_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.RemoveGrantedTag(System.String)">
     <span dir="auto">RemoveGrantedTag(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2528"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2564"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Removes a previously granted tag (by name).</p>
@@ -2595,7 +2595,7 @@ payload). Returns false if no such effect is active.</p>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveActivation_System_String_System_Boolean_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveActivation(System.String,System.Boolean)">
     <span dir="auto">ResolveActivation(string, bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L799"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L834"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Delivers the validation result for a pending attempt (§8.8.3). Ignored unless that attempt is pending.
@@ -2637,7 +2637,7 @@ step succeeds; recheck and commit run in one step. Otherwise the attempt is reje
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveEffect_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveEffect(System.String)">
     <span dir="auto">ResolveEffect(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1617"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1652"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resolves an effect registered via <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_RegisterEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_">RegisterEffect(GameplayEffectDefinition)</a>; null if unknown.</p>
@@ -2674,7 +2674,7 @@ step succeeds; recheck and commit run in one step. Otherwise the attempt is reje
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveExecution_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveExecution(System.String)">
     <span dir="auto">ResolveExecution(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1643"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1678"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resolves a registered execution calculation; null if unknown.</p>
@@ -2711,7 +2711,7 @@ step succeeds; recheck and commit run in one step. Otherwise the attempt is reje
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_ResolveMagnitude_Jbltx_Ugas_Definitions_MagnitudeDefinition__System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__" data-uid="Jbltx.Ugas.Runtime.UgasController.ResolveMagnitude(Jbltx.Ugas.Definitions.MagnitudeDefinition@,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single})">
     <span dir="auto">ResolveMagnitude(in MagnitudeDefinition, int, IUgasRuntime, IReadOnlyDictionary&lt;string, float&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2385"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2421"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resolves a magnitude definition to a concrete value. AttributeBased magnitudes read this
@@ -2756,7 +2756,7 @@ controller's attributes unless <code class="paramref">source</code> is given and
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_RestoreSnapshot_Jbltx_Ugas_Persistence_GCSnapshot_" data-uid="Jbltx.Ugas.Runtime.UgasController.RestoreSnapshot(Jbltx.Ugas.Persistence.GCSnapshot)">
     <span dir="auto">RestoreSnapshot(GCSnapshot)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2179"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2214"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2787,7 +2787,7 @@ controller's attributes unless <code class="paramref">source</code> is given and
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_SetBaseValue_System_String_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.SetBaseValue(System.String,System.Single)">
     <span dir="auto">SetBaseValue(string, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2515"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L2551"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Overrides the named attribute's base value (Instant Override).</p>
@@ -2821,7 +2821,7 @@ controller's attributes unless <code class="paramref">source</code> is given and
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_Tick_System_Single_" data-uid="Jbltx.Ugas.Runtime.UgasController.Tick(System.Single)">
     <span dir="auto">Tick(float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1664"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1699"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -2852,7 +2852,7 @@ controller's attributes unless <code class="paramref">source</code> is given and
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbilitiesByInputID_System_String_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Runtime.UgasController.TryActivateAbilitiesByInputID(System.String,Jbltx.Ugas.Runtime.UgasController)">
     <span dir="auto">TryActivateAbilitiesByInputID(string, UgasController)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L597"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L632"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Activates by input (§11.9): attempts every grant whose InputID names <code class="paramref">inputId</code>, in ascending
@@ -2892,7 +2892,7 @@ handle order, whether or not an earlier one activated. Returns true when at leas
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_Jbltx_Ugas_Runtime_AbilitySpecHandle_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(Jbltx.Ugas.Runtime.AbilitySpecHandle,Jbltx.Ugas.Runtime.UgasController)">
     <span dir="auto">TryActivateAbility(AbilitySpecHandle, UgasController)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L558"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L593"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempts to activate the grant <code class="paramref">handle</code> (§4.5), carrying <code class="paramref">target</code> as its
@@ -2933,7 +2933,7 @@ target selection rule 1). Null carries no target data. An unknown or ungranted h
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(System.String)">
     <span dir="auto">TryActivateAbility(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L566"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L601"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Obsolete: use <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_">TryActivateAbilityByName(string, UgasController)</a>.</p>
@@ -2971,7 +2971,7 @@ public bool TryActivateAbility(string abilityName)</code></pre>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbility_System_String_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Runtime.UgasController.TryActivateAbility(System.String,Jbltx.Ugas.Runtime.UgasController)">
     <span dir="auto">TryActivateAbility(string, UgasController)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L570"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L605"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Obsolete: use <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_">TryActivateAbilityByName(string, UgasController)</a>.</p>
@@ -3011,7 +3011,7 @@ public bool TryActivateAbility(string abilityName, UgasController target)</code>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_TryActivateAbilityByName_System_String_Jbltx_Ugas_Runtime_UgasController_" data-uid="Jbltx.Ugas.Runtime.UgasController.TryActivateAbilityByName(System.String,Jbltx.Ugas.Runtime.UgasController)">
     <span dir="auto">TryActivateAbilityByName(string, UgasController)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L579"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L614"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Activates by ability name (§8.3): attempts this controller's grants of that ability in ascending handle order and
@@ -3053,7 +3053,7 @@ fails on its own; with no grant of the ability, the call fails the Granted check
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_UngrantAbility_System_String_" data-uid="Jbltx.Ugas.Runtime.UgasController.UngrantAbility(System.String)">
     <span dir="auto">UngrantAbility(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1128"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1163"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ungrants every grant of the ability named <code class="paramref">abilityName</code>, in ascending handle order, as
@@ -3092,7 +3092,7 @@ public bool UngrantAbility(string abilityName)</code></pre>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_UngrantAllAbilities" data-uid="Jbltx.Ugas.Runtime.UgasController.UngrantAllAbilities">
     <span dir="auto">UngrantAllAbilities()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1145"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L1180"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ungrants every ability no effect instance holds (§9.8 rule 5), retiring their live attempts in start order.</p>
@@ -3122,7 +3122,7 @@ public bool UngrantAbility(string abilityName)</code></pre>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_OnActivationAttempt" data-uid="Jbltx.Ugas.Runtime.UgasController.OnActivationAttempt">
     <span dir="auto">OnActivationAttempt</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L686"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L721"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Raised after an attempt changes phase: once at start, once at its terminal outcome, once when it ends.</p>
@@ -3184,11 +3184,12 @@ public bool UngrantAbility(string abilityName)</code></pre>
 
   <h3 id="Jbltx_Ugas_Runtime_UgasController_OnGrantRefused" data-uid="Jbltx.Ugas.Runtime.UgasController.OnGrantRefused">
     <span dir="auto">OnGrantRefused</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L389"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/UgasController.cs/#L420"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Raised when the runtime refuses to grant an ability an effect's <code>GrantedAbilities</code> entry names
-(§9.8 rule 7, §8.3): the ability's name and the reason. The effect is applied without that grant.</p>
+  <div class="markdown level1 summary"><p>Raised when the runtime refuses to grant an ability (§8.3): one an effect's <code>GrantedAbilities</code> entry
+names (§9.8 rule 7; the effect is applied without that grant), or one <a class="xref" href="Jbltx.Ugas.Runtime.UgasController.html#Jbltx_Ugas_Runtime_UgasController_GrantAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_System_Int32_System_String_">GrantAbility(GameplayAbilityDefinition, int, string)</a> or the
+configuration grants (§4.3; no grant is made). Carries the ability's name and the reason.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
