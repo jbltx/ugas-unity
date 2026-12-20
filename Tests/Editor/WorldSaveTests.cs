@@ -825,5 +825,18 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(refused.Reason, Is.EqualTo("unknown-reference"));
             Assert.That(OfflineAdvance.Advance(save, 1, null, _scene, configs, out _).Time, Is.EqualTo(save.Time + 1).Within(1e-9));
         }
+
+        [Test]
+        public void AnAdvanceWhoseClockOverflows_IsACallerError()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var save = scene.CaptureWorld();
+            save.Time = 1e308;
+
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                OfflineAdvance.Advance(save, 1e308, null, _scene, n => n == "Soldier" ? _config : null, out _));
+            Assert.That(e.ParamName, Is.EqualTo("elapsed"));
+        }
     }
 }

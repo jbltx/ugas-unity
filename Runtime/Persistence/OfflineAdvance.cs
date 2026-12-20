@@ -130,8 +130,12 @@ namespace Jbltx.Ugas.Persistence
             if (elapsed == 0) return copy;
             var snapshots = new List<GCSnapshot>();
             foreach (var e in copy.Instances) snapshots.Add(e.Snapshot);
-            Run(snapshots, worldSave: true, elapsed, clock: save.Time + elapsed, timestamp, missed);
-            copy.Time = save.Time + elapsed;
+            // The clock the advance compares at and writes: Time and elapsed are each finite, their sum need not be.
+            double clock = save.Time + elapsed;
+            if (double.IsInfinity(clock))
+                throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, $"World save Time {save.Time} advanced by {elapsed} is not a finite clock (§14.5, §14.6).");
+            Run(snapshots, worldSave: true, elapsed, clock, timestamp, missed);
+            copy.Time = clock;
             copy.CaptureTimestamp = timestamp;
             return copy;
         }
@@ -254,6 +258,7 @@ namespace Jbltx.Ugas.Persistence
             var lastGrant = new Dictionary<GCSnapshot, ulong>();
             var lastEffect = new Dictionary<GCSnapshot, int>();
             long nextOrder = 1;
+            bool ordersExhausted = false;       // a given ActivationOrder is long.MaxValue: none is left above it
             var runs = new List<Running>();
             foreach (var s in snapshots)
             {
@@ -279,7 +284,11 @@ namespace Jbltx.Ugas.Persistence
                     };
                     list.Add(slot);
                     if (!waiting) order.Add(slot);
-                    if (r.ActivationOrder is long o && o >= nextOrder) nextOrder = o + 1;
+                    if (r.ActivationOrder is long o && o >= nextOrder)
+                    {
+                        if (o == long.MaxValue) ordersExhausted = true;
+                        else nextOrder = o + 1;
+                    }
                 }
                 slots[s] = list;
                 runningOrder[s] = order;
@@ -331,7 +340,17 @@ namespace Jbltx.Ugas.Persistence
                     next.Waiting = false;
                     runningOrder[s].Add(next);
                     var record = next.Record;
-                    if (x.Slot.Record.ActivationOrder != null) record.ActivationOrder = nextOrder++;
+                    if (x.Slot.Record.ActivationOrder != null)
+                    {
+                        // Above every ActivationOrder of the document as given (§14.5): a value that wraps would rank it
+                        // first. The document is well formed; the arithmetic has no room, so the call is refused.
+                        if (ordersExhausted)
+                            throw new ArgumentException($"No ActivationOrder is left above {long.MaxValue} for a record that starts in the gap (§14.5).",
+                                worldSave ? "save" : "snapshot");
+                        record.ActivationOrder = nextOrder;
+                        if (nextOrder == long.MaxValue) ordersExhausted = true;
+                        else nextOrder++;
+                    }
                     // Its grants, above LastGrantHandle, in declaration order (§9.8, §14.5).
                     List<AbilitySpecHandle> held = null;
                     ulong grant = lastGrant[s];
@@ -435,6 +454,20 @@ namespace Jbltx.Ugas.Persistence
                         r.ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = i + 1 };
                         records.Add(r);
                     }
+                }
+                // The advanced document is the one a capture writes (§14.5, §14.2): in the current version. A v1
+                // snapshot's timings are already widened above; its counts migrate as a restore migrates them.
+                if (s.Version == 1)
+                {
+                    for (int i = 0; i < records.Count; i++)
+                    {
+                        var r = records[i];
+                        r.InstanceCount = r.Stacks;
+                        r.Stacks = 0;
+                        r.ExecutionCount = Math.Max(0, r.ExecutionCount - UgasController.OnApplicationExecutions(r.Effect));
+                        records[i] = r;
+                    }
+                    s.Version = GCSnapshot.CurrentVersion;
                 }
                 s.ActiveEffects.Clear();
                 s.ActiveEffects.AddRange(records);

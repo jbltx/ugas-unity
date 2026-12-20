@@ -214,6 +214,54 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void AnAdvancedVersion1Snapshot_IsWrittenInTheCurrentVersion()
+        {
+            var gc = Controller();
+            var regen = Effect("Regen", DurationPolicy.Infinite, 0f, 1f, false, ExecutionPolicy.RunInParallel, "Health", 1f);
+            gc.ApplyEffect(regen, 1);
+            var saved = gc.CaptureSnapshot();
+            saved.Version = 1;
+            var r = saved.ActiveEffects[0];
+            r.PeriodElapsed = 0;
+            r.Stacks = 2;
+            r.InstanceCount = 0;
+            saved.ActiveEffects[0] = r;
+
+            var advanced = OfflineAdvance.Advance(saved, 0.99999999, null, out var missed);
+
+            Assert.That(missed, Is.Empty);
+            Assert.That(advanced.Version, Is.EqualTo(GCSnapshot.CurrentVersion), "a capture writes the current version");
+            Assert.That(advanced.ActiveEffects[0].InstanceCount, Is.EqualTo(2), "v1 Stacks migrate as a restore migrates them");
+            Assert.That(advanced.ActiveEffects[0].PeriodElapsed, Is.EqualTo(0.99999999).Within(1e-12));
+            // Read again, the double phase is kept: no execution is due at once.
+            OfflineAdvance.Advance(advanced, 1e-12, null, out var again);
+            Assert.That(again, Is.Empty, "the phase is not rounded through a float");
+        }
+
+        [Test]
+        public void APromotionWithNoActivationOrderLeft_IsACallerError_NotWrapped()
+        {
+            var gc = Controller();
+            var seq = Effect("Seq", DurationPolicy.HasDuration, 1f, 0f, false, ExecutionPolicy.RunInSequence, "Armor", 1f);
+            var aura = Effect("Aura", DurationPolicy.Infinite, 0f, 0f, false, ExecutionPolicy.RunInParallel, "Armor", 1f);
+            gc.ApplyEffect(seq, 1);
+            gc.ApplyEffect(seq, 1);
+            gc.ApplyEffect(aura, 1);
+            var saved = gc.CaptureSnapshot();
+            long order = long.MaxValue - 1;
+            for (int i = 0; i < saved.ActiveEffects.Count; i++)
+            {
+                var r = saved.ActiveEffects[i];
+                bool waiting = r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0;
+                r.ActivationOrder = waiting ? (long?)null : order++;
+                saved.ActiveEffects[i] = r;
+            }
+
+            var e = Assert.Throws<ArgumentException>(() => OfflineAdvance.Advance(saved, 1, null, out _));
+            Assert.That(e, Is.Not.InstanceOf<SnapshotRefusedException>());
+        }
+
+        [Test]
         public void TwoRecordsOfOneDocument_CompareTimesWithOneResolution()
         {
             var gc = Controller();

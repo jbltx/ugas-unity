@@ -1833,7 +1833,7 @@ namespace Jbltx.Ugas.Runtime
         /// non-generated active and queued effects are replaced by the snapshot's.
         /// </summary>
         // The execution on application (§9.3) a running instance of this effect has made: 1 or 0.
-        private static int OnApplicationExecutions(GameplayEffectDefinition effect) =>
+        internal static int OnApplicationExecutions(GameplayEffectDefinition effect) =>
             effect != null && effect.IsPeriodic && effect.Period.ExecuteOnApplication ? 1 : 0;
 
         private static bool SameAbility(GameplayAbility grant, GameplayAbilityDefinition ability) =>
