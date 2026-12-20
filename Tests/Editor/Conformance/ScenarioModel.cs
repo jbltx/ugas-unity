@@ -122,6 +122,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Apply = e.TryGetValue("apply", out var ap) ? (string)ap : null,
                     Level = e.TryGetValue("level", out var lv) ? (int)Num(lv) : 1,
                     Activate = e.TryGetValue("activate", out var ac) ? (string)ac : null,
+                    Seed = e.TryGetValue("seed", out var sd) ? WorldBuilder.ParseSeed(sd) : (ulong?)null,
                     Id = e.TryGetValue("id", out var tid) ? (string)tid : null,
                     RemoveAt = e.TryGetValue("remove_at", out var r) ? Num(r) : (double?)null,
                     CancelAt = e.TryGetValue("cancel_at", out var c) ? Num(c) : (double?)null,
@@ -172,6 +173,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public int Level = 1;
         /// <summary>The ability activated (engine part), or null for an application.</summary>
         public string Activate;
+        /// <summary>`seed` on an `activate` entry: the attempt's PredictionKey.Seed, Sub 0 (§9.5 rule 3); null: none.</summary>
+        public ulong? Seed;
         public string Id;
         public double? RemoveAt;
         public double? CancelAt;

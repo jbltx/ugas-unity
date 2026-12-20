@@ -32,6 +32,9 @@ namespace Jbltx.Ugas.Abilities
         /// <summary>The <c>Name</c> of the ability that runs this task: the <c>SourceAbility</c> of what it applies (§10.8, §9.9).</summary>
         public string SourceAbility { get; set; }
 
+        /// <summary>The activation stream of the activation that runs this task (§9.5 rule 3); null: none.</summary>
+        public ActivationStream Activation { get; set; }
+
 
         /// <summary>The set affected by the most recent execution (for inspection/tests); empty until it runs.</summary>
         public IReadOnlyList<UgasController> LastAffected { get; private set; } = System.Array.Empty<UgasController>();
@@ -70,7 +73,7 @@ namespace Jbltx.Ugas.Abilities
                 // Snapshot before applying (§17.3 rule 1): the provider reuses its result buffer. The
                 // instigator is the source, so Source-scaled damage resolves against it (§9.4.2).
                 var targets = new List<UgasController>(hits);
-                for (int i = 0; i < targets.Count; i++) targets[i].ApplyEffect(_effect, _level, _instigator, null, SourceAbility);
+                for (int i = 0; i < targets.Count; i++) targets[i].ApplyEffect(_effect, _level, _instigator, null, SourceAbility, Activation);
                 LastAffected = targets;
             }
 

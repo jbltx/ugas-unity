@@ -120,21 +120,60 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void ControllerExecutionStreams_TakeANewSeedWhenSubsAreExhausted()
+        public void DerivedSeed_MatchesSpecVectors()
         {
-            // §9.5.1 / §13.8.1: an exhausted Sub group must not reuse (Seed, Sub) streams.
+            // §9.5.1: two raw words, high then low; both count as draws of the parent.
+            var parent = new UgasRandom(42, 54);
+            Assert.That(parent.DeriveSeed(), Is.EqualTo(11627171325034361865UL));
+            Assert.That(parent.Draws, Is.EqualTo(2UL));
+            var child = new UgasRandom(11627171325034361865UL, 0);
+            Assert.That(child.State, Is.EqualTo(17821600792126741443UL));
+            Assert.That(child.NextUInt32(), Is.EqualTo(0xa99b55cfu));
+            Assert.That(child.NextUInt32(), Is.EqualTo(0xc0f40d60u));
+        }
+
+        [Test]
+        public void DerivedSeeds_OfSeed42Sub0_MatchCorpus()
+        {
+            // conformance/core D01: the controller stream of Seed 42 gives these derived seeds in order.
+            var controller = new UgasRandom(42, 0);
+            Assert.That(controller.DeriveSeed(), Is.EqualTo(2429506107436103504UL));
+            Assert.That(controller.DeriveSeed(), Is.EqualTo(10757034340091904653UL));
+            Assert.That(controller.DeriveSeed(), Is.EqualTo(17295817399450435711UL));
+            Assert.That(controller.DeriveSeed(), Is.EqualTo(13026026207152220626UL));
+            Assert.That(controller.Draws, Is.EqualTo(8UL));
+        }
+
+        [Test]
+        public void StreamState_RoundTripsAndRefusesBadInput()
+        {
+            var r = new UgasRandom(42, 0);
+            r.DeriveSeed();
+            var saved = StreamState.Of(r);
+            Assert.That(saved.Profile, Is.EqualTo(UgasRandom.Profile));
+            Assert.That(saved.State, Is.EqualTo(11128187739024068158UL));
+            Assert.That(saved.Increment, Is.EqualTo(1UL));
+            Assert.That(saved.Draws, Is.EqualTo(2UL));
+            var back = saved.ToStream();
+            Assert.That(back.NextUInt32(), Is.EqualTo(r.NextUInt32()));
+            Assert.That(new StreamState("other-v9", 1, 1, 0).IsKnownProfile, Is.False);
+            Assert.Throws<ArgumentException>(() => new StreamState(UgasRandom.Profile, 1, 2, 0).ToStream());
+        }
+
+        [Test]
+        public void ControllerStream_IsTheStreamOfItsSeedAndSub0()
+        {
+            // §9.5 rule 3: each GC holds the stream of its Seed and Sub 0; giving a Seed starts it again.
             var go = new UnityEngine.GameObject("rng");
             try
             {
                 var gc = go.AddComponent<Jbltx.Ugas.Runtime.UgasController>();
+                Assert.That(gc.HasSeed, Is.False);
+                Assert.That(gc.ControllerStream.State, Is.EqualTo(new UgasRandom(0, 0).State), "the runtime picks Seed 0");
                 gc.RandomSeed = 42;
-                var first = gc.NextExecutionRandom();
-                Assert.That(first.State, Is.EqualTo(new UgasRandom(42, 0).State));
-                for (uint i = 1; i <= UgasRandom.MaxSub; i++) gc.NextExecutionRandom();
-                var wrapped = gc.NextExecutionRandom();
-                Assert.That(wrapped.Increment, Is.EqualTo(first.Increment));
-                Assert.That(wrapped.State, Is.Not.EqualTo(first.State));
-                Assert.That(wrapped.NextUInt32(), Is.Not.EqualTo(first.NextUInt32()));
+                Assert.That(gc.HasSeed, Is.True);
+                Assert.That(gc.ControllerStream.State, Is.EqualTo(new UgasRandom(42, 0).State));
+                Assert.That(gc.ControllerStream.Draws, Is.EqualTo(0UL));
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }

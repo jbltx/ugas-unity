@@ -34,9 +34,17 @@ namespace Jbltx.Ugas.Abilities
             UgasController target, float abilityMaxRange)
             : this(instigator, provider, level, target, abilityMaxRange, null) { }
 
+        /// <summary>The activation stream of the activation whose tasks these are (§9.5 rule 3): what they apply takes its seed from it.</summary>
+        public readonly ActivationStream Activation;
+
         public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level,
             UgasController target, float abilityMaxRange, string sourceAbility)
+            : this(instigator, provider, level, target, abilityMaxRange, sourceAbility, null) { }
+
+        public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level,
+            UgasController target, float abilityMaxRange, string sourceAbility, ActivationStream activation)
         {
+            Activation = activation;
             SourceAbility = sourceAbility;
             Instigator = instigator;
             Provider = provider;
@@ -70,7 +78,7 @@ namespace Jbltx.Ugas.Abilities
                         ctx.Instigator != null ? ctx.Instigator.ResolveEffect(GetString(def.Params, "EffectClass", null)) : null,
                         ctx.Level,
                         def.TickInterval,
-                        def.Priority) { SourceAbility = ctx.SourceAbility };
+                        def.Priority) { SourceAbility = ctx.SourceAbility, Activation = ctx.Activation };
                 case "RemoveEffectFromOwner":
                     return new RemoveEffectFromOwnerTask(ctx.Instigator, GetString(def.Params, "EffectClass", null), def.TickInterval, def.Priority);
                 case "ApplyEffectToActorsInRadius":
@@ -82,7 +90,7 @@ namespace Jbltx.Ugas.Abilities
                         Filter(def.Params),
                         ctx.Level,
                         def.TickInterval,
-                        def.Priority) { SourceAbility = ctx.SourceAbility };
+                        def.Priority) { SourceAbility = ctx.SourceAbility, Activation = ctx.Activation };
                 case "ApplyEffectToTarget":
                     // §10.8: the task's MaxRange, falling back to the ability's; 0 or neither = unbounded.
                     return new ApplyEffectToTargetTask(
@@ -94,7 +102,7 @@ namespace Jbltx.Ugas.Abilities
                         ctx.Target,
                         ctx.Level,
                         def.TickInterval,
-                        def.Priority) { SourceAbility = ctx.SourceAbility };
+                        def.Priority) { SourceAbility = ctx.SourceAbility, Activation = ctx.Activation };
                 case "WaitTagAdded":
                     return new WaitTagAddedTask(
                         ctx.Instigator,

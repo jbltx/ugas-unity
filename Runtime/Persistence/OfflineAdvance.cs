@@ -250,6 +250,8 @@ namespace Jbltx.Ugas.Persistence
                 CaptureTimestamp = s.CaptureTimestamp,
                 LastGrantHandle = s.LastGrantHandle,
                 LastEffectHandle = s.LastEffectHandle,
+                // §14.5: an advance draws nothing; every stream stays as saved (§14.3.6).
+                Stream = s.Stream,
             };
             copy.Attributes.AddRange(s.Attributes);
             if (s.AttributeSets != null) copy.AttributeSets = new List<string>(s.AttributeSets);

@@ -58,6 +58,11 @@ namespace Jbltx.Ugas.Definitions
         [Tooltip("The team every controller created from this configuration is on (§4.6, §17.2), unless a scene placement or the creating code names another. Empty = no team (Neutral to everyone).")]
         [SerializeField] private string _team;
 
+        [Tooltip("§9.5 rule 5: whether this configuration gives its controllers a Seed. Without one the runtime picks Seed 0.")]
+        [SerializeField] private bool _hasSeed;
+        [Tooltip("§9.5 rule 5: the Seed of each controller created from this configuration: its controller stream is the stream of this Seed and Sub 0.")]
+        [SerializeField] private ulong _seed;
+
         [Header("Metadata")]
         [SerializeField] private string _displayName;
 
@@ -73,6 +78,22 @@ namespace Jbltx.Ugas.Definitions
 
         /// <summary>The configuration's <c>Team</c> (§4.6, §17.2), or null. Never part of a snapshot.</summary>
         public string Team => string.IsNullOrEmpty(_team) ? null : _team;
+
+        /// <summary>Whether this configuration gives its controllers a <see cref="Seed"/> (§9.5 rule 5).</summary>
+        public bool HasSeed => _hasSeed;
+
+        /// <summary>
+        /// The Seed each controller created from this configuration is given (§9.5 rule 5), when <see cref="HasSeed"/>:
+        /// its controller stream is the stream of this Seed and Sub 0 (§9.5 rule 3).
+        /// </summary>
+        public ulong Seed => _seed;
+
+        /// <summary>Sets <see cref="Seed"/>; null gives none.</summary>
+        public void SetSeed(ulong? seed)
+        {
+            _hasSeed = seed.HasValue;
+            _seed = seed ?? 0;
+        }
 
         /// <summary>Sets <see cref="Team"/> (importer / authoring / tests). Null or empty means no team.</summary>
         public void SetTeam(string team) => _team = team;

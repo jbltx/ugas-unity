@@ -40,3 +40,13 @@ applied with the instance's Level, SetByCaller magnitudes, instigator and `Sourc
 the target's anchor; it is not made when the instance has no instigator or the target has no anchor. An instance
 that an expiry applied and that expires at that same instant applies none of its own list. That mark is not saved: a
 snapshot restores it as an ordinary instance. This runtime is the authority (§13.7) and makes these applications itself.
+
+## Random streams
+
+Each controller holds a controller stream: the `ugas-pcg32-v1` stream of its Seed and Sub 0 (§9.5, §9.5.1). Give the
+Seed with `RandomSeed` or a configuration's `Seed` before anything draws; without one the runtime picks Seed 0. Each
+application of an effect with an execution draws a derived seed before its tests, from the stream of the activation
+that makes it (`TryActivateAbility(handle, target, ActivationSeed)`, or a derived seed of the controller stream taken
+at the start of Commit), else from the target's controller stream. The instance holds the stream of that seed, and
+each execution's `context.Rng` continues it. A snapshot saves the controller stream in `Stream` and each instance's
+effect stream on its record (§14.3.6); a restore installs both as saved and draws nothing.

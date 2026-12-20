@@ -627,6 +627,9 @@ namespace Jbltx.Ugas.Scene
                 CaptureTimestamp = s.CaptureTimestamp,
                 LastGrantHandle = s.LastGrantHandle,
                 LastEffectHandle = s.LastEffectHandle,
+                // §14.3.6: the controller stream, when the snapshot has one; without it the instance keeps the stream of
+                // its configuration's Seed, with no word drawn (§14.6).
+                Stream = s.Stream,
             };
             copy.Attributes.AddRange(s.Attributes);
             copy.GrantedAbilities.AddRange(s.GrantedAbilities);

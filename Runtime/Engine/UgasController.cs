@@ -262,6 +262,10 @@ namespace Jbltx.Ugas.Runtime
             }
 
             if (!_teamFixed) AssignTeam(team ?? config.Team);
+            // §9.5 rules 3 and 5: the Seed the configuration gives starts the controller stream, before any startup
+            // effect draws from it. A world load creates the instance with it too (§14.6), and a snapshot Stream then
+            // replaces it.
+            if (config.HasSeed) RandomSeed = config.Seed;
             EnsureInitialized();
             foreach (var setDef in config.AttributeSets)
             {
@@ -611,6 +615,19 @@ namespace Jbltx.Ugas.Runtime
             return TryActivateGrant(GetAbility(handle), target);
         }
 
+        /// <summary>
+        /// As <see cref="TryActivateAbility(AbilitySpecHandle, UgasController)"/>, for an attempt that carries a
+        /// <c>PredictionKey</c> seed (§13.8.1): its activation stream is the stream of (<c>Seed</c>, <c>Sub</c>), and every
+        /// application its Commit and its tasks make takes its seed from it (§9.5 rule 3). Without one the attempt takes a
+        /// derived seed from this controller's stream at the start of Commit.
+        /// </summary>
+        public bool TryActivateAbility(AbilitySpecHandle handle, UgasController target, ActivationSeed seed)
+        {
+            EnsureInitialized();
+            ThrowIfCommitting(nameof(TryActivateAbility));
+            return TryActivateGrant(GetAbility(handle), target, seed);
+        }
+
         /// <summary>Obsolete: use <see cref="TryActivateAbilityByName"/>.</summary>
         [Obsolete("Use TryActivateAbilityByName (§8.3), or TryActivateAbility(handle) for one grant.")]
         public bool TryActivateAbility(string abilityName) => TryActivateAbilityByName(abilityName, null);
@@ -640,6 +657,23 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
+        /// As <see cref="TryActivateAbilityByName(string, UgasController)"/>, every attempt carrying the <c>PredictionKey</c>
+        /// seed <paramref name="seed"/> (§9.5 rule 3, §13.8.1). Only an attempt that commits holds an activation stream.
+        /// </summary>
+        public bool TryActivateAbilityByName(string abilityName, UgasController target, ActivationSeed seed)
+        {
+            EnsureInitialized();
+            ThrowIfCommitting(nameof(TryActivateAbilityByName));
+            var handles = GetAbilityHandles(abilityName);
+            for (int i = 0; i < handles.Count; i++)
+            {
+                var grant = GetAbility(handles[i]);
+                if (grant != null && TryActivateGrant(grant, target, seed)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Activates by input (§11.9): attempts every grant whose InputID names <paramref name="inputId"/>, in ascending
         /// handle order, whether or not an earlier one activated. Returns true when at least one activated.
         /// </summary>
@@ -660,7 +694,7 @@ namespace Jbltx.Ugas.Runtime
             return any;
         }
 
-        private bool TryActivateGrant(GameplayAbility ability, UgasController target)
+        private bool TryActivateGrant(GameplayAbility ability, UgasController target, ActivationSeed? seed = null)
         {
             if (ability == null) return false;
 
@@ -673,8 +707,18 @@ namespace Jbltx.Ugas.Runtime
             {
                 // §8.4 steps 4-5 / §8.6: a successful commit cancels every active ability whose identity tags it
                 // names (the combo cancel / commitment lockout) before its own tasks start; a failed one cancels nothing.
-                return ability.TryActivate(this, target, () => CancelActiveAbilitiesMatching(ability));
+                return ability.TryActivate(this, target, () => CancelActiveAbilitiesMatching(ability), seed);
             }
+            finally { EndTx(); }
+        }
+
+        // A direct GameplayAbility.TryActivate(this): its Commit runs in a transaction, as TryActivateGrant's does, so
+        // effect events wait for the commit to settle and refused costs and cooldowns are recorded.
+        internal bool TryActivateDirect(GameplayAbility ability)
+        {
+            ThrowIfCommitting(nameof(GameplayAbility.TryActivate));
+            BeginTx();
+            try { return ability.TryActivate(this, null); }
             finally { EndTx(); }
         }
 
@@ -946,6 +990,39 @@ namespace Jbltx.Ugas.Runtime
             first?.Throw();
         }
 
+        // §8.4 on the synchronous path (TryActivateAbility): the mark taken before the Commit.
+        internal CommitMark MarkSyncCommit() => MarkCommit();
+
+        // §8.4: the Commit stands unless its Cost or its Cooldown was refused by the tests of §9.1.
+        internal bool SyncCommitKept(GameplayAbility ability, CommitMark mark)
+        {
+            var def = ability.Definition;
+            return !((def.Cost != null && _effects.RejectedSince(mark.Rejections, def.Cost))
+                || (def.Cooldown != null && _effects.RejectedSince(mark.Rejections, def.Cooldown)));
+        }
+
+        // §8.4: a failed synchronous Commit is undone as a failed asynchronous one is.
+        internal void RollBackSyncCommit(CommitMark mark) => RollBack(mark);
+
+        // §8.8.3: a synchronous Commit runs under the commit gate, as ResolveCore's does, so lifecycle requests its foreign
+        // code makes are queued (or refused) and never escape a rollback.
+        internal void RunSyncCommit(Action commit)
+        {
+            if (_committing) { commit(); return; }
+            _committing = true;
+            try { commit(); }
+            finally { _committing = false; }
+        }
+
+        // Once a synchronous Commit is kept or rolled back: the requests it queued join the queue, and run now when no
+        // transaction is open to run them.
+        internal void SettleSyncCommit()
+        {
+            if (_committing) return;
+            FlushAfterCommit();
+            if (!InTx) { BeginTx(); EndTx(); }
+        }
+
         private bool CanStillCommit(ActivationAttempt attempt) =>
             !_destroyed && MonotonicMillis < attempt.Deadline && CanCommit(attempt);
 
@@ -958,8 +1035,9 @@ namespace Jbltx.Ugas.Runtime
             if (attempt.Phase == ActivationPhase.Pending) Terminalize(attempt, ActivationOutcome.Rejected);
         }
 
-        private sealed class CommitMark
+        internal sealed class CommitMark
         {
+            public UgasRandom ControllerStream;
             public Dictionary<RuntimeAttribute, float> BaseValues;
             public HashSet<int> Handles;
             public Dictionary<int, RecordState> Records;
@@ -969,7 +1047,7 @@ namespace Jbltx.Ugas.Runtime
 
         // The fields a RunInMerge application changes in place on an existing record (§9.6), including the
         // restore-time PendingCapture flag the merge clears.
-        private struct RecordState
+        internal struct RecordState
         {
             public int InstanceCount, Level;
             public double Duration, ExpiresAt, ExpiresAtError;
@@ -1013,6 +1091,7 @@ namespace Jbltx.Ugas.Runtime
         {
             var m = new CommitMark
             {
+                ControllerStream = _controllerStream,
                 BaseValues = new Dictionary<RuntimeAttribute, float>(),
                 Handles = new HashSet<int>(),
                 Records = new Dictionary<int, RecordState>(),
@@ -1042,6 +1121,9 @@ namespace Jbltx.Ugas.Runtime
             foreach (var a in _effects.ActiveEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
             foreach (var a in _effects.QueuedEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
             foreach (var kv in m.BaseValues) kv.Key.BaseValue = kv.Value;
+            // §9.5 rule 3: the draws of a failed Commit are rolled back with it: the derived seed the attempt took, and
+            // the seeds its staged applications took, are given back.
+            _controllerStream = m.ControllerStream;
             _ownedTags.RestoreCounts(m.Tags);
             _effects.DiscardHeldSince(m.Events);
             if (_deferred.Count > m.Deferred) _deferred.RemoveRange(m.Deferred, _deferred.Count - m.Deferred);
@@ -1394,6 +1476,20 @@ namespace Jbltx.Ugas.Runtime
             else OnActivationAttempt?.Invoke(attempt, e);
         }
 
+        // §14.4: a restore replaces the state of this GC: its activations in progress end with no event and run no task,
+        // and its pending attempts are dropped with no outcome reported and no event.
+        private void EndActivationsForRestore()
+        {
+            for (int i = 0; i < _grants.Count; i++) _grants[i].EndForRestore();
+            for (int i = 0; i < _attemptsInStartOrder.Count; i++)
+            {
+                var a = _attemptsInStartOrder[i];
+                if (a.Phase == ActivationPhase.Ended) continue;
+                a.Phase = ActivationPhase.Ended;
+                a.Ability = null;
+            }
+        }
+
         private void Terminalize(ActivationAttempt attempt, ActivationOutcome outcome)
         {
             attempt.Outcome = outcome;
@@ -1509,6 +1605,14 @@ namespace Jbltx.Ugas.Runtime
         {
             instance = 0;
             EnsureInitialized();
+            // §9.5 rule 3: an application of an effect with an execution draws its seed before the tests of §9.1, whatever
+            // their result: from the stream of the activation that makes it, else from this GC's controller stream.
+            if (effect != null && effect.HasExecution && !context.Seeded && (!_destroyed || context.Applier != null))
+            {
+                ulong seed = context.Applier != null ? context.Applier.DrawSeed() : DrawFromControllerStream();
+                context.Stream = new UgasRandom(seed, 0);
+                context.Seeded = true;
+            }
             if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
@@ -1517,11 +1621,12 @@ namespace Jbltx.Ugas.Runtime
             return _effects.ApplyEffect(effect, level, _instanceId, source, setByCaller, out instance, regionApplied, context);
         }
 
-        // An application an ability's Commit or task makes: `sourceAbility` is the ability's Name (§8.4, §10.8, §9.9).
+        // An application an ability's Commit or task makes: `sourceAbility` is the ability's Name (§8.4, §10.8, §9.9), and
+        // `activation` the activation stream its seed is drawn from (§9.5 rule 3); null: this GC's controller stream.
         internal ActiveGameplayEffect ApplyEffect(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, string sourceAbility)
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, string sourceAbility, ActivationStream activation = null)
             => ApplyEffect(effect, level, source, setByCaller, out _, null,
-                new GameplayEffectsSystem.ApplyContext { SourceAbility = sourceAbility });
+                new GameplayEffectsSystem.ApplyContext { SourceAbility = sourceAbility, Applier = activation });
 
         /// <summary>
         /// Whether this GC has an anchor (§17.1): true unless it is an instance of a loaded world placed with no position
@@ -1776,8 +1881,15 @@ namespace Jbltx.Ugas.Runtime
             {
                 var t = targets[i];
                 ActiveGameplayEffect one = null;
-                // A target destroyed before its turn (one whose Awake never ran has no systems) is skipped.
-                if (!t.Exists) { made.Add((t, null)); continue; }
+                // A target destroyed before its turn (one whose Awake never ran has no systems) is skipped. Its application
+                // still fails after drawing its seed from the activation's stream (§9.5 rule 3, §4.3), so the stream
+                // stays where it would be had the target lived.
+                if (!t.Exists)
+                {
+                    if (effect.HasExecution && context.Applier != null && !context.Seeded) context.Applier.DrawSeed();
+                    made.Add((t, null));
+                    continue;
+                }
                 t.EnsureInitialized();
                 var held = t.SnapshotHeld();
                 // A subscriber failure in an inline dispatch is captured, so the remaining targets are still applied (rule 6).
@@ -1786,6 +1898,7 @@ namespace Jbltx.Ugas.Runtime
                     try { one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context); }
                     catch (Exception e) { dispatchFail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
                 }
+                else if (effect.HasExecution && context.Applier != null && !context.Seeded) context.Applier.DrawSeed();
                 made.Add((t, one));
                 // Its events are dispatched before the next begins, even inside an open operation (a tick, a task, a
                 // flush); events an unfinished outer operation held before it stay held.
@@ -1833,7 +1946,6 @@ namespace Jbltx.Ugas.Runtime
             => _effectsByName != null && effectName != null && _effectsByName.TryGetValue(effectName, out var e) ? e : null;
 
         private Dictionary<string, IExecutionCalculation> _executions;
-        private ulong _executionCount;
 
         // Named curve tables for ScalableFloat magnitudes (§9.4.2 seam); adopter-supplied, like _executions.
         private Dictionary<string, System.Func<float, float>> _curves;
@@ -1841,11 +1953,44 @@ namespace Jbltx.Ugas.Runtime
         // Named Modifier Magnitude Calculators for CustomCalculation magnitudes (§9.4.2 seam); adopter-supplied.
         private Dictionary<string, IMagnitudeCalculation> _magnitudeCalcs;
 
+        // §9.5 rule 3: the controller stream, the stream of the Seed this GC is given and Sub 0. It gives derived seeds
+        // and nothing else. Without a Seed the runtime picks Seed 0 (§9.5 rule 5), as the reference does.
+        private UgasRandom _controllerStream = new UgasRandom(0, 0);
+        private ulong _seed;
+        private bool _hasSeed;
+
         /// <summary>
-        /// Base seed for this controller's deterministic execution RNG (§13.8.1). Set it for reproducible
-        /// prediction/tests; when 0 (the default) the process-local instance id is used.
+        /// The Seed this controller is given (§9.5 rule 5). Setting it starts the controller stream again: the stream of
+        /// that Seed and Sub 0, with no word drawn (§9.5 rule 3). Give it before anything draws, as the host does when it
+        /// creates the controller (a configuration's <c>Seed</c> is given by <see cref="Bootstrap(GameplayControllerConfig)"/>).
+        /// Without one the runtime picks Seed 0; from then on that stream is state like any other (§14.3.6).
         /// </summary>
-        public ulong RandomSeed { get; set; }
+        public ulong RandomSeed
+        {
+            get => _seed;
+            set
+            {
+                _seed = value;
+                _hasSeed = true;
+                _controllerStream = new UgasRandom(value, 0);
+            }
+        }
+
+        /// <summary>Whether a Seed was given (<see cref="RandomSeed"/>); false: the runtime picked Seed 0.</summary>
+        public bool HasSeed => _hasSeed;
+
+        /// <summary>
+        /// The controller stream as it stands (§9.5 rule 3): a copy, so drawing from it changes nothing. A snapshot saves
+        /// it (§14.3.6).
+        /// </summary>
+        public UgasRandom ControllerStream => _controllerStream;
+
+        // A derived seed from the controller stream (§9.5.1): an application by the host, a region or a startup effect,
+        // and an attempt with no PredictionKey at the start of its Commit (§9.5 rule 3).
+        internal ulong DrawFromControllerStream() => _controllerStream.DeriveSeed();
+
+        // §14.4 step 1, §14.3.6: a saved controller stream installed as is.
+        internal void InstallControllerStream(UgasRandom stream) => _controllerStream = stream;
 
         /// <summary>Registers an execution calculation by the name effects reference via <c>ExecutionClass</c> (§9.6).</summary>
         public void RegisterExecution(string name, IExecutionCalculation calculation)
@@ -1857,22 +2002,6 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Resolves a registered execution calculation; null if unknown.</summary>
         public IExecutionCalculation ResolveExecution(string name)
             => _executions != null && name != null && _executions.TryGetValue(name, out var c) ? c : null;
-
-        /// <summary>
-        /// A fresh deterministic RNG stream for the next execution — a disjoint sub-stream per §13.8.1.
-        /// Sub runs through 0..<see cref="UgasRandom.MaxSub"/> (§9.5.1); once a seed group's Subs are exhausted the
-        /// next group takes a new deterministically derived Seed, so no (Seed, Sub) stream is ever reused (§13.8.1).
-        /// </summary>
-        public UgasRandom NextExecutionRandom()
-        {
-            const ulong subsPerGroup = UgasRandom.MaxSub + 1;
-            ulong index = _executionCount++;
-            ulong group = index / subsPerGroup;
-            ulong baseSeed = RandomSeed != 0 ? RandomSeed : (ulong)_instanceId;
-            // Group 0 keeps the base seed; later groups step it by an odd constant (wraps modulo 2^64).
-            ulong seed = unchecked(baseSeed + group * 0x9E3779B97F4A7C15UL);
-            return new UgasRandom(seed, (uint)(index % subsPerGroup));
-        }
 
         // ---- Tick ----
 
@@ -1984,6 +2113,8 @@ namespace Jbltx.Ugas.Runtime
                         ? new ExecutionPolicyState { QueueIndex = 0 } : (ExecutionPolicyState?)null,
                     GrantHandles = ae.HeldGrants.Count > 0 ? new List<AbilitySpecHandle>(ae.HeldGrants) : null,
                     ActivationOrder = ae.ActivationOrder,
+                    Stream = SavedStream(ae),
+                    HasStream = SavedStream(ae).HasValue,
                 });
             }
 
@@ -2030,6 +2161,9 @@ namespace Jbltx.Ugas.Runtime
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
                     ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = index },
                     GrantHandles = heldOnLoad,
+                    // A waiting record holds the stream it took when it was applied, with no word drawn (§14.3.6).
+                    Stream = SavedStream(q),
+                    HasStream = SavedStream(q).HasValue,
                 });
             }
 
@@ -2038,6 +2172,8 @@ namespace Jbltx.Ugas.Runtime
                 if (ability.HeldByEffect == 0) snapshot.GrantedAbilities.Add(new AbilityGrant { Ability = ability.Definition, Level = ability.Level, InputID = ability.InputID, Handle = ability.Handle });
             snapshot.LastGrantHandle = nextGrant;
             snapshot.LastEffectHandle = _effects.LastHandle;
+            // §14.3.6: the controller stream, whether or not anything has drawn from it.
+            snapshot.Stream = StreamState.Of(_controllerStream);
 
             // §14.2 region memberships, in placement order, with the saved instances each region applied.
             var savedHandles = new HashSet<int>();
@@ -2066,14 +2202,30 @@ namespace Jbltx.Ugas.Runtime
                 var g = active[i].Definition.GrantedTags;
                 for (int j = 0; j < g.Count; j++) effectGranted.Add(g[j]);
             }
+            // An active ability's ActivationOwnedTags are its generated effect's (§8.1, §9.7), not saved: the save holds
+            // the state as if every activation in progress were cancelled (§14.2), and restore ends them (§14.4). A tag
+            // is loose only when it has a reference beyond those the active abilities hold.
+            var activationRefs = new Dictionary<GameplayTag, int>();
+            for (int i = 0; i < _grants.Count; i++)
+            {
+                var held = _grants[i].HeldActivationOwnedTags;
+                for (int j = 0; j < held.Count; j++)
+                    activationRefs[held[j]] = activationRefs.TryGetValue(held[j], out var n) ? n + 1 : 1;
+            }
             foreach (var tag in _ownedTags.ExplicitTags)
             {
                 var tagName = _tagRegistry.GetName(tag);
-                if (!string.IsNullOrEmpty(tagName) && !effectGranted.Contains(tagName)) snapshot.OwnedTags.Add(tagName);
+                if (string.IsNullOrEmpty(tagName) || effectGranted.Contains(tagName)) continue;
+                if (activationRefs.TryGetValue(tag, out var held) && _ownedTags.GetTagCount(tag) <= held) continue;
+                snapshot.OwnedTags.Add(tagName);
             }
 
             return snapshot;
         }
+
+        // §14.3.6: an instance's effect stream, exactly when its effect has an execution.
+        private static StreamState? SavedStream(ActiveGameplayEffect a) =>
+            a.HasStreamValue && a.Definition != null && a.Definition.HasExecution ? StreamState.Of(a.StreamValue) : (StreamState?)null;
 
         // §14.3.4: a record carries an ExecutionPolicyState if and only if its effect is RunInSequence, and
         // within one effect the QueueIndex values are exactly 0 .. n−1. Returns each queue sorted by
@@ -2439,6 +2591,9 @@ namespace Jbltx.Ugas.Runtime
             BeginTx();
             try
             {
+                // §14.4: activations in progress end with no event and run no task; pending attempts are dropped with no
+                // outcome reported and no event.
+                EndActivationsForRestore();
                 _effects.ClearForRestore();
                 // Leave the regions the snapshot does not list before the handle sequence is reset, so their
                 // generated effects (kept by ClearForRestore) do not raise it (§14.4 step 4).
@@ -2453,6 +2608,8 @@ namespace Jbltx.Ugas.Runtime
                     var attr = FindAttribute(a.Name);
                     if (attr != null) attr.BaseValue = a.BaseValue;
                 }
+                // §14.4 step 1, §14.3.6: the controller stream, when the snapshot has one; without it, left as it is.
+                if (snapshot.Stream is StreamState savedControllerStream) _controllerStream = savedControllerStream.ToStream();
 
                 // 3 (made first). Restore the grants no instance holds (§14.4 step 3): one grant per record, each under its
                 // saved handle; the grant sequence goes back to the save's LastGrantHandle. They are made before the
@@ -2473,7 +2630,8 @@ namespace Jbltx.Ugas.Runtime
                     double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
                     double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                        r.InstanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i]);
+                        r.InstanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i],
+                        r.Stream?.ToStream());
                 }
 
                 // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -2491,7 +2649,8 @@ namespace Jbltx.Ugas.Runtime
                     var r = queues[pick][next[pick]++];
                     double duration = r.HasDuration ? r.RemainingDuration : 0.0;
                     // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
-                    _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle);
+                    _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle,
+                        r.Stream?.ToStream());
                 }
                 // Retained instances taken off a saved handle take new ones above the restored sequence.
                 _effects.EndRestoreHandles();
@@ -2781,6 +2940,30 @@ namespace Jbltx.Ugas.Runtime
         {
             var attr = FindAttribute(attributeName);
             if (attr != null) { ClampBase(attr); attr.BaseValue *= 1f + magnitude; ClampBase(attr); }
+        }
+
+        // §5.2, §9.5 rule 2: one execution's one Base Value write. Each attribute it writes is re-clamped to its current
+        // bounds once before its first operation; the operations follow in order with no clamp between two of them; then
+        // each written attribute is clamped once. An operation on an Attribute this GC does not register is skipped (§9.1).
+        internal void WriteBaseValues(List<(string Attribute, ModifierOp Operation, float Magnitude)> ops)
+        {
+            if (ops == null || ops.Count == 0) return;
+            var written = new List<RuntimeAttribute>(ops.Count);
+            for (int i = 0; i < ops.Count; i++)
+            {
+                var attr = FindAttribute(ops[i].Attribute);
+                if (attr == null) continue;
+                if (!written.Contains(attr)) { ClampBase(attr); written.Add(attr); }
+                float m = ops[i].Magnitude;
+                switch (ops[i].Operation)
+                {
+                    case ModifierOp.Add:
+                    case ModifierOp.AddPost: attr.BaseValue += m; break;
+                    case ModifierOp.Override: attr.BaseValue = m; break;
+                    case ModifierOp.Multiply: attr.BaseValue *= 1f + m; break;
+                }
+            }
+            for (int i = 0; i < written.Count; i++) ClampBase(written[i]);
         }
 
         public void GrantTag(string tag) { EnsureInitialized(); _ownedTags.AddTag(tag); }
@@ -3350,6 +3533,22 @@ namespace Jbltx.Ugas.Runtime
         // §14.4.1 (content-mismatch): a record agrees with the definition it names.
         private static void ValidateRecordContent(GCSnapshot snapshot)
         {
+            // §14.3.6, §14.4.1: the controller stream is of a profile this runtime implements, with an odd increment.
+            if (snapshot.Stream is StreamState controllerStream) ValidateStream(controllerStream, "the snapshot's Stream");
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                var e = r.Effect;
+                if (e == null) continue;
+                // A record carries Stream exactly when its effect has an execution (§14.3.6).
+                // Says it has one and holds none: refused, else a replacement seed would be drawn silently.
+                if (r.HasStream == true && !r.Stream.HasValue)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' says it has a Stream and holds none (§14.3.6, §14.4.1).");
+                if (r.Stream.HasValue && !e.HasExecution)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has a Stream; its effect has no execution (§14.3.6, §14.4.1).");
+                if (!r.Stream.HasValue && r.HasStream == false && e.HasExecution)
+                    throw new SnapshotRefusedException("content-mismatch", $"Snapshot record of '{e.EffectName}' has no Stream; its effect has an execution (§14.3.6, §14.4.1).");
+                if (r.Stream is StreamState recordStream) ValidateStream(recordStream, $"the Stream of the record of '{e.EffectName}'");
+            }
             var merged = new HashSet<GameplayEffectDefinition>();
             foreach (var r in snapshot.ActiveEffects)
             {
@@ -3369,6 +3568,16 @@ namespace Jbltx.Ugas.Runtime
                 if (e.ExecutionPolicy == ExecutionPolicy.RunInMerge && !merged.Add(e))
                     throw new SnapshotRefusedException("content-mismatch", $"Snapshot holds two records of RunInMerge effect '{e.EffectName}' (§14.4.1).");
             }
+        }
+
+        // §9.5.1, §14.4.1: a saved stream names a profile this runtime implements (unknown-reference) and has an odd
+        // increment (malformed). A State or Increment above 2^64 − 1 cannot be read into one: the reader refuses it.
+        private static void ValidateStream(StreamState stream, string where)
+        {
+            if (!stream.IsKnownProfile)
+                throw new SnapshotRefusedException("unknown-reference", $"{where} names the profile '{stream.Profile}'; this runtime implements {UgasRandom.Profile} (§9.5.1, §14.4.1).");
+            if ((stream.Increment & 1UL) == 0)
+                throw new SnapshotRefusedException("malformed", $"{where} has an even Increment (§9.5.1, §14.4.1).");
         }
 
         // §14.4.1: a record whose instigator is another GC must keep every Attribute its effect reads by a late

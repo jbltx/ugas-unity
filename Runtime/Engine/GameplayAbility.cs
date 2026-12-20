@@ -122,6 +122,24 @@ namespace Jbltx.Ugas.Runtime
         /// <summary>Invoked once whenever an Active ability finishes ending (normally or by cancellation).</summary>
         internal System.Action<GameplayAbility> Ended;
 
+        /// <summary>
+        /// The activation stream of the attempt this ability is running (§9.5 rule 3), from the start of its Commit until
+        /// it ends; null otherwise. Its Commit's and its tasks' applications take their seeds from it.
+        /// </summary>
+        public ActivationStream ActivationStream { get; private set; }
+
+        // §9.5 rule 3: the stream of the attempt's PredictionKey (Seed, Sub), or of a derived seed its controller stream
+        // gives at the start of Commit.
+        internal void BeginActivationStream(UgasController gc, ActivationSeed? seed)
+        {
+            if (seed is ActivationSeed key) ActivationStream = new ActivationStream(new Jbltx.Ugas.Prediction.UgasRandom(key.Seed, key.Sub));
+            else if (gc != null) ActivationStream = new ActivationStream(new Jbltx.Ugas.Prediction.UgasRandom(gc.DrawFromControllerStream(), 0));
+            else ActivationStream = null;
+        }
+
+        // The activation stream ends with its attempt (§9.5 rule 3).
+        internal void EndActivationStream() => ActivationStream = null;
+
         /// <summary>Granted → PendingConfirmation. Commits nothing (§8.8.1).</summary>
         internal void EnterPendingConfirmation()
         {
@@ -142,6 +160,9 @@ namespace Jbltx.Ugas.Runtime
         {
             if (State != AbilityState.PendingConfirmation) return;
             Runtime = runtime;
+            // §9.5 rule 3: an attempt with no PredictionKey takes a derived seed at the start of Commit; a failed Commit
+            // gives it back (the controller's rollback restores its stream).
+            BeginActivationStream(runtime as UgasController, null);
             if (setByCaller == null) Commit(runtime);
             else Commit(runtime, setByCaller);
         }
@@ -158,7 +179,35 @@ namespace Jbltx.Ugas.Runtime
         internal void AbandonCommit()
         {
             Runtime = null;
+            ActivationStream = null;
             LeavePendingConfirmation();
+        }
+
+        /// <summary>
+        /// §14.4: a restore ends the activation in progress with no event and runs no task: its tasks are dropped, its
+        /// ActivationOwnedTags are released with no tag-change notification and its activation stream ends (§9.5 rule 3). <see cref="Ended"/> is not
+        /// invoked. A pending attempt goes back to Granted. Returns whether the ability was active.
+        /// </summary>
+        internal bool EndForRestore()
+        {
+            if (State == AbilityState.PendingConfirmation) { AbandonCommit(); return false; }
+            if (State != AbilityState.Active) return false;
+            for (int i = 0; i < _runningTasks.Count; i++)
+            {
+                var task = _runningTasks[i];
+                if (task is AbilityTaskBase b) b.Completed -= OnTaskCompleted;
+                if (task.State == AbilityTaskState.Active) task.Cancel();
+            }
+            _runningTasks.Clear();
+            _currentTaskIndex = -1;
+            _run++;
+            if (Runtime != null)
+                for (int i = 0; i < _activationOwned.Count; i++) Runtime.OwnedTags.RemoveTagSilently(_activationOwned[i]);
+            Runtime = null;
+            ActivationTarget = null;
+            ActivationStream = null;
+            State = AbilityState.Granted;
+            return true;
         }
 
         // Set when ungranted while Ending: the end in progress then finishes at NotGranted, not Granted.
@@ -173,7 +222,8 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>Granted → Activating → Active on success; back to Granted on failure.</summary>
-        public bool TryActivate(IUgasRuntime runtime) => TryActivate(runtime, null);
+        public bool TryActivate(IUgasRuntime runtime) =>
+            runtime is UgasController gc ? gc.TryActivateDirect(this) : TryActivate(runtime, null);
 
         /// <summary>
         /// As <see cref="TryActivate(IUgasRuntime)"/>; <paramref name="afterCommit"/> runs once the commit is done
@@ -186,6 +236,14 @@ namespace Jbltx.Ugas.Runtime
         /// target data (§4.5): §8.3 check 8 tests its range, and the tasks receive it as their supplied target (§10.8).
         /// </summary>
         internal bool TryActivate(IUgasRuntime runtime, UgasController target, Action afterCommit)
+            => TryActivate(runtime, target, afterCommit, null);
+
+        /// <summary>
+        /// As <see cref="TryActivate(IUgasRuntime, UgasController, Action)"/>, with the attempt's <c>PredictionKey</c>
+        /// seed: its activation stream is the stream of (<c>Seed</c>, <c>Sub</c>). Null: it has none, and takes a derived
+        /// seed from its controller stream at the start of Commit (§9.5 rule 3).
+        /// </summary>
+        internal bool TryActivate(IUgasRuntime runtime, UgasController target, Action afterCommit, ActivationSeed? seed)
         {
             (runtime as UgasController)?.ThrowIfCommitting(nameof(TryActivate));
             if (runtime == null || State != AbilityState.Granted) return false;
@@ -200,20 +258,51 @@ namespace Jbltx.Ugas.Runtime
 
             Runtime = runtime;
             ActivationTarget = target;
+            var gc = runtime as UgasController;
+            // §8.4, §9.5 rule 3: the Commit is a transaction. Its draws belong to it: a Commit whose Cost or Cooldown
+            // is refused rolls back, and the controller stream returns to where it was.
+            var mark = gc?.MarkSyncCommit();
+            BeginActivationStream(gc, seed);
             // §10.7 rule 9: condition waits the commit meets complete once the commit is done, as on the
             // controller's path. One that throws does not leave this ability in Activating or skip its tasks:
             // the activation finishes and the first exception is rethrown at the end.
-            var effects = (runtime as UgasController)?.Effects;
+            var effects = gc?.Effects;
             effects?.HoldConditions();
-            try { Commit(runtime); }
+            try
+            {
+                if (gc != null) gc.RunSyncCommit(() => Commit(runtime));
+                else Commit(runtime);
+            }
             catch
             {
-                // No rollback on this path: what the commit applied is kept, so the waits it met still complete.
-                // The commit's exception wins over one from a continuation.
-                effects?.ReleaseConditions(false);
-                try { effects?.CheckConditionWaits(); }
-                catch (Exception) { }
+                // §8.4: a Commit that throws (a refusal of the commit gate, §8.8.3) is undone as on the asynchronous
+                // path: everything it did rolls back, its draws included (§9.5 rule 3), and the ability is Granted again.
+                // The commit's exception wins over one from the settle.
+                try { if (gc != null && mark != null) gc.RollBackSyncCommit(mark); }
+                finally
+                {
+                    effects?.ReleaseConditions(false);
+                    try { gc?.SettleSyncCommit(); }
+                    catch (Exception) { }
+                    EndActivationStream();
+                    Runtime = null;
+                    ActivationTarget = null;
+                    if (State == AbilityState.Activating) State = AbilityState.Granted;
+                }
                 throw;
+            }
+            if (gc != null && mark != null && !gc.SyncCommitKept(this, mark))
+            {
+                // §8.4: a Cost or Cooldown its tests refused fails the Commit: everything it did is undone, its draws
+                // included (§9.5 rule 3), and the attempt has not committed.
+                gc.RollBackSyncCommit(mark);
+                effects?.ReleaseConditions(false);
+                gc.SettleSyncCommit();
+                EndActivationStream();
+                Runtime = null;
+                ActivationTarget = null;
+                if (State == AbilityState.Activating) State = AbilityState.Granted;
+                return false;
             }
             effects?.ReleaseConditions(false);
             System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
@@ -227,6 +316,9 @@ namespace Jbltx.Ugas.Runtime
                 try { OnActivate(runtime); }
                 catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             }
+            // As on the controller's path, the requests the Commit queued run once the ability is Active.
+            try { gc?.SettleSyncCommit(); }
+            catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
             first?.Throw();
             return true;
         }
@@ -260,6 +352,7 @@ namespace Jbltx.Ugas.Runtime
             }
             Runtime = null;
             ActivationTarget = null;
+            ActivationStream = null;
             // Ungranted by a callback during this end (e.g. a tag-change subscriber): stay NotGranted.
             State = _ungrantedWhileEnding || State == AbilityState.NotGranted ? AbilityState.NotGranted : AbilityState.Granted;
             _ungrantedWhileEnding = false;
@@ -318,9 +411,13 @@ namespace Jbltx.Ugas.Runtime
         // §8.4, §9.9: a Commit's application carries this ability as its SourceAbility.
         private void ApplyCommitEffect(IUgasRuntime runtime, GameplayEffectDefinition effect, IReadOnlyDictionary<string, float> setByCaller)
         {
-            if (runtime is UgasController gc) gc.ApplyEffect(effect, Level, null, setByCaller, Definition.AbilityName);
+            if (runtime is UgasController gc) gc.ApplyEffect(effect, Level, null, setByCaller, Definition.AbilityName, ActivationStream);
             else runtime.ApplyEffect(effect, Level);
         }
+
+        /// <summary>The ActivationOwnedTags this ability holds on its owner right now: all of them while Active, none otherwise.</summary>
+        internal IReadOnlyList<GameplayTag> HeldActivationOwnedTags
+            => State == AbilityState.Active && Runtime != null ? _activationOwned : (IReadOnlyList<GameplayTag>)System.Array.Empty<GameplayTag>();
 
         /// <summary>True while this ability holds every one of its ActivationOwnedTags (false when it has none).</summary>
         public bool HoldsActivationOwnedTags(IUgasRuntime runtime)
@@ -338,7 +435,7 @@ namespace Jbltx.Ugas.Runtime
             // Spatial/targeted tasks (§10.3/§17.3) need the instigator + its spatial provider; others ignore it.
             var instigator = runtime as UgasController;
             var ctx = new AbilityTaskContext(instigator, instigator != null ? instigator.SpatialProvider : null, Level,
-                ActivationTarget, Definition.MaxRange, Definition.AbilityName);
+                ActivationTarget, Definition.MaxRange, Definition.AbilityName, ActivationStream);
 
             var tasks = Definition.Tasks;
             for (int i = 0; i < tasks.Count; i++)

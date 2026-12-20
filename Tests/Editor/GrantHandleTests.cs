@@ -246,10 +246,10 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(next, Is.EqualTo(fresh.GrantAbility(def)), "as a fresh controller loading the save");
         }
 
-        // Review PR 100: a cancel callback of a grant the restore drops runs after the grants and the grant sequence
-        // are restored, so a grant it makes takes the next handle and later grants do not collide.
+        // §14.4: a restore drops the pending attempts of the GC with no outcome reported and no event, so no callback
+        // grants during it; the next grant takes the handle above the restored sequence.
         [Test]
-        public void Restore_CancelCallbackGrant_TakesHandleAboveRestoredSequence()
+        public void Restore_DropsPendingAttemptsWithNoEvent_AndTheNextGrantIsAboveTheRestoredSequence()
         {
             var def = Waiting("GA_Slash");
             var gc = Gc();
@@ -257,19 +257,18 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.GrantAbility(def);
             var snapshot = gc.CaptureSnapshot();
             gc.GrantAbility(Waiting("GA_Other")); // 3, dropped by the restore
-            Assert.That(gc.BeginActivation("A", "GA_Other"), Is.Not.Null);
+            var attempt = gc.BeginActivation("A", "GA_Other");
+            Assert.That(attempt, Is.Not.Null);
 
-            AbilitySpecHandle fromCallback = AbilitySpecHandle.Invalid;
-            gc.OnActivationAttempt += (a, e) =>
-            {
-                if (e == ActivationEvent.Cancelled && a.Id == "A") fromCallback = gc.GrantAbility(def);
-            };
+            bool notified = false;
+            gc.OnActivationAttempt += (a, e) => notified = true;
             gc.RestoreSnapshot(snapshot);
 
-            Assert.That(fromCallback.Value, Is.EqualTo(3UL));
+            Assert.That(notified, Is.False, "no event (§14.4)");
+            Assert.That(attempt.Phase, Is.EqualTo(ActivationPhase.Ended));
             var next = gc.GrantAbility(def);
-            Assert.That(next.Value, Is.EqualTo(4UL));
-            Assert.That(gc.GrantedAbilities.Count, Is.EqualTo(4));
+            Assert.That(next.Value, Is.EqualTo(3UL));
+            Assert.That(gc.GrantedAbilities.Count, Is.EqualTo(3));
         }
 
         [Test]

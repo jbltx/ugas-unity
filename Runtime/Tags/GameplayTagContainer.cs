@@ -93,7 +93,12 @@ namespace Jbltx.Ugas.Tags
         }
 
         /// <summary>Removes one grant of <paramref name="tag"/>; counts never go below zero.</summary>
-        public void RemoveTag(GameplayTag tag)
+        public void RemoveTag(GameplayTag tag) => RemoveTag(tag, true);
+
+        /// <summary>As <see cref="RemoveTag(GameplayTag)"/> without notifying (a restore ending an activation, §14.4).</summary>
+        internal void RemoveTagSilently(GameplayTag tag) => RemoveTag(tag, false);
+
+        private void RemoveTag(GameplayTag tag, bool notify)
         {
             if (!tag.IsValid) return;
             if (!_explicit.TryGetValue(tag.Id, out int prev) || prev <= 0) return;
@@ -104,7 +109,7 @@ namespace Jbltx.Ugas.Tags
             Decrement(tag.Id);
             foreach (int ancestor in _registry.GetAncestors(tag)) Decrement(ancestor);
 
-            if (prev == 1) RaiseChanged(tag, false);
+            if (prev == 1 && notify) RaiseChanged(tag, false);
         }
 
         /// <summary>Convenience: resolve <paramref name="name"/> against the registry and add it.</summary>

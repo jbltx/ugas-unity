@@ -120,6 +120,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     foreach (var h in r.GrantHandles) held.Add(h.Value.ToString(CultureInfo.InvariantCulture));
                     d["GrantHandles"] = held;
                 }
+                // §14.3.6: the instance's effect stream, exactly when its effect has an execution.
+                if (r.Stream is Jbltx.Ugas.Prediction.StreamState recordStream) d["Stream"] = WriteStream(recordStream);
                 // CapturedAttributes are not written: the runtime keeps the captured magnitudes, not the attribute
                 // values they were read from (§14.3), so it has nothing to write in the document's shape.
                 records.Add(d);
@@ -154,10 +156,41 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 }
                 doc["Regions"] = regions;
             }
+            // §14.3.6: the controller stream.
+            if (snap.Stream is Jbltx.Ugas.Prediction.StreamState controllerStream) doc["Stream"] = WriteStream(controllerStream);
             if (snap.CaptureTimestamp is double timestamp) doc["CaptureTimestamp"] = timestamp;
             if (snap.LastEffectHandle != 0) doc["LastEffectHandle"] = snap.LastEffectHandle.ToString(CultureInfo.InvariantCulture);
             if (snap.LastGrantHandle != 0) doc["LastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
             return doc;
+        }
+
+        // §9.5.1 StreamState: State and Increment as unsigned decimal text, never JSON numbers.
+        private static Dictionary<string, object> WriteStream(Jbltx.Ugas.Prediction.StreamState stream) => new Dictionary<string, object>
+        {
+            ["Profile"] = stream.Profile,
+            ["State"] = stream.State.ToString(CultureInfo.InvariantCulture),
+            ["Increment"] = stream.Increment.ToString(CultureInfo.InvariantCulture),
+            ["Draws"] = (long)stream.Draws,
+        };
+
+        // A document's StreamState. A State or Increment that is not unsigned 64-bit decimal text (above 2^64 − 1, say) is
+        // malformed (§14.4.1); the runtime checks the profile and the increment's parity.
+        private static Jbltx.Ugas.Prediction.StreamState ReadStream(object o, string where)
+        {
+            var d = o as Dictionary<string, object> ?? throw new SnapshotRefusedException("malformed", $"{where} is not an object (§9.5.1)");
+            ulong U64(string key)
+            {
+                var text = Required(d, key, where) as string;
+                if (text == null || !ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var v))
+                    throw new SnapshotRefusedException("malformed", $"{where} {key} is not an unsigned 64-bit decimal (§9.5.1, §14.4.1)");
+                return v;
+            }
+            string profile = Required(d, "Profile", where) as string ?? throw new SnapshotRefusedException("malformed", $"{where} Profile is not text");
+            ulong state = U64("State");
+            ulong increment = U64("Increment");
+            double draws = Scenario.Num(Required(d, "Draws", where));
+            if (draws < 0 || draws != Math.Floor(draws)) throw new SnapshotRefusedException("malformed", $"{where} Draws is not a count");
+            return new Jbltx.Ugas.Prediction.StreamState(profile, state, increment, (ulong)draws);
         }
 
         // A document's grant handle (decimal text, §14.2) as the runtime's handle; its constructor is internal.
@@ -272,6 +305,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     foreach (var kv in (Dictionary<string, object>)sb) values[kv.Key] = (float)Scenario.Num(kv.Value);
                     record.SetByCaller = values;
                 }
+                // §14.3.6: the record's stream; the runtime refuses a record of an effect with an execution without one.
+                record.HasStream = r.ContainsKey("Stream");
+                if (r.TryGetValue("Stream", out var st) && st != null) record.Stream = ReadStream(st, $"record '{name}' Stream");
                 if (r.TryGetValue("GrantHandles", out var gh) && gh is List<object> held)
                 {
                     record.GrantHandles = new List<AbilitySpecHandle>();
@@ -308,6 +344,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     snap.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
                 }
             }
+            if (doc.TryGetValue("Stream", out var cs) && cs != null) snap.Stream = ReadStream(cs, "the document's Stream");
             if (doc.TryGetValue("CaptureTimestamp", out var ts) && ts != null) snap.CaptureTimestamp = Scenario.Num(ts);
             if (doc.TryGetValue("LastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
             if (doc.TryGetValue("LastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);

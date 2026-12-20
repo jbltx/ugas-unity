@@ -40,27 +40,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             // Abilities granted by an effect (series H, draft.21)
 
-            // RNG streams and execution results (series D, draft.23)
-            ["D01-an-instance-draws-from-its-own-stream"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-            ["D02-two-instances-do-not-share-a-cursor"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-            ["D03-a-failed-application-still-takes-its-seed"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-            ["D04-an-instant-effect-takes-a-seed-each-time"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-            ["D05-a-waiting-instance-keeps-its-seed"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-            ["D06-a-merge-keeps-the-first-stream"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-            ["D07-an-instant-execution-writes-modifiers-then-results"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-            ["D08-a-periodic-execution-writes-modifiers-then-results"] = "the runtime seeds one (Seed, Sub) stream per execution from RandomSeed, not an effect stream per instance derived from the controller stream (§9.5 rules 3-5), so the rolls differ",
-
             // Offline advance (series S, draft.22)
-            ["S69-a-roll-continues-after-a-load"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6), and its rolls come from one (Seed, Sub) stream per execution, so a load does not continue them",
 
-            // Saved streams (series S, draft.23)
-            ["S70-a-waiting-record-holds-its-seed"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
-            ["S71-a-written-snapshot-with-streams-loads"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
-            ["S72-a-record-without-its-stream-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
-            ["S73-a-stream-on-an-effect-that-does-not-draw-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
-            ["S74-an-unknown-profile-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
-            ["S75-a-stream-state-above-64-bits-is-refused"] = "the runtime's snapshot keeps no controller or effect Stream (§14.3.6): none is saved, checked or restored on load, and a refusal carries no §14.4.1 reason",
-            ["S76-an-advance-leaves-every-stream-as-saved"] = "the advance lists the executions and leaves the record as saved, but the runtime's snapshot keeps no controller or effect Stream (§14.3.6)",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds();

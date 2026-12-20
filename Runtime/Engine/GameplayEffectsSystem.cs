@@ -661,6 +661,14 @@ namespace Jbltx.Ugas.Runtime
             // The context is this application's: a nested application a callback makes has its own, and this one's is
             // back once that returns.
             var outer = _context;
+            // §9.5 rule 3: an application of an effect with an execution holds a stream. The controller draws it before
+            // the tests of §9.1; an application made on this system directly draws it here, from the target's
+            // controller stream.
+            if (effect.HasExecution && !context.Seeded && Gate != null)
+            {
+                context.Stream = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
+                context.Seeded = true;
+            }
             _context = context;
             try { return ApplyEffectScoped(effect, level, instigatorId, source, setByCaller, out instance, regionApplied); }
             finally { _context = outer; }
@@ -676,6 +684,12 @@ namespace Jbltx.Ugas.Runtime
             public string SourceAbility;
             public bool ByExpiry;
             public bool NoInstigator;
+            /// <summary>The activation whose Commit or task makes the application (§9.5 rule 3); null: none.</summary>
+            public ActivationStream Applier;
+            /// <summary>Whether <see cref="Stream"/> holds the effect stream the application already drew (§9.5 rule 3).</summary>
+            public bool Seeded;
+            /// <summary>The application's effect stream: the stream of its derived seed and Sub 0.</summary>
+            public Jbltx.Ugas.Prediction.UgasRandom Stream;
         }
 
         private ApplyContext _context;
@@ -683,6 +697,8 @@ namespace Jbltx.Ugas.Runtime
         // Sets the context of the application in progress on a record it inserts.
         private void TakeContext(ActiveGameplayEffect a, bool regionApplied)
         {
+            // §9.5 rule 3: a new instance (running or waiting) holds the stream its application drew.
+            if (_context.Seeded) { a.StreamValue = _context.Stream; a.HasStreamValue = true; }
             a.NoInstigator = regionApplied || _context.NoInstigator;
             a.SourceAbility = _context.SourceAbility;
             if (_context.ByExpiry) a.ExpiryAppliedAt = Now;
@@ -805,7 +821,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 // Execute throws on a calculation failure before it commits; only a notification failure after
                 // the commit comes back as execFail, and then the application counts as applied (§9.1 removals).
-                var execFail = Execute(effect, level, source, setByCaller);
+                var execFail = Execute(effect, level, source, setByCaller, null);
                 applied = true;
                 Emit(EffectEventKind.Applied, effect, 0, Now);
                 execFail?.Throw();
@@ -1139,7 +1155,7 @@ namespace Jbltx.Ugas.Runtime
                 // Values the execution on application reads.
                 _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, effect, active.Handle, Now);
-                var execFail = Execute(effect, level, source, setByCaller);
+                var execFail = Execute(effect, level, source, setByCaller, active);
                 active.ExecutionCount++;
                 cueFail ??= execFail;
             }
@@ -1343,7 +1359,8 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration,
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0)
+            float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0,
+            Jbltx.Ugas.Prediction.UgasRandom? stream = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
@@ -1352,7 +1369,7 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle)) return;
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle, stream)) return;
                 // A running instance of an effect that executes on application has made that execution (§14.3.3).
                 if (effect.IsPeriodic && effect.Period.ExecuteOnApplication) executionCount = Math.Max(0, executionCount) + 1;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle);
@@ -1368,6 +1385,8 @@ namespace Jbltx.Ugas.Runtime
                 // Infinite instance uses, instead of a NaN or negative scale.
                 double resolved = hasDuration ? ToTime(_runtime.ResolveMagnitude(effect.Duration, level, source, setByCaller)) : 0.0;
                 a.Duration = IsValidDuration(resolved) ? resolved : 0.0;
+                // §14.4 step 2: the record's stream, installed as is; no seed is drawn (§9.5 rule 3).
+                SetRestoredStream(a, stream);
                 FinishRestore(a, grantHandles);
             }
             finally { EndOp(); }
@@ -1382,7 +1401,8 @@ namespace Jbltx.Ugas.Runtime
         // Returns true when the record was absorbed this way.
         private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
             int level, int instanceCount, IUgasRuntime source, int instigatorId,
-            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles, int handle)
+            IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles, int handle,
+            Jbltx.Ugas.Prediction.UgasRandom? stream)
         {
             if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
                 return false;
@@ -1407,9 +1427,29 @@ namespace Jbltx.Ugas.Runtime
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
                 hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false, handle: handle);
             RestoreCaptured(queued, captured);
+            SetRestoredStream(queued, stream);
             // Ahead of the records' own waiting instances, which RestoreQueued appends afterwards.
             _pending.Add(queued);
             return true;
+        }
+
+        // §14.4 step 2: a restored instance holds the stream of its record, as is. An effect without an execution holds none.
+        // A record of an effect with an execution that has no stream (an older or code-built record, or the RestoreActive
+        // overload without one) takes it now, the derived seed its first execution would have drawn (§9.5 rule 3), in
+        // record order, so a capture made before that execution writes a stream and loads again (§14.3.6).
+        private void SetRestoredStream(ActiveGameplayEffect a, Jbltx.Ugas.Prediction.UgasRandom? stream)
+        {
+            if (a.Definition == null || !a.Definition.HasExecution) return;
+            if (stream is Jbltx.Ugas.Prediction.UgasRandom st)
+            {
+                a.StreamValue = st;
+                a.HasStreamValue = true;
+            }
+            else if (Gate != null)
+            {
+                a.StreamValue = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
+                a.HasStreamValue = true;
+            }
         }
 
         /// <summary>
@@ -1419,7 +1459,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null, int handle = 0)
+            float[] captured = null, int handle = 0, Jbltx.Ugas.Prediction.UgasRandom? stream = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
@@ -1427,6 +1467,8 @@ namespace Jbltx.Ugas.Runtime
             ClaimRestoredHandle(handle);
             var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false, handle: handle);
             RestoreCaptured(a, captured);
+            // A waiting record keeps the stream it took when it was applied (§14.3.6).
+            SetRestoredStream(a, stream);
             _pending.Add(a);
         }
 
@@ -1665,7 +1707,7 @@ namespace Jbltx.Ugas.Runtime
             active.ExecutionCount++;
             // Buffer the event first: an OnEffectExecuted subscriber may remove (and pool) this record.
             Emit(EffectEventKind.Executed, active.Definition, active.Handle, dueAt);
-            var execFail = Execute(active.Definition, active.Level, active.Source, active.SetByCaller);
+            var execFail = Execute(active.Definition, active.Level, active.Source, active.SetByCaller, active);
             if (execFail == null) { AfterEvent(); return; }
             // The failure wins over one from the continuations this execution met.
             try { AfterEvent(); }
@@ -1861,7 +1903,7 @@ namespace Jbltx.Ugas.Runtime
                 // §9.2/§9.3: as in ActivateNew, its held Multiply modifiers are in effect for this execution.
                 _runtime.RecalculateAttributes();
                 Emit(EffectEventKind.Executed, def, next.Handle, at);
-                var execFail = Execute(def, next.Level, next.Source);
+                var execFail = Execute(def, next.Level, next.Source, next.SetByCaller, next);
                 next.ExecutionCount++;
                 cueFail ??= execFail;
             }
@@ -1904,44 +1946,61 @@ namespace Jbltx.Ugas.Runtime
         // magnitudes (§9.4.2) resolve against the source/instigator when one is supplied.
         // Returns an Execute cue subscriber's failure instead of throwing it: the caller rethrows it once its own
         // steps are done.
+        // `holder` is the instance whose execution this is, null for an Instant application: its effect stream is
+        // context.RNG (§9.5 rule 3), the application's own for an Instant one.
         private System.Runtime.ExceptionServices.ExceptionDispatchInfo Execute(GameplayEffectDefinition effect, int level, IUgasRuntime source,
-            IReadOnlyDictionary<string, float> setByCaller = null)
+            IReadOnlyDictionary<string, float> setByCaller, ActiveGameplayEffect holder)
         {
+            // §9.5 rule 1: every magnitude is evaluated and every calculation runs before anything of this execution is
+            // written, so a calculation sees the values from before it.
             var mods = effect.Modifiers;
+            var ops = new List<(string Attribute, ModifierOp Operation, float Magnitude)>(mods.Count + 1);
             for (int i = 0; i < mods.Count; i++)
             {
                 var mod = mods[i];
-                float magnitude = _runtime.ResolveMagnitude(mod.Magnitude, level, source, setByCaller);
-                switch (mod.Operation)
-                {
-                    case ModifierOp.Add:
-                    case ModifierOp.AddPost:
-                        _runtime.AddToBaseValue(mod.Attribute, magnitude);
-                        break;
-                    case ModifierOp.Override:
-                        _runtime.SetBaseValue(mod.Attribute, magnitude);
-                        break;
-                    case ModifierOp.Multiply:
-                        // §5.2/§5.3: an *Instant* Multiply scales the Base Value by (1 + magnitude) — the
-                        // same signed-bonus convention as the Current-Value pipeline (e.g. +1.0 doubles,
-                        // -0.25 removes 25%). Previously an unhandled no-op. A DURATIONAL effect's Multiply
-                        // is a Current-Value modifier (aggregated in RecalculateAttributes); it is NOT written
-                        // to the base, including on the periodic ticks of a periodic durational effect (which
-                        // execute only Add/AddPost/Override to the base) — otherwise it would double-count
-                        // against its own current-value modifier and compound each tick.
-                        if (effect.DurationPolicy == DurationPolicy.Instant)
-                            _runtime.MultiplyBaseValue(mod.Attribute, magnitude);
-                        break;
-                }
+                // §5.2/§5.3: an *Instant* Multiply scales the Base Value by (1 + magnitude), the same signed-bonus
+                // convention as the Current-Value pipeline. A DURATIONAL effect's Multiply is a Current-Value modifier
+                // (aggregated in RecalculateAttributes): it is NOT written to the base, including on the periodic
+                // ticks of a periodic durational effect, or it would count twice and compound each tick.
+                if (mod.Operation == ModifierOp.Multiply && effect.DurationPolicy != DurationPolicy.Instant) continue;
+                ops.Add((mod.Attribute, mod.Operation, _runtime.ResolveMagnitude(mod.Magnitude, level, source, setByCaller)));
             }
 
-            // §9.6: run the effect's custom execution calculation, if any, with source/target + a
-            // deterministic RNG stream, so stateful/branching math (mitigation, random rolls) applies.
+            // §9.6: run the effect's custom execution calculation, if any, with source/target and the effect stream
+            // (context.RNG, §9.5 rule 3). Its results are written after the Modifiers (§9.5 rule 2).
             if (effect.HasExecution && _runtime is UgasController target)
             {
                 var calc = target.ResolveExecution(effect.ExecutionClass);
-                calc?.Execute(new ExecutionContext { Source = source, Target = target, Level = level, Rng = target.NextExecutionRandom(), SetByCaller = setByCaller });
+                if (calc != null)
+                {
+                    long serial = holder != null ? holder.Serial : 0;
+                    var rng = TakeStream(effect, holder);
+                    var context = new ExecutionContext { Source = source, Target = target, Level = level, Rng = rng, SetByCaller = setByCaller, Results = ops };
+                    try { calc.Execute(context); }
+                    finally
+                    {
+                        // Every execution continues the instance's own stream (§9.5 rule 3).
+                        if (holder != null && holder.Serial == serial) { holder.StreamValue = context.Rng; holder.HasStreamValue = true; }
+                        else if (holder == null) _context.Stream = context.Rng;
+                        context.Results = null;
+                    }
+                }
             }
+
+            // §5.2, §9.5 rule 2: one Base Value write: the Modifiers in authored order, then the results.
+            if (_runtime is UgasController writer) writer.WriteBaseValues(ops);
+            else
+                for (int i = 0; i < ops.Count; i++)
+                {
+                    var op = ops[i];
+                    switch (op.Operation)
+                    {
+                        case ModifierOp.Add:
+                        case ModifierOp.AddPost: _runtime.AddToBaseValue(op.Attribute, op.Magnitude); break;
+                        case ModifierOp.Override: _runtime.SetBaseValue(op.Attribute, op.Magnitude); break;
+                        case ModifierOp.Multiply: _runtime.MultiplyBaseValue(op.Attribute, op.Magnitude); break;
+                    }
+                }
 
             _runtime.RecalculateAttributes();
             // The writes have committed: a throwing subscriber is returned like a cue failure, not thrown, so the
@@ -1957,6 +2016,28 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < cues.Count; i++) QueueCue(cues[i], CueNotifyType.Execute, -1);
             var cueFail = DrainCuesCaptured();
             return notifyFail ?? cueFail;
+        }
+
+        // The effect stream an execution draws from (§9.5 rule 3): the instance's, or the Instant application's. One that
+        // has none (an instance restored from a snapshot written before streams were saved, or an Instant execution not
+        // reached through an application) takes one now, from a derived seed of the controller stream.
+        private Jbltx.Ugas.Prediction.UgasRandom TakeStream(GameplayEffectDefinition effect, ActiveGameplayEffect holder)
+        {
+            if (holder != null)
+            {
+                if (!holder.HasStreamValue && Gate != null)
+                {
+                    holder.StreamValue = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
+                    holder.HasStreamValue = true;
+                }
+                return holder.StreamValue;
+            }
+            if (!_context.Seeded && Gate != null)
+            {
+                _context.Stream = new Jbltx.Ugas.Prediction.UgasRandom(Gate.DrawFromControllerStream(), 0);
+                _context.Seeded = true;
+            }
+            return _context.Stream;
         }
 
         private ActiveGameplayEffect Rent()

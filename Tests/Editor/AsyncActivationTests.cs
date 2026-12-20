@@ -338,6 +338,33 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(cooldownSeen, Is.True);
         }
 
+        // Review PR 129: a direct GameplayAbility.TryActivate(gc) commits in a transaction as the controller path
+        // does, so a cost-event subscriber that activates another ability runs after the commit settles.
+        [Test]
+        public void DirectTryActivate_CostEventSubscriberActivatingAnother_RunsAfterTheCommit()
+        {
+            _gc.GrantAbility(Ability("Other", 1));
+            bool? nested = null;
+            _gc.Effects.OnEffectEvent += e =>
+            {
+                if (e.EffectName == "Spell.Cost" && nested == null) nested = _gc.TryActivateAbility(_gc.GetAbility("Other").Handle);
+            };
+            Assert.DoesNotThrow(() => Assert.That(_gc.GetAbility("Spell").TryActivate(_gc), Is.True));
+            Assert.That(nested, Is.True);
+            Assert.That(State, Is.EqualTo(AbilityState.Active));
+        }
+
+        // Review PR 129: a direct TryActivate records the refusal of its cooldown, and fails with nothing spent.
+        [Test]
+        public void DirectTryActivate_RefusedCooldownApplication_FailsWithNothingSpent()
+        {
+            _gc.GetAbility("Spell").Definition.Cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            _gc.GrantTag("State.NoCooldown");
+            Assert.That(_gc.GetAbility("Spell").TryActivate(_gc), Is.False);
+            Assert.That(Mana, Is.EqualTo(100f));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+        }
+
         // Review PR 69, finding 1: a cooldown at its MaxInstances cap fails the commit up front, nothing spent.
         [Test]
         public void Grant_CooldownThatGrantsNoTag_IsRefused()
@@ -899,6 +926,21 @@ namespace Jbltx.Ugas.Tests.Editor
             AssertNothingCommitted();
         }
 
+        // Review PR 129, P1: a synchronous Commit runs under the commit gate too, so an activation its Cost starts cannot
+        // stay Active once the refused Cooldown rolls the Commit back.
+        [Test]
+        public void SyncCommit_ActivationFromExecution_IsRefused_AndRollbackLeavesOtherGranted()
+        {
+            var other = _gc.GetAbility(_gc.GrantAbility(Ability("Other", 0)));
+            var calc = ArmRollback(gc => gc.TryActivateAbilityByName("Other"));
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.False);
+            Assert.That(calc.Thrown, Is.InstanceOf<System.InvalidOperationException>());
+            Assert.That(other.State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.OwnedTags.HasTag("Active.Other"), Is.False);
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            AssertNothingCommitted();
+        }
+
         // Finding 2: a removal through the public effects system is queued too, so rollback never strands the
         // removed effect's tags; the removal runs once the commit settles.
         [Test]
@@ -1165,6 +1207,59 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(_gc.ResolveActivation("Q", true), Is.EqualTo(ActivationOutcome.Accepted));
 
             Assert.That(_trace, Is.EqualTo(new[] { "Pending:Q", "Accepted:Q", "Ended:Q" }));
+        }
+
+        // Review PR 129, P1: a synchronous Commit that throws through the commit gate is undone as the asynchronous
+        // path undoes it: the cost, the cooldown and the stream draws roll back, and the ability returns to Granted.
+        [Test]
+        public void SyncCommit_PurgeAppliedByCostExecution_Throws_RollsBackAndResetsTheAbility()
+        {
+            var debuff = Held("Debuff", "Debuff");
+            var debuffHandle = _gc.ApplyEffect(debuff).Handle;
+            var purge = Make<GameplayEffectDefinition>();
+            purge.Populate("Purge", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            purge.SetRemoveEffectsWithTags(new List<string> { "Debuff" });
+            _gc.RegisterExecution("ApplyPurge", new ApplyCalc { Effect = purge });
+            _gc.GetAbility("Spell").Definition.Cost.SetExecutionClass("ApplyPurge");
+            var draws = _gc.ControllerStream.Draws;
+            Assert.Throws<System.InvalidOperationException>(() => _gc.TryActivateAbilityByName("Spell"));
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.GetAbility("Spell").ActivationStream, Is.Null);
+            Assert.That(_gc.ControllerStream.Draws, Is.EqualTo(draws));
+            AssertNothingCommitted();
+            Assert.That(_gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            Assert.That(_gc.Effects.ActiveEffects[0].Handle, Is.EqualTo(debuffHandle));
+        }
+
+        // Review PR 129, P2: a restore ends an activation silently (§14.4): releasing its ActivationOwnedTags
+        // publishes no tag change.
+        [Test]
+        public void Restore_EndingAnActivation_ReleasesItsOwnedTagsSilently()
+        {
+            var snapshot = _gc.CaptureSnapshot();
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
+            Assert.That(HoldsOwnedTag, Is.True);
+            var owned = _gc.OwnedTags.Registry.Find("Active.Spell");
+            var changes = new List<bool>();
+            _gc.OwnedTags.OnTagChanged += (tag, added) => { if (tag.Equals(owned)) changes.Add(added); };
+            _gc.RestoreSnapshot(snapshot);
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(HoldsOwnedTag, Is.False);
+            Assert.That(changes, Is.Empty);
+        }
+
+        // Review PR 129, P2: a snapshot captured during an activation holds no ActivationOwnedTags (§14.2: as if the
+        // activation were cancelled), so the restore that ends the activation does not grant them back as loose tags.
+        [Test]
+        public void CaptureDuringActivation_ExcludesActivationOwnedTags_RestoreLeavesNoneStranded()
+        {
+            Assert.That(_gc.TryActivateAbilityByName("Spell"), Is.True);
+            Assert.That(HoldsOwnedTag, Is.True);
+            var snapshot = _gc.CaptureSnapshot();
+            Assert.That(snapshot.OwnedTags, Does.Not.Contain("Active.Spell"));
+            _gc.RestoreSnapshot(snapshot);
+            Assert.That(State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(_gc.OwnedTags.GetTagCount("Active.Spell"), Is.EqualTo(0));
         }
     }
 }
