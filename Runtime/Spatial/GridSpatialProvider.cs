@@ -24,6 +24,8 @@ namespace Jbltx.Ugas.Spatial
         private readonly List<UgasController> _anchors = new List<UgasController>();
         private readonly Dictionary<Vector3Int, List<UgasController>> _grid = new Dictionary<Vector3Int, List<UgasController>>();
         private readonly Dictionary<UgasController, int> _order = new Dictionary<UgasController, int>();
+        private readonly Dictionary<UgasController, Vector3Int> _cellOf = new Dictionary<UgasController, Vector3Int>();
+        private int _nextOrder;
         private readonly List<Candidate> _scratch = new List<Candidate>();
         private readonly List<UgasController> _results = new List<UgasController>();
 
@@ -46,34 +48,56 @@ namespace Jbltx.Ugas.Spatial
             _cellSize = cellSize > 0f ? cellSize : 10f;
         }
 
+        /// <summary>How many times <see cref="Rebuild"/> has re-bucketed the whole index (a diagnostic).</summary>
+        public int RebuildCount { get; private set; }
+
+        /// <summary>Registers an anchor and buckets it at its current position, so queries see it before the next <see cref="Rebuild"/>.</summary>
         public void Register(UgasController gc)
         {
-            if (gc != null && !_anchors.Contains(gc)) _anchors.Add(gc);
+            if (gc == null || _anchors.Contains(gc)) return;
+            _anchors.Add(gc);
+            _order[gc] = _nextOrder++;
+            Bucket(gc);
         }
 
         public void Unregister(UgasController gc)
         {
-            _anchors.Remove(gc);
+            if (gc is null || !_anchors.Remove(gc)) return;
+            _order.Remove(gc);
+            if (_cellOf.TryGetValue(gc, out var cell))
+            {
+                _cellOf.Remove(gc);
+                if (_grid.TryGetValue(cell, out var bucket)) bucket.Remove(gc);
+            }
         }
 
         /// <summary>Re-buckets every anchor from its current position (§17.6); also captures registration order for the tie-break.</summary>
         public void Rebuild()
         {
+            RebuildCount++;
             _grid.Clear();
             _order.Clear();
+            _cellOf.Clear();
             for (int i = 0; i < _anchors.Count; i++)
             {
                 var gc = _anchors[i];
                 if (gc == null) continue;
                 _order[gc] = i;
-                var cell = CellOf(gc.transform.position);
-                if (!_grid.TryGetValue(cell, out var bucket))
-                {
-                    bucket = new List<UgasController>();
-                    _grid[cell] = bucket;
-                }
-                bucket.Add(gc);
+                Bucket(gc);
             }
+            _nextOrder = _anchors.Count;
+        }
+
+        private void Bucket(UgasController gc)
+        {
+            var cell = CellOf(gc.transform.position);
+            if (!_grid.TryGetValue(cell, out var bucket))
+            {
+                bucket = new List<UgasController>();
+                _grid[cell] = bucket;
+            }
+            bucket.Add(gc);
+            _cellOf[gc] = cell;
         }
 
         public float Distance(Vector3 a, Vector3 b) => Vector3.Distance(a, b);

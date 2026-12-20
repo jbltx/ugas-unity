@@ -181,6 +181,8 @@ namespace Jbltx.Ugas.Scene
             // scene loaded into this world still holds. Reserved before anything is created; released by Unload.
             ReservePlayerIndices(scene, world, loaded);
 
+            var lazy = new LoadSpatialProvider(world.Provider);
+            var lazyUsers = new List<UgasController>();
             try
             {
                 // 1. Regions first — a zone is ready before an instance spawns into it; no occupancy yet (§18.3).
@@ -206,6 +208,14 @@ namespace Jbltx.Ugas.Scene
                     loaded.AddInstance(p.InstanceId, gc, p, null, p.HasPosition);
                     // §18.3: the host sees the controller before any startup state is applied to it.
                     onCreated?.Invoke(p, gc);
+                    // §18.2 rule 2: only a placement with a Position is a spatial anchor. It is one before any of its
+                    // startup effects, the configuration's included, so a startup area effect has its origin and
+                    // finds it with the instances created before it (§17.3 rule 8).
+                    // A grid provider indexes the new anchor as it registers (§17.6). Another provider's index is only
+                    // marked dirty and rebuilt once, when a load-time query needs it, so a load never re-indexes the
+                    // world per placement. This evaluates no region.
+                    if (p.HasPosition) lazy.Register(gc);
+                    if (gc.SpatialProvider == null) { gc.SpatialProvider = lazy; lazyUsers.Add(gc); }
                     // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
                     // Startup state order (§18.2 rule 3): attribute overrides become Base Values inside the §4.3
                     // sequence, before the configuration's OwnedTags and startup effects; tags and effects follow.
@@ -219,9 +229,6 @@ namespace Jbltx.Ugas.Scene
 
                     var effects = p.StartupEffects;
                     for (int e = 0; e < effects.Count; e++) gc.ApplyEffect(effects[e], p.StartupEffectLevel(e));
-
-                    // §18.2 rule 2: only a placement with a Position is a spatial anchor.
-                    if (p.HasPosition) world.Register(gc);
                     if (p.HasPlayerIndex) loaded.AddPlayer(p.PlayerIndex, gc);
                 }
 
@@ -232,6 +239,7 @@ namespace Jbltx.Ugas.Scene
                 // 4. First evaluation: region membership once, after the last placement (§17.4, §18.3). Any
                 // region in the world counts, so a placement-only scene loaded into a world that already has
                 // regions still gets their tags before the world first advances.
+                FinishLazyIndex(lazy, lazyUsers, world.Provider);
                 if (world.Regions.Count > 0) world.Tick();
             }
             catch
@@ -246,6 +254,57 @@ namespace Jbltx.Ugas.Scene
             // failed load leaves each player's existing mapping untouched.
             loaded.ApplyPlayers();
             return loaded;
+        }
+
+        // Hands the load's controllers back the world's provider and leaves its index fresh (one rebuild at most).
+        private static void FinishLazyIndex(LoadSpatialProvider lazy, List<UgasController> users, ISpatialQueryProvider provider)
+        {
+            for (int i = 0; i < users.Count; i++)
+                if (users[i] != null && ReferenceEquals(users[i].SpatialProvider, lazy)) users[i].SpatialProvider = provider;
+            lazy.EnsureFresh();
+        }
+
+        /// <summary>
+        /// The world's provider during a load: anchors register as placements spawn, and a provider that does not
+        /// index on registration is rebuilt once, lazily, before the next query (§17.3 rule 8, §17.6).
+        /// </summary>
+        private sealed class LoadSpatialProvider : ISpatialQueryProvider
+        {
+            private readonly ISpatialQueryProvider _inner;
+            private readonly bool _incremental;
+            private bool _dirty;
+
+            public LoadSpatialProvider(ISpatialQueryProvider inner)
+            {
+                _inner = inner;
+                _incremental = inner is GridSpatialProvider || inner is SimpleSpatialProvider;
+            }
+
+            public void EnsureFresh()
+            {
+                if (!_dirty) return;
+                _dirty = false;
+                _inner.Rebuild();
+            }
+
+            public void Register(UgasController gc)
+            {
+                _inner.Register(gc);
+                if (!_incremental) _dirty = true;
+            }
+
+            public void Unregister(UgasController gc) => _inner.Unregister(gc);
+            public void Rebuild() { _dirty = false; _inner.Rebuild(); }
+            public float Distance(Vector3 a, Vector3 b) => _inner.Distance(a, b);
+
+            public IReadOnlyList<UgasController> OverlapSphere(Vector3 center, float radius, in SpatialFilter filter)
+            { EnsureFresh(); return _inner.OverlapSphere(center, radius, filter); }
+
+            public IReadOnlyList<UgasController> OverlapCone(Vector3 origin, Vector3 direction, float radius, float halfAngleDeg, in SpatialFilter filter)
+            { EnsureFresh(); return _inner.OverlapCone(origin, direction, radius, halfAngleDeg, filter); }
+
+            public IReadOnlyList<UgasController> Nearest(Vector3 center, int count, in SpatialFilter filter)
+            { EnsureFresh(); return _inner.Nearest(center, count, filter); }
         }
 
         // §17.4 / §18.2 authoring errors other than PlayerIndex, all found before anything is created.
@@ -286,7 +345,11 @@ namespace Jbltx.Ugas.Scene
                     error = $"region {i} has the zero quaternion as its Orientation (§17.4).";
                 else
                     for (int e = 0; e < r.AppliedEffects.Count; e++)
+                    {
                         if (r.AppliedEffects[e] == null) { error = $"region {i} AppliedEffects entry {e} names no available effect (§17.4)."; break; }
+                        // §17.3 rule 8: a region applies with no instigator, and an area application needs one.
+                        if (r.AppliedEffects[e].HasArea) { error = $"region {i} AppliedEffects entry {e} names '{r.AppliedEffects[e].EffectName}', which declares an Area; a region cannot make an area application (§17.3)."; break; }
+                    }
             }
             // §18.5: a save names a region by its Name, so the regions of one scene have distinct Names.
             var regionNames = new Dictionary<string, int>();

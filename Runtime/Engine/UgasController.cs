@@ -89,12 +89,26 @@ namespace Jbltx.Ugas.Runtime
             // Tag changes join the transaction's held notifications, and otherwise the effect events of the
             // operation that made them: a handler runs after the whole application or removal (§9.8 rules 1 and 4),
             // and during a Tick before the clock moves on.
-            _ownedTags.Dispatch = c => { if (HoldNotifications) _deferred.Add(c); else _effects.HoldUntilSettled(c); };
+            _ownedTags.Dispatch = c =>
+            {
+                if (HoldNotifications) { _deferred.Add(c); _deferredPerTarget.Add(c); }
+                else _effects.HoldUntilSettled(c);
+            };
             _effects = new GameplayEffectsSystem(this);
             _effects.OnCue += (tag, type, handle) =>
             {
                 var cue = new GameplayCueEvent(tag, type, this, handle);
-                Notify(() => OnGameplayCue?.Invoke(cue));
+                Action n = null;
+                // In flight while its subscribers run, on every path: a later public cue of its tag waits behind it (§12.4).
+                n = () =>
+                {
+                    _publicCueTags.Remove(n);
+                    _deliveringPublicCues.Add(tag);
+                    try { OnGameplayCue?.Invoke(cue); }
+                    finally { _deliveringPublicCues.RemoveAt(_deliveringPublicCues.Count - 1); }
+                };
+                if (HoldNotifications) { _deferred.Add(n); _deferredPerTarget.Add(n); _publicCueTags[n] = tag; }
+                else n();
             };
         }
 
@@ -1230,7 +1244,57 @@ namespace Jbltx.Ugas.Runtime
         // ungrant requested from inside one is queued; all of it runs, in order, once the outermost settles.
         private int _txDepth;
         private readonly List<Action> _deferred = new List<Action>();
+        // The tag-change and public cue notifications among _deferred: an area application may dispatch these per target (§17.3 rule 6).
+        private readonly HashSet<Action> _deferredPerTarget = new HashSet<Action>();
         private bool _draining;
+        // The held public cue forwards and their tags, and the tags of those being delivered right now (§12.4).
+        private readonly Dictionary<Action, string> _publicCueTags = new Dictionary<Action, string>();
+        private readonly List<string> _deliveringPublicCues = new List<string>();
+
+        // §12.4: a public cue of this tag is in flight or held before the mark; a later one cannot overtake it.
+        private bool PublicCueHeldBefore(string tag, HashSet<Action> before)
+        {
+            if (_deliveringPublicCues.Contains(tag)) return true;
+            for (int i = 0; i < _deferred.Count; i++)
+                if (before.Contains(_deferred[i]) && _publicCueTags.TryGetValue(_deferred[i], out var t) && t == tag) return true;
+            return false;
+        }
+
+        // §17.3 rule 6: every notification held for this controller before one target's application begins.
+        private HashSet<Action> SnapshotHeld()
+        {
+            var before = new HashSet<Action>();
+            _effects.SnapshotHeld(before);
+            for (int i = 0; i < _deferred.Count; i++) before.Add(_deferred[i]);
+            return before;
+        }
+
+        // §17.3 rule 6: dispatches everything this target's application held since `before`, and what those handlers
+        // hold in turn, until nothing new is left, so it is complete before the next target begins. Entries held
+        // before the mark stay held. Of the transaction's held list only tag changes and public cues run: lifecycle notifications and
+        // requests keep their place in the transaction's order, and one queued behind them waits with them.
+        private void DispatchHeldSince(HashSet<Action> before, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            while (_effects.DispatchOneHeldSince(before, ref first) || DispatchOneDeferredSince(before, ref first)) { }
+        }
+
+        private bool DispatchOneDeferredSince(HashSet<Action> before, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            if (_committing) return false;
+            for (int i = 0; i < _deferred.Count; i++)
+            {
+                var n = _deferred[i];
+                if (before.Contains(n)) continue;
+                if (!_deferredPerTarget.Contains(n)) return false;
+                if (_publicCueTags.TryGetValue(n, out var tag) && PublicCueHeldBefore(tag, before)) return false;
+                _deferredPerTarget.Remove(n);
+                _deferred.RemoveAt(i);
+                try { n(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                return true;
+            }
+            return false;
+        }
 
         private void BeginTx()
         {
@@ -1266,6 +1330,8 @@ namespace Jbltx.Ugas.Runtime
             finally
             {
                 _deferred.Clear();
+                _deferredPerTarget.Clear();
+                _publicCueTags.Clear();
                 _draining = false;
             }
         }
@@ -1425,6 +1491,24 @@ namespace Jbltx.Ugas.Runtime
         {
             instance = 0;
             EnsureInitialized();
+            // §17.3: every application of an effect with an Area is an area application made to this GC. It has no
+            // instance of its own (§4.5). A region applies nothing with an Area: such a region refuses its scene.
+            if (effect != null && effect.HasArea && regionApplied == null)
+            {
+                MakeAreaApplication(effect, level, source, setByCaller, context, null);
+                return null;
+            }
+            return ApplyToOne(effect, level, source, setByCaller, out instance, regionApplied, context);
+        }
+
+        // One application to this GC alone (§9.1): what ApplyEffect makes for an effect with no Area, and what an area
+        // application makes for each of its targets, without reading Area again (§17.3 rule 6).
+        private ActiveGameplayEffect ApplyToOne(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied,
+            GameplayEffectsSystem.ApplyContext context)
+        {
+            instance = 0;
+            EnsureInitialized();
             if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
@@ -1486,9 +1570,7 @@ namespace Jbltx.Ugas.Runtime
                         // (§17.3 rule 1). It supplies no WorldOrigin, so the origin is this controller's anchor, and it is
                         // not made when this controller has none (§17.3 "Origin and direction").
                         if (none || !HasAnchor) continue;
-                        var instigator = source as UgasController ?? this;
-                        var provider = instigator.SpatialProvider ?? SpatialProvider;
-                        if (provider != null) instigator.ApplyAreaEffect(effect, transform.position, provider, level, setByCaller, context);
+                        MakeAreaApplication(effect, level, source, setByCaller, context, null);
                         continue;
                     }
                     ApplyEffect(effect, level, none ? null : source, setByCaller, out _, null, context);
@@ -1593,12 +1675,82 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             if (effect == null || provider == null || !effect.HasArea)
                 return Array.Empty<UgasController>();
+            ThrowIfAreaInCommit(this);
+            // Made to this controller, by it, about the given point.
+            var made = RunAreaApplication(this, effect, level, setByCaller, context, origin, provider);
+            if (made == null) return Array.Empty<UgasController>();
+            var targets = new List<UgasController>(made.Count);
+            for (int i = 0; i < made.Count; i++) targets.Add(made[i].Item1);
+            return targets;
+        }
 
+        /// <summary>
+        /// SPEC §4.5 <c>ApplyGameplayEffectInArea</c>: makes the area application of <paramref name="effect"/> to this GC,
+        /// in the name of <paramref name="source"/> (this GC when null), and returns its result (§17.3). The origin is
+        /// <paramref name="worldOrigin"/> when supplied, else this GC's anchor; with neither it is not made. For an effect
+        /// with no <c>Area</c> it makes one ordinary application to this GC: made, with this GC as its one target.
+        /// </summary>
+        /// <remarks><see cref="ApplyEffect(GameplayEffectDefinition, int)"/> makes the same area application for an effect
+        /// with an <c>Area</c>, and returns null for it, made or not.</remarks>
+        public AreaApplicationResult ApplyEffectInArea(GameplayEffectDefinition effect, int level = 1, IUgasRuntime source = null,
+            Vector3? worldOrigin = null, IReadOnlyDictionary<string, float> setByCaller = null)
+        {
+            EnsureInitialized();
+            if (effect == null) return AreaApplicationResult.NotMade;
+            if (!effect.HasArea)
+            {
+                var one = ApplyEffect(effect, level, source, setByCaller);
+                return new AreaApplicationResult(true, new[] { (this, one) });
+            }
+            return MakeAreaApplication(effect, level, source, setByCaller, default, worldOrigin);
+        }
+
+        // §17.3: the area application of an effect with an Area made to this GC. Rules 1 to 3 decide whether it is made:
+        // an instigator (the source, or this GC when none is named; none for an application with no instigator), both
+        // existing and on one clock, an origin (the supplied one, else this GC's anchor; never the instigator's otherwise),
+        // the instigator's anchor for a Cone, then a radius greater than zero, read last. One that is not made changes
+        // nothing and raises no event or cue (§17.3 rule 1); its result says so.
+        internal AreaApplicationResult MakeAreaApplication(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+            IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context, Vector3? worldOrigin)
+        {
+            var instigator = context.NoInstigator ? null : source == null ? this : source as UgasController;
+            ThrowIfAreaInCommit(instigator);
+            List<(UgasController, ActiveGameplayEffect)> made = null;
+            if (instigator != null && Exists && !_effects.Departed && instigator.Exists && instigator.World == World
+                && (worldOrigin.HasValue || HasAnchor))
+            {
+                var provider = instigator.SpatialProvider ?? SpatialProvider;
+                if (provider != null)
+                    made = RunAreaApplication(instigator, effect, level, setByCaller, context,
+                        worldOrigin ?? transform.position, provider);
+            }
+            return made == null ? AreaApplicationResult.NotMade : new AreaApplicationResult(true, made);
+        }
+
+        // §8.4/§8.8.3: a commit's rollback restores only its own GC, and an area application changes other GCs, so one
+        // made while any ability commit is in progress (from a Cost or Cooldown execution) is refused, made or not.
+        private void ThrowIfAreaInCommit(UgasController instigator)
+        {
+            const string op = "An area application";
+            ThrowIfCommitting(op);
+            instigator?.ThrowIfCommitting(op);
+            if (World != null && World.AnyCommitting())
+                throw new InvalidOperationException(op + " cannot run while an ability commit is in progress (§8.8.3); call it after the commit settles.");
+        }
+
+        // The query and the applications of an area application made to this GC by `instigator` about `origin`; null when
+        // it is not made for its Cone or its radius (§17.3 rules 1 to 6). The radius is read by this GC: `Source: Target`
+        // reads it, `Source: Source` the instigator. Affiliation is relative to the instigator (ExcludeSelf by default).
+        private List<(UgasController, ActiveGameplayEffect)> RunAreaApplication(UgasController instigator, GameplayEffectDefinition effect,
+            int level, IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context, Vector3 origin,
+            ISpatialQueryProvider provider)
+        {
             var area = effect.Area;
+            if (area.Shape == AreaShape.Cone && !instigator.HasAnchor) return null;   // §17.3: a cone needs a facing
             // §9.4.2: a radius naming a curve this controller cannot resolve fails the application.
-            if (!CanResolveCurve(area.Radius)) return Array.Empty<UgasController>();
-            if (!HasAnchor && area.Shape == AreaShape.Cone) return Array.Empty<UgasController>();   // §17.3: no facing
-            float radius = ResolveMagnitude(area.Radius, level, null, setByCaller);
+            if (!CanResolveCurve(area.Radius)) return null;
+            float radius = ResolveMagnitude(area.Radius, level, instigator, setByCaller);
+            if (float.IsNaN(radius) || float.IsInfinity(radius) || radius <= 0f) return null;
             var filter = new SpatialFilter
             {
                 // Matched by name against each candidate's own registry (§7) — sound across registries; see SpatialFilter.
@@ -1607,19 +1759,47 @@ namespace Jbltx.Ugas.Runtime
                 MaxResults = area.MaxTargets,
                 // §17.3: Affiliation relative to the instigator, ExcludeSelf by default (the enum's zero value).
                 Affiliation = area.Affiliation,
-                Querier = this,
+                Querier = instigator,
             };
 
             var hits = area.Shape == AreaShape.Cone
-                ? provider.OverlapCone(origin, transform.forward, radius, area.HalfAngleDeg, filter)
+                ? provider.OverlapCone(origin, instigator.transform.forward, radius, area.HalfAngleDeg, filter)
                 : provider.OverlapSphere(origin, radius, filter);
-            // §17.3 rule 1: snapshot the set before applying — the provider reuses its result buffer,
-            // and applying effects must not observe a set mutated mid-iteration. This controller is the
-            // source, so Source-scaled magnitudes (e.g. damage from the caster's WeaponDamage) resolve
-            // against it, not the target (§9.4.2).
+            // §17.3 rule 2: snapshot the set before applying — the provider reuses its result buffer, and applying
+            // effects must not observe a set mutated mid-iteration.
             var targets = new List<UgasController>(hits);
-            for (int i = 0; i < targets.Count; i++) targets[i].ApplyEffect(effect, level, this, setByCaller, out _, null, context);
-            return targets;
+            var made = new List<(UgasController, ActiveGameplayEffect)>(targets.Count);
+            var serials = new long[targets.Count];
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo dispatchFail = null;
+            // Rule 6: one application per target, in order, each whole before the next, in the instigator's name.
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var t = targets[i];
+                ActiveGameplayEffect one = null;
+                // A target destroyed before its turn (one whose Awake never ran has no systems) is skipped.
+                if (!t.Exists) { made.Add((t, null)); continue; }
+                t.EnsureInitialized();
+                var held = t.SnapshotHeld();
+                // A subscriber failure in an inline dispatch is captured, so the remaining targets are still applied (rule 6).
+                if (!t._effects.Departed)
+                {
+                    try { one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context); }
+                    catch (Exception e) { dispatchFail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                }
+                made.Add((t, one));
+                // Its events are dispatched before the next begins, even inside an open operation (a tick, a task, a
+                // flush); events an unfinished outer operation held before it stay held.
+                t.DispatchHeldSince(held, ref dispatchFail);
+            }
+            // A later target's subscriber may have removed an earlier instance or destroyed its target; its pooled record may now be another effect's.
+            for (int i = 0; i < made.Count; i++)
+            {
+                var (t, one) = made[i];
+                // A target destroyed during the loop keeps its records, so its existence is checked too.
+                if (one != null && (!t.Exists || t._effects.Departed || !t._effects.IsLive(one, serials[i]))) made[i] = (t, null);
+            }
+            dispatchFail?.Throw();
+            return made;
         }
 
         // ---- Spatial binding + effect registry (for ability tasks, §10/§17) ----

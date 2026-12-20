@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor;
+using Jbltx.Ugas.Kernel;
 using Jbltx.Ugas.Runtime;
 using Jbltx.Ugas.Scene;
 using Jbltx.Ugas.Spatial;
@@ -43,6 +44,93 @@ namespace Jbltx.Ugas.Tests.Editor
             cfg.SetAttributeSets(new List<AttributeSetDefinition> { set });
             cfg.Populate(new List<string>(), new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, name);
             return cfg;
+        }
+
+        [Test]
+        public void Load_ConfigurationStartupAreaEffect_FindsItsOwnAnchor()
+        {
+            // §18.2 rule 2 / §17.3 rule 8: a placement with a Position is an anchor before any of its startup effects,
+            // the configuration's included, so a configuration startup area effect is made and finds it.
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+
+            var cfg = Config("Bomb", RpgSet());
+            cfg.SetStartupEffects(new List<StartupEffectConfig>
+            {
+                new StartupEffectConfig { Effect = nova, Level = 1 },
+            });
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Field",
+                new List<ScenePlacement>
+                {
+                    new ScenePlacement
+                    {
+                        Controller = cfg, InstanceId = "bomb", Position = Vector3.zero,
+                        AttributeOverrides = new List<AttributeOverride>
+                        {
+                            new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                            new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+                        },
+                    },
+                },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld());
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(loaded.Instance("bomb").GetBaseValue("Health"), Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void Load_StartupAreaEffect_WithGridProvider_FindsItsOwnAnchor()
+        {
+            // A grid provider's index is refreshed when a placement registers, so the query sees it (§17.6).
+            // §18.2 rule 2 / §17.3 rule 8: a placement with a Position is an anchor before any of its startup effects,
+            // the configuration's included, so a configuration startup area effect is made and finds it.
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+
+            var cfg = Config("Bomb", RpgSet());
+            cfg.SetStartupEffects(new List<StartupEffectConfig>
+            {
+                new StartupEffectConfig { Effect = nova, Level = 1 },
+            });
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("Field",
+                new List<ScenePlacement>
+                {
+                    new ScenePlacement
+                    {
+                        Controller = cfg, InstanceId = "bomb", Position = Vector3.zero,
+                        AttributeOverrides = new List<AttributeOverride>
+                        {
+                            new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                            new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+                        },
+                    },
+                },
+                new List<SceneRegionPlacement>(), new List<SceneSpawnPoint>());
+
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld(new GridSpatialProvider()));
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(loaded.Instance("bomb").GetBaseValue("Health"), Is.EqualTo(90f));
         }
 
         [Test]
@@ -150,6 +238,98 @@ namespace Jbltx.Ugas.Tests.Editor
             _spawned.Add(r);
             r.Populate("Fire", RegionShape.Sphere, 5f, new List<string> { "Zone.Hazard.Fire" });
             return r;
+        }
+
+        [Test]
+        public void Load_WithGridProvider_IndexesEachPlacementWithoutRebuildingTheWorld_AndAStartupQuerySeesEarlierOnes()
+        {
+            // Review PR 124, P2: a full rebuild per placement is quadratic. Each anchor is indexed as it registers, so a
+            // later placement's startup area effect still finds the placements created before it (§17.3 rule 8, §17.6).
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(50f), Affiliation = Affiliation.Any });
+            var set = RpgSet();
+            var unit = Config("Unit", set);
+            var bomb = Config("Bomb", set);
+            bomb.SetStartupEffects(new List<StartupEffectConfig> { new StartupEffectConfig { Effect = nova, Level = 1 } });
+            var hp = new List<AttributeOverride>
+            {
+                new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+            };
+            var placements = new List<ScenePlacement>();
+            for (int i = 0; i < 5; i++)
+                placements.Add(new ScenePlacement { Controller = unit, InstanceId = "u" + i, Position = new Vector3(i * 15f, 0, 0), AttributeOverrides = hp });
+            placements.Add(new ScenePlacement { Controller = bomb, InstanceId = "bomb", Position = Vector3.zero, AttributeOverrides = hp });
+            var grid = new GridSpatialProvider();
+
+            var loaded = SceneLoader.Load(Scene(placements), new UgasSpatialWorld(grid));
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(grid.RebuildCount, Is.EqualTo(0), "no whole-index rebuild per placement");
+            for (int i = 0; i < 4; i++) Assert.That(loaded.Instance("u" + i).GetBaseValue("Health"), Is.EqualTo(90f), "u" + i);
+            Assert.That(loaded.Instance("u4").GetBaseValue("Health"), Is.EqualTo(100f), "u4 is out of range");
+            Assert.That(loaded.Instance("bomb").GetBaseValue("Health"), Is.EqualTo(90f));
+        }
+
+        // A non-grid provider that only sees anchors after a Rebuild, like DotsSpatialProvider.
+        private sealed class SnapshotProvider : ISpatialQueryProvider
+        {
+            private readonly List<UgasController> _registered = new List<UgasController>();
+            private readonly SimpleSpatialProvider _index = new SimpleSpatialProvider();
+            public int RebuildCount;
+            public void Register(UgasController gc) { if (!_registered.Contains(gc)) _registered.Add(gc); }
+            public void Unregister(UgasController gc) { _registered.Remove(gc); _index.Unregister(gc); }
+            public void Rebuild() { RebuildCount++; foreach (var gc in _registered) _index.Register(gc); }
+            public float Distance(Vector3 a, Vector3 b) => _index.Distance(a, b);
+            public IReadOnlyList<UgasController> OverlapSphere(Vector3 c, float r, in SpatialFilter f) => _index.OverlapSphere(c, r, f);
+            public IReadOnlyList<UgasController> OverlapCone(Vector3 o, Vector3 d, float r, float a, in SpatialFilter f) => _index.OverlapCone(o, d, r, a, f);
+            public IReadOnlyList<UgasController> Nearest(Vector3 c, int n, in SpatialFilter f) => _index.Nearest(c, n, f);
+        }
+
+        [Test]
+        public void Load_WithNonGridProvider_RebuildsOnlyWhenAStartupQueryNeedsIt_AndTheQuerySeesEarlierPlacements()
+        {
+            // Review PR 124, P2: a non-grid provider was rebuilt once per placement. It is now marked dirty and rebuilt
+            // lazily before a load-time query, so a startup area effect still sees every placement created before it.
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(50f), Affiliation = Affiliation.Any });
+            var set = RpgSet();
+            var unit = Config("Unit", set);
+            var bomb = Config("Bomb", set);
+            bomb.SetStartupEffects(new List<StartupEffectConfig> { new StartupEffectConfig { Effect = nova, Level = 1 } });
+            var hp = new List<AttributeOverride>
+            {
+                new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+            };
+            var placements = new List<ScenePlacement>();
+            for (int i = 0; i < 20; i++)
+                placements.Add(new ScenePlacement { Controller = unit, InstanceId = "u" + i, Position = new Vector3(i * 15f, 0, 0), AttributeOverrides = hp });
+            placements.Add(new ScenePlacement { Controller = bomb, InstanceId = "bomb", Position = Vector3.zero, AttributeOverrides = hp });
+            var provider = new SnapshotProvider();
+
+            var loaded = SceneLoader.Load(Scene(placements), new UgasSpatialWorld(provider));
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(provider.RebuildCount, Is.EqualTo(1), "one rebuild, for the bomb's startup query");
+            for (int i = 0; i < 4; i++) Assert.That(loaded.Instance("u" + i).GetBaseValue("Health"), Is.EqualTo(90f), "u" + i);
+            Assert.That(loaded.Instance("u4").GetBaseValue("Health"), Is.EqualTo(100f), "u4 is out of range");
+            Assert.That(loaded.Instance("bomb").GetBaseValue("Health"), Is.EqualTo(90f));
+            Assert.That(loaded.Instance("u0").SpatialProvider, Is.SameAs(provider), "controllers keep the world's provider");
         }
 
         private SceneDefinition Scene(List<ScenePlacement> placements, List<SceneRegionPlacement> regions = null)

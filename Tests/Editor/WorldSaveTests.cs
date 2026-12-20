@@ -340,6 +340,54 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void ARestoredControllerQueriesTheWorldsProvider()
+        {
+            // As Load does, a world load binds each restored controller to the world's provider, so area applications
+            // that are made before a save are still made after it is loaded.
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world);
+            var nova = New<GameplayEffectDefinition>();
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-1f) } },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+            Assert.That(scene.Instance("a").ApplyEffectInArea(nova).Made, Is.True);
+
+            var next = Load(scene.CaptureWorld(), scene, clock);
+
+            Assert.That(next.Instance("a").SpatialProvider, Is.SameAs(world.Provider));
+            Assert.That(next.Instance("a").ApplyEffectInArea(nova).Made, Is.True);
+        }
+
+        [Test]
+        public void AWorldLoadedHandlerFindsTheRestoredAnchorsOfAGridProvider()
+        {
+            // Review PR 124: a grid index is refreshed once the restored anchors are registered, before WorldLoaded, so
+            // an area application made there finds them and not the destroyed pre-load controllers (§17.6).
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld(new GridSpatialProvider());
+            var scene = Setup(clock, world);
+            var nova = New<GameplayEffectDefinition>();
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-1f) } },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(3f), Affiliation = Affiliation.Any });
+            Assert.That(scene.Instance("a").ApplyEffectInArea(nova).Targets.Count, Is.EqualTo(1));
+            var save = scene.CaptureWorld();
+            AreaApplicationResult? seen = null;
+            UgasController restored = null;
+            clock.WorldLoaded += s => { restored = s.Instance("a"); seen = restored.ApplyEffectInArea(nova); };
+
+            Load(save, scene, clock);
+
+            Assert.That(seen.HasValue, Is.True);
+            Assert.That(seen.Value.Made, Is.True);
+            Assert.That(seen.Value.Targets.Count, Is.EqualTo(1));
+            Assert.That(seen.Value.Targets[0].Target, Is.SameAs(restored));
+        }
+
+        [Test]
         public void AnAnchoredSpawnedInstanceIsInTheSpatialWorld()
         {
             var clock = new UgasWorld();

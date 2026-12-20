@@ -401,6 +401,8 @@ namespace Jbltx.Ugas.Scene
                 var gc = created[i];
                 var placement = plan[i].Placement;
                 next.AddInstance(entry.InstanceId, gc, placement, placement == null ? entry.Controller : null, entry.Position.HasValue);
+                // As Load does: a restored controller queries the world's provider unless the host bound another.
+                if (world != null && gc.SpatialProvider == null) gc.SpatialProvider = world.Provider;
                 // Rule 9: the anchor of the entry, and none without a Position, placement or not.
                 if (entry.Position.HasValue) Committed(() => world?.Register(gc));
                 if (placement != null && placement.HasPlayerIndex)
@@ -419,6 +421,9 @@ namespace Jbltx.Ugas.Scene
 
             // Rule 7: each local player controls the placement its PlayerIndex names, a change of GC for every player.
             Committed(next.ApplyPlayers);
+            // §17.6: refresh the index once every restored anchor is registered, so a grid provider's queries (a
+            // WorldLoaded handler's area application) see them and not the destroyed ones. This evaluates no region.
+            Committed(() => world?.Provider.Rebuild());
             Committed(() => clock.RaiseWorldLoaded(next));
             return next;
         }

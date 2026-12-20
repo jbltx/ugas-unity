@@ -271,7 +271,14 @@ namespace Jbltx.Ugas.Runtime
         private void QueueCue(string tag, CueNotifyType type, int handle)
         {
             Action n = null;
-            n = () => { _heldCues.Remove(n); OnCue?.Invoke(tag, type, handle); };
+            // In flight from the moment it starts, on every delivery path: a nested cue of its tag waits behind it.
+            n = () =>
+            {
+                _heldCues.Remove(n);
+                _deliveringCues.Add(tag);
+                try { OnCue?.Invoke(tag, type, handle); }
+                finally { _deliveringCues.RemoveAt(_deliveringCues.Count - 1); }
+            };
             if (_batchDepth > 0 || _flushing || HasHeldCue(tag))
             {
                 MoveQueuedCuesToBuffer();
@@ -313,7 +320,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 while (_cueQueue.Count > 0)
                 {
-                    var n = _cueQueue[0].n;
+                    var (n, tag) = _cueQueue[0];
                     _cueQueue.RemoveAt(0);
                     try { n(); }
                     catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
@@ -378,6 +385,10 @@ namespace Jbltx.Ugas.Runtime
         public bool OperationInProgress => World.OperationInProgress;
 
         // This system's own share of OperationInProgress: an operation of its own is open or flushing.
+        // Whether a record is still the live instance it was when it carried `serial` (records are pooled and reused).
+        internal bool IsLive(ActiveGameplayEffect a, long serial) =>
+            a != null && a.Serial == serial && (_active.Contains(a) || _pending.Contains(a));
+
         internal bool OwnOperationOpen => _opDepth > 0;
         internal bool Flushing => _flushing;
 
@@ -427,6 +438,82 @@ namespace Jbltx.Ugas.Runtime
                 _keptCues.Clear();
                 _flushing = false;
             }
+        }
+
+        // §17.3 rule 6: every notification this system holds before one target's application of an area application
+        // begins (effect events, settled notifications, queued cues). They belong to an outer operation that may not
+        // be finished (an Add cue callback runs before its application completes), so they stay held.
+        internal void SnapshotHeld(HashSet<Action> into)
+        {
+            for (int i = 0; i < _eventBuffer.Count; i++) into.Add(_eventBuffer[i]);
+            foreach (var n in _settleBuffer) into.Add(n);
+            for (int i = 0; i < _cueQueue.Count; i++) into.Add(_cueQueue[i].n);
+        }
+
+        // The tags of the cues being delivered right now, nested in order (§12.4): a later cue of one of them waits behind it.
+        private readonly List<string> _deliveringCues = new List<string>();
+
+        // §12.4: a loop notification held before the mark with this tag; a later one of the same tag cannot overtake it.
+        private bool HeldBefore(string tag, HashSet<Action> before)
+        {
+            if (_deliveringCues.Contains(tag)) return true;
+            for (int i = 0; i < _eventBuffer.Count; i++)
+                if (before.Contains(_eventBuffer[i]) && _heldCues.TryGetValue(_eventBuffer[i], out var t) && t == tag) return true;
+            for (int i = 0; i < _cueQueue.Count; i++)
+                if (before.Contains(_cueQueue[i].n) && _cueQueue[i].tag == tag) return true;
+            return false;
+        }
+
+        // §17.3 rule 6: runs one notification one target's application held since the mark (`before`), so it is told
+        // of its application before the next target's begins, even while an outer operation (a world instant, a task,
+        // an effect-event flush, a cue drain) stays open. False when none is left. Settled notifications first, then
+        // effect events, then queued cues, each in its own order; a loop notification whose tag has one held before the
+        // mark stays held with everything behind it (§12.4). An area application is refused while any commit is in
+        // progress (§8.8.3), so what it held cannot be rolled back; the check only keeps that true if one were open.
+        internal bool DispatchOneHeldSince(HashSet<Action> before, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            if (World != null && World.AnyCommitting()) return false;
+            foreach (var n in _settleBuffer)
+            {
+                if (before.Contains(n)) continue;
+                var all = _settleBuffer.ToArray();
+                _settleBuffer.Clear();
+                for (int i = 0; i < all.Length; i++) if (all[i] != n) _settleBuffer.Enqueue(all[i]);
+                Run(n, ref first);
+                return true;
+            }
+            for (int i = 0; i < _eventBuffer.Count; i++)
+            {
+                var n = _eventBuffer[i];
+                if (before.Contains(n)) continue;
+                if (_heldCues.TryGetValue(n, out var tag) && HeldBefore(tag, before)) break;
+                _eventBuffer.RemoveAt(i);
+                _keptCues.Remove(n);
+                // As in a flush: loop notifications its subscribers raise queue behind it.
+                bool wasFlushing = _flushing;
+                _flushing = true;
+                try { Run(n, ref first); }
+                finally { _flushing = wasFlushing; _heldCues.Remove(n); }
+                return true;
+            }
+            // A removal tearing an instance down keeps its queued cues until its tags and grants are released.
+            if (_cueHold > 0) return false;
+            for (int i = 0; i < _cueQueue.Count; i++)
+            {
+                var (n, tag) = _cueQueue[i];
+                if (before.Contains(n)) continue;
+                if (HeldBefore(tag, before)) break;
+                _cueQueue.RemoveAt(i);
+                Run(n, ref first);
+                return true;
+            }
+            return false;
+        }
+
+        private static void Run(Action n, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            try { n(); }
+            catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
         }
 
         // A caller-level transaction (the §8.4 commit): events raised inside it are held until it ends.

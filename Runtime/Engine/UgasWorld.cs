@@ -239,7 +239,7 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // Checked before building a deferral delegate, so the common (not committing) path allocates nothing.
-        private bool AnyCommitting()
+        internal bool AnyCommitting()
         {
             for (int i = 0; i < _members.Count; i++)
             {

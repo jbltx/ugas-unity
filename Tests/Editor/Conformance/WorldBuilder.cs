@@ -457,6 +457,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Team = p.TryGetValue("Team", out var team) ? (string)team : null,
                     StartupTags = Strings(p, "StartupTags"),
                 };
+                // Rotation is a quaternion [x, y, z, w] (§17.1); the placement stores it as Euler angles.
+                if (p.TryGetValue("Rotation", out var rot) && rot is List<object> q)
+                    placement.EulerRotation = new Quaternion((float)Scenario.Num(q[0]), (float)Scenario.Num(q[1]),
+                        (float)Scenario.Num(q[2]), (float)Scenario.Num(q[3])).eulerAngles;
                 // Each entry is {EffectClass, Level?} (§18.2), applied at its Level (1 when absent).
                 if (p.TryGetValue("StartupEffects", out var startupEffects))
                     foreach (var o2 in (List<object>)startupEffects)
