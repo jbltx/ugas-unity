@@ -468,6 +468,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         {
                             int first = actor.Events.Count;
                             var source = entry.Source != null ? Of(entry.Source).Gc : null;
+                            var applied = Effect(world, s, entry.Apply);
+                            if (applied.HasArea || entry.Origin != null)
+                            {
+                                // An area application (§17.3): ApplyGameplayEffectInArea (§4.5) gives each target's
+                                // handle; each target's outcome is the first apply-class event its application raised.
+                                var starts = new Dictionary<Live, int>();
+                                foreach (var l in live) starts[l] = l.Events.Count;
+                                Vector3? origin = entry.Origin == null ? (Vector3?)null : new Vector3((float)Scenario.Num(entry.Origin[0]),
+                                    (float)Scenario.Num(entry.Origin[1]), (float)Scenario.Num(entry.Origin[2]));
+                                var result = actor.Gc.ApplyEffectInArea(applied, entry.Level, source, origin);
+                                appliedTo[entry.Index] = actor.Gc;
+                                RecordArea(s, observations, entry, result, live, starts);
+                                Observe(s, observations, x => Is(x, "after", entry.Id), Observed);
+                                continue;
+                            }
                             var instance = source != null
                                 ? actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level, source)
                                 : actor.Gc.ApplyEffect(Effect(world, s, entry.Apply), entry.Level);
@@ -824,6 +839,41 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var x = s.Expect[i];
                 if ((string)x["check"] == "application" && (string)x["id"] == entry.Id)
                     observations[i] = new Dictionary<string, object> { ["outcome"] = outcome };
+            }
+        }
+
+        // An area application's outcome: `made` with its targets in order, or `rejected` when it was not made.
+        private static void RecordArea(Scenario s, object[] observations, TimelineEntry entry, AreaApplicationResult result,
+            List<Live> live, Dictionary<Live, int> starts)
+        {
+            if (entry.Id == null) return;
+            var targets = new List<object>();
+            foreach (var (gc, _) in result.Targets)
+            {
+                var l = live.Find(x => x.Gc == gc);
+                string outcome = null;
+                if (l != null)
+                    for (int i = starts.TryGetValue(l, out var from) ? from : 0; i < l.Events.Count && outcome == null; i++)
+                    {
+                        if (l.Events[i].EffectName != entry.Apply) continue;
+                        switch (l.Events[i].Kind)
+                        {
+                            case EffectEventKind.Applied: outcome = "applied"; break;
+                            case EffectEventKind.Merged: outcome = "merged"; break;
+                            case EffectEventKind.Queued: outcome = "queued"; break;
+                            case EffectEventKind.Rejected: outcome = "rejected"; break;
+                            case EffectEventKind.Refreshed: outcome = "refreshed"; break;
+                        }
+                    }
+                targets.Add(new Dictionary<string, object> { ["controller"] = l?.Id, ["outcome"] = outcome });
+            }
+            for (int i = 0; i < s.Expect.Count; i++)
+            {
+                var x = s.Expect[i];
+                if ((string)x["check"] == "application" && (string)x["id"] == entry.Id)
+                    observations[i] = result.Made
+                        ? new Dictionary<string, object> { ["outcome"] = "made", ["targets"] = targets }
+                        : new Dictionary<string, object> { ["outcome"] = "rejected" };
             }
         }
 

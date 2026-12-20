@@ -217,11 +217,14 @@ namespace Jbltx.Ugas.Scene
                     var tags = p.StartupTags;
                     for (int t = 0; t < tags.Count; t++) gc.GrantTag(tags[t]);
 
+                    // §18.2 rule 2: only a placement with a Position is a spatial anchor. It is one before its startup
+                    // effects, so a startup area effect has its origin and finds it with the instances created
+                    // before it (§17.3 rule 8).
+                    if (p.HasPosition) world.Register(gc);
+                    if (gc.SpatialProvider == null) gc.SpatialProvider = world.Provider;
+
                     var effects = p.StartupEffects;
                     for (int e = 0; e < effects.Count; e++) gc.ApplyEffect(effects[e], p.StartupEffectLevel(e));
-
-                    // §18.2 rule 2: only a placement with a Position is a spatial anchor.
-                    if (p.HasPosition) world.Register(gc);
                     if (p.HasPlayerIndex) loaded.AddPlayer(p.PlayerIndex, gc);
                 }
 
@@ -286,7 +289,11 @@ namespace Jbltx.Ugas.Scene
                     error = $"region {i} has the zero quaternion as its Orientation (§17.4).";
                 else
                     for (int e = 0; e < r.AppliedEffects.Count; e++)
+                    {
                         if (r.AppliedEffects[e] == null) { error = $"region {i} AppliedEffects entry {e} names no available effect (§17.4)."; break; }
+                        // §17.3 rule 8: a region applies with no instigator, and an area application needs one.
+                        if (r.AppliedEffects[e].HasArea) { error = $"region {i} AppliedEffects entry {e} names '{r.AppliedEffects[e].EffectName}', which declares an Area; a region cannot make an area application (§17.3)."; break; }
+                    }
             }
             // §18.5: a save names a region by its Name, so the regions of one scene have distinct Names.
             var regionNames = new Dictionary<string, int>();

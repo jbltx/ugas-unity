@@ -54,6 +54,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 case "application":
                 case "activation":
                     Exact(x["outcome"], o, "outcome", where, failures);
+                    // An area application's targets, in order, each with its outcome (§17.3).
+                    if (x.TryGetValue("targets", out var targets)
+                        && MiniJson.Write(targets) != MiniJson.Write(o.TryGetValue("targets", out var gotTargets) ? gotTargets : null))
+                        failures.Add($"{where} targets: expected {MiniJson.Write(targets)}, got {MiniJson.Write(o.TryGetValue("targets", out var g2) ? g2 : null)}");
                     break;
                 case "active":
                     Exact(x["active"], o, "active", where, failures);

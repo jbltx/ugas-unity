@@ -130,6 +130,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     Controller = e.TryGetValue("controller", out var ct) ? (string)ct : null,
                     Move = e.TryGetValue("move", out var mv) ? (string)mv : null,
                     To = e.TryGetValue("to", out var to) ? (List<object>)to : null,
+                    Origin = e.TryGetValue("origin", out var origin) ? (List<object>)origin : null,
                     Evaluate = e.TryGetValue("evaluate", out var ev) ? (string)ev : null,
                     Save = e.TryGetValue("save", out var sv) ? (string)sv : null,
                     Restore = e.TryGetValue("restore", out var rs) ? (string)rs : null,
@@ -184,6 +185,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         /// <summary>Scene part: the controller a `move` entry sets the anchor of, and where (`to`).</summary>
         public string Move;
         public List<object> To;
+        /// <summary>With `apply`: the WorldOrigin the application supplies (§9.9, §17.3), or null.</summary>
+        public List<object> Origin;
         /// <summary>Scene part: `evaluate: "regions"`, one §17.4 evaluation.</summary>
         public string Evaluate;
 

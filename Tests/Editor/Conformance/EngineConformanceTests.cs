@@ -48,20 +48,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E97-a-cycle-across-two-controllers-refuses-the-world-load"] = "the runtime's load checks no dependency cycle across records (§9.4.2, §14.4.1): the world save is loaded",
 
             // Area applications, scene unload (draft.25)
-            ["E102-an-area-application-is-made-target-by-target"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E103-an-area-application-with-no-target-is-made"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E104-each-target-is-hit-in-the-name-of-the-instigator"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E105-each-application-is-whole-before-the-next"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E106-the-origin-is-the-controller-the-effect-is-applied-to"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E107-no-anchor-no-area"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E108-a-radius-read-from-the-target-reads-the-controller-applied-to"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E109-a-startup-area-effect-sees-who-exists-then"] = "the runtime has no area application (§17.3): a startup effect with an `Area` is applied to its own controller only",
-            ["E111-a-region-that-applies-an-area-effect-refuses-the-scene"] = "the runtime does not refuse a region whose `AppliedEffects` names an effect with an `Area` (§17.3, authoring error since draft.25): the scene loads",
-            ["E112-a-cone-points-where-the-instigator-faces"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
-            ["E113-a-task-that-applies-an-area-effect-makes-one-area-application-per-controller"] = "the runtime has no area application (§17.3): a task's effect with an `Area` is applied once per selected controller, to it alone",
-            ["E114-an-area-application-draws-one-seed-for-each-target-it-applies-to"] = "the runtime has no area application (§17.3) and no per-controller streams (§9.5 rule 4): seeds are not drawn per target",
-            ["E115-an-activation-s-area-application-draws-its-seeds-in-target-order"] = "the runtime has no area application (§17.3) and no per-activation streams (§9.5 rule 4): seeds are not drawn per target in order",
-            ["E116-the-controller-applied-to-is-not-tested"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
+            ["E114-an-area-application-draws-one-seed-for-each-target-it-applies-to"] = "the runtime has no per-controller streams (§9.5 rule 4): an area application does not draw one seed from each target's stream",
+            ["E115-an-activation-s-area-application-draws-its-seeds-in-target-order"] = "the runtime has no per-activation streams (§9.5 rule 4): an area application does not draw its seeds in target order",
             ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
         };
 

@@ -1425,6 +1425,24 @@ namespace Jbltx.Ugas.Runtime
         {
             instance = 0;
             EnsureInitialized();
+            // §17.3: every application of an effect with an Area is an area application made to this GC. It has no
+            // instance of its own (§4.5). A region applies nothing with an Area: such a region refuses its scene.
+            if (effect != null && effect.HasArea && regionApplied == null)
+            {
+                MakeAreaApplication(effect, level, source, setByCaller, context, null);
+                return null;
+            }
+            return ApplyToOne(effect, level, source, setByCaller, out instance, regionApplied, context);
+        }
+
+        // One application to this GC alone (§9.1): what ApplyEffect makes for an effect with no Area, and what an area
+        // application makes for each of its targets, without reading Area again (§17.3 rule 6).
+        private ActiveGameplayEffect ApplyToOne(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+            System.Collections.Generic.IReadOnlyDictionary<string, float> setByCaller, out long instance, List<long> regionApplied,
+            GameplayEffectsSystem.ApplyContext context)
+        {
+            instance = 0;
+            EnsureInitialized();
             if (!MeetsApplicationRequirements(effect)) // §9.1 ApplicationRequiredTags / ApplicationBlockedTags gate
             {
                 _effects.NotifyRejected(effect);
@@ -1486,9 +1504,7 @@ namespace Jbltx.Ugas.Runtime
                         // (§17.3 rule 1). It supplies no WorldOrigin, so the origin is this controller's anchor, and it is
                         // not made when this controller has none (§17.3 "Origin and direction").
                         if (none || !HasAnchor) continue;
-                        var instigator = source as UgasController ?? this;
-                        var provider = instigator.SpatialProvider ?? SpatialProvider;
-                        if (provider != null) instigator.ApplyAreaEffect(effect, transform.position, provider, level, setByCaller, context);
+                        MakeAreaApplication(effect, level, source, setByCaller, context, null, notifyNotMade: false);
                         continue;
                     }
                     ApplyEffect(effect, level, none ? null : source, setByCaller, out _, null, context);
@@ -1593,12 +1609,75 @@ namespace Jbltx.Ugas.Runtime
             EnsureInitialized();
             if (effect == null || provider == null || !effect.HasArea)
                 return Array.Empty<UgasController>();
+            // Made to this controller, by it, about the given point.
+            var made = RunAreaApplication(this, effect, level, setByCaller, context, origin, provider);
+            if (made == null) return Array.Empty<UgasController>();
+            var targets = new List<UgasController>(made.Count);
+            for (int i = 0; i < made.Count; i++) targets.Add(made[i].Item1);
+            return targets;
+        }
 
+        /// <summary>
+        /// SPEC §4.5 <c>ApplyGameplayEffectInArea</c>: makes the area application of <paramref name="effect"/> to this GC,
+        /// in the name of <paramref name="source"/> (this GC when null), and returns its result (§17.3). The origin is
+        /// <paramref name="worldOrigin"/> when supplied, else this GC's anchor; with neither it is not made. For an effect
+        /// with no <c>Area</c> it makes one ordinary application to this GC: made, with this GC as its one target.
+        /// </summary>
+        /// <remarks><see cref="ApplyEffect(GameplayEffectDefinition, int)"/> makes the same area application for an effect
+        /// with an <c>Area</c>, and returns null for it, made or not.</remarks>
+        public AreaApplicationResult ApplyEffectInArea(GameplayEffectDefinition effect, int level = 1, IUgasRuntime source = null,
+            Vector3? worldOrigin = null, IReadOnlyDictionary<string, float> setByCaller = null)
+        {
+            EnsureInitialized();
+            if (effect == null) return AreaApplicationResult.NotMade;
+            if (!effect.HasArea)
+            {
+                var one = ApplyEffect(effect, level, source, setByCaller);
+                return new AreaApplicationResult(true, new[] { (this, one) });
+            }
+            return MakeAreaApplication(effect, level, source, setByCaller, default, worldOrigin);
+        }
+
+        // §17.3: the area application of an effect with an Area made to this GC. Rules 1 to 3 decide whether it is made:
+        // an instigator (the source, or this GC when none is named; none for an application with no instigator), both
+        // existing and on one clock, an origin (the supplied one, else this GC's anchor; never the instigator's otherwise),
+        // the instigator's anchor for a Cone, then a radius greater than zero, read last. One that is not made changes
+        // nothing; this GC is told Rejected, as an application to it that failed.
+        internal AreaApplicationResult MakeAreaApplication(GameplayEffectDefinition effect, int level, IUgasRuntime source,
+            IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context, Vector3? worldOrigin,
+            bool notifyNotMade = true)
+        {
+            var instigator = context.NoInstigator ? null : source == null ? this : source as UgasController;
+            List<(UgasController, ActiveGameplayEffect)> made = null;
+            if (instigator != null && Exists && !_effects.Departed && instigator.Exists && instigator.World == World
+                && (worldOrigin.HasValue || HasAnchor))
+            {
+                var provider = instigator.SpatialProvider ?? SpatialProvider;
+                if (provider != null)
+                    made = RunAreaApplication(instigator, effect, level, setByCaller, context,
+                        worldOrigin ?? transform.position, provider);
+            }
+            if (made == null)
+            {
+                if (notifyNotMade && Exists && !_effects.Departed) _effects.NotifyRejected(effect);
+                return AreaApplicationResult.NotMade;
+            }
+            return new AreaApplicationResult(true, made);
+        }
+
+        // The query and the applications of an area application made to this GC by `instigator` about `origin`; null when
+        // it is not made for its Cone or its radius (§17.3 rules 1 to 6). The radius is read by this GC: `Source: Target`
+        // reads it, `Source: Source` the instigator. Affiliation is relative to the instigator (ExcludeSelf by default).
+        private List<(UgasController, ActiveGameplayEffect)> RunAreaApplication(UgasController instigator, GameplayEffectDefinition effect,
+            int level, IReadOnlyDictionary<string, float> setByCaller, GameplayEffectsSystem.ApplyContext context, Vector3 origin,
+            ISpatialQueryProvider provider)
+        {
             var area = effect.Area;
+            if (area.Shape == AreaShape.Cone && !instigator.HasAnchor) return null;   // §17.3: a cone needs a facing
             // §9.4.2: a radius naming a curve this controller cannot resolve fails the application.
-            if (!CanResolveCurve(area.Radius)) return Array.Empty<UgasController>();
-            if (!HasAnchor && area.Shape == AreaShape.Cone) return Array.Empty<UgasController>();   // §17.3: no facing
-            float radius = ResolveMagnitude(area.Radius, level, null, setByCaller);
+            if (!CanResolveCurve(area.Radius)) return null;
+            float radius = ResolveMagnitude(area.Radius, level, instigator, setByCaller);
+            if (float.IsNaN(radius) || float.IsInfinity(radius) || radius <= 0f) return null;
             var filter = new SpatialFilter
             {
                 // Matched by name against each candidate's own registry (§7) — sound across registries; see SpatialFilter.
@@ -1607,19 +1686,27 @@ namespace Jbltx.Ugas.Runtime
                 MaxResults = area.MaxTargets,
                 // §17.3: Affiliation relative to the instigator, ExcludeSelf by default (the enum's zero value).
                 Affiliation = area.Affiliation,
-                Querier = this,
+                Querier = instigator,
             };
 
             var hits = area.Shape == AreaShape.Cone
-                ? provider.OverlapCone(origin, transform.forward, radius, area.HalfAngleDeg, filter)
+                ? provider.OverlapCone(origin, instigator.transform.forward, radius, area.HalfAngleDeg, filter)
                 : provider.OverlapSphere(origin, radius, filter);
-            // §17.3 rule 1: snapshot the set before applying — the provider reuses its result buffer,
-            // and applying effects must not observe a set mutated mid-iteration. This controller is the
-            // source, so Source-scaled magnitudes (e.g. damage from the caster's WeaponDamage) resolve
-            // against it, not the target (§9.4.2).
+            // §17.3 rule 2: snapshot the set before applying — the provider reuses its result buffer, and applying
+            // effects must not observe a set mutated mid-iteration.
             var targets = new List<UgasController>(hits);
-            for (int i = 0; i < targets.Count; i++) targets[i].ApplyEffect(effect, level, this, setByCaller, out _, null, context);
-            return targets;
+            var made = new List<(UgasController, ActiveGameplayEffect)>(targets.Count);
+            // Rule 6: one application per target, in order, each whole before the next, in the instigator's name.
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var t = targets[i];
+                ActiveGameplayEffect one = null;
+                if (t.Exists) t.EnsureInitialized();
+                if (t.Exists && !t._effects.Departed)
+                    one = t.ApplyToOne(effect, level, instigator, setByCaller, out _, null, context);
+                made.Add((t, one));
+            }
+            return made;
         }
 
         // ---- Spatial binding + effect registry (for ability tasks, §10/§17) ----

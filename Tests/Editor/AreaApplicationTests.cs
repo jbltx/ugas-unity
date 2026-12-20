@@ -1,0 +1,149 @@
+using System.Collections.Generic;
+using System.Linq;
+using Jbltx.Ugas.Definitions;
+using Jbltx.Ugas.Editor;
+using Jbltx.Ugas.Kernel;
+using Jbltx.Ugas.Runtime;
+using Jbltx.Ugas.Spatial;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Jbltx.Ugas.Tests.Editor
+{
+    /// <summary>
+    /// SPEC §17.3 / §4.5: every application of an effect with an <c>Area</c> is an area application made to the GC it is
+    /// applied to. Its origin is that GC's anchor (or a supplied WorldOrigin), its affiliation is relative to the
+    /// instigator, and the GC applied to is a target only when the query returns it.
+    /// </summary>
+    [TestFixture]
+    public class AreaApplicationTests
+    {
+        private readonly List<Object> _spawned = new List<Object>();
+        // An area application is made only when its instigator and the GC it is made to share a clock (§9.1, §17.3).
+        private UgasWorld _world;
+
+        [SetUp]
+        public void SetUp() => _world = new UgasWorld();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _spawned) if (o != null) Object.DestroyImmediate(o);
+            _spawned.Clear();
+        }
+
+        private AttributeSetDefinition RpgSet()
+        {
+            var so = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(so);
+            SpecEntityMapper.PopulateAttributeSet(so,
+                (Jbltx.Ugas.Editor.Yaml.YamlMapping)Jbltx.Ugas.Editor.Yaml.YamlParser.Parse(SpecData.Read("rpg_attribute_set.yaml.txt")));
+            return so;
+        }
+
+        private UgasController Combatant(string name, Vector3 pos, ISpatialQueryProvider provider, bool anchored = true)
+        {
+            var go = new GameObject(name);
+            _spawned.Add(go);
+            go.transform.position = pos;
+            var gc = go.AddComponent<UgasController>();
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(RpgSet()));
+            gc.FindAttribute("MaxHealth").BaseValue = 100f;
+            gc.FindAttribute("Health").BaseValue = 100f;
+            gc.RecalculateAttributes();
+            _world.Add(gc);
+            gc.SpatialProvider = provider;
+            // HasAnchor is set by the scene loader; a test sets it as a non-spatial placement would have it (§17.1).
+            typeof(UgasController).GetProperty(nameof(UgasController.HasAnchor)).SetValue(gc, anchored);
+            if (anchored) provider.Register(gc);
+            return gc;
+        }
+
+        private GameplayEffectDefinition Blast(float radius, Affiliation affiliation = Affiliation.ExcludeSelf)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("Blast", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            e.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(radius), Affiliation = affiliation });
+            return e;
+        }
+
+        private static float Health(UgasController gc) => gc.GetBaseValue("Health");
+
+        [Test]
+        public void ApplyEffect_WithArea_QueriesAroundTheControllerAppliedTo()
+        {
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var a = Combatant("a", new Vector3(10, 0, 0), provider);
+            var b = Combatant("b", new Vector3(12, 0, 0), provider);
+            var c = Combatant("c", new Vector3(3, 0, 0), provider);
+
+            var returned = a.ApplyEffect(Blast(4f), 1, caster);
+
+            Assert.That(returned, Is.Null, "an area application has no instance of its own");
+            Assert.That(Health(a), Is.EqualTo(90f));
+            Assert.That(Health(b), Is.EqualTo(90f));
+            Assert.That(Health(c), Is.EqualTo(100f), "the instigator's anchor is not the origin");
+            Assert.That(Health(caster), Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void ApplyEffectInArea_SuppliedOrigin_NeedsNoAnchor_AndReportsTargetsInOrder()
+        {
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var ghost = Combatant("ghost", Vector3.zero, provider, anchored: false);
+            var near = Combatant("near", new Vector3(2, 0, 0), provider);
+            var far = Combatant("far", new Vector3(5, 0, 0), provider);
+
+            var lost = ghost.ApplyEffectInArea(Blast(4f), 1, caster);
+            Assert.That(lost.Made, Is.False, "no anchor and no WorldOrigin: not made");
+            Assert.That(Health(near), Is.EqualTo(100f));
+
+            var placed = ghost.ApplyEffectInArea(Blast(4f), 1, caster, new Vector3(3, 0, 0));
+            Assert.That(placed.Made, Is.True);
+            Assert.That(placed.Targets.Select(t => t.Target.name), Is.EqualTo(new[] { "near", "far" }));
+            Assert.That(Health(near), Is.EqualTo(90f));
+            Assert.That(Health(far), Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void ApplyEffectInArea_NoTarget_IsMade_ZeroRadius_IsNot()
+        {
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+
+            var empty = caster.ApplyEffectInArea(Blast(4f), 1, caster);
+            Assert.That(empty.Made, Is.True);
+            Assert.That(empty.Targets, Is.Empty);
+
+            Assert.That(caster.ApplyEffectInArea(Blast(0f), 1, caster).Made, Is.False);
+        }
+
+        [Test]
+        public void ApplyEffect_WithArea_DoesNotTestTheControllerAppliedTo()
+        {
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var totem = Combatant("totem", new Vector3(10, 0, 0), provider);
+            var r1 = Combatant("r1", new Vector3(12, 0, 0), provider);
+            var blast = Blast(4f);
+            blast.SetApplicationBlockedTags(new List<string> { "State.Shielded" });
+            totem.GrantTag("State.Shielded");
+
+            var result = totem.ApplyEffectInArea(blast, 1, caster);
+
+            Assert.That(result.Made, Is.True);
+            Assert.That(result.Targets.Select(t => t.Target), Is.EqualTo(new[] { totem, r1 }),
+                "ExcludeSelf is relative to the instigator, so totem is a candidate");
+            Assert.That(Health(totem), Is.EqualTo(100f), "totem refused its own application");
+            Assert.That(Health(r1), Is.EqualTo(90f));
+        }
+    }
+}
