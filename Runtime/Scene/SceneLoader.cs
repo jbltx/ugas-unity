@@ -287,6 +287,17 @@ namespace Jbltx.Ugas.Scene
                     for (int e = 0; e < r.AppliedEffects.Count; e++)
                         if (r.AppliedEffects[e] == null) { error = $"region {i} AppliedEffects entry {e} names no available effect (§17.4)."; break; }
             }
+            // §18.5: a save names a region by its Name, so the regions of one scene have distinct Names.
+            var regionNames = new Dictionary<string, int>();
+            for (int i = 0; i < regions.Count && error == null; i++)
+            {
+                var r = regions[i]?.Region;
+                if (r == null) continue;
+                string name = string.IsNullOrEmpty(r.RegionName) ? r.name : r.RegionName;
+                if (regionNames.TryGetValue(name, out var first))
+                    error = $"regions {first} and {i} both use Name '{name}'; the regions of a scene have distinct Names (§17.4, §18.5).";
+                else regionNames.Add(name, i);
+            }
             if (error == null) return;
             Debug.LogError($"UGAS: scene '{scene.name}' is invalid: {error}");
             throw new UgasException(error);

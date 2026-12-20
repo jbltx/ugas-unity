@@ -81,7 +81,33 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         failures.Add($"{where} events: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
                     break;
                 }
+                case "cues":
+                case "active_cues":
+                {
+                    // Cue notifications {at, cue, type, effect} and GetActiveCues entries {cue, effect, level}, exactly
+                    // and in order (times within the tolerance).
+                    string key = (string)x["check"] == "cues" ? "sequence" : "cues";
+                    var expected = (List<object>)x[key];
+                    var got = o.TryGetValue(key, out var g) ? g as List<object> : null;
+                    if (got == null || !RecordsEqual(expected, got))
+                        failures.Add($"{where} {x["check"]}: expected {MiniJson.Write(expected)}, got {MiniJson.Write(got)}");
+                    break;
+                }
             }
+        }
+
+        private static bool RecordsEqual(List<object> expected, List<object> got)
+        {
+            if (expected.Count != got.Count) return false;
+            for (int i = 0; i < expected.Count; i++)
+            {
+                var e = (Dictionary<string, object>)expected[i];
+                var g = (Dictionary<string, object>)got[i];
+                if (e.Count != g.Count) return false;
+                foreach (var kv in e)
+                    if (!g.TryGetValue(kv.Key, out var v) || !NumberEquals(kv.Value, v, kv.Key == "at" ? Tolerance : 0)) return false;
+            }
+            return true;
         }
 
         private static bool GrantsEqual(List<object> expected, List<object> got)

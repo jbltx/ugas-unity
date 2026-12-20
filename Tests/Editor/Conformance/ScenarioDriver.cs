@@ -39,6 +39,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             // Per event, what to add to its DueTime to read it on scenario time: after a world load the world's clock
             // reads the save's Time at the scenario time of the load (core README "World saves").
             public readonly List<double> Offsets = new List<double>();
+            // The cue notifications (§12.4) of the controller, in the order sent, each {at, cue, type, effect}.
+            public readonly List<Dictionary<string, object>> Cues = new List<Dictionary<string, object>>();
+            // The effect an Add named, by handle, for its Remove (the record is gone by then).
+            private readonly Dictionary<int, string> _cueEffects = new Dictionary<int, string>();
+            private string _lastExecuted;
 
             // Records the events of `gc` while it is the GC this id names: a world load replaces it (§14.6).
             public void Observe(UgasController gc, Func<double> offset)
@@ -49,6 +54,25 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     if (Gc != gc) return;
                     Events.Add(e);
                     Offsets.Add(offset());
+                };
+                // An Execute notification follows the execution that sent it (handle -1): name it by that execution.
+                gc.Effects.OnEffectExecuted += (effect, level) => { if (Gc == gc) _lastExecuted = effect != null ? effect.EffectName : null; };
+                gc.Effects.OnCue += (tag, type, handle) =>
+                {
+                    if (Gc != gc) return;
+                    string effect;
+                    if (type == Jbltx.Ugas.Cues.CueNotifyType.Execute) effect = _lastExecuted;
+                    else if (!_cueEffects.TryGetValue(handle, out effect) || type == Jbltx.Ugas.Cues.CueNotifyType.Add)
+                    {
+                        effect = null;
+                        foreach (var a in gc.Effects.ActiveEffects)
+                            if (a.Handle == handle) { effect = a.Definition.EffectName; break; }
+                        if (effect != null) _cueEffects[handle] = effect;
+                    }
+                    Cues.Add(new Dictionary<string, object>
+                    {
+                        ["at"] = gc.Effects.Now + offset(), ["cue"] = tag, ["type"] = type.ToString(), ["effect"] = effect,
+                    });
                 };
             }
 
@@ -422,8 +446,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         switch ((string)x["check"])
                         {
                             case "affordable":
-                                observations[i] = new Dictionary<string, object> { ["affordable"] = gc.CanAfford(Effect(world, s, (string)x["cost"])) };
+                                int costLevel = x.TryGetValue("level", out var lv) ? (int)Scenario.Num(lv) : 1;
+                                observations[i] = new Dictionary<string, object> { ["affordable"] = gc.CanAfford(Effect(world, s, (string)x["cost"]), costLevel) };
                                 break;
+
                             case "active":
                                 var ability = gc.GetAbility((string)x["ability"]);
                                 observations[i] = new Dictionary<string, object> { ["active"] = ability != null && ability.State == AbilityState.Active };
@@ -442,6 +468,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                             break;
                         case "events":
                             observations[i] = ObserveEvents(x, Observed(x));
+                            break;
+                        case "cues":
+                            observations[i] = ObserveCues(x, Observed(x));
                             break;
                         // `affordable` and `active` are observed at their instant.
                     }
@@ -507,8 +536,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static bool Is(Dictionary<string, object> x, string key, string id) =>
             id != null && IsMoment(x) && x.TryGetValue(key, out var v) && (string)v == id;
 
-        // The checks observed at one moment (`at`, `before` or `after` an entry): `state` and `grants`.
-        private static bool IsMoment(Dictionary<string, object> x) => (string)x["check"] == "state" || (string)x["check"] == "grants";
+        // The checks observed at one moment (`at`, `before` or `after` an entry): `state`, `grants` and `active_cues`.
+        private static bool IsMoment(Dictionary<string, object> x) =>
+            (string)x["check"] == "state" || (string)x["check"] == "grants" || (string)x["check"] == "active_cues";
 
         // The grant an `activate` or `ungrant` handle names: the one a `grant` entry made, the grant of the ability that
         // the instance an `apply` entry made holds (`held_by`, §9.8), or the n-th grant of the ability in grant order.
@@ -580,8 +610,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         {
             for (int i = 0; i < s.Expect.Count; i++)
                 if (match(s.Expect[i]))
-                    observations[i] = (string)s.Expect[i]["check"] == "grants"
-                        ? ObserveGrants(controllerOf(s.Expect[i]).Gc)
+                    observations[i] = (string)s.Expect[i]["check"] == "grants" ? ObserveGrants(controllerOf(s.Expect[i]).Gc)
+                        : (string)s.Expect[i]["check"] == "active_cues" ? ObserveActiveCues(controllerOf(s.Expect[i]).Gc)
                         : ObserveState(controllerOf(s.Expect[i]).Gc, s.Expect[i]);
         }
 
@@ -644,6 +674,28 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             for (int i = 0; i < l.Events.Count; i++)
                 if (l.Events[i].Kind == EffectEventKind.Executed && l.Events[i].EffectName == effect && l.At(i) <= until + 1e-6) count++;
             return new Dictionary<string, object> { ["count"] = count };
+        }
+
+        private static Dictionary<string, object> ObserveCues(Dictionary<string, object> x, Live l)
+        {
+            string cue = x.TryGetValue("cue", out var c) ? (string)c : null;
+            var seq = new List<object>();
+            foreach (var n in l.Cues) if (cue == null || (string)n["cue"] == cue) seq.Add(n);
+            return new Dictionary<string, object> { ["sequence"] = seq };
+        }
+
+        // What GetActiveCues (§12.4) returns, each entry with the EffectName and Level of the instance it names.
+        private static Dictionary<string, object> ObserveActiveCues(UgasController gc)
+        {
+            var list = new List<object>();
+            foreach (var (tag, handle) in gc.Effects.GetActiveCues())
+            {
+                string effect = null; int level = 0;
+                foreach (var a in gc.Effects.ActiveEffects)
+                    if (a.Handle == handle) { effect = a.Definition.EffectName; level = a.Level; break; }
+                list.Add(new Dictionary<string, object> { ["cue"] = tag, ["effect"] = effect, ["level"] = level });
+            }
+            return new Dictionary<string, object> { ["cues"] = list };
         }
 
         private static Dictionary<string, object> ObserveEvents(Dictionary<string, object> x, Live l)
