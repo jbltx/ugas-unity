@@ -858,5 +858,55 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData));
         }
-}
+
+        // Ruling on PR 123 (§8.3, §14.4.1, §14.5): a world save holding a grant GrantRefusal would now refuse is
+        // refused whole as content-mismatch by the load and by the advance, the world left as it was.
+        private GameplayAbilityDefinition AbilityDef(string name)
+        {
+            var so = New<GameplayAbilityDefinition>();
+            so.Populate(name, default, new List<AbilityTaskDefinition>(), null, null);
+            return so;
+        }
+
+        private void MakeRefused(GameplayAbilityDefinition ability)
+        {
+            var cost = New<GameplayEffectDefinition>();
+            cost.Populate("AreaCost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, new List<ModifierDefinition>(), null, null, null);
+            cost.SetArea(new AreaDefinition { Enabled = true, Radius = MagnitudeDefinition.Scalable(1f) });
+            ability.BindEffects(cost, null);
+            Assert.That(UgasController.GrantRefusal(ability), Is.Not.Null);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ALoadAndAnAdvanceRefuseAGrantThatWouldNowBeRefused(bool byRecord)
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            var strike = AbilityDef("Strike");
+            if (byRecord)
+            {
+                var kit = New<GameplayEffectDefinition>();
+                kit.Populate("Kit", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0, new List<ModifierDefinition>(), null, null, null);
+                kit.SetGrantedAbilities(new List<EffectAbilityGrant> { new EffectAbilityGrant { Ability = strike } });
+                a.ApplyEffect(kit);
+            }
+            else a.GrantAbility(strike);
+            var save = scene.CaptureWorld();
+            MakeRefused(strike);
+            int effects = a.Effects.ActiveEffects.Count;
+            int grants = a.GetGrantedAbilities().Count;
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => Load(save, scene, clock));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+            Assert.That(scene.Instance("a"), Is.SameAs(a), "the world is left as it was");
+            Assert.That(a.Effects.ActiveEffects.Count, Is.EqualTo(effects));
+            Assert.That(a.GetGrantedAbilities().Count, Is.EqualTo(grants));
+
+            e = Assert.Throws<SnapshotRefusedException>(() =>
+                OfflineAdvance.Advance(save, 1, null, _scene, n => n == "Soldier" ? _config : null, out _, NoData));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+        }
+    }
 }

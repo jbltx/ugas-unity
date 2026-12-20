@@ -56,7 +56,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E107-no-anchor-no-area"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
             ["E108-a-radius-read-from-the-target-reads-the-controller-applied-to"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
             ["E109-a-startup-area-effect-sees-who-exists-then"] = "the runtime has no area application (§17.3): a startup effect with an `Area` is applied to its own controller only",
-            ["E110-a-cost-or-cooldown-with-an-area-refuses-the-grant"] = "the runtime does not refuse a `Cost` or `Cooldown` effect with an `Area` (§17.3, authoring error since draft.25): the grant is made and activates",
             ["E111-a-region-that-applies-an-area-effect-refuses-the-scene"] = "the runtime does not refuse a region whose `AppliedEffects` names an effect with an `Area` (§17.3, authoring error since draft.25): the scene loads",
             ["E112-a-cone-points-where-the-instigator-faces"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
             ["E113-a-task-that-applies-an-area-effect-makes-one-area-application-per-controller"] = "the runtime has no area application (§17.3): a task's effect with an `Area` is applied once per selected controller, to it alone",
@@ -64,9 +63,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["E115-an-activation-s-area-application-draws-its-seeds-in-target-order"] = "the runtime has no area application (§17.3) and no per-activation streams (§9.5 rule 4): seeds are not drawn per target in order",
             ["E116-the-controller-applied-to-is-not-tested"] = "the runtime has no area application (§17.3, ApplyGameplayEffectInArea §4.5): an effect with an `Area` is applied as an ordinary application to its target",
             ["E117-an-unload-destroys-the-instances-of-the-scene-s-placements"] = "the runtime's scene unload destroys every instance of the world, a spawned one too, and it has no §4.3 destruction request, so a call on a destroyed instance is not rejected (§18.3)",
-
-            // Removal on application (draft.27)
-            ["E123-a-cost-that-removes-effects-refuses-the-grant"] = "the runtime does not refuse a configuration grant whose `Cost` or `Cooldown` effect lists `RemoveEffectsWithTags` (§8.3, authoring error since draft.27): the grant is made and activates, as for E110",
         };
 
         public static IEnumerable<string> ScenarioIds() => CorpusPaths.ManifestIds(CorpusPaths.EngineDir);

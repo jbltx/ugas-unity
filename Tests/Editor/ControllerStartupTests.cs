@@ -226,5 +226,48 @@ namespace Jbltx.Ugas.Tests.Editor
                 new[] { new KeyValuePair<string, float>("Mana", 50f) }));
             Assert.That(gc.FindAttribute("Mana"), Is.Null);
         }
+    
+        private GameplayAbilityDefinition Ability(string name)
+        {
+            var a = New<GameplayAbilityDefinition>();
+            a.Populate(name, default, new List<AbilityTaskDefinition>(), null, null);
+            return a;
+        }
+
+        [Test]
+        public void ThrowingRefusalCallback_RunsAfterBootstrapCompletes()
+        {
+            var gc = NewController();
+            var ward = New<GameplayEffectDefinition>();
+            ward.Populate("Ward", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(5f), default,
+                ExecutionPolicy.RunInParallel, 0, new List<ModifierDefinition>(), null, null, null);
+            var broken = Ability("Broken");
+            broken.BindEffects(ward, null); // a Cost that is not Instant (§8.3)
+            var known = Ability("Known");
+            var config = Config(new List<string> { "Class.Warrior" }, new List<StartupEffectConfig>
+            {
+                new StartupEffectConfig { Effect = Effect("GE_Add", ModifierOp.Add, 5f), Level = 1 },
+            });
+            config.SetGrantedAbilities(new List<GrantedAbilityConfig>
+            {
+                new GrantedAbilityConfig { Ability = broken, Level = 1 },
+                new GrantedAbilityConfig { Ability = known, Level = 1 },
+            });
+            int powerSeen = -1;
+            gc.OnGrantRefused += (ability, reason) =>
+            {
+                powerSeen = (int)gc.GetCurrentValue("Power");
+                throw new System.InvalidOperationException("boom");
+            };
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
+            Assert.Throws<System.InvalidOperationException>(() => gc.Bootstrap(config));
+
+            Assert.That(powerSeen, Is.EqualTo(15), "the report comes after initialisation completes");
+            Assert.That(gc.GetGrantedAbilities().Count, Is.EqualTo(1));
+            Assert.That(gc.GetGrantedAbilities()[0].Definition, Is.SameAs(known));
+            Assert.That(gc.OwnedTags.GetTagCount("Class.Warrior"), Is.EqualTo(1));
+            Assert.That(gc.GetCurrentValue("Power"), Is.EqualTo(15f).Within(1e-5));
+        }
     }
 }

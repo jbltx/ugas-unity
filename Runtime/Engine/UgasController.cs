@@ -268,10 +268,21 @@ namespace Jbltx.Ugas.Runtime
                 foreach (var o in baseValueOverrides) FindAttribute(o.Key).BaseValue = o.Value;
             }
 
+            // §4.3: refusals are reported once initialisation completes, so a subscriber that throws never leaves
+            // the controller with only part of its abilities, owned tags or startup effects.
+            List<(string, string)> refused = null;
             if (startup)
             foreach (var grant in config.GrantedAbilities)
             {
-                if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level), grant.InputID); // handles in declaration order
+                if (grant.Ability == null) continue;
+                string why = GrantRefusal(grant.Ability);
+                if (why != null)
+                {
+                    Debug.LogWarning($"UGAS: '{name}' does not grant '{grant.Ability.AbilityName}': {why} (§4.3).");
+                    (refused ??= new List<(string, string)>()).Add((grant.Ability.AbilityName, why));
+                    continue;
+                }
+                GrantAbility(grant.Ability, Mathf.Max(1, grant.Level), grant.InputID); // handles in declaration order
             }
 
             RecalculateAttributes();
@@ -300,6 +311,15 @@ namespace Jbltx.Ugas.Runtime
                 }
                 ApplyEffect(effect, Mathf.Max(1, initial.Level));
             }
+            if (refused == null) return;
+            // Every report runs even if one throws; the first failure is rethrown after.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo first = null;
+            foreach (var (abilityName, why) in refused)
+            {
+                try { _effects.Hold(() => OnGrantRefused?.Invoke(abilityName, why)); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+            }
+            first?.Throw();
         }
 
         private static bool ConfigRegisters(GameplayControllerConfig config, string attributeName)
@@ -356,6 +376,16 @@ namespace Jbltx.Ugas.Runtime
             if (ability == null) throw new ArgumentNullException(nameof(ability));
             EnsureInitialized();
             ThrowIfCommitting(nameof(GrantAbility));
+            // §4.3, §8.3: an ability the runtime may not grant is refused: no grant, the ability and the reason are
+            // reported, and the handle is invalid. The rest of the controller is unaffected.
+            string why = GrantRefusal(ability);
+            if (why != null)
+            {
+                Debug.LogWarning($"UGAS: '{name}' does not grant '{ability.AbilityName}': {why} (§4.3).");
+                // Held until any enclosing operation commits, so a throwing subscriber cannot interrupt it.
+                _effects.Hold(() => OnGrantRefused?.Invoke(ability.AbilityName, why));
+                return AbilitySpecHandle.Invalid;
+            }
             return GrantAbilityCore(ability, level, inputId, AbilitySpecHandle.Invalid);
         }
 
@@ -383,24 +413,29 @@ namespace Jbltx.Ugas.Runtime
         }
 
         /// <summary>
-        /// Raised when the runtime refuses to grant an ability an effect's <c>GrantedAbilities</c> entry names
-        /// (§9.8 rule 7, §8.3): the ability's name and the reason. The effect is applied without that grant.
+        /// Raised when the runtime refuses to grant an ability (§8.3): one an effect's <c>GrantedAbilities</c> entry
+        /// names (§9.8 rule 7; the effect is applied without that grant), or one <see cref="GrantAbility"/> or the
+        /// configuration grants (§4.3; no grant is made). Carries the ability's name and the reason.
         /// </summary>
         public event Action<string, string> OnGrantRefused;
 
         /// <summary>
         /// Why <paramref name="ability"/> may not be granted (§8.3: a Cost effect that is not Instant, or a Cooldown
-        /// effect that is not durational or grants no <c>Cooldown.*</c> tag, or either one that lists <c>RemoveEffectsWithTags</c>), or null when it may.
+        /// effect that is not durational or grants no <c>Cooldown.*</c> tag, or either one that lists <c>RemoveEffectsWithTags</c> or declares an Area), or null when it may.
         /// </summary>
         public static string GrantRefusal(GameplayAbilityDefinition ability)
         {
             if (ability == null) return "the ability is not known";
             var cost = ability.Cost;
+            if (cost != null && cost.HasArea)
+                return $"its Cost effect '{cost.EffectName}' declares an Area (§8.3, §17.3)";
             if (cost != null && cost.DurationPolicy != DurationPolicy.Instant)
                 return $"its Cost effect '{cost.EffectName}' is not Instant (§8.3)";
             if (cost != null && cost.RemoveEffectsWithTags.Count > 0)
                 return $"its Cost effect '{cost.EffectName}' lists RemoveEffectsWithTags (§8.3)";
             var cooldown = ability.Cooldown;
+            if (cooldown != null && cooldown.HasArea)
+                return $"its Cooldown effect '{cooldown.EffectName}' declares an Area (§8.3, §17.3)";
             if (cooldown != null && cooldown.RemoveEffectsWithTags.Count > 0)
                 return $"its Cooldown effect '{cooldown.EffectName}' lists RemoveEffectsWithTags (§8.3)";
             if (cooldown != null)
@@ -2198,6 +2233,7 @@ namespace Jbltx.Ugas.Runtime
             var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
             ValidateRecordOrder(snapshot);
             var queues = ValidateQueues(snapshot, effectHandles);
+            ValidateGrantRefusals(snapshot);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
@@ -3000,6 +3036,7 @@ namespace Jbltx.Ugas.Runtime
             var effectHandles = PlanEffectHandles(snapshot, out _);
             ValidateRecordOrder(snapshot);
             ValidateQueues(snapshot, effectHandles);
+            ValidateGrantRefusals(snapshot);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot, null);
@@ -3059,6 +3096,32 @@ namespace Jbltx.Ugas.Runtime
             }
             if (ranked != 0 && ranked != running)
                 throw new SnapshotRefusedException("malformed", "Snapshot carries an ActivationOrder on some but not all of its running records (§14.3.5, §14.4.1).");
+        }
+
+        // §8.3, §14.4.1 (content-mismatch): a saved grant that GrantRefusal would refuse refuses the whole load,
+        // whether a GrantedAbilities entry or the grant a running record's effect makes. Checked before anything changes.
+        private static void ValidateGrantRefusals(GCSnapshot snapshot)
+        {
+            foreach (var g in snapshot.GrantedAbilities)
+            {
+                if (g.Ability == null) continue;
+                string why = GrantRefusal(g.Ability);
+                if (why != null)
+                    throw new SnapshotRefusedException("content-mismatch",
+                        $"Snapshot grants '{g.Ability.AbilityName}', which may not be granted: {why} (§8.3, §14.4.1).");
+            }
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Effect == null || (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0)) continue;
+                foreach (var e in r.Effect.GrantedAbilities)
+                {
+                    if (e.Ability == null) continue;
+                    string why = GrantRefusal(e.Ability);
+                    if (why != null)
+                        throw new SnapshotRefusedException("content-mismatch",
+                            $"Snapshot record of '{r.Effect.EffectName}' grants '{e.Ability.AbilityName}', which may not be granted: {why} (§8.3, §14.4.1).");
+                }
+            }
         }
 
         // §14.4.1 (content-mismatch): a record agrees with the definition it names.
