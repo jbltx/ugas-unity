@@ -86,6 +86,7 @@ namespace Jbltx.Ugas.Scene
         /// </summary>
         public void Unload()
         {
+            ThrowIfWorldLoadCommitting(nameof(Unload));
             // Every step runs even when one throws (a GC's removal listener, a region's Release): every
             // instance, every region, the player releases, the reservations and the bookkeeping are all
             // drained, then the first exception is rethrown.

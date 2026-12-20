@@ -907,9 +907,13 @@ namespace Jbltx.Ugas.Runtime
         // captures read the restored inputs (Base Values plus every other restored modifier), exactly as an
         // application reads the target before its own modifiers are added, and never the pre-restore values.
         // Every capture is taken before any is released, so they do not depend on restore order.
-        private void CaptureUncapturedRestores()
+        private void CaptureUncapturedRestores() => CommitRestoreCaptures(TakeRestoreCaptures());
+
+        // A world load takes the captures of every staged controller first, while every missing capture is still
+        // held back, then commits them all: no controller reads another's newly captured modifiers (§9.4.2, §14.6).
+        internal List<ActiveGameplayEffect> TakeRestoreCaptures()
         {
-            if (_uncapturedRestores.Count == 0) return;
+            if (_uncapturedRestores.Count == 0) return null;
             var records = new List<ActiveGameplayEffect>(_uncapturedRestores.Count);
             for (int i = 0; i < _uncapturedRestores.Count; i++)
             {
@@ -919,6 +923,12 @@ namespace Jbltx.Ugas.Runtime
                 records.Add(a);
             }
             _uncapturedRestores.Clear();
+            return records;
+        }
+
+        internal void CommitRestoreCaptures(List<ActiveGameplayEffect> records)
+        {
+            if (records == null) return;
             for (int i = 0; i < records.Count; i++) records[i].PendingCapture = false;
             if (records.Count > 0) _runtime.RecalculateAttributes();
         }

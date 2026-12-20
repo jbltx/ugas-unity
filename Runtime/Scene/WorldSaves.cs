@@ -74,6 +74,7 @@ namespace Jbltx.Ugas.Scene
         /// </summary>
         public void AddSpawned(string instanceId, UgasController gc, string controller, bool anchored)
         {
+            ThrowIfWorldLoadCommitting(nameof(AddSpawned));
             if (string.IsNullOrEmpty(instanceId)) throw new ArgumentException("A spawned instance needs an identity (§14.6).", nameof(instanceId));
             if (gc == null) throw new ArgumentNullException(nameof(gc));
             if (string.IsNullOrEmpty(controller)) throw new ArgumentException("A spawned instance needs its configuration name (§14.6).", nameof(controller));
@@ -177,6 +178,15 @@ namespace Jbltx.Ugas.Scene
             return _clock;
         }
 
+        // Set while a world load commits over this scene: its instances are being ended and handed over.
+        internal bool _worldLoadCommitting;
+
+        internal void ThrowIfWorldLoadCommitting(string operation)
+        {
+            if (_worldLoadCommitting)
+                throw new InvalidOperationException($"{operation} cannot run on a scene while a world load replaces it: wait for UgasWorld.WorldLoaded and use the scene it returns.");
+        }
+
         // The world this scene held is replaced by a world load: nothing of it is left here, and Unload does nothing.
         internal void HandOver()
         {
@@ -275,6 +285,10 @@ namespace Jbltx.Ugas.Scene
                 for (int i = 0; i < plan.Count; i++)
                     created[i].RestoreSnapshot(ForLoad(save.Instances[i].Snapshot, created[i], byId));
                 foreach (var gc in created) gc.RecalculateAttributes();
+                // Every missing capture is taken before any is applied, so the order of Instances changes nothing.
+                var captures = new List<List<ActiveGameplayEffect>>(created.Count);
+                foreach (var gc in created) captures.Add(gc.Effects.TakeRestoreCaptures());
+                for (int i = 0; i < created.Count; i++) created[i].Effects.CommitRestoreCaptures(captures[i]);
                 foreach (var gc in created)
                 {
                     gc.DeferRestoreCaptures = false;
@@ -307,6 +321,15 @@ namespace Jbltx.Ugas.Scene
             // the world is never left between the old instances and the new ones and the scene is always returned.
             // Every GC the world held ends (§4.3): no effect event and no cue notification; its region memberships go
             // with no exit, and no player controls it.
+            // A listener cannot add to or unload `current` while the load replaces it: AddSpawned and Unload refuse.
+            current._worldLoadCommitting = true;
+            try { return CommitWorldLoad(save, current, clock, plan, staged, created); }
+            finally { current._worldLoadCommitting = false; }
+        }
+
+        private static LoadedScene CommitWorldLoad(WorldSave save, LoadedScene current, UgasWorld clock,
+            List<PlannedInstance> plan, UgasWorld staged, List<UgasController> created)
+        {
             var world = current.World;
             var players = current.LocalPlayers;
             // Copies, taken before any listener runs: a listener may add to or unload `current` while the load commits.

@@ -448,10 +448,79 @@ namespace Jbltx.Ugas.Tests.Editor
                 scene.AddSpawned("late", late, "Soldier", anchored: false);
             };
 
+            // The scene the load replaces refuses the spawn while the load commits: the listener's error is logged.
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("InvalidOperationException.*world load"));
             LoadedScene next = null;
             Assert.DoesNotThrow(() => next = Load(save, scene, clock));
             Assert.That(spawned, Is.True);
             Assert.That(next.Instance("a"), Is.Not.Null);
+            Assert.That(next.Instance("late"), Is.Null);
+            Assert.That(scene.Instance("late"), Is.Null, "the replaced scene took no instance during the commit");
+        }
+
+        [Test]
+        public void AListenerCannotUnloadTheSceneAWorldLoadIsReplacing()
+        {
+            var clock = new UgasWorld();
+            var players = new Jbltx.Ugas.Input.UgasLocalPlayers();
+            var scene = Setup(clock, new UgasSpatialWorld(), null, players);
+            players.SetControlled(0, scene.Instance("a"));
+            var save = scene.CaptureWorld();
+            bool unloaded = false;
+            players.ControlChanged += (_, __, ___) =>
+            {
+                if (unloaded) return;
+                unloaded = true;
+                scene.Unload();
+            };
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("InvalidOperationException.*world load"));
+            var next = Load(save, scene, clock);
+            Assert.That(unloaded, Is.True);
+            Assert.That(next.Instance("a"), Is.Not.Null);
+            Assert.That(next.Instance("b"), Is.Not.Null);
+        }
+
+        [Test]
+        public void MissingCapturesAreTakenTogetherWhateverTheOrderOfTheInstances()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            GameplayEffectDefinition Aura(string name, string attribute, string backing)
+            {
+                var e = New<GameplayEffectDefinition>();
+                e.Populate(name, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                    new List<ModifierDefinition> { new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = new MagnitudeDefinition
+                    {
+                        Type = MagnitudeType.AttributeBased, BackingAttribute = backing, Source = MagnitudeSource.Source, Coefficient = 1f, Snapshot = true,
+                    } } }, null, null, null);
+                return e;
+            }
+            var a = scene.Instance("a");
+            var b = scene.Instance("b");
+            a.SetBaseValue("Strength", 7f);
+            b.SetBaseValue("Dexterity", 40f);
+            a.RecalculateAttributes();
+            b.RecalculateAttributes();
+            a.ApplyEffect(Aura("AuraA", "Strength", "Dexterity"), 1, b);
+            b.ApplyEffect(Aura("AuraB", "Dexterity", "Strength"), 1, a);
+            var save = scene.CaptureWorld();
+            foreach (var inst in save.Instances)
+            {
+                var records = inst.Snapshot.ActiveEffects;
+                for (int i = 0; i < records.Count; i++) { var r = records[i]; r.CapturedMagnitudes = null; records[i] = r; }
+            }
+
+            var next = Load(save, scene, clock);
+            float strength = next.Instance("a").GetCurrentValue("Strength");
+            float dexterity = next.Instance("b").GetCurrentValue("Dexterity");
+            // Every capture reads the restored world with no missing capture applied yet.
+            Assert.That(strength, Is.EqualTo(7f + 40f).Within(1e-4f));
+            Assert.That(dexterity, Is.EqualTo(40f + 7f).Within(1e-4f));
+
+            save.Instances.Reverse();
+            var reversed = Load(save, next, clock);
+            Assert.That(reversed.Instance("a").GetCurrentValue("Strength"), Is.EqualTo(strength).Within(1e-4f));
+            Assert.That(reversed.Instance("b").GetCurrentValue("Dexterity"), Is.EqualTo(dexterity).Within(1e-4f));
         }
 
         [Test]
