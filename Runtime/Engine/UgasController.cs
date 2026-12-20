@@ -871,12 +871,13 @@ namespace Jbltx.Ugas.Runtime
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured;
             public bool PendingCapture;
+            public IReadOnlyDictionary<string, float> KeptSourceValues;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
             {
                 InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(),
-                PendingCapture = a.PendingCapture,
+                PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues,
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -889,6 +890,7 @@ namespace Jbltx.Ugas.Runtime
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
                 a.PendingCapture = PendingCapture;
+                a.KeptSourceValues = KeptSourceValues;
             }
         }
 

@@ -481,6 +481,11 @@ namespace Jbltx.Ugas.Runtime
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
         internal UgasController Gate => _runtime as UgasController;
 
+        // §14.3.2: every path that makes an instance active or queued (apply, merge, RestoreActive, RestoreQueued;
+        // promotion moves an instance already tracked) registers its source here, so the source keeps its values
+        // for this owner when destroyed even if no recalculation reads it first.
+        private void TrackLateSource(GameplayEffectDefinition effect, IUgasRuntime source) => Gate?.TrackLateSource(effect, source);
+
         // A restored record's saved handle (§14.4 step 2): never one a live instance holds, and the sequence moves past
         // it so no later application is issued it again (§9.9). Checked before anything changes.
         private void ClaimRestoredHandle(int handle)
@@ -521,7 +526,7 @@ namespace Jbltx.Ugas.Runtime
             if (effect == null) throw new ArgumentNullException(nameof(effect));
             ActiveGameplayEffect result;
             instance = 0;
-            if (effect.DurationPolicy != DurationPolicy.Instant) Gate?.TrackLateSource(effect, source);
+            if (effect.DurationPolicy != DurationPolicy.Instant) TrackLateSource(effect, source);
             BeginOp();
             try
             {
@@ -998,6 +1003,7 @@ namespace Jbltx.Ugas.Runtime
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             if (effect == null) return;
+            TrackLateSource(effect, source);
             ClaimRestoredHandle(handle);
             BeginOp();
             try
@@ -1069,6 +1075,7 @@ namespace Jbltx.Ugas.Runtime
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             if (effect == null) return;
+            TrackLateSource(effect, source);
             ClaimRestoredHandle(handle);
             var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false, handle: handle);
             RestoreCaptured(a, captured);

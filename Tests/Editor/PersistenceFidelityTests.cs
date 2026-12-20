@@ -302,5 +302,89 @@ namespace Jbltx.Ugas.Tests.Editor
             var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
             Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
         }
+
+        private GameplayEffectDefinition Verse(ExecutionPolicy policy)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Verse", DurationPolicy.Infinite, default, default, policy, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition
+                    {
+                        Attribute = "Attack", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Charisma", Source = MagnitudeSource.Source, Coefficient = 1f },
+                    },
+                }, null, null, null);
+            return e;
+        }
+
+        // A queued instance restored through the Effects API (captured magnitudes given, so no recalculation reads
+        // its source) still keeps its source's values once that source is destroyed, so a later capture loads.
+        [Test]
+        public void Capture_AfterARestoredQueuedInstanceSourceIsDestroyed_KeepsItsValues()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var bard2 = Controller(Set("Bard", Stat("Charisma", 30f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var e = Verse(ExecutionPolicy.RunInSequence);
+            ally.Effects.RestoreActive(e, 1, false, -1.0, double.PositiveInfinity, 0, 1, bard, -1, null, new[] { 25f });
+            ally.Effects.RestoreQueued(e, 1, -1.0, bard2, -1, null, new[] { 30f });
+            Assert.That(ally.Effects.QueuedEffects.Count, Is.EqualTo(1));
+            Kill(bard2);
+
+            var snap = ally.CaptureSnapshot();
+            var queued = snap.ActiveEffects.Find(r => r.Effect == e && r.ExecutionPolicyState?.QueueIndex == 1);
+            Assert.That(queued.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
+            Assert.That(queued.SourceLastValues["Charisma"], Is.EqualTo(30f).Within(1e-4f));
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+        }
+
+        private sealed class MergeThenFailCalc : IExecutionCalculation
+        {
+            public GameplayEffectDefinition Merge;
+            public UgasController Replacement;
+
+            public void Execute(ExecutionContext context)
+            {
+                ((UgasController)context.Target).ApplyEffect(Merge, 1, Replacement);
+                typeof(UgasController).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(Replacement, null);
+                throw new System.InvalidOperationException("fail the commit");
+            }
+        }
+
+        // A commit that merges onto an instance of a destroyed source, then loses the new source, rolls back to
+        // the original source's kept values, not the replacement's.
+        [Test]
+        public void RolledBackMerge_KeepsTheOriginalSourcesKeptValues()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var minstrel = Controller(Set("Bard", Stat("Charisma", 99f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var e = Verse(ExecutionPolicy.RunInMerge);
+            ally.ApplyEffect(e, 1, bard);
+            Kill(bard);
+
+            var cost = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(cost);
+            cost.Populate("Song.Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0, null, null, null, null);
+            cost.SetExecutionClass("MergeThenFail");
+            var song = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(song);
+            song.Populate("Song", new AbilityTagSet(), null, null, null);
+            song.BindEffects(cost, null);
+            ally.RegisterExecution("MergeThenFail", new MergeThenFailCalc { Merge = e, Replacement = minstrel });
+            ally.GrantAbility(song);
+
+            ally.BeginActivation("A", "Song");
+            try { ally.ResolveActivation("A", true); } catch (System.InvalidOperationException) { }
+            Assert.That(ally.GetActivationAttempt("A").Outcome, Is.EqualTo(ActivationOutcome.Rejected), "the commit rolled back");
+
+            var record = ally.CaptureSnapshot().ActiveEffects.Find(r => r.Effect == e);
+            Assert.That(record.SourceLastValues, Is.Not.Null);
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(25f).Within(1e-4f), "the original source's kept value");
+        }
 }
 }
