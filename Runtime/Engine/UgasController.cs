@@ -106,8 +106,16 @@ namespace Jbltx.Ugas.Runtime
         private Dictionary<string, float> _valuesAtDestroy;
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.
+        // An Attribute it never registered reads zero (§9.4.2), and that read is kept too.
         private IReadOnlyDictionary<string, float> ValuesAtDestroy(GameplayEffectDefinition effect)
-            => _valuesAtDestroy == null ? null : Restrict(effect, _valuesAtDestroy);
+        {
+            if (_valuesAtDestroy == null) return null;
+            var reads = LateSourceReads(effect);
+            if (reads.Count == 0) return null;
+            var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
+            foreach (var attr in reads) kept[attr] = _valuesAtDestroy.TryGetValue(attr, out var v) ? v : 0f;
+            return kept;
+        }
 
         // Set once a destroyed controller released its live dependents (deferred past an in-flight commit).
         private bool _liveReleased;
@@ -1971,6 +1979,9 @@ namespace Jbltx.Ugas.Runtime
         // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
         private bool _restoring;
 
+        /// <summary>Whether a restore on this controller is in progress; a region does not enter it meanwhile (§14.4 step 4).</summary>
+        internal bool IsRestoring => _restoring;
+
         public void RestoreSnapshot(GCSnapshot snapshot)
         {
             ThrowIfCommitting(nameof(RestoreSnapshot));
@@ -2074,7 +2085,12 @@ namespace Jbltx.Ugas.Runtime
                 _effects.PromoteHeadlessQueues();
 
                 // §14.3.2: a record with no instigator restores as one, so a later capture writes none.
-                foreach (var r in snapshot.ActiveEffects) if (r.NoInstigator && !r.InstigatorIsOther) _effects.MarkNoInstigator(r.Handle);
+                // So does one whose instigator, another GC, no longer exists and left no kept values to read.
+                for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+                {
+                    var r = snapshot.ActiveEffects[i];
+                    if (r.Effect != null && (r.InstigatorIsOther ? IsGoneWithoutKeptValues(r) : r.NoInstigator)) _effects.MarkNoInstigator(effectHandles[i]);
+                }
 
                 // 4 (memberships). The GC is a member of the regions the snapshot lists, and of no other (§14.4 step 4).
                 RestoreRegionMemberships(snapshot);
@@ -2775,6 +2791,11 @@ namespace Jbltx.Ugas.Runtime
             if (r.Source is KeptSourceValues) return r.Source;
             return r.SourceLastValues != null && r.SourceLastValues.Count > 0 ? new KeptSourceValues(r.SourceLastValues) : null;
         }
+
+        // Whether RestoredSource(r) leaves another GC's record with no instigator and nothing kept.
+        private static bool IsGoneWithoutKeptValues(in ActiveEffectRecord r)
+            => r.InstigatorIsOther && !(r.Source is UgasController c && c.Exists) && !(r.Source is KeptSourceValues)
+               && (r.SourceLastValues == null || r.SourceLastValues.Count == 0);
 
         private readonly Dictionary<string, float> _costScratch = new Dictionary<string, float>();
 

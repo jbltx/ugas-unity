@@ -1058,6 +1058,58 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.False);
         }
 
+        private sealed class TickOnceMagnitude : IMagnitudeCalculation
+        {
+            public UgasSpatialWorld World;
+            public bool Armed, Ticked;
+
+            public float Calculate(MagnitudeCalculationContext c)
+            {
+                if (Armed && !Ticked) { Ticked = true; World.Tick(); }
+                return 1f;
+            }
+        }
+
+        // A world tick from a callback during a restore does not enter a region the snapshot does not list: no
+        // region effect is applied without its membership, and the GC enters on the next tick instead.
+        [Test]
+        public void WorldTickDuringRestore_DoesNotEnterAnUnlistedRegion()
+        {
+            var gc = Actor("A", new Vector3(50f, 0f, 0f));
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("Stats", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Attack", DefaultBaseValue = 1f, Category = AttributeCategory.Statistic } });
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
+            var world = new UgasSpatialWorld();
+            world.Register(gc);
+            var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
+            world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
+            var mmc = new TickOnceMagnitude { World = world };
+            gc.RegisterMagnitudeCalculation("TickOnce", mmc);
+            var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(custom);
+            custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "TickOnce" } } },
+                null, null, null);
+            gc.ApplyEffect(custom);
+            var snap = gc.CaptureSnapshot();
+            gc.transform.position = Vector3.zero;
+            world.Tick();
+            Assert.That(gc.OwnedTags.HasTag("State.Muddy"), Is.True, "precondition: entered");
+
+            mmc.Armed = true;
+            gc.RestoreSnapshot(snap);
+
+            Assert.That(mmc.Ticked, Is.True, "precondition: the recalculation ticked the world");
+            Assert.That(ActiveNames(gc), Has.No.Member("GE_Mud"), "no region effect without its membership");
+            world.Tick();
+            Assert.That(ActiveNames(gc), Has.Member("GE_Mud"), "the GC enters on the next tick");
+            gc.transform.position = new Vector3(50f, 0f, 0f);
+            world.Tick();
+            Assert.That(ActiveNames(gc), Has.No.Member("GE_Mud"), "leaving removes it");
+        }
+
         // Self-application into a region's RunInMerge instance names the owner; the region's own instance names no
         // instigator; both survive a document round trip.
         [Test]

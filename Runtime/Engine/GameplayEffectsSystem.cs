@@ -617,6 +617,8 @@ namespace Jbltx.Ugas.Runtime
                         regionApplied?.Add(existing.Serial);
                         Emit(EffectEventKind.Merged, effect, existing.Handle, Now);
                         existing.Source = source;
+                        // §14.3.2: values kept from a destroyed previous source belong to it, not to this one.
+                        existing.KeptSourceValues = null;
                         existing.NoInstigator = regionApplied != null;
                         existing.SetByCaller = setByCaller;
                         // §9.6: the instance takes this application's Level, which its curve magnitudes (and

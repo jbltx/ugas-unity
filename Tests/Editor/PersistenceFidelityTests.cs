@@ -268,6 +268,75 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
         }
 
+        // A merge from another already-destroyed source replaces the kept values of the first one, so the capture
+        // keeps the values the instance now reads.
+        [Test]
+        public void Capture_AfterAMergeFromAnotherDestroyedSource_KeepsTheNewSourcesValues()
+        {
+            var first = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var second = Controller(Set("Bard", Stat("Charisma", 99f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_AnthemMerge", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInMerge, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition
+                    {
+                        Attribute = "Attack", Operation = ModifierOp.Add,
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Charisma", Source = MagnitudeSource.Source, Coefficient = 1f },
+                    },
+                }, null, null, null);
+            ally.ApplyEffect(e, 1, first);
+            Kill(first);
+            Kill(second);
+            ally.ApplyEffect(e, 1, second);
+
+            var record = ally.CaptureSnapshot().ActiveEffects.Find(r => r.Effect == e);
+            Assert.That(record.SourceLastValues, Is.Not.Null);
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(99f).Within(1e-4f), "the merged source's values, not the first one's");
+        }
+
+        // An already-destroyed source that never had the attribute reads zero; the capture keeps that zero, so the
+        // runtime's own snapshot loads.
+        [Test]
+        public void Capture_OfAnAlreadyDestroyedSourceWithoutTheAttribute_KeepsAZeroRead()
+        {
+            var bard = Controller(Set("Bard", Stat("Wisdom", 5f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Kill(bard);
+            ally.ApplyEffect(Anthem(), 1, bard);
+
+            var snap = ally.CaptureSnapshot();
+            var record = snap.ActiveEffects[0];
+            Assert.That(record.SourceLastValues, Is.Not.Null);
+            Assert.That(record.SourceLastValues.ContainsKey("Charisma"), Is.True, "the zero read is kept");
+            Assert.That(record.SourceLastValues["Charisma"], Is.EqualTo(0f));
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f), Stat("Charisma", 10f)));
+            Assert.DoesNotThrow(() => fresh.RestoreSnapshot(snap), "a runtime-generated snapshot loads");
+        }
+
+        // An instance from another GC with no late Source reads, restored after that GC is gone, has no instigator:
+        // the next capture does not read it as self-applied.
+        [Test]
+        public void Restore_OfAConstantEffectWhoseInstigatorIsGone_KeepsNoInstigator()
+        {
+            var bard = Controller(Set("Bard", Stat("Charisma", 25f)));
+            var ally = Controller(Set("Ally", Stat("Attack", 50f)));
+            var e = Effect("GE_Blessing", DurationPolicy.Infinite,
+                new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add, Magnitude = new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 5f } });
+            ally.ApplyEffect(e, 1, bard);
+            var snap = ally.CaptureSnapshot();
+            Assert.That(snap.ActiveEffects[0].InstigatorIsOther, Is.True, "precondition");
+            Kill(bard);
+
+            var fresh = Controller(Set("Ally", Stat("Attack", 50f)));
+            fresh.RestoreSnapshot(snap);
+            var record = fresh.CaptureSnapshot().ActiveEffects[0];
+            Assert.That(record.InstigatorIsOther || record.NoInstigator, Is.True, "never read as self-applied");
+            Assert.That(record.NoInstigator, Is.True);
+        }
+
         // A document record of a destroyed instigator names no InstigatorGC but keeps its SourceLastValues: read back,
         // it still marks another GC, so the kept values are read.
         [Test]
