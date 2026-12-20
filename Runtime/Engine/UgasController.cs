@@ -89,7 +89,11 @@ namespace Jbltx.Ugas.Runtime
             // Tag changes join the transaction's held notifications, and otherwise the effect events of the
             // operation that made them: a handler runs after the whole application or removal (§9.8 rules 1 and 4),
             // and during a Tick before the clock moves on.
-            _ownedTags.Dispatch = c => { if (HoldNotifications) _deferred.Add(c); else _effects.HoldUntilSettled(c); };
+            _ownedTags.Dispatch = c =>
+            {
+                if (HoldNotifications) { _deferred.Add(c); _deferredTagChanges.Add(c); }
+                else _effects.HoldUntilSettled(c);
+            };
             _effects = new GameplayEffectsSystem(this);
             _effects.OnCue += (tag, type, handle) =>
             {
@@ -1230,7 +1234,43 @@ namespace Jbltx.Ugas.Runtime
         // ungrant requested from inside one is queued; all of it runs, in order, once the outermost settles.
         private int _txDepth;
         private readonly List<Action> _deferred = new List<Action>();
+        // The tag-change notifications among _deferred: an area application may dispatch these per target (§17.3 rule 6).
+        private readonly HashSet<Action> _deferredTagChanges = new HashSet<Action>();
         private bool _draining;
+
+        // §17.3 rule 6: every notification held for this controller before one target's application begins.
+        private HashSet<Action> SnapshotHeld()
+        {
+            var before = new HashSet<Action>();
+            _effects.SnapshotHeld(before);
+            for (int i = 0; i < _deferred.Count; i++) before.Add(_deferred[i]);
+            return before;
+        }
+
+        // §17.3 rule 6: dispatches everything this target's application held since `before`, and what those handlers
+        // hold in turn, until nothing new is left, so it is complete before the next target begins. Entries held
+        // before the mark stay held. Of the transaction's held list only tag changes run: lifecycle notifications and
+        // requests keep their place in the transaction's order, and a tag change queued behind one waits with it.
+        private void DispatchHeldSince(HashSet<Action> before, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            while (_effects.DispatchOneHeldSince(before, ref first) || DispatchOneDeferredSince(before, ref first)) { }
+        }
+
+        private bool DispatchOneDeferredSince(HashSet<Action> before, ref System.Runtime.ExceptionServices.ExceptionDispatchInfo first)
+        {
+            if (_committing) return false;
+            for (int i = 0; i < _deferred.Count; i++)
+            {
+                var n = _deferred[i];
+                if (before.Contains(n)) continue;
+                if (!_deferredTagChanges.Remove(n)) return false;
+                _deferred.RemoveAt(i);
+                try { n(); }
+                catch (Exception e) { first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                return true;
+            }
+            return false;
+        }
 
         private void BeginTx()
         {
@@ -1266,6 +1306,7 @@ namespace Jbltx.Ugas.Runtime
             finally
             {
                 _deferred.Clear();
+                _deferredTagChanges.Clear();
                 _draining = false;
             }
         }
@@ -1711,14 +1752,13 @@ namespace Jbltx.Ugas.Runtime
                 var t = targets[i];
                 ActiveGameplayEffect one = null;
                 if (t.Exists) t.EnsureInitialized();
-                var held = t._effects.HeldMark;
+                var held = t.SnapshotHeld();
                 if (t.Exists && !t._effects.Departed)
                     one = t.ApplyToOne(effect, level, instigator, setByCaller, out serials[i], null, context);
                 made.Add((t, one));
                 // Its events are dispatched before the next begins, even inside an open operation (a tick, a task, a
                 // flush); events an unfinished outer operation held before it stay held.
-                try { t._effects.DispatchHeldSince(held); }
-                catch (Exception e) { dispatchFail ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                t.DispatchHeldSince(held, ref dispatchFail);
             }
             // A later target's subscriber may have removed an earlier instance; its pooled record may now be another effect's.
             for (int i = 0; i < made.Count; i++)

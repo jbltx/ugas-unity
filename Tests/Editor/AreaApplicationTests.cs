@@ -324,5 +324,95 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(Health(caster), Is.EqualTo(90f));
             Assert.That(Health(b), Is.EqualTo(100f), "caster's Applied handler shielded b before b's turn");
         }
+            private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, List<string> granted, List<string> cues)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, policy, MagnitudeDefinition.Scalable(duration), default, ExecutionPolicy.RunInParallel, 0, null, granted, null, cues);
+            return e;
+        }
+
+        private static bool Has(UgasController gc, string tag) => gc.OwnedTags.HasTag(tag);
+
+        [Test]
+        public void AreaApplication_FromATransactionDrain_DispatchesTheOwnersTagChangesBeforeTheNextTarget()
+        {
+            // Review PR 124, P2: the owner's tag notifications held by its open transaction are part of its application.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", Vector3.zero, provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0, new List<string> { "State.Burning" }, null);
+            burn.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(4f), Affiliation = Affiliation.Any });
+            burn.SetApplicationBlockedTags(new List<string> { "State.Shielded" });
+            var def = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(def);
+            def.Populate("Spell", new AbilityTagSet(), null, null, null);
+            caster.GrantAbility(def);
+            caster.OwnedTags.OnTagChanged += (tag, present) => { if (present && tag == caster.TagRegistry.Find("State.Burning")) b.GrantTag("State.Shielded"); };
+            caster.OnActivationAttempt += (attempt, e) => { if (e == ActivationEvent.Pending) caster.ApplyEffectInArea(burn, 1, caster); };
+
+            caster.BeginActivation("A", "Spell");
+
+            Assert.That(Has(caster, "State.Burning"), Is.True);
+            Assert.That(Has(b, "State.Burning"), Is.False, "caster's tag handler shielded b before b's turn");
+        }
+
+        [Test]
+        public void AreaApplication_InAWorldInstant_DrainsSettledNotificationsTheirHandlersAdd()
+        {
+            // Review PR 124, P2: a settled notification raised by a handler of the first target runs before the next target.
+            var provider = new SimpleSpatialProvider();
+            var caster = Combatant("caster", new Vector3(-1, 0, 0), provider);
+            var a = Combatant("a", Vector3.zero, provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var burn = Effect("Burn", DurationPolicy.Infinite, 0, new List<string> { "State.Burning" }, null);
+            burn.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(2.5f), Affiliation = Affiliation.Any });
+            burn.SetApplicationBlockedTags(new List<string> { "State.Shielded" });
+            var fuse = Effect("Fuse", DurationPolicy.HasDuration, 1f, null, new List<string> { "Cue.Fuse" });
+            a.OwnedTags.OnTagChanged += (tag, present) =>
+            {
+                if (!present) return;
+                if (tag == a.TagRegistry.Find("State.Burning")) a.GrantTag("State.Alert");
+                else if (tag == a.TagRegistry.Find("State.Alert")) b.GrantTag("State.Shielded");
+            };
+            caster.Effects.OnCue += (tag, type, handle) =>
+            {
+                if (tag == "Cue.Fuse" && type == CueNotifyType.Remove) a.ApplyEffectInArea(burn, 1, caster, Vector3.zero);
+            };
+            caster.ApplyEffect(fuse);
+
+            _world.Tick(2f);
+
+            Assert.That(Has(a, "State.Burning"), Is.True);
+            Assert.That(Has(b, "State.Burning"), Is.False, "a's chained tag handler shielded b before b's turn");
+        }
+
+        [Test]
+        public void AreaApplication_FromACueCallback_DeliversTheTargetsQueuedCuesBeforeTheNext()
+        {
+            // Review PR 124, P2: cues queued while a cue callback runs are part of the target's application.
+            var provider = new SimpleSpatialProvider();
+            var a = Combatant("a", Vector3.zero, provider);
+            var b = Combatant("b", new Vector3(2, 0, 0), provider);
+            var blast = Blast(4f, Affiliation.Any);
+            blast.SetApplicationBlockedTags(new List<string> { "State.Shielded" });
+            blast.Populate("Blast", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, new List<string> { "Cue.Hit" });
+            var aura = Effect("Aura", DurationPolicy.Infinite, 0, null, new List<string> { "Cue.Aura" });
+            a.Effects.OnCue += (tag, type, handle) =>
+            {
+                if (tag == "Cue.Aura" && type == CueNotifyType.Add) a.ApplyEffectInArea(blast, 1, a);
+                else if (tag == "Cue.Hit") b.GrantTag("State.Shielded");
+            };
+
+            a.ApplyEffect(aura);
+
+            Assert.That(Health(a), Is.EqualTo(90f));
+            Assert.That(Health(b), Is.EqualTo(100f), "a's Hit cue handler shielded b before b's turn");
+        }
     }
 }
