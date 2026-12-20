@@ -439,8 +439,10 @@ namespace Jbltx.Ugas.Tests.Editor
             var snap = gc.CaptureSnapshot();
             var dst = Gc();
             dst.OnGrantRefused += (ability, reason) => { };
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
-            Assert.DoesNotThrow(() => dst.RestoreSnapshot(snap));
+            // A saved grant that would be refused refuses the whole load (ruling on PR 123, §14.4.1).
+            var e = Assert.Throws<SnapshotRefusedException>(() => dst.RestoreSnapshot(snap));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+            Assert.That(dst.GetGrantedAbilities(), Is.Empty, "a refused load changes nothing");
         }
 
         [Test]
@@ -511,7 +513,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void ThrowingRefusalCallbackDuringRestore_StillListsTheRestoredLoopingCues()
+        public void RestoreOfARecordWhoseGrantIsRefused_IsRefused_ChangingNothing()
         {
             var gc = Gc();
             var relic = RefusingRelic(out _);
@@ -522,13 +524,16 @@ namespace Jbltx.Ugas.Tests.Editor
             var dst = Gc();
             var cues = new List<CueNotifyType>();
             dst.OnGameplayCue += e => cues.Add(e.Type);
-            dst.OnGrantRefused += (ability, reason) => throw new System.InvalidOperationException("boom");
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not grant 'Broken'"));
-            Assert.Throws<System.InvalidOperationException>(() => dst.RestoreSnapshot(snap));
+            int refusals = 0;
+            dst.OnGrantRefused += (ability, reason) => refusals++;
+            // Ruling on PR 123 (§14.4.1): the load is refused before anything changes, so no refusal is reported.
+            var e = Assert.Throws<SnapshotRefusedException>(() => dst.RestoreSnapshot(snap));
 
-            Assert.That(dst.Effects.ActiveEffects.Count, Is.EqualTo(1));
-            Assert.That(cues, Is.Empty, "a restore sends no cue notification (§14.4)");
-            Assert.That(dst.Effects.GetActiveCues().Count, Is.EqualTo(1), "the restored effect's looping cue is listed");
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+            Assert.That(refusals, Is.Zero);
+            Assert.That(dst.Effects.ActiveEffects, Is.Empty);
+            Assert.That(cues, Is.Empty);
+            Assert.That(dst.Effects.GetActiveCues(), Is.Empty);
         }
 
         [Test]
@@ -878,6 +883,77 @@ namespace Jbltx.Ugas.Tests.Editor
 
             Assert.That(ex.Message, Is.EqualTo("cue"), "the original failure propagates");
             Assert.That(removed, Is.True);
+        }
+
+        // Ruling on PR 123 (§8.3, §14.4.1, §14.5): a saved grant that GrantRefusal would now refuse refuses the whole
+        // load as content-mismatch, whether it is a GrantedAbilities entry or the grant of a running record.
+        private void MakeRefused(GameplayAbilityDefinition ability)
+        {
+            var cost = Effect("AreaCost", DurationPolicy.Instant, 0f, ExecutionPolicy.RunInParallel);
+            cost.SetArea(new AreaDefinition { Enabled = true, Radius = MagnitudeDefinition.Scalable(1f) });
+            ability.BindEffects(cost, null);
+            Assert.That(UgasController.GrantRefusal(ability), Is.Not.Null);
+        }
+
+        [Test]
+        public void Restore_RefusesADirectGrantThatWouldNowBeRefused_ChangingNothing()
+        {
+            var gc = Gc();
+            var strike = Ability("Strike");
+            var held = gc.GrantAbility(strike);
+            var snap = gc.CaptureSnapshot();
+            var other = gc.GrantAbility(Ability("Block"));
+            MakeRefused(strike);
+
+            var e = Assert.Throws<SnapshotRefusedException>(() => gc.RestoreSnapshot(snap));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+            var grants = gc.GetGrantedAbilities();
+            Assert.That(grants.Count, Is.EqualTo(2), "a refused load changes nothing");
+            Assert.That(grants[0].Handle, Is.EqualTo(held));
+            Assert.That(grants[1].Handle, Is.EqualTo(other));
+        }
+
+        [Test]
+        public void Restore_RefusesARunningRecordWhoseGrantWouldNowBeRefused_ChangingNothing()
+        {
+            var gc = Gc();
+            var bandage = Ability("Bandage");
+            var kit = Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(bandage));
+            gc.ApplyEffect(kit);
+            var snap = gc.CaptureSnapshot();
+            MakeRefused(bandage);
+
+            var dst = Gc();
+            var mine = dst.GrantAbility(Ability("Block"));
+            var e = Assert.Throws<SnapshotRefusedException>(() => dst.RestoreSnapshot(snap));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+            Assert.That(dst.Effects.ActiveEffects, Is.Empty, "a refused load changes nothing");
+            Assert.That(dst.GetGrantedAbilities().Count, Is.EqualTo(1));
+            Assert.That(dst.GetGrantedAbilities()[0].Handle, Is.EqualTo(mine));
+        }
+
+        [Test]
+        public void Advance_RefusesASnapshotWithAGrantThatWouldNowBeRefused()
+        {
+            var gc = Gc();
+            var strike = Ability("Strike");
+            gc.GrantAbility(strike);
+            var bandage = Ability("Bandage");
+            gc.ApplyEffect(Effect("Kit", DurationPolicy.Infinite, 0f, ExecutionPolicy.RunInParallel, Entry(bandage)));
+            var snap = gc.CaptureSnapshot();
+            int before = snap.GrantedAbilities.Count;
+
+            MakeRefused(bandage);
+            var e = Assert.Throws<SnapshotRefusedException>(() =>
+                Jbltx.Ugas.Persistence.OfflineAdvance.Advance(snap, 1, null, out _, _ => false));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"), "a running record's grant");
+
+            snap.ActiveEffects.Clear();
+            MakeRefused(strike);
+            e = Assert.Throws<SnapshotRefusedException>(() =>
+                Jbltx.Ugas.Persistence.OfflineAdvance.Advance(snap, 1, null, out _, _ => false));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"), "a direct grant");
+            Assert.That(snap.GrantedAbilities.Count, Is.EqualTo(before), "the document is left as it was");
         }
     }
 }

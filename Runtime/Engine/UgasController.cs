@@ -2212,6 +2212,7 @@ namespace Jbltx.Ugas.Runtime
             var effectHandles = PlanEffectHandles(snapshot, out int lastEffect);
             ValidateRecordOrder(snapshot);
             var queues = ValidateQueues(snapshot, effectHandles);
+            ValidateGrantRefusals(snapshot);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
@@ -3014,6 +3015,7 @@ namespace Jbltx.Ugas.Runtime
             var effectHandles = PlanEffectHandles(snapshot, out _);
             ValidateRecordOrder(snapshot);
             ValidateQueues(snapshot, effectHandles);
+            ValidateGrantRefusals(snapshot);
             ValidateGrantHandles(snapshot);
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot, null);
@@ -3073,6 +3075,32 @@ namespace Jbltx.Ugas.Runtime
             }
             if (ranked != 0 && ranked != running)
                 throw new SnapshotRefusedException("malformed", "Snapshot carries an ActivationOrder on some but not all of its running records (§14.3.5, §14.4.1).");
+        }
+
+        // §8.3, §14.4.1 (content-mismatch): a saved grant that GrantRefusal would refuse refuses the whole load,
+        // whether a GrantedAbilities entry or the grant a running record's effect makes. Checked before anything changes.
+        private static void ValidateGrantRefusals(GCSnapshot snapshot)
+        {
+            foreach (var g in snapshot.GrantedAbilities)
+            {
+                if (g.Ability == null) continue;
+                string why = GrantRefusal(g.Ability);
+                if (why != null)
+                    throw new SnapshotRefusedException("content-mismatch",
+                        $"Snapshot grants '{g.Ability.AbilityName}', which may not be granted: {why} (§8.3, §14.4.1).");
+            }
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Effect == null || (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0)) continue;
+                foreach (var e in r.Effect.GrantedAbilities)
+                {
+                    if (e.Ability == null) continue;
+                    string why = GrantRefusal(e.Ability);
+                    if (why != null)
+                        throw new SnapshotRefusedException("content-mismatch",
+                            $"Snapshot record of '{r.Effect.EffectName}' grants '{e.Ability.AbilityName}', which may not be granted: {why} (§8.3, §14.4.1).");
+                }
+            }
         }
 
         // §14.4.1 (content-mismatch): a record agrees with the definition it names.
