@@ -13,7 +13,7 @@ namespace Jbltx.Ugas.Scene
     /// <see cref="SceneLoader"/> produced, with lookups by instance id / spawn-point name and an
     /// <see cref="Unload"/> that reverses the load.
     /// </summary>
-    public sealed class LoadedScene
+    public sealed partial class LoadedScene
     {
         private readonly UgasSpatialWorld _world;
         private readonly List<UgasController> _spawned = new List<UgasController>();
@@ -51,10 +51,13 @@ namespace Jbltx.Ugas.Scene
         public SceneSpawnPoint SpawnPoint(string name)
             => name != null && _spawnPoints.TryGetValue(name, out var sp) ? sp : null;
 
-        internal void AddInstance(string id, UgasController gc)
+        internal void AddInstance(string id, UgasController gc) => AddInstance(id, gc, null, null, false);
+
+        internal void AddInstance(string id, UgasController gc, ScenePlacement placement, string controller, bool anchored)
         {
             _spawned.Add(gc);
             if (!string.IsNullOrEmpty(id)) _instances[id] = gc;
+            _entries.Add(new Entry { Id = id, Gc = gc, Placement = placement, Controller = controller, Anchored = anchored });
         }
 
         // Staged only: control is handed over by ApplyPlayers once the whole scene has loaded, so a load that
@@ -83,6 +86,7 @@ namespace Jbltx.Ugas.Scene
         /// </summary>
         public void Unload()
         {
+            ThrowIfWorldLoadCommitting(nameof(Unload));
             // Every step runs even when one throws (a GC's removal listener, a region's Release): every
             // instance, every region, the player releases, the reservations and the bookkeeping are all
             // drained, then the first exception is rethrown.
@@ -114,7 +118,10 @@ namespace Jbltx.Ugas.Scene
             }
             _spawned.Clear();
             _instances.Clear();
+            _entries.Clear();
             _regions.Clear();
+            // The world holds no scene any more (§18.3).
+            Definition = null;
             _spawnPoints.Clear();
             try { SceneLoader.ReleasePlayerIndices(_world, this); }
             catch (System.Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
@@ -129,7 +136,7 @@ namespace Jbltx.Ugas.Scene
     /// order — attribute overrides → tags → effects — and registering spatially when it has a Position), then
     /// spawn points, then one region evaluation.
     /// </summary>
-    public static class SceneLoader
+    public static partial class SceneLoader
     {
         /// <summary>Loads <paramref name="scene"/> without assigning local players; see the overload.</summary>
         public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world) => Load(scene, world, null);
@@ -162,7 +169,7 @@ namespace Jbltx.Ugas.Scene
         public static LoadedScene Load(SceneDefinition scene, UgasSpatialWorld world, UgasLocalPlayers players,
             System.Action<ScenePlacement, UgasController> onCreated)
         {
-            var loaded = new LoadedScene(world, players);
+            var loaded = new LoadedScene(world, players) { Definition = scene };
             if (scene == null || world == null) return loaded;
 
             // §18.2 rule 11: a scene with an authoring error is not loaded at all. Every check runs before
@@ -194,7 +201,8 @@ namespace Jbltx.Ugas.Scene
                     var go = new GameObject(string.IsNullOrEmpty(p.InstanceId) ? p.Controller.name : p.InstanceId);
                     go.transform.SetPositionAndRotation(p.HasPosition ? p.Position : Vector3.zero, Quaternion.Euler(p.EulerRotation));
                     var gc = go.AddComponent<UgasController>();
-                    loaded.AddInstance(p.InstanceId, gc);
+                    // §18.2 rule 2: only a placement with a Position is a spatial anchor.
+                    loaded.AddInstance(p.InstanceId, gc, p, null, p.HasPosition);
                     // §18.3: the host sees the controller before any startup state is applied to it.
                     onCreated?.Invoke(p, gc);
                     // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).

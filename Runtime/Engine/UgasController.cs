@@ -103,6 +103,13 @@ namespace Jbltx.Ugas.Runtime
 
         // Set once the GameObject is destroyed: no attempt can commit afterwards (§8.8.3).
         private bool _destroyed;
+
+        // The world this controller was on before it was destroyed (its own world if it never left one).
+        internal UgasWorld DepartedWorld => _effects == null ? null : _effects.LeftWorld ?? _effects.World;
+        internal long DepartureOrder => _effects == null ? 0 : _effects.DepartureOrder;
+
+        // A world load restores every instance before any takes the Snapshot captures its records did not carry.
+        internal bool DeferRestoreCaptures;
         private Dictionary<string, float> _valuesAtDestroy;
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.
@@ -217,6 +224,18 @@ namespace Jbltx.Ugas.Runtime
         /// (§18.2 rule 4); checked before anything is initialised, and no Attribute is created.</exception>
         public void Bootstrap(GameplayControllerConfig config, string team,
             IEnumerable<KeyValuePair<string, float>> baseValueOverrides)
+            => Bootstrap(config, team, baseValueOverrides, true);
+
+        // A world load creates its instances with no startup effect applied and no startup ability granted (§14.6
+        // rule 2): the configuration's sets, starting values and OwnedTags effect only; the snapshot gives the rest.
+        internal void BootstrapForWorldLoad(GameplayControllerConfig config, string team)
+            => Bootstrap(config, team, null, false);
+
+        /// <summary>A number unique to this controller in the process, which its own applications carry as their instigator.</summary>
+        internal int InstanceNumber { get { EnsureInitialized(); return _instanceId; } }
+
+        private void Bootstrap(GameplayControllerConfig config, string team,
+            IEnumerable<KeyValuePair<string, float>> baseValueOverrides, bool startup)
         {
             if (baseValueOverrides != null)
             {
@@ -249,6 +268,7 @@ namespace Jbltx.Ugas.Runtime
                 foreach (var o in baseValueOverrides) FindAttribute(o.Key).BaseValue = o.Value;
             }
 
+            if (startup)
             foreach (var grant in config.GrantedAbilities)
             {
                 if (grant.Ability != null) GrantAbility(grant.Ability, Mathf.Max(1, grant.Level), grant.InputID); // handles in declaration order
@@ -260,18 +280,25 @@ namespace Jbltx.Ugas.Runtime
             // Infinite effect held for the controller's lifetime, so every owned tag is held by an effect.
             // The definition is shared per config, so no controller owns (or leaks) a copy.
             var ownedTagsEffect = config.GetOwnedTagsEffect();
-            if (ownedTagsEffect != null) ApplyEffect(ownedTagsEffect);
-
-            // §4.3 step 6: initial effects, in declared order.
-            foreach (var startup in config.StartupEffects)
+            if (ownedTagsEffect != null)
             {
-                var effect = startup.Effect != null ? startup.Effect : ResolveEffect(startup.EffectClass);
+                // A world load regenerates it with no effect event (§14.6), before the load is even accepted.
+                Effects.MuteEffectEvents = !startup;
+                try { ApplyEffect(ownedTagsEffect); }
+                finally { Effects.MuteEffectEvents = false; }
+            }
+
+            if (!startup) return;
+            // §4.3 step 6: initial effects, in declared order.
+            foreach (var initial in config.StartupEffects)
+            {
+                var effect = initial.Effect != null ? initial.Effect : ResolveEffect(initial.EffectClass);
                 if (effect == null)
                 {
-                    Debug.LogWarning($"UGAS: startup effect '{startup.EffectClass}' of '{name}' is not assigned or registered; skipped.");
+                    Debug.LogWarning($"UGAS: startup effect '{initial.EffectClass}' of '{name}' is not assigned or registered; skipped.");
                     continue;
                 }
-                ApplyEffect(effect, Mathf.Max(1, startup.Level));
+                ApplyEffect(effect, Mathf.Max(1, initial.Level));
             }
         }
 
@@ -1608,7 +1635,10 @@ namespace Jbltx.Ugas.Runtime
         /// </remarks>
         /// <exception cref="UgasException">Called while an effects operation is in progress; nothing is
         /// changed.</exception>
-        public GCSnapshot CaptureSnapshot()
+        public GCSnapshot CaptureSnapshot() => CaptureSnapshot(closeInstant: true);
+
+        // closeInstant false: the caller has just closed the instant of this controller's world (a world capture).
+        internal GCSnapshot CaptureSnapshot(bool closeInstant)
         {
             EnsureInitialized();
             // Refuse before touching any state, so the caller can catch it and the enclosing operation carries on.
@@ -1620,7 +1650,7 @@ namespace Jbltx.Ugas.Runtime
                 throw new UgasException("CaptureSnapshot cannot run while a region entry or exit on this controller is in progress. Capture after the region evaluation returns.");
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
-            _effects.CloseInstant();
+            if (closeInstant) _effects.CloseInstant();
             var snapshot = new GCSnapshot { OwnerActorId = name };
 
             foreach (var set in _sets.Values)
@@ -1656,6 +1686,7 @@ namespace Jbltx.Ugas.Runtime
                     ExecutionPolicyState = ae.Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence
                         ? new ExecutionPolicyState { QueueIndex = 0 } : (ExecutionPolicyState?)null,
                     GrantHandles = ae.HeldGrants.Count > 0 ? new List<AbilitySpecHandle>(ae.HeldGrants) : null,
+                    ActivationOrder = ae.ActivationOrder,
                 });
             }
 
@@ -1880,6 +1911,9 @@ namespace Jbltx.Ugas.Runtime
         // A restore issues handles above the saved sequences: to records without a saved handle and to live instances
         // and grants it moves off a saved handle. A sequence with no room left for them would wrap to invalid handles,
         // so the load is refused (malformed) before anything changes.
+        // Set by a world load while it restores this controller: the memberships it binds after the restore (§14.6).
+        internal int WorldLoadRegionCount;
+
         private void ValidateHandleCapacity(GCSnapshot snapshot)
         {
             long effects = snapshot.LastEffectHandle;
@@ -1893,7 +1927,7 @@ namespace Jbltx.Ugas.Runtime
             foreach (var a in _effects.ActiveEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
             foreach (var a in _effects.QueuedEffects) if (a.IsDerived && a.Handle > effects) effects = a.Handle;
             // Each listed membership may regenerate its region's GrantedTags effect (§14.4 step 4), under a new handle.
-            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count + snapshot.Regions.Count >= int.MaxValue)
+            if (effects + unhandled + _effects.ActiveEffects.Count + _effects.QueuedEffects.Count + snapshot.Regions.Count + WorldLoadRegionCount >= int.MaxValue)
                 throw new SnapshotRefusedException("malformed", $"Snapshot effect handles reach {effects}; no effect handle is left above them (§14.4.1).");
 
             ulong grants = snapshot.LastGrantHandle;
@@ -2129,7 +2163,7 @@ namespace Jbltx.Ugas.Runtime
                 // Restore is done: start the looping cues of the restored effects (§14.4, §12.4), even when a
                 // deferred callback drained by EndTx throws, so the restored effects never stay cue-less.
                 try { EndTx(); }
-                finally { if (restored) _effects.StartRestoredCues(); }
+                finally { if (restored && !DeferRestoreCaptures) _effects.StartRestoredCues(); }
             }
         }
 
@@ -2163,6 +2197,16 @@ namespace Jbltx.Ugas.Runtime
             foreach (var region in new List<SpatialRegion>(RegionMemberships))
                 if (!listed.Contains(region)) region.DropMemberForRestore(this);
         }
+
+        // §14.6: a world load checks the memberships of every snapshot before anything changes, and binds them once
+        // every instance is restored and the world's regions hold no member of the world it replaces.
+        internal static void ValidateRegionsForWorldLoad(GCSnapshot snapshot)
+        {
+            var handles = PlanEffectHandles(snapshot, out _);
+            ValidateRegions(snapshot, handles);
+        }
+
+        internal void RestoreRegionMembershipsForWorldLoad(GCSnapshot snapshot) => RestoreRegionMemberships(snapshot);
 
         private void RestoreRegionMemberships(GCSnapshot snapshot)
         {

@@ -205,8 +205,12 @@ namespace Jbltx.Ugas.Runtime
         private int _opDepth;
         private bool _flushing;
 
+        internal bool MuteEffectEvents;
+
         private void Emit(EffectEventKind kind, GameplayEffectDefinition effect, int handle, double dueTime)
         {
+            // A world load regenerates configuration effects silently (§14.6: no effect event).
+            if (MuteEffectEvents) return;
             var e = new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime);
             if (kind == EffectEventKind.Rejected && _batchDepth > 0) _batchRejections.Add(effect);
             _eventBuffer.Add(() => OnEffectEvent?.Invoke(e));
@@ -324,6 +328,10 @@ namespace Jbltx.Ugas.Runtime
         // Set when the owning controller is destroyed: the world no longer advances this system, even
         // while its removal from the world waits for an in-flight operation to settle.
         internal bool Departed;
+        // The shared world a destroyed controller left, so a scene with no instance left still knows its clock.
+        internal UgasWorld LeftWorld;
+        // When it departed, in the order of every departure: the last one of a scene tells the scene's clock.
+        internal long DepartureOrder;
 
         internal void BeginOp() => _opDepth++;
 
@@ -903,9 +911,13 @@ namespace Jbltx.Ugas.Runtime
         // captures read the restored inputs (Base Values plus every other restored modifier), exactly as an
         // application reads the target before its own modifiers are added, and never the pre-restore values.
         // Every capture is taken before any is released, so they do not depend on restore order.
-        private void CaptureUncapturedRestores()
+        private void CaptureUncapturedRestores() => CommitRestoreCaptures(TakeRestoreCaptures());
+
+        // A world load takes the captures of every staged controller first, while every missing capture is still
+        // held back, then commits them all: no controller reads another's newly captured modifiers (§9.4.2, §14.6).
+        internal List<ActiveGameplayEffect> TakeRestoreCaptures()
         {
-            if (_uncapturedRestores.Count == 0) return;
+            if (_uncapturedRestores.Count == 0) return null;
             var records = new List<ActiveGameplayEffect>(_uncapturedRestores.Count);
             for (int i = 0; i < _uncapturedRestores.Count; i++)
             {
@@ -915,6 +927,12 @@ namespace Jbltx.Ugas.Runtime
                 records.Add(a);
             }
             _uncapturedRestores.Clear();
+            return records;
+        }
+
+        internal void CommitRestoreCaptures(List<ActiveGameplayEffect> records)
+        {
+            if (records == null) return;
             for (int i = 0; i < records.Count; i++) records[i].PendingCapture = false;
             if (records.Count > 0) _runtime.RecalculateAttributes();
         }

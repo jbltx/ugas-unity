@@ -295,6 +295,21 @@ namespace Jbltx.Ugas.Spatial
             _applied.TryGetValue(gc, out var list) ? list : (IReadOnlyList<long>)Array.Empty<long>();
 
         /// <summary>
+        /// §14.6 "Load": a GC the load ends stops being a member with no evaluation, no event and no tag change; what
+        /// the region applied to it goes with it.
+        /// </summary>
+        internal void DetachEndingMember(UgasController gc)
+        {
+            _occupants.Remove(gc);
+            _exited.Remove(gc);
+            _applied.Remove(gc);
+            Part(gc);
+        }
+
+        /// <summary>The region's Name (§14.2 RegionMembership.Region).</summary>
+        internal string Name => RegionLabel(_definition);
+
+        /// <summary>
         /// §14.4 step 4, for a GC a restore does not list as a member: it stops being one with no evaluation and no
         /// event. The instances the region applied went with the replaced state; its generated GrantedTags instance
         /// is removed as a restore removes the replaced state.

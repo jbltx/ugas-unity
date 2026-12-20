@@ -148,6 +148,8 @@ namespace Jbltx.Ugas.Runtime
             alone.Attach(system);
         }
 
+        private static long s_departures;
+
         // Destroyed members whose removal waits for the operation in progress to settle.
         private readonly List<GameplayEffectsSystem> _departing = new List<GameplayEffectsSystem>();
 
@@ -156,9 +158,58 @@ namespace Jbltx.Ugas.Runtime
         internal void Depart(GameplayEffectsSystem system)
         {
             system.Departed = true;
+            system.DepartureOrder = ++s_departures;
             if (system.World != this) return;
+            system.LeftWorld = this;
             if (OperationInProgress || InWaitContinuation) { if (!_departing.Contains(system)) _departing.Add(system); }
             else Remove(system);
+        }
+
+        /// <summary>
+        /// Raised once an accepted world load has completed (§14.6), before any later operation, with the scene that
+        /// now holds the world's instances. Every GC the world held before has ended: code that observes GCs registers
+        /// again from here. Not a GC event and not a cue notification; a refused load raises nothing.
+        /// </summary>
+        public event Action<Jbltx.Ugas.Scene.LoadedScene> WorldLoaded;
+
+        // The load has committed: a throwing listener is logged, and every other listener is still told.
+        internal void RaiseWorldLoaded(Jbltx.Ugas.Scene.LoadedScene scene)
+        {
+            var handlers = WorldLoaded;
+            if (handlers == null) return;
+            foreach (Action<Jbltx.Ugas.Scene.LoadedScene> h in handlers.GetInvocationList())
+            {
+                try { h(scene); }
+                catch (Exception e) { UnityEngine.Debug.LogException(e); }
+            }
+        }
+
+        /// <summary>Whether a world load can replace this world's members now: no operation is in progress.</summary>
+        // Counts CloseInstant calls (tests read it: a world capture closes the instant once).
+        internal int CloseInstantCalls;
+
+        internal bool CanReplaceMembers => !OperationInProgress && !InWaitContinuation && _instantDepth == 0;
+
+        // §14.6 "Load": every member of this world ends, the clock is set to `time` (no time passes, nothing is
+        // processed), and the members of `staged`, created and restored on a clock that reads `time`, join it keeping
+        // the activation and wait orders they were given there, so the order across controllers a load rebuilt stands.
+        internal void ReplaceMembersForWorldLoad(UgasWorld staged, double time)
+        {
+            // Each ending member leaves on a clock of its own that reads the same time, so nothing it scheduled moves
+            // and this world never advances it again; the caller then destroys it.
+            foreach (var system in _members.ToArray()) { system.Departed = true; Remove(system); }
+            _departing.Clear();
+            SetClock(time);
+            foreach (var system in staged._members)
+            {
+                system.World = this;
+                _members.Add(system);
+            }
+            staged._members.Clear();
+            staged._memberArray = Array.Empty<GameplayEffectsSystem>();
+            _memberArray = _members.ToArray();
+            if (staged._nextActivation > _nextActivation) _nextActivation = staged._nextActivation;
+            if (staged._nextWaitOrder > _nextWaitOrder) _nextWaitOrder = staged._nextWaitOrder;
         }
 
         private void DrainDeparting()
@@ -169,7 +220,7 @@ namespace Jbltx.Ugas.Runtime
             foreach (var system in pending) Remove(system);
         }
 
-        private void SetClock(double now)
+        internal void SetClock(double now)
         {
             _clockSum = now;
             _clockComp = 0.0;
@@ -288,6 +339,7 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void CloseInstant()
         {
+            CloseInstantCalls++;
             if (AnyCommitting() && DeferWhileCommitting(CloseInstant)) return;
             // Inside a wait continuation the running instant goes on after it (§10.7 rule 8): processing it
             // here would let later waits and executions overtake the rest of this wait's task chain.

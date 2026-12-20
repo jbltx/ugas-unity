@@ -61,16 +61,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var s = Conformance.Scenario.LoadFile(Path.Combine(Path.GetFullPath(Corpus), id + ".json"));
             var failures = new List<string>();
             List<object> observed;
-            bool noWorldSaves;
             using (var world = WorldBuilder.Build(s))
             {
                 observed = ScenarioDriver.Run(s, world, StepMode.Landing);
-                noWorldSaves = world.Unsupported.Contains(ScenarioDriver.WorldSavesUnsupported);
-                // Left out of the export, so the round-trip runner reports it as unobserved, never as a pass.
-                if (!noWorldSaves) Observed[id] = observed;
+                Observed[id] = observed;
             }
-            // The driver skipped the inserted saves and restores, so nothing was round-tripped: never a pass.
-            if (noWorldSaves) Assert.Ignore($"Round trip not exercised, unsupported: {ScenarioDriver.WorldSavesUnsupported}");
             for (int i = 0; i < s.Expect.Count; i++)
                 ObservationCompare.Expectation(s.Expect[i], observed[i], $"expect[{i}] {s.Expect[i]["check"]}", failures);
 
