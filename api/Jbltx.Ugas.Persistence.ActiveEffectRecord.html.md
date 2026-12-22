@@ -43,6 +43,20 @@ public float[] CapturedMagnitudes
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedValues"></a> CapturedValues
+
+§14.3.2 <code>CapturedAttributes</code>: the Current Value each <code>Snapshot</code> AttributeBased magnitude read at
+application, by modifier index (NaN: none). A save writes these, not values rebuilt from
+[CapturedMagnitudes](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes), which is lossy. Null: not kept (a record built in code).
+
+```csharp
+public float[] CapturedValues
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect"></a> Effect
 
 ```csharp

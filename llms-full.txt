@@ -9990,6 +9990,20 @@ public float[] CapturedMagnitudes
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedValues"></a> CapturedValues
+
+§14.3.2 <code>CapturedAttributes</code>: the Current Value each <code>Snapshot</code> AttributeBased magnitude read at
+application, by modifier index (NaN: none). A save writes these, not values rebuilt from
+[CapturedMagnitudes](api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes), which is lossy. Null: not kept (a record built in code).
+
+```csharp
+public float[] CapturedValues
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect"></a> Effect
 
 ```csharp
@@ -13794,6 +13808,20 @@ public float[] Captured
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CapturedValues"></a> CapturedValues
+
+§14.3.2 <code>CapturedAttributes</code>: the Current Value each <code>Snapshot</code> AttributeBased magnitude read, by
+modifier index, kept so a save writes the value read rather than one rebuilt from the magnitude (§9.4.2).
+NaN = none. Null = none kept.
+
+```csharp
+public float[] CapturedValues
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition"></a> Definition
 
 ```csharp
@@ -14045,6 +14073,22 @@ Captures <code class="paramref">value</code> as modifier <code class="paramref">
 
 ```csharp
 public void Capture(int index, int modifierCount, float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`modifierCount` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CaptureValue_System_Int32_System_Int32_System_Single_"></a> CaptureValue\(int, int, float\)
+
+Keeps <code class="paramref">value</code> as the attribute value modifier <code class="paramref">index</code>'s capture read.
+
+```csharp
+public void CaptureValue(int index, int modifierCount, float value)
 ```
 
 #### Parameters
@@ -15254,7 +15298,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int, UgasRandom?\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int, UgasRandom?, float\[\]\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -15265,7 +15309,7 @@ ExecutionCount, which leaves the execution on application out (§14.3.3). Tags a
 attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0, UgasRandom? stream = null)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null)
 ```
 
 #### Parameters
@@ -15298,14 +15342,16 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 
 `stream` [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)?
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int, UgasRandom?\)
+`capturedValues` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int, UgasRandom?, float\[\]\)
 
 Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
 has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
 grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
 
 ```csharp
-public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0, UgasRandom? stream = null)
+public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null)
 ```
 
 #### Parameters
@@ -15327,6 +15373,8 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 `handle` [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
 `stream` [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)?
+
+`capturedValues` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 

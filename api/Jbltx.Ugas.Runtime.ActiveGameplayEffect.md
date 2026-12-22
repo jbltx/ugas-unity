@@ -56,6 +56,20 @@ public float[] Captured
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CapturedValues"></a> CapturedValues
+
+§14.3.2 <code>CapturedAttributes</code>: the Current Value each <code>Snapshot</code> AttributeBased magnitude read, by
+modifier index, kept so a save writes the value read rather than one rebuilt from the magnitude (§9.4.2).
+NaN = none. Null = none kept.
+
+```csharp
+public float[] CapturedValues
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition"></a> Definition
 
 ```csharp
@@ -307,6 +321,22 @@ Captures <code class="paramref">value</code> as modifier <code class="paramref">
 
 ```csharp
 public void Capture(int index, int modifierCount, float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`modifierCount` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CaptureValue_System_Int32_System_Int32_System_Single_"></a> CaptureValue\(int, int, float\)
+
+Keeps <code class="paramref">value</code> as the attribute value modifier <code class="paramref">index</code>'s capture read.
+
+```csharp
+public void CaptureValue(int index, int modifierCount, float value)
 ```
 
 #### Parameters

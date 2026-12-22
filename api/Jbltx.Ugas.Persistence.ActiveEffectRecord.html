@@ -222,6 +222,39 @@ This in-memory record stores the resolved magnitude, not the backing attribute's
 
 
 
+  <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedValues" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.CapturedValues">
+    <span dir="auto">CapturedValues</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L232"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§14.3.2 <code>CapturedAttributes</code>: the Current Value each <code>Snapshot</code> AttributeBased magnitude read at
+application, by modifier index (NaN: none). A save writes these, not values rebuilt from
+<a class="xref" href="Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_CapturedMagnitudes">CapturedMagnitudes</a>, which is lossy. Null: not kept (a record built in code).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float[] CapturedValues</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>[]</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.Effect">
     <span dir="auto">Effect</span>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L126"><i class="bi bi-code-slash"></i></a>
@@ -285,7 +318,7 @@ This in-memory record stores the resolved magnitude, not the backing attribute's
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_ExecutionPolicyState" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.ExecutionPolicyState">
     <span dir="auto">ExecutionPolicyState</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L231"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L238"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
@@ -317,7 +350,7 @@ queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instan
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_GrantHandles" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.GrantHandles">
     <span dir="auto">GrantHandles</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L238"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L245"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§9.8 / §14.3: the handles of the grants a running instance holds, one per granted entry of its effect's
@@ -445,7 +478,7 @@ Null: not stated (a record built in code), and neither is checked.</p>
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_HasStream" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.HasStream">
     <span dir="auto">HasStream</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L250"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L257"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether the document holds a <code>Stream</code> for the record. A load refuses a record of an effect with an
@@ -897,7 +930,7 @@ count once, so a v1 snapshot with merged stacks restores to different (now corre
 
   <h3 id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Stream" data-uid="Jbltx.Ugas.Persistence.ActiveEffectRecord.Stream">
     <span dir="auto">Stream</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L244"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Persistence/GCSnapshot.cs/#L251"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§14.3.6 <code>Stream</code>: the instance's effect stream (§9.5 rule 3), present exactly when its effect has an
