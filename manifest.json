@@ -167,7 +167,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask",
-      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.yml\" sourcestartlinenumber=\"1\">Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of\nverbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.\nRemoves the first active effect whose definition name matches; a no-op if none is active.\nInstantaneous: it completes during its own activation (§10.7 rule 2).</p>\n"
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Abilities.RemoveEffectFromOwnerTask.yml\" sourcestartlinenumber=\"1\">Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of\nverbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.\nRemoves every active and queued instance of the effect, whoever applied it, together (§9.6 rule 5): the\nwaiting ones first so none starts, then the running ones in the order they became active. No-op when there is none.\nInstantaneous: it completes during its own activation (§10.7 rule 2).</p>\n"
     },
     {
       "type": "ManagedReference",

@@ -4,7 +4,8 @@ Namespace: [Jbltx.Ugas.Abilities](Jbltx.Ugas.Abilities.md)
 
 Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
 verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
-Removes the first active effect whose definition name matches; a no-op if none is active.
+Removes every active and queued instance of the effect, whoever applied it, together (§9.6 rule 5): the
+waiting ones first so none starts, then the running ones in the order they became active. No-op when there is none.
 Instantaneous: it completes during its own activation (§10.7 rule 2).
 
 ```csharp
