@@ -45,6 +45,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
         {
             private UgasRandom _rng;
             private readonly List<object> _output = new List<object>();
+            private readonly List<object> _derived = new List<object>();
             private readonly Dictionary<string, UgasRandom> _saved = new Dictionary<string, UgasRandom>();
 
             public void Init(Dictionary<string, object> initial)
@@ -76,6 +77,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                         }
                         else throw new BehaviorError("unknown RNG operation");
                         break;
+                    case "derive": _derived.Add(_rng.DeriveSeed().ToString(CultureInfo.InvariantCulture)); break;
                     case "save": _saved[Arg<string>(args, "name", null)] = _rng; break;
                     case "restore":
                         if (!_saved.TryGetValue(Arg<string>(args, "name", null) ?? "", out var saved)) throw new BehaviorError("unknown RNG checkpoint");
@@ -89,6 +91,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             public Dictionary<string, object> Observe() => new Dictionary<string, object>
             {
                 ["output"] = new List<object>(_output),
+                ["derived"] = new List<object>(_derived),
                 ["draws"] = (long)_rng.Draws,
                 ["state"] = _rng.State.ToString(CultureInfo.InvariantCulture),
                 ["increment"] = _rng.Increment.ToString(CultureInfo.InvariantCulture),

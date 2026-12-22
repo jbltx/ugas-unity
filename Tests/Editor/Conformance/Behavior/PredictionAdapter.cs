@@ -18,6 +18,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
         private PredictionClient<ModelState, NodePayload> _client;
         private long _periodMs;
         private double _tickMana;
+        private int _tickDraws;
 
         /// <summary>
         /// A node's payload: its cost, its <c>blocked_by</c> labels (the §8.3 checks other than cost), and the raw
@@ -28,7 +29,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             public double Cost;
             public IReadOnlyList<string> BlockedBy = Array.Empty<string>();
             public int Draws;
-            public ulong Seed = 42;
+            /// <summary>The Base's Seed; null when the request's seed is invalid (§13.4), so it is not predicted.</summary>
+            public ulong? Seed = 42;
 
             public bool Equals(NodePayload o) => o != null && Cost.Equals(o.Cost) && Draws == o.Draws && Seed == o.Seed
                 && BlockedBy.SequenceEqual(o.BlockedBy, StringComparer.Ordinal);
@@ -43,6 +45,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             public bool HasPeriod;
             public long Elapsed, Count, PeriodMs;
             public double TickMana;
+            public int TickDraws;
+            /// <summary>The periodic instance's own effect stream (§9.5 rule 3), on its holder; null when State left it out (§13.8.6).</summary>
+            public UgasRandom? Stream;
             /// <summary>Raw words drawn by each applied speculative node, by <c>Base:Sub</c>.</summary>
             public Dictionary<string, object> Rolls = new Dictionary<string, object>();
 
@@ -50,6 +55,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             {
                 Mana = Mana, Cooldowns = new List<object>(Cooldowns), Tags = new List<object>(Tags), Effects = new List<object>(Effects),
                 HasPeriod = HasPeriod, Elapsed = Elapsed, Count = Count, PeriodMs = PeriodMs, TickMana = TickMana,
+                TickDraws = TickDraws, Stream = Stream,
                 Rolls = new Dictionary<string, object>(Rolls),
             };
 
@@ -62,7 +68,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 if (node.Draws > 0)
                 {
                     // The stream starts again from (Seed, Sub) each time the node is applied, so a replay draws the same words.
-                    var rng = new UgasRandom(node.Seed, (uint)key.Sub);
+                    var rng = new UgasRandom(node.Seed ?? 0, (uint)key.Sub);
                     var words = new List<object>();
                     for (int i = 0; i < node.Draws; i++) words.Add((long)rng.NextUInt32());
                     Rolls[key.ToString()] = words;
@@ -84,6 +90,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 Elapsed = total % PeriodMs;
                 Count += count;
                 Mana += count * TickMana;
+                // Each execution draws from the instance's stream at the position the shown state holds; a stream
+                // State left out is not drawn.
+                if (Stream.HasValue && TickDraws > 0)
+                {
+                    var stream = Stream.Value;
+                    for (long i = 0; i < count * TickDraws; i++) stream.NextUInt32();
+                    Stream = stream;
+                }
             }
 
             public Dictionary<string, object> ToJson()
@@ -92,9 +106,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 {
                     ["mana"] = Mana, ["cooldowns"] = new List<object>(Cooldowns), ["tags"] = new List<object>(Tags), ["effects"] = new List<object>(Effects),
                 };
-                if (HasPeriod) d["period"] = new Dictionary<string, object> { ["elapsed"] = Elapsed, ["count"] = Count };
+                if (HasPeriod)
+                {
+                    var period = new Dictionary<string, object> { ["elapsed"] = Elapsed, ["count"] = Count };
+                    if (Stream.HasValue) period["stream"] = StreamJson(Stream.Value);
+                    d["period"] = period;
+                }
                 return d;
             }
+
+            private static Dictionary<string, object> StreamJson(UgasRandom r) => new Dictionary<string, object>
+            {
+                ["state"] = r.State.ToString(CultureInfo.InvariantCulture),
+                ["increment"] = r.Increment.ToString(CultureInfo.InvariantCulture),
+                ["draws"] = (long)r.Draws,
+            };
         }
 
         public void Init(Dictionary<string, object> initial)
@@ -102,7 +128,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             initial = initial ?? new Dictionary<string, object>();
             _periodMs = Long(initial, "period_ms", 0);
             _tickMana = Num(initial, "tick_mana", 0);
-            var state = new ModelState { Mana = Num(initial, "mana", 100), HasPeriod = _periodMs != 0, PeriodMs = _periodMs, TickMana = _tickMana };
+            _tickDraws = (int)Long(initial, "tick_draws", 0);
+            var state = new ModelState
+            {
+                Mana = Num(initial, "mana", 100), HasPeriod = _periodMs != 0, PeriodMs = _periodMs, TickMana = _tickMana, TickDraws = _tickDraws,
+            };
+            if (_tickDraws > 0) state.Stream = new UgasRandom(ParseSeed(Str(initial, "tick_seed", "42")).Value, 0);
             var limits = new PredictionLimits
             {
                 MaxMillis = Long(initial, "max_millis", 250), MaxFrames = Long(initial, "max_frames", 16),
@@ -197,7 +228,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
 
         private static PredictionRequest<NodePayload> Request(Dictionary<string, object> args)
         {
-            ulong seed = ulong.Parse(Str(args, "seed", "42"), NumberStyles.None, CultureInfo.InvariantCulture);
+            // A seed that is not unsigned decimal text, or is above 2^64-1, is a missing seed (§13.4): not predicted.
+            ulong? seed = ParseSeed(Str(args, "seed", "42"));
             var nodes = new List<PredictionNode<NodePayload>>();
             if (args.TryGetValue("nodes", out var raw) && raw is List<object> list)
                 foreach (var o in list)
@@ -218,7 +250,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 }
             return new PredictionRequest<NodePayload>
             {
-                Base = Long(args, "base", 0), Nodes = nodes, Predictable = Bool(args, "predictable", true),
+                Base = Long(args, "base", 0), Nodes = nodes, Predictable = seed.HasValue && Bool(args, "predictable", true),
                 LocalFailure = Bool(args, "local_failure", false), LateNonPredictable = Bool(args, "late_nonpredictable", false),
             };
         }
@@ -229,13 +261,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             var state = new ModelState
             {
                 Mana = Num(s, "mana", 0), Cooldowns = List(s, "cooldowns"), Tags = List(s, "tags"), Effects = List(s, "effects"),
-                PeriodMs = _periodMs, TickMana = _tickMana,
+                PeriodMs = _periodMs, TickMana = _tickMana, TickDraws = _tickDraws,
             };
             if (s.TryGetValue("period", out var per) && per is Dictionary<string, object> pd)
             {
                 state.HasPeriod = true;
                 state.Elapsed = Long(pd, "elapsed", 0);
                 state.Count = Long(pd, "count", 0);
+                if (pd.TryGetValue("stream", out var st) && st is Dictionary<string, object> sd)
+                    state.Stream = UgasRandom.FromState(ParseSeed(Str(sd, "state", null)).Value,
+                        ParseSeed(Str(sd, "increment", null)).Value, (ulong)Long(sd, "draws", 0));
             }
             var outcomes = new List<PredictionOutcome>();
             if (args.TryGetValue("outcomes", out var o) && o is List<object> ol)
@@ -252,6 +287,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 Owner = Str(args, "owner", null),
             };
         }
+
+        private static ulong? ParseSeed(string text)
+            => text != null && ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var v) ? v : (ulong?)null;
 
         private static List<object> List(Dictionary<string, object> d, string key)
             => d.TryGetValue(key, out var v) && v is List<object> l ? new List<object>(l) : new List<object>();
