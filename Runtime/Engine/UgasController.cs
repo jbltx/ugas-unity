@@ -131,6 +131,9 @@ namespace Jbltx.Ugas.Runtime
         private GameplayControllerConfig _bootConfig;
         // Set on a value probe: the GC whose load it evaluates. A probe touches no region and reads no other GC.
         private UgasController _probeOf;
+        // Set on a value probe of ComputeAsIfCancelled: the Current Values of the other GCs of the capture, by name,
+        // as if cancelled; a CustomCalculation of the probe reads its instigator through them.
+        private Dictionary<UgasController, Dictionary<string, float>> _probeSourceValues;
         private Dictionary<string, float> _valuesAtDestroy;
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.
@@ -2486,17 +2489,25 @@ namespace Jbltx.Ugas.Runtime
         {
             var values = new Dictionary<UgasController, Dictionary<string, float>>();
             var dirty = new bool[gcs.Count];
+            var changed = new HashSet<UgasController>();
             for (int i = 0; i < dirty.Length; i++) dirty[i] = true;
-            // A chain of live reads settles in at most one round per controller; a cycle stops there.
-            for (int round = 0; round <= gcs.Count; round++)
+            // Each round settles at least one more link of a chain of reads, and a chain passes each attribute at most
+            // once: the attribute count bounds it, a chain that comes back to a controller included. A read cycle
+            // stops there.
+            int bound = 1;
+            for (int i = 0; i < snapshots.Count; i++) bound += snapshots[i].Attributes.Count;
+            for (int round = 0; round <= bound; round++)
             {
                 bool any = false;
+                changed.Clear();
                 for (int i = 0; i < gcs.Count; i++)
                 {
                     if (!dirty[i]) continue;
                     dirty[i] = false;
                     any = true;
-                    values[gcs[i]] = gcs[i].ProbeCurrentValues(snapshots[i]);
+                    var next = gcs[i].ProbeCurrentValues(snapshots[i], values);
+                    if (!values.TryGetValue(gcs[i], out var prev) || !SameValues(prev, next)) changed.Add(gcs[i]);
+                    values[gcs[i]] = next;
                 }
                 if (!any) return;
                 for (int j = 0; j < snapshots.Count; j++)
@@ -2505,9 +2516,12 @@ namespace Jbltx.Ugas.Runtime
                     for (int k = 0; k < records.Count; k++)
                     {
                         var r = records[k];
-                        if (!r.InstigatorIsOther || r.SourceLastValues == null || !(r.Source is UgasController src) || !src.Exists
+                        if (!r.InstigatorIsOther || !(r.Source is UgasController src) || !src.Exists
                             || !values.TryGetValue(src, out var of))
                             continue;
+                        // A CustomCalculation reads its instigator's values beyond those kept (SourceForRestore).
+                        if (r.Effect != null && HasCustomCalculation(r.Effect) && changed.Contains(src)) dirty[j] = true;
+                        if (r.SourceLastValues == null) continue;
                         Dictionary<string, float> kept = null;
                         foreach (var kv in r.SourceLastValues)
                         {
@@ -2526,7 +2540,15 @@ namespace Jbltx.Ugas.Runtime
 
         // The Current Values `snapshot` restores to, by attribute name, from a value probe; each CurrentValue copy of
         // the snapshot is set to them. A snapshot with region memberships keeps its copies: the probe joins no region.
-        private Dictionary<string, float> ProbeCurrentValues(GCSnapshot snapshot)
+        private static bool SameValues(Dictionary<string, float> a, Dictionary<string, float> b)
+        {
+            if (a.Count != b.Count) return false;
+            foreach (var kv in a) if (!b.TryGetValue(kv.Key, out var v) || v != kv.Value) return false;
+            return true;
+        }
+
+        private Dictionary<string, float> ProbeCurrentValues(GCSnapshot snapshot,
+            Dictionary<UgasController, Dictionary<string, float>> sourceValues)
         {
             return WithProbe(snapshot, probe =>
             {
@@ -2545,7 +2567,7 @@ namespace Jbltx.Ugas.Runtime
                     attrs[i] = a;
                 }
                 return byName;
-            });
+            }, sourceValues);
         }
 
         // §14.3.6: an instance's effect stream, exactly when its effect has an execution.
@@ -3989,8 +4011,24 @@ namespace Jbltx.Ugas.Runtime
             var source = RestoredSource(r);
             if (_probeOf == null) return source;
             if (ReferenceEquals(source, _probeOf)) return this;
-            if (source is UgasController)
-                return new KeptSourceValues(r.SourceLastValues ?? (IReadOnlyDictionary<string, float>)new Dictionary<string, float>());
+            if (source is UgasController other)
+            {
+                IReadOnlyDictionary<string, float> kept = r.SourceLastValues ?? (IReadOnlyDictionary<string, float>)new Dictionary<string, float>();
+                // A CustomCalculation may read any attribute of its instigator, not only those its record keeps:
+                // it reads the instigator's values of the capture (as if cancelled when known), the kept ones on top.
+                if (r.Effect != null && HasCustomCalculation(r.Effect))
+                {
+                    var all = new Dictionary<string, float>(StringComparer.Ordinal);
+                    if (_probeSourceValues != null && _probeSourceValues.TryGetValue(other, out var asIf))
+                        foreach (var kv in asIf) all[kv.Key] = kv.Value;
+                    else
+                        foreach (var set in other._sets.Values)
+                            foreach (var attr in set.Attributes) all[attr.Name] = attr.CurrentValue;
+                    foreach (var kv in kept) all[kv.Key] = kv.Value;
+                    kept = all;
+                }
+                return new KeptSourceValues(kept);
+            }
             return source;
         }
 
@@ -4031,16 +4069,21 @@ namespace Jbltx.Ugas.Runtime
 
         // Runs `read` on a value probe of this GC (§14.4 step 6): a throwaway GC, inactive and in a world of its own,
         // that restores `snapshot` and is then ended silently: no event, cue or observer of this GC or its world runs.
-        private T WithProbe<T>(GCSnapshot snapshot, Func<UgasController, T> read)
+        private T WithProbe<T>(GCSnapshot snapshot, Func<UgasController, T> read,
+            Dictionary<UgasController, Dictionary<string, float>> sourceValues = null)
         {
-            var go = new GameObject(name) { hideFlags = HideFlags.HideAndDontSave };
+            // The probe is named after the controller the snapshot is of: a world save names it by its InstanceId,
+            // which need not be its GameObject's name (AddSpawned, a renamed object).
+            var probeName = string.IsNullOrEmpty(snapshot.OwnerActorId) ? name : snapshot.OwnerActorId;
+            var go = new GameObject(probeName) { hideFlags = HideFlags.HideAndDontSave };
             go.SetActive(false);
             UgasController probe = null;
             try
             {
                 probe = go.AddComponent<UgasController>();
-                probe.name = name;
+                probe.name = probeName;
                 probe._probeOf = this;
+                probe._probeSourceValues = sourceValues;
                 probe._tickFromUpdate = false;
                 if (_bootConfig != null) probe.BootstrapForWorldLoad(_bootConfig, null);
                 else probe.EnsureInitialized();
@@ -4050,9 +4093,31 @@ namespace Jbltx.Ugas.Runtime
                 probe._curves = _curves;
                 probe._magnitudeCalcs = _magnitudeCalcs;
                 // The sets this GC registers now, a set replaced since the configuration's included.
+                // Registered in dependency order: a replaced set may depend on a set added after it.
+                var pending = new List<RuntimeAttributeSet>();
                 foreach (var set in _sets.Values)
                     if (!probe._sets.TryGetValue(set.Name, out var own) || !ReferenceEquals(own.Definition, set.Definition))
-                        probe.RegisterAttributeSet(new RuntimeAttributeSet(set.Definition));
+                        pending.Add(set);
+                while (pending.Count > 0)
+                {
+                    int before = pending.Count;
+                    for (int i = 0; i < pending.Count; i++)
+                    {
+                        bool ready = true;
+                        foreach (var dep in pending[i].Dependencies)
+                            if (!probe._sets.ContainsKey(dep) || pending.Exists(p => p.Name == dep && !ReferenceEquals(p, pending[i])))
+                            { ready = false; break; }
+                        if (!ready) continue;
+                        probe.RegisterAttributeSet(new RuntimeAttributeSet(pending[i].Definition));
+                        pending.RemoveAt(i--);
+                    }
+                    // Unreachable for sets this GC registered; registers the rest so the dependency error surfaces.
+                    if (pending.Count == before)
+                    {
+                        foreach (var set in pending) probe.RegisterAttributeSet(new RuntimeAttributeSet(set.Definition));
+                        break;
+                    }
+                }
                 // A restore of this GC started from a callback the probe runs is refused, as one started from a
                 // callback of the restore itself is.
                 _restoring = true;

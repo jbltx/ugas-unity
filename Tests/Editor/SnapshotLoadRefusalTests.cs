@@ -177,6 +177,32 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(target.GetCurrentValue("Armor"), Is.EqualTo(40f));
         }
 
+        // #144: a replaced set that depends on a set added after it is registered on the probe after that set.
+        [Test]
+        public void ReplacedSetDependingOnALaterSet_CaptureThenRestore_Loads()
+        {
+            var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
+            _spawned.Add(config);
+            config.SetAttributeSets(new List<AttributeSetDefinition> { Set("S", "Armor") });
+            config.Populate(new List<string>(), new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, "Unit");
+            var gc = Bare("hero");
+            gc.Bootstrap(config, null);
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(Set("Extra", "Bonus")));
+            var replaced = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(replaced);
+            replaced.Populate("S", new List<string> { "Extra" }, new List<AttributeDefinition>
+                { new AttributeDefinition { Name = "Armor", DefaultBaseValue = 10f, Category = AttributeCategory.Statistic } });
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(replaced));
+            gc.ApplyEffect(Infinite("Plated", new ModifierDefinition
+            {
+                Attribute = "Armor", Operation = ModifierOp.Add,
+                Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Bonus", Source = MagnitudeSource.Target, Coefficient = 1f },
+            }));
+            var snapshot = gc.CaptureSnapshot();
+            Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
+            Assert.That(gc.GetCurrentValue("Armor"), Is.EqualTo(20f));
+        }
+
         [Test]
         public void AnotherControllersSnapshot_IsUnknownReference()
         {
