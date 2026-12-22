@@ -466,11 +466,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 if (p.TryGetValue("Rotation", out var rot) && rot is List<object> q)
                     placement.EulerRotation = new Quaternion((float)Scenario.Num(q[0]), (float)Scenario.Num(q[1]),
                         (float)Scenario.Num(q[2]), (float)Scenario.Num(q[3])).eulerAngles;
-                // Each entry is {EffectClass, Level?} (§18.2), applied at its Level (1 when absent).
+                // Each entry is {EffectClass, Level?} or its string short form (§18.2), applied at its Level (1 when absent).
                 if (p.TryGetValue("StartupEffects", out var startupEffects))
                     foreach (var o2 in (List<object>)startupEffects)
                     {
-                        var se = (Dictionary<string, object>)o2;
+                        // draft.31: a string entry "GE_X" is {EffectClass: GE_X}.
+                        var se = o2 is string name2 ? new Dictionary<string, object> { ["EffectClass"] = name2 } : (Dictionary<string, object>)o2;
                         placement.StartupEffects.Add(Effect(world, s, (string)se["EffectClass"]));
                         placement.StartupEffectLevels.Add(se.TryGetValue("Level", out var lv) ? (int)Scenario.Num(lv) : 1);
                     }
@@ -734,7 +735,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 foreach (var item in setRefs.Items)
                 {
-                    string setName = YamlParser.AsString((item as YamlMapping)?.Get("Name"));
+                    string setName = YamlParser.AsString(SpecEntityMapper.EntryMapping(item, "Name")?.Get("Name"));
                     if (setName == null || !sets.TryGetValue(setName, out var set))
                         throw new InvalidOperationException($"{s.Id}: controller set '{setName}' not found in pack '{pack}'");
                     registered.Add(scope == null ? set : Restrict(world, set, scope));
@@ -767,7 +768,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var list = new List<GrantedAbilityConfig>();
                 foreach (var item in grants.Items)
                 {
-                    if (!(item is YamlMapping g)) continue;
+                    if (!(SpecEntityMapper.EntryMapping(item, "AbilityClass") is YamlMapping g)) continue;
                     string abilityName = YamlParser.AsString(g.Get("AbilityClass"));
                     if (string.IsNullOrEmpty(abilityName)) continue;
                     if (!world.Abilities.TryGetValue(abilityName, out var ability))
