@@ -24,7 +24,11 @@ namespace Jbltx.Ugas.Editor
             if (root == null) return SpecEntityKind.Unknown;
             if (root.Has("ActionSet") && root.Get("Bindings") is YamlSequence) return SpecEntityKind.InputMapping;
             if (root.Has("DurationPolicy")) return SpecEntityKind.GameplayEffect;
-            if (root.Has("OwnerActor") || root.Has("AttributeSets")) return SpecEntityKind.GameplayController;
+            // §4.6 (draft.31): OwnerActor is optional, so a controller is also known by its other lists. Effects
+            // (which may carry GrantedAbilities) were matched above by DurationPolicy.
+            if (root.Has("OwnerActor") || root.Has("AttributeSets") || root.Has("GrantedAbilities") ||
+                root.Has("StartupEffects") || IsSchema(root, "gameplay_controller.json"))
+                return SpecEntityKind.GameplayController;
             if (root.Has("Attributes")) return SpecEntityKind.AttributeSet;
             // Any Points key (null, scalar, mapping, empty) marks a curve: only curves carry top-level Points, and a
             // malformed one must still reach the whole-file refusal so a valid namesake is refused too (§9.4.2).
@@ -97,7 +101,7 @@ namespace Jbltx.Ugas.Editor
 
         public static void PopulateEffect(GameplayEffectDefinition so, YamlMapping m)
         {
-            var duration = m.Get("Duration") is YamlMapping dm ? MapMagnitude(dm) : default;
+            var duration = MapMagnitude(m.Get("Duration"));
 
             var period = default(PeriodDefinition);
             if (m.Get("Period") is YamlMapping pm)
@@ -117,7 +121,7 @@ namespace Jbltx.Ugas.Editor
                         {
                             Attribute = Str(mm.Get("Attribute")),
                             Operation = ParseOp(Str(mm.Get("Operation"))),
-                            Magnitude = mm.Get("Magnitude") is YamlMapping gm ? MapMagnitude(gm) : default,
+                            Magnitude = MapMagnitude(mm.Get("Magnitude")),
                             Channel = Str(mm.Get("Channel"))
                         });
                     }
@@ -189,6 +193,11 @@ namespace Jbltx.Ugas.Editor
         {
             if (Str(m.Get("DurationPolicy")) == "Instant" && m.Has("GrantedAbilities"))
                 return $"effect '{Str(m.Get("Name"))}' is Instant and has GrantedAbilities; an Instant effect cannot grant abilities (§9.8).";
+            // draft.31: only the controller's lists take a string short form; an effect's grant is always a mapping.
+            if (m.Get("GrantedAbilities") is YamlSequence gs)
+                foreach (var item in gs.Items)
+                    if (!(item is YamlMapping))
+                        return $"effect '{Str(m.Get("Name"))}' has a GrantedAbilities entry that is not a mapping; an effect's grant is {{AbilityClass, Level?, InputID?}} (§9.8).";
             return null;
         }
 
@@ -219,6 +228,38 @@ namespace Jbltx.Ugas.Editor
 
         private static string BadCurveInput(GameplayEffectDefinition effect, string curveInput) =>
             $"effect '{effect.EffectName}' has CurveInput '{curveInput}'; Level is the only curve input (SPEC §9.4.2).";
+
+        // §9.4.2 (draft.31): a number n where a magnitude definition is taken reads as {Type: ScalableFloat, Value: n}.
+        // Absent reads as the default definition; a scalar that is not a finite number is recorded as a number error.
+        private static MagnitudeDefinition MapMagnitude(YamlNode n)
+        {
+            if (n is YamlMapping m) return MapMagnitude(m);
+            if (YamlParser.IsAbsent(n) || !(n is YamlScalar)) return default;
+            // Read through the long form so both forms yield the same definition.
+            var longForm = new YamlMapping();
+            longForm.Add("Type", new YamlScalar("ScalableFloat", false));
+            longForm.Add("Value", n);
+            return MapMagnitude(longForm);
+        }
+
+        /// <summary>
+        /// draft.31 short form of a list entry: a string <c>"X"</c> reads as <c>{key: X}</c> (§4.6, §7.6, §18.2). A
+        /// mapping is returned as is; anything else is null.
+        /// </summary>
+        public static YamlMapping EntryMapping(YamlNode item, string key)
+        {
+            if (item is YamlMapping m) return m;
+            if (!(item is YamlScalar s) || YamlParser.IsAbsent(s)) return null;
+            var entry = new YamlMapping();
+            entry.Add(key, s);
+            return entry;
+        }
+
+        private static bool IsSchema(YamlMapping root, string file)
+        {
+            var schema = Str(root.Get("$schema"));
+            return schema != null && schema.EndsWith("/" + file, StringComparison.Ordinal);
+        }
 
         private static MagnitudeDefinition MapMagnitude(YamlMapping m)
         {
@@ -344,7 +385,7 @@ namespace Jbltx.Ugas.Editor
             {
                 foreach (var item in seq.Items)
                 {
-                    if (item is YamlMapping tm)
+                    if (EntryMapping(item, "Tag") is YamlMapping tm)
                     {
                         entries.Add(new GameplayTagRegistry.Entry
                         {
@@ -657,7 +698,7 @@ namespace Jbltx.Ugas.Editor
             {
                 foreach (var item in sets.Items)
                 {
-                    if (item is YamlMapping sm)
+                    if (EntryMapping(item, "Name") is YamlMapping sm)
                     {
                         string setName = Str(sm.Get("Name"));
                         if (sm.Get("Attributes") is YamlSequence attrs)
@@ -696,7 +737,7 @@ namespace Jbltx.Ugas.Editor
             {
                 foreach (var item in active.Items)
                 {
-                    if (!(item is YamlMapping em)) continue;
+                    if (!(EntryMapping(item, "EffectClass") is YamlMapping em)) continue;
                     string effectClass = Str(em.Get("EffectClass"));
                     if (string.IsNullOrEmpty(effectClass)) continue;
                     startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em, "Level", 1)) });
