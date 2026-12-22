@@ -71,6 +71,43 @@ namespace Jbltx.Ugas.Tests.Editor
             return so;
         }
 
+        // §14.2: a snapshot holds the state as if the active attempt had been cancelled: the effect its pending cleanup
+        // task removes is left out and the CurrentValue copy is of that state, while the live controller goes on.
+        [Test]
+        public void CaptureSnapshot_LeavesOutWhatACancelWouldRemove_WithoutCancelling()
+        {
+            var owner = Owner();
+            var focus = Effect("GE_Focus", "MaxHealth", 5f, DurationPolicy.Infinite);
+            owner.RegisterEffect(focus);
+            var channel = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(channel);
+            channel.Populate("GA_Channel", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "ApplyEffectToOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "GE_Focus" } } },
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+                new AbilityTaskDefinition { Type = "RemoveEffectFromOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "GE_Focus" } } },
+            }, null, null);
+            owner.GrantAbility(channel);
+            Assert.That(owner.TryActivateAbilityByName("GA_Channel"), Is.True);
+            owner.Tick(0.016f);
+            Assert.That(owner.GetCurrentValue("MaxHealth"), Is.EqualTo(105f).Within(1e-4f), "Focus applied by the attempt");
+
+            var snapshot = owner.CaptureSnapshot();
+
+            foreach (var r in snapshot.ActiveEffects) Assert.That(r.Effect, Is.Not.SameAs(focus), "Focus is left out of the save");
+            var maxHealth = snapshot.Attributes.Find(a => a.Name == "MaxHealth");
+            Assert.That(maxHealth.CurrentValue, Is.EqualTo(100f).Within(1e-4f), "the copy is of the state as if cancelled");
+            // The capture cancelled nothing.
+            Assert.That(owner.GetCurrentValue("MaxHealth"), Is.EqualTo(105f).Within(1e-4f));
+            Assert.That(owner.GetAbility("GA_Channel").State, Is.EqualTo(AbilityState.Active));
+
+            // The save restores without a value mismatch.
+            var other = Owner();
+            other.RegisterEffect(focus);
+            other.RestoreSnapshot(snapshot);
+            Assert.That(other.GetCurrentValue("MaxHealth"), Is.EqualTo(100f).Within(1e-4f));
+        }
+
         [Test]
         public void WaitDelay_AcceptsDurationParam()
         {

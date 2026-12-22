@@ -536,18 +536,37 @@ namespace Jbltx.Ugas.Runtime
             first?.Throw();
         }
 
+        // The cleanup tasks a cancel of the running attempt would run (§10.7 rule 5): every RemoveEffectFromOwner after
+        // the waiting task that has not run, in declaration order; null when there is none.
+        private List<RemoveEffectFromOwnerTask> PendingCleanupTasks()
+        {
+            List<RemoveEffectFromOwnerTask> cleanup = null;
+            if (_currentTaskIndex >= 0)
+                for (int i = _currentTaskIndex + 1; i < _runningTasks.Count; i++)
+                    if (_runningTasks[i] is RemoveEffectFromOwnerTask remove && remove.State != AbilityTaskState.Active
+                        && remove.State != AbilityTaskState.Completed)
+                        (cleanup ??= new List<RemoveEffectFromOwnerTask>()).Add(remove);
+            return cleanup;
+        }
+
+        // §14.2: adds the effect classes a cancel of the running attempt would remove from its owner, its cleanup tasks'.
+        // An attempt that has not committed has run no task and adds nothing.
+        internal void CollectCancelRemovals(HashSet<string> into)
+        {
+            if (State != AbilityState.Active) return;
+            var cleanup = PendingCleanupTasks();
+            if (cleanup == null) return;
+            foreach (var task in cleanup)
+                if (!string.IsNullOrEmpty(task.EffectName)) into.Add(task.EffectName);
+        }
+
         /// <summary>Called when ending: cancels any in-flight tasks. <paramref name="cancelled"/> distinguishes cancel from normal end.</summary>
         protected virtual void OnEnd(bool cancelled)
         {
             // §10.5, §10.7: an end before the sequence is done (a cancel, or EndAbility partway) skips every task after the
             // waiting one except cleanup tasks (RemoveEffectFromOwner), which still run in declaration order before the
             // owned tags are removed and the end handler runs.
-            List<IAbilityTask> cleanup = null;
-            if (_currentTaskIndex >= 0)
-                for (int i = _currentTaskIndex + 1; i < _runningTasks.Count; i++)
-                    if (_runningTasks[i] is RemoveEffectFromOwnerTask && _runningTasks[i].State != AbilityTaskState.Active
-                        && _runningTasks[i].State != AbilityTaskState.Completed)
-                        (cleanup ??= new List<IAbilityTask>()).Add(_runningTasks[i]);
+            var cleanup = PendingCleanupTasks();
             for (int i = 0; i < _runningTasks.Count; i++)
             {
                 var task = _runningTasks[i];

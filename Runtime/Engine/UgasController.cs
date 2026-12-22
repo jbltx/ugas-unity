@@ -2278,7 +2278,11 @@ namespace Jbltx.Ugas.Runtime
         public GCSnapshot CaptureSnapshot() => CaptureSnapshot(closeInstant: true);
 
         // closeInstant false: the caller has just closed the instant of this controller's world (a world capture).
-        internal GCSnapshot CaptureSnapshot(bool closeInstant)
+        internal GCSnapshot CaptureSnapshot(bool closeInstant) => CaptureSnapshot(closeInstant, true, out _);
+
+        // asIfValues false: the caller computes the derived copies of the state as if cancelled for a whole world
+        // (§14.6) and gets in leftOut whether this snapshot leaves anything out for the active attempts (§14.2).
+        internal GCSnapshot CaptureSnapshot(bool closeInstant, bool asIfValues, out bool leftOut)
         {
             EnsureInitialized();
             // Refuse before touching any state, so the caller can catch it and the enclosing operation carries on.
@@ -2292,6 +2296,12 @@ namespace Jbltx.Ugas.Runtime
             // or before now, so each record has time left and is part-way through its current period.
             if (closeInstant) _effects.CloseInstant();
             var snapshot = new GCSnapshot { OwnerActorId = name };
+            // §14.2: the state as if every active attempt were cancelled now, computed without cancelling anything:
+            // every running and waiting instance of an effect a pending cleanup task would remove is left out.
+            var cancelRemovals = CancelRemovals();
+            bool Cancelled(ActiveGameplayEffect a) =>
+                cancelRemovals != null && a.Definition != null && cancelRemovals.Contains(a.Definition.EffectName);
+            leftOut = false;
 
             foreach (var set in _sets.Values)
                 foreach (var attr in set.Attributes)
@@ -2304,6 +2314,7 @@ namespace Jbltx.Ugas.Runtime
                 // Generated effects (§9.7) are re-created from their source on load, so they are not serialized
                 // (§14.2). An instance a region applied is a record like any other (§14.3).
                 if (ae.IsDerived) continue;
+                if (Cancelled(ae)) { leftOut = true; continue; }
                 _effects.CaptureTiming(ae, out double remaining, out double periodElapsed);
                 snapshot.ActiveEffects.Add(new ActiveEffectRecord
                 {
@@ -2341,12 +2352,13 @@ namespace Jbltx.Ugas.Runtime
             var nextIndex = new Dictionary<GameplayEffectDefinition, int>();
             ulong nextGrant = _lastGrantHandle;
             for (int i = 0; i < active.Count; i++)
-                if (!active[i].IsDerived && active[i].Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence)
+                if (!active[i].IsDerived && !Cancelled(active[i]) && active[i].Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence)
                     nextIndex[active[i].Definition] = 0;
             for (int i = 0; i < queued.Count; i++)
             {
                 var q = queued[i];
                 if (q.IsDerived) continue;
+                if (Cancelled(q)) { leftOut = true; continue; }
                 int index = nextIndex.TryGetValue(q.Definition, out int last) ? last + 1 : 0;
                 nextIndex[q.Definition] = index;
                 // A waiting instance saved at QueueIndex 0 (its head is generated, so not saved) is a running record:
@@ -2437,7 +2449,95 @@ namespace Jbltx.Ugas.Runtime
                 snapshot.OwnedTags.Add(tagName);
             }
 
+            // A lone snapshot computes the state as if cancelled for its own GC only (§14.2).
+            if (leftOut && asIfValues) ComputeAsIfCancelled(new[] { this }, new[] { snapshot });
             return snapshot;
+        }
+
+        // §14.2: the effect classes a cancel of every active attempt of this GC would remove from it; null for none.
+        private HashSet<string> CancelRemovals()
+        {
+            HashSet<string> names = null;
+            foreach (var g in _grants)
+            {
+                if (g.State != AbilityState.Active) continue;
+                names ??= new HashSet<string>(StringComparer.Ordinal);
+                g.CollectCancelRemovals(names);
+            }
+            return names != null && names.Count > 0 ? names : null;
+        }
+
+        /// <summary>
+        /// §14.2, §14.6: makes the derived copies of <paramref name="snapshots"/> (<c>CurrentValue</c>, and the
+        /// <c>SourceLastValues</c> of a record whose instigator is one of <paramref name="gcs"/>) of the state their
+        /// records hold, the state as if every active attempt had been cancelled. Each controller's values are those
+        /// of a throwaway probe that restores its snapshot; a probe reads another controller through the kept values
+        /// of its records, so the copies are recomputed until nothing changes. Nothing of the live world changes.
+        /// </summary>
+        internal static void ComputeAsIfCancelled(IReadOnlyList<UgasController> gcs, IReadOnlyList<GCSnapshot> snapshots)
+        {
+            var values = new Dictionary<UgasController, Dictionary<string, float>>();
+            var dirty = new bool[gcs.Count];
+            for (int i = 0; i < dirty.Length; i++) dirty[i] = true;
+            // A chain of live reads settles in at most one round per controller; a cycle stops there.
+            for (int round = 0; round <= gcs.Count; round++)
+            {
+                bool any = false;
+                for (int i = 0; i < gcs.Count; i++)
+                {
+                    if (!dirty[i]) continue;
+                    dirty[i] = false;
+                    any = true;
+                    values[gcs[i]] = gcs[i].ProbeCurrentValues(snapshots[i]);
+                }
+                if (!any) return;
+                for (int j = 0; j < snapshots.Count; j++)
+                {
+                    var records = snapshots[j].ActiveEffects;
+                    for (int k = 0; k < records.Count; k++)
+                    {
+                        var r = records[k];
+                        if (!r.InstigatorIsOther || r.SourceLastValues == null || !(r.Source is UgasController src) || !src.Exists
+                            || !values.TryGetValue(src, out var of))
+                            continue;
+                        Dictionary<string, float> kept = null;
+                        foreach (var kv in r.SourceLastValues)
+                        {
+                            if (!of.TryGetValue(kv.Key, out var v) || v == kv.Value) continue;
+                            kept ??= new Dictionary<string, float>(r.SourceLastValues, StringComparer.Ordinal);
+                            kept[kv.Key] = v;
+                        }
+                        if (kept == null) continue;
+                        r.SourceLastValues = kept;
+                        records[k] = r;
+                        dirty[j] = true;
+                    }
+                }
+            }
+        }
+
+        // The Current Values `snapshot` restores to, by attribute name, from a value probe; each CurrentValue copy of
+        // the snapshot is set to them. A snapshot with region memberships keeps its copies: the probe joins no region.
+        private Dictionary<string, float> ProbeCurrentValues(GCSnapshot snapshot)
+        {
+            return WithProbe(snapshot, probe =>
+            {
+                var byName = new Dictionary<string, float>(StringComparer.Ordinal);
+                var attrs = snapshot.Attributes;
+                for (int i = 0; i < attrs.Count; i++)
+                {
+                    var a = attrs[i];
+                    RuntimeAttribute attr = null;
+                    if (a.Set != null) { if (probe._sets.TryGetValue(a.Set, out var set)) set.TryGet(a.Name, out attr); }
+                    else attr = probe.FindAttribute(a.Name);
+                    if (attr == null) continue;
+                    if (!byName.ContainsKey(a.Name)) byName[a.Name] = probe.GetCurrentValue(a.Name);
+                    if (snapshot.Regions.Count > 0) continue;
+                    a.CurrentValue = attr.CurrentValue;
+                    attrs[i] = a;
+                }
+                return byName;
+            });
         }
 
         // §14.3.6: an instance's effect stream, exactly when its effect has an execution.
@@ -3903,6 +4003,28 @@ namespace Jbltx.Ugas.Runtime
                     && (HasLateSourceReads(r.Effect) || r.CapturedMagnitudes == null || HasCustomCalculation(r.Effect)))
                     return;
 
+            WithProbe(snapshot, probe =>
+            {
+                foreach (var a in snapshot.Attributes)
+                {
+                    if (!a.CurrentValue.HasValue) continue;
+                    RuntimeAttribute attr = null;
+                    if (a.Set != null) { if (probe._sets.TryGetValue(a.Set, out var s)) s.TryGet(a.Name, out attr); }
+                    else attr = probe.FindAttribute(a.Name);
+                    if (attr == null) continue;
+                    float expected = a.CurrentValue.Value;
+                    if (Mathf.Abs(attr.CurrentValue - expected) > ValueTolerance * Mathf.Max(1f, Mathf.Abs(expected)))
+                        throw new SnapshotRefusedException("value-mismatch",
+                            $"Snapshot has Current Value {expected} for '{a.Name}'; its restored state gives {attr.CurrentValue} (§14.4 step 6, §14.4.1).");
+                }
+                return true;
+            });
+        }
+
+        // Runs `read` on a value probe of this GC (§14.4 step 6): a throwaway GC, inactive and in a world of its own,
+        // that restores `snapshot` and is then ended silently: no event, cue or observer of this GC or its world runs.
+        private T WithProbe<T>(GCSnapshot snapshot, Func<UgasController, T> read)
+        {
             var go = new GameObject(name) { hideFlags = HideFlags.HideAndDontSave };
             go.SetActive(false);
             UgasController probe = null;
@@ -3928,18 +4050,7 @@ namespace Jbltx.Ugas.Runtime
                 _restoring = true;
                 try { probe.RestoreSnapshot(snapshot); }
                 finally { _restoring = false; }
-                foreach (var a in snapshot.Attributes)
-                {
-                    if (!a.CurrentValue.HasValue) continue;
-                    RuntimeAttribute attr = null;
-                    if (a.Set != null) { if (probe._sets.TryGetValue(a.Set, out var s)) s.TryGet(a.Name, out attr); }
-                    else attr = probe.FindAttribute(a.Name);
-                    if (attr == null) continue;
-                    float expected = a.CurrentValue.Value;
-                    if (Mathf.Abs(attr.CurrentValue - expected) > ValueTolerance * Mathf.Max(1f, Mathf.Abs(expected)))
-                        throw new SnapshotRefusedException("value-mismatch",
-                            $"Snapshot has Current Value {expected} for '{a.Name}'; its restored state gives {attr.CurrentValue} (§14.4 step 6, §14.4.1).");
-                }
+                return read(probe);
             }
             finally
             {

@@ -53,6 +53,9 @@ namespace Jbltx.Ugas.Abilities
 
         public override string Type => "RemoveEffectFromOwner";
 
+        // The effect class this task removes.
+        internal string EffectName => _effectName;
+
         public RemoveEffectFromOwnerTask(UgasController owner, string effectName, float tickInterval = 0f, int priority = 0)
             : base(tickInterval, priority)
         {
