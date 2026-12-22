@@ -92,6 +92,22 @@ public static InputPackContext FromFiles(IEnumerable<(string path, string text)>
 
  [InputPackContext](Jbltx.Ugas.Editor.InputPackContext.md)
 
+### <a id="Jbltx_Ugas_Editor_InputPackContext_IsAction_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> IsAction\(YamlMapping\)
+
+Whether a document is an Input Action (§11.2): its <code>kind</code> says so, or, without one, it has a valueType.
+
+```csharp
+public static bool IsAction(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_System_String_"></a> IsCandidateFile\(string\)
 
 Whether <code class="paramref">path</code> may hold pack entities: a <code>*.yaml</code> or <code>*.ugasentity</code> file.
@@ -110,7 +126,8 @@ public static bool IsCandidateFile(string path)
 
 ### <a id="Jbltx_Ugas_Editor_InputPackContext_IsModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> IsModifier\(YamlMapping\)
 
-Whether a document is an Input Modifier (§11.6): a Type and only modifier fields.
+Whether a document is an Input Modifier (§11.6): its <code>kind</code> says so, or, without a kind, a type, a
+name and only modifier fields.
 
 ```csharp
 public static bool IsModifier(YamlMapping m)

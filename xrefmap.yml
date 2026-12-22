@@ -4600,6 +4600,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.InputPackContext.FromFiles
   nameWithType: InputPackContext.FromFiles
+- uid: Jbltx.Ugas.Editor.InputPackContext.IsAction(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: IsAction(YamlMapping)
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_IsAction_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.InputPackContext.IsAction(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.InputPackContext.IsAction(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: InputPackContext.IsAction(YamlMapping)
+- uid: Jbltx.Ugas.Editor.InputPackContext.IsAction*
+  name: IsAction
+  href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_IsAction_
+  commentId: Overload:Jbltx.Ugas.Editor.InputPackContext.IsAction
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.InputPackContext.IsAction
+  nameWithType: InputPackContext.IsAction
 - uid: Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile(System.String)
   name: IsCandidateFile(string)
   href: api/Jbltx.Ugas.Editor.InputPackContext.html#Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_System_String_
@@ -4787,6 +4800,12 @@ references:
   commentId: T:Jbltx.Ugas.Editor.SpecEntityMapper
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper
   nameWithType: SpecEntityMapper
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.AbilityTagLists
+  name: AbilityTagLists
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_AbilityTagLists
+  commentId: F:Jbltx.Ugas.Editor.SpecEntityMapper.AbilityTagLists
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.AbilityTagLists
+  nameWithType: SpecEntityMapper.AbilityTagLists
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.Detect(Jbltx.Ugas.Editor.Yaml.YamlMapping)
   name: Detect(YamlMapping)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_Detect_Jbltx_Ugas_Editor_Yaml_YamlMapping_
@@ -4972,6 +4991,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateInputMapping
   nameWithType: SpecEntityMapper.ValidateInputMapping
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateKind(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: ValidateKind(YamlMapping)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateKind_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateKind(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateKind(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: SpecEntityMapper.ValidateKind(YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateKind*
+  name: ValidateKind
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateKind_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateKind
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateKind
+  nameWithType: SpecEntityMapper.ValidateKind
 - uid: Jbltx.Ugas.Editor.SpecPackImportMenu
   name: SpecPackImportMenu
   href: api/Jbltx.Ugas.Editor.SpecPackImportMenu.html

@@ -100,6 +100,22 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li><p>Pinned to UGAS spec 1.0.0-draft.32, whose document format is lowerCamelCase. The importer reads only the new
+property names: every key is lowerCamelCase (<code>ActorID</code> is <code>actorId</code>, <code>InputID</code> is <code>inputId</code>, <code>OwnerActorID</code> is
+<code>ownerActorId</code>, <code>bIsRebindable</code> is <code>isRebindable</code>, <code>UICategory</code> is <code>uiCategory</code>), an attribute's bounds are its own
+<code>min</code> and <code>max</code> (no <code>Clamping</code> block), an ability's six tag lists are top-level keys (no <code>Tags</code> block), and a
+controller's granted abilities are <code>abilities</code> (an effect's stay <code>grantedAbilities</code>). Enum values, task <code>type</code>
+values and names do not change; the core task params are lowerCamelCase too (<code>duration</code>, <code>effectClass</code>, ...).
+Migrate existing files with <code>npx -p @ugas/spec@next ugas-migrate &lt;folder&gt;</code> (<code>--check</code> only reports); it keeps
+comments, adds no <code>kind</code> and does not change <code>$schema</code> URLs. <code>UgasSpecImporter</code> is version 10, so imported assets
+are rebuilt.</p>
+</li>
+<li><p>A document's optional root <code>kind</code> (<code>AttributeSet</code>, <code>TagRegistry</code>, <code>GameplayEffect</code>, <code>GameplayAbility</code>,
+<code>GameplayController</code>, <code>Curve</code>, <code>InputMapping</code>, ...) decides its type before <code>$schema</code> and the keys
+(<code>SpecEntityMapper.Detect</code>); an unknown <code>kind</code> is refused (<code>SpecEntityMapper.ValidateKind</code>), and a spec type the
+importer does not build (<code>Scene</code>, <code>InputAction</code>, ...) is reported as such. Input packs read <code>kind: InputModifier</code>
+and <code>kind: InputAction</code> (<code>InputPackContext.IsAction</code>).</p>
+</li>
 <li><p>§9.5, §9.5.1: random streams follow their holders. Each controller holds a controller stream, the stream of its
 Seed and Sub 0 (<code>RandomSeed</code>, <code>HasSeed</code>, <code>ControllerStream</code>; without a Seed the runtime picks 0, not the instance id).
 Each application of an effect with an execution draws a derived seed (<code>UgasRandom.DeriveSeed</code>) before the tests of

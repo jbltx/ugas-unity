@@ -336,6 +336,43 @@ every candidate file of the folder, since any of them (even an empty one) may ga
 
 
 
+  <a id="Jbltx_Ugas_Editor_InputPackContext_IsAction_" data-uid="Jbltx.Ugas.Editor.InputPackContext.IsAction*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Editor_InputPackContext_IsAction_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.InputPackContext.IsAction(Jbltx.Ugas.Editor.Yaml.YamlMapping)">
+    <span dir="auto">IsAction(YamlMapping)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/InputPackContext.cs/#L149"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether a document is an Input Action (§11.2): its <code>kind</code> says so, or, without one, it has a valueType.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool IsAction(YamlMapping m)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>m</code> <a class="xref" href="Jbltx.Ugas.Editor.Yaml.YamlMapping.html">YamlMapping</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
   <a id="Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_" data-uid="Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile*" data-overload></a>
 
   <h3 id="Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_System_String_" data-uid="Jbltx.Ugas.Editor.InputPackContext.IsCandidateFile(System.String)">
@@ -377,10 +414,11 @@ every candidate file of the folder, since any of them (even an empty one) may ga
 
   <h3 id="Jbltx_Ugas_Editor_InputPackContext_IsModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_" data-uid="Jbltx.Ugas.Editor.InputPackContext.IsModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping)">
     <span dir="auto">IsModifier(YamlMapping)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/InputPackContext.cs/#L140"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/InputPackContext.cs/#L143"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Whether a document is an Input Modifier (§11.6): a Type and only modifier fields.</p>
+  <div class="markdown level1 summary"><p>Whether a document is an Input Modifier (§11.6): its <code>kind</code> says so, or, without a kind, a type, a
+name and only modifier fields.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -414,7 +452,7 @@ every candidate file of the folder, since any of them (even an empty one) may ga
 
   <h3 id="Jbltx_Ugas_Editor_InputPackContext_ParseModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_Jbltx_Ugas_Input_InputModifierDefinition__" data-uid="Jbltx.Ugas.Editor.InputPackContext.ParseModifier(Jbltx.Ugas.Editor.Yaml.YamlMapping,Jbltx.Ugas.Input.InputModifierDefinition@)">
     <span dir="auto">ParseModifier(YamlMapping, out InputModifierDefinition)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/InputPackContext.cs/#L148"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Editor/Import/InputPackContext.cs/#L157"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maps a modifier document; returns an error when it is invalid. Params the document omits take the

@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- Pinned to UGAS spec 1.0.0-draft.32, whose document format is lowerCamelCase. The importer reads only the new
+  property names: every key is lowerCamelCase (`ActorID` is `actorId`, `InputID` is `inputId`, `OwnerActorID` is
+  `ownerActorId`, `bIsRebindable` is `isRebindable`, `UICategory` is `uiCategory`), an attribute's bounds are its own
+  `min` and `max` (no `Clamping` block), an ability's six tag lists are top-level keys (no `Tags` block), and a
+  controller's granted abilities are `abilities` (an effect's stay `grantedAbilities`). Enum values, task `type`
+  values and names do not change; the core task params are lowerCamelCase too (`duration`, `effectClass`, ...).
+  Migrate existing files with `npx -p @ugas/spec@next ugas-migrate <folder>` (`--check` only reports); it keeps
+  comments, adds no `kind` and does not change `$schema` URLs. `UgasSpecImporter` is version 10, so imported assets
+  are rebuilt.
+- A document's optional root `kind` (`AttributeSet`, `TagRegistry`, `GameplayEffect`, `GameplayAbility`,
+  `GameplayController`, `Curve`, `InputMapping`, ...) decides its type before `$schema` and the keys
+  (`SpecEntityMapper.Detect`); an unknown `kind` is refused (`SpecEntityMapper.ValidateKind`), and a spec type the
+  importer does not build (`Scene`, `InputAction`, ...) is reported as such. Input packs read `kind: InputModifier`
+  and `kind: InputAction` (`InputPackContext.IsAction`).
+
 - §9.5, §9.5.1: random streams follow their holders. Each controller holds a controller stream, the stream of its
   Seed and Sub 0 (`RandomSeed`, `HasSeed`, `ControllerStream`; without a Seed the runtime picks 0, not the instance id).
   Each application of an effect with an execution draws a derived seed (`UgasRandom.DeriveSeed`) before the tests of

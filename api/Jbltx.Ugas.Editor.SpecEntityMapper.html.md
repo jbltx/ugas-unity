@@ -19,11 +19,26 @@ public static class SpecEntityMapper
 
 Public so editor tooling and tests can convert spec text to SOs without the AssetDatabase.
 
+## Fields
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_AbilityTagLists"></a> AbilityTagLists
+
+The six tag lists of an ability (§10.2), top-level keys since draft.32.
+
+```csharp
+public static readonly string[] AbilityTagLists
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)\[\]
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_Detect_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> Detect\(YamlMapping\)
 
-Detects the entity kind from the parsed root mapping's keys.
+Detects the entity kind: from the root <code>kind</code> when present (an unknown one is
+[Unknown](Jbltx.Ugas.Editor.SpecEntityKind.md#Jbltx_Ugas_Editor_SpecEntityKind_Unknown)), else from the root mapping's keys.
 
 ```csharp
 public static SpecEntityKind Detect(YamlMapping root)
@@ -222,3 +237,20 @@ public static List<string> ValidateInputMapping(YamlMapping m, InputPackContext 
 #### Returns
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateKind_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateKind\(YamlMapping\)
+
+Why a document's root <code>kind</code> is refused, or null when it has none or names a spec type. draft.32: an
+unknown <code>kind</code> is refused (a <code>kind</code> decides over <code>$schema</code> and the keys).
+
+```csharp
+public static string ValidateKind(YamlMapping root)
+```
+
+#### Parameters
+
+`root` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)

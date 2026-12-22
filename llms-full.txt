@@ -6426,6 +6426,22 @@ public static InputPackContext FromFiles(IEnumerable<(string path, string text)>
 
  [InputPackContext](api/Jbltx.Ugas.Editor.InputPackContext.md)
 
+### <a id="Jbltx_Ugas_Editor_InputPackContext_IsAction_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> IsAction\(YamlMapping\)
+
+Whether a document is an Input Action (§11.2): its <code>kind</code> says so, or, without one, it has a valueType.
+
+```csharp
+public static bool IsAction(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Editor_InputPackContext_IsCandidateFile_System_String_"></a> IsCandidateFile\(string\)
 
 Whether <code class="paramref">path</code> may hold pack entities: a <code>*.yaml</code> or <code>*.ugasentity</code> file.
@@ -6444,7 +6460,8 @@ public static bool IsCandidateFile(string path)
 
 ### <a id="Jbltx_Ugas_Editor_InputPackContext_IsModifier_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> IsModifier\(YamlMapping\)
 
-Whether a document is an Input Modifier (§11.6): a Type and only modifier fields.
+Whether a document is an Input Modifier (§11.6): its <code>kind</code> says so, or, without a kind, a type, a
+name and only modifier fields.
 
 ```csharp
 public static bool IsModifier(YamlMapping m)
@@ -6647,11 +6664,26 @@ public static class SpecEntityMapper
 
 Public so editor tooling and tests can convert spec text to SOs without the AssetDatabase.
 
+## Fields
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_AbilityTagLists"></a> AbilityTagLists
+
+The six tag lists of an ability (§10.2), top-level keys since draft.32.
+
+```csharp
+public static readonly string[] AbilityTagLists
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)\[\]
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_Detect_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> Detect\(YamlMapping\)
 
-Detects the entity kind from the parsed root mapping's keys.
+Detects the entity kind: from the root <code>kind</code> when present (an unknown one is
+[Unknown](api/Jbltx.Ugas.Editor.SpecEntityKind.md#Jbltx_Ugas_Editor_SpecEntityKind_Unknown)), else from the root mapping's keys.
 
 ```csharp
 public static SpecEntityKind Detect(YamlMapping root)
@@ -6851,6 +6883,23 @@ public static List<string> ValidateInputMapping(YamlMapping m, InputPackContext 
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateKind_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateKind\(YamlMapping\)
+
+Why a document's root <code>kind</code> is refused, or null when it has none or names a spec type. draft.32: an
+unknown <code>kind</code> is refused (a <code>kind</code> decides over <code>$schema</code> and the keys).
+
+```csharp
+public static string ValidateKind(YamlMapping root)
+```
+
+#### Parameters
+
+`root` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ---
 
 <!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Editor.SpecPackImportMenu.md -->
@@ -6956,7 +7005,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(9, "ugasentity")]
+[ScriptedImporter(10, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -6977,7 +7026,7 @@ the <code>Assets ▸ UGAS ▸ Import Spec Pack…</code> menu which does the cop
 <p>A file may hold several entities as <code>---</code>-separated YAML documents (as some genre
 pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</p>
 <p>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping / curve) is
-detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
+detected from its root <code>kind</code>, else its root keys, so one importer handles every UGAS entity type. YAML parsing and
 mapping live entirely in this editor assembly — the runtime never parses YAML.</p>
 
 ## Fields
@@ -17728,7 +17777,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.31"
+public const string Version = "1.0.0-draft.32"
 ```
 
 #### Field Value
@@ -20918,6 +20967,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed (breaking)
+
+- Pinned to UGAS spec 1.0.0-draft.32, whose document format is lowerCamelCase. The importer reads only the new
+  property names: every key is lowerCamelCase (`ActorID` is `actorId`, `InputID` is `inputId`, `OwnerActorID` is
+  `ownerActorId`, `bIsRebindable` is `isRebindable`, `UICategory` is `uiCategory`), an attribute's bounds are its own
+  `min` and `max` (no `Clamping` block), an ability's six tag lists are top-level keys (no `Tags` block), and a
+  controller's granted abilities are `abilities` (an effect's stay `grantedAbilities`). Enum values, task `type`
+  values and names do not change; the core task params are lowerCamelCase too (`duration`, `effectClass`, ...).
+  Migrate existing files with `npx -p @ugas/spec@next ugas-migrate <folder>` (`--check` only reports); it keeps
+  comments, adds no `kind` and does not change `$schema` URLs. `UgasSpecImporter` is version 10, so imported assets
+  are rebuilt.
+- A document's optional root `kind` (`AttributeSet`, `TagRegistry`, `GameplayEffect`, `GameplayAbility`,
+  `GameplayController`, `Curve`, `InputMapping`, ...) decides its type before `$schema` and the keys
+  (`SpecEntityMapper.Detect`); an unknown `kind` is refused (`SpecEntityMapper.ValidateKind`), and a spec type the
+  importer does not build (`Scene`, `InputAction`, ...) is reported as such. Input packs read `kind: InputModifier`
+  and `kind: InputAction` (`InputPackContext.IsAction`).
 
 - §9.5, §9.5.1: random streams follow their holders. Each controller holds a controller stream, the stream of its
   Seed and Sub 0 (`RandomSeed`, `HasSeed`, `ControllerStream`; without a Seed the runtime picks 0, not the instance id).

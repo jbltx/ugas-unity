@@ -6,7 +6,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(9, "ugasentity")]
+[ScriptedImporter(10, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -27,7 +27,7 @@ the <code>Assets ▸ UGAS ▸ Import Spec Pack…</code> menu which does the cop
 <p>A file may hold several entities as <code>---</code>-separated YAML documents (as some genre
 pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</p>
 <p>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping / curve) is
-detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
+detected from its root <code>kind</code>, else its root keys, so one importer handles every UGAS entity type. YAML parsing and
 mapping live entirely in this editor assembly — the runtime never parses YAML.</p>
 
 ## Fields
