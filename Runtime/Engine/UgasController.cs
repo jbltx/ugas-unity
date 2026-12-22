@@ -1947,6 +1947,14 @@ namespace Jbltx.Ugas.Runtime
             return _effects.RemoveEffect(handle);
         }
 
+        // §10.8 RemoveEffectFromOwner: removes every active and queued instance of the named effect, whoever applied it,
+        // together (§9.6 rule 5): the waiting ones first, so no successor is promoted, then the running ones.
+        internal bool RemoveAllEffectsByName(string effectName)
+        {
+            EnsureInitialized();
+            return _effects.RemoveAllByName(effectName);
+        }
+
         /// <summary>
         /// Removes the first active effect whose definition name matches (§10.3 RemoveEffectFromOwner
         /// payload). Returns false if no such effect is active.
