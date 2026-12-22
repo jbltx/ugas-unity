@@ -96,6 +96,87 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(_gc.GetCurrentValue("Armor"), Is.EqualTo(62f));
         }
 
+        private AttributeSetDefinition Set(string name, params string[] attributes)
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            var defs = new List<AttributeDefinition>();
+            foreach (var a in attributes) defs.Add(new AttributeDefinition { Name = a, DefaultBaseValue = 10f, Category = AttributeCategory.Statistic });
+            set.Populate(name, null, defs);
+            return set;
+        }
+
+        private UgasController Bare(string name)
+        {
+            var go = new GameObject(name);
+            _spawned.Add(go);
+            return go.AddComponent<UgasController>();
+        }
+
+        private GameplayEffectDefinition Infinite(string name, params ModifierDefinition[] modifiers)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate(name, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(modifiers), null, null, null);
+            return e;
+        }
+
+        private sealed class SourceGuardMMC : IMagnitudeCalculation
+        {
+            public float Calculate(MagnitudeCalculationContext c) => c.SourceAttribute("Guard") * 2f;
+        }
+
+        // #144: the probe mirrors the sets this GC registers now, not only the configuration's.
+        [Test]
+        public void SetReplacedAfterTheConfiguration_CaptureThenRestore_Loads()
+        {
+            var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
+            _spawned.Add(config);
+            config.SetAttributeSets(new List<AttributeSetDefinition> { Set("S", "Armor") });
+            config.Populate(new List<string>(), new List<GameplayControllerConfig.StartingAttribute>(), ControllerReplication.Mixed, "Unit");
+            var gc = Bare("hero");
+            gc.Bootstrap(config, null);
+            gc.RegisterAttributeSet(new RuntimeAttributeSet(Set("S", "Armor", "Bonus")));
+            gc.ApplyEffect(Infinite("Plated", new ModifierDefinition
+            {
+                Attribute = "Armor", Operation = ModifierOp.Add,
+                Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Bonus", Source = MagnitudeSource.Target, Coefficient = 1f },
+            }));
+            Assert.That(gc.GetCurrentValue("Armor"), Is.EqualTo(20f));
+            var snapshot = gc.CaptureSnapshot();
+            Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
+            Assert.That(gc.GetCurrentValue("Armor"), Is.EqualTo(20f));
+        }
+
+        // #144: a CustomCalculation that reads a live instigator, beside a Snapshot AttributeBased modifier, is not
+        // something the probe can reproduce; its values are not compared.
+        [Test]
+        public void SourceReadingCustomCalculationWithSnapshotModifier_CaptureThenRestore_Loads()
+        {
+            var source = Bare("source");
+            source.RegisterAttributeSet(new RuntimeAttributeSet(Set("Src", "Guard")));
+            var target = Bare("target");
+            target.RegisterAttributeSet(new RuntimeAttributeSet(Set("T", "Armor")));
+            target.RegisterMagnitudeCalculation("MMC_Guard", new SourceGuardMMC());
+            var effect = Infinite("Warded",
+                new ModifierDefinition
+                {
+                    Attribute = "Armor", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Guard" },
+                },
+                new ModifierDefinition
+                {
+                    Attribute = "Armor", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.AttributeBased, BackingAttribute = "Guard", Source = MagnitudeSource.Source, Coefficient = 1f, Snapshot = true },
+                });
+            target.ApplyEffect(effect, 1, source);
+            Assert.That(target.GetCurrentValue("Armor"), Is.EqualTo(40f), "10 + Guard 10 × 2 + Guard 10 captured");
+            var snapshot = target.CaptureSnapshot();
+            Assert.DoesNotThrow(() => target.RestoreSnapshot(snapshot));
+            Assert.That(target.GetCurrentValue("Armor"), Is.EqualTo(40f));
+        }
+
         [Test]
         public void AnotherControllersSnapshot_IsUnknownReference()
         {
