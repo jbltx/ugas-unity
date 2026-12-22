@@ -353,6 +353,44 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(fresh.GetCurrentValue("Attack"), Is.EqualTo(100f).Within(1e-4f), "50 + 2 x the kept Charisma 25");
         }
     
+        // §14.3.2 CapturedAttributes holds the Current Value a Snapshot magnitude read, as the record kept it, not one
+        // rebuilt from the magnitude: (1.5 + 1e8) rounds to 1e8 in single precision, which inverts to 0. A load keeps
+        // the value, so the next save writes it again (#136).
+        [Test]
+        public void SnapshotDocument_WritesTheCapturedValue_NotOneRebuiltFromTheMagnitude()
+        {
+            var e = Effect("GE_Focus", DurationPolicy.Infinite,
+                new ModifierDefinition
+                {
+                    Attribute = "Attack", Operation = ModifierOp.Add,
+                    Magnitude = new MagnitudeDefinition
+                    {
+                        Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Target,
+                        Coefficient = 1f, PreMultiplyAdditive = 1e8f, Snapshot = true,
+                    },
+                });
+            var gc = Controller(Set("S", Stat("Attack", 0f), Stat("Power", 1.5f)));
+            gc.ApplyEffect(e, 1);
+            var doc = Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot());
+            Assert.That(CapturedTarget(doc, "Power"), Is.EqualTo(1.5), "the value read, not the inverted magnitude");
+
+            var fresh = Controller(Set("S", Stat("Attack", 0f), Stat("Power", 7f)));
+            using (var world = new Conformance.World())
+            {
+                world.Effects[e.EffectName] = e;
+                fresh.RestoreSnapshot(Conformance.SnapshotDocument.Read(doc, world, fresh));
+            }
+            var again = Conformance.SnapshotDocument.Write(fresh, fresh.CaptureSnapshot());
+            Assert.That(CapturedTarget(again, "Power"), Is.EqualTo(1.5), "a load keeps the captured value for the next save");
+        }
+
+        private static double CapturedTarget(Dictionary<string, object> doc, string attribute)
+        {
+            var record = (Dictionary<string, object>)((System.Collections.IList)doc["ActiveEffects"])[0];
+            var captured = (Dictionary<string, object>)record["CapturedAttributes"];
+            return System.Convert.ToDouble(((Dictionary<string, object>)captured["Target"])[attribute]);
+        }
+
         // A RunInSequence instance queued through the Effects API (no recalculation follows) still keeps its
         // destroyed source's values, so a later capture loads.
         [Test]

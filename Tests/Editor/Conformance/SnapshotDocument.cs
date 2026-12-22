@@ -165,21 +165,28 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             return doc;
         }
 
-        // §14.3 CapturedAttributes from the record's captured magnitudes: a Snapshot AttributeBased magnitude is
-        // (value + PreMultiplyAdditive) × Coefficient + PostMultiplyAdditive (§9.4.2), so the value it read is recovered
-        // from it. A capture frozen from a live magnitude is not one (its values are SourceLastValues, §14.3.2).
+        // §14.3 CapturedAttributes: the Current Value each Snapshot AttributeBased magnitude read, as the record kept it
+        // (§14.3.2). A record that kept none (built in code) falls back to inverting its captured magnitude,
+        // (value + PreMultiplyAdditive) × Coefficient + PostMultiplyAdditive (§9.4.2). A capture frozen from a live
+        // magnitude is not one (its values are SourceLastValues, §14.3.2).
         private static Dictionary<string, object> WriteCaptured(ActiveEffectRecord r)
         {
-            if (r.CapturedMagnitudes == null) return null;
+            if (r.CapturedMagnitudes == null && r.CapturedValues == null) return null;
             var mods = r.Effect.Modifiers;
             Dictionary<string, object> source = null, target = null;
-            for (int m = 0; m < mods.Count && m < r.CapturedMagnitudes.Length; m++)
+            for (int m = 0; m < mods.Count; m++)
             {
                 var mag = mods[m].Magnitude;
-                float magnitude = r.CapturedMagnitudes[m];
-                if (float.IsNaN(magnitude) || mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot) continue;
-                float coeff = mag.Coefficient == 0f ? 1f : mag.Coefficient;
-                double value = (magnitude - mag.PostMultiplyAdditive) / (double)coeff - mag.PreMultiplyAdditive;
+                if (mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot) continue;
+                double value;
+                if (r.CapturedValues != null && m < r.CapturedValues.Length && !float.IsNaN(r.CapturedValues[m]))
+                    value = r.CapturedValues[m];
+                else if (r.CapturedMagnitudes != null && m < r.CapturedMagnitudes.Length && !float.IsNaN(r.CapturedMagnitudes[m]))
+                {
+                    float coeff = mag.Coefficient == 0f ? 1f : mag.Coefficient;
+                    value = (r.CapturedMagnitudes[m] - mag.PostMultiplyAdditive) / (double)coeff - mag.PreMultiplyAdditive;
+                }
+                else continue;
                 var side = mag.Source == MagnitudeSource.Source ? (source ??= new Dictionary<string, object>()) : (target ??= new Dictionary<string, object>());
                 side[mag.BackingAttribute] = value;
             }
@@ -192,23 +199,27 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         // The captured magnitudes a record's CapturedAttributes give: each Snapshot AttributeBased magnitude the
         // instance holds is evaluated on the saved value of its side (§9.4.2, §14.4).
-        private static float[] ReadCaptured(GameplayEffectDefinition effect, Dictionary<string, object> captured, string where)
+        private static float[] ReadCaptured(GameplayEffectDefinition effect, Dictionary<string, object> captured, string where, out float[] values)
         {
             var mods = effect.Modifiers;
             var magnitudes = new float[mods.Count];
+            values = new float[mods.Count];
             bool any = false;
             for (int m = 0; m < mods.Count; m++)
             {
                 magnitudes[m] = float.NaN;
+                values[m] = float.NaN;
                 var mag = mods[m].Magnitude;
                 if (mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot
                     || (effect.IsPeriodic && mods[m].Operation != Jbltx.Ugas.Kernel.ModifierOp.Multiply)) continue; // held as a Current-Value modifier
                 if (!(captured.TryGetValue(mag.Source == MagnitudeSource.Source ? "Source" : "Target", out var so) && so is Dictionary<string, object> side)
                     || !side.TryGetValue(mag.BackingAttribute, out var v) || v == null) continue;
                 float coeff = mag.Coefficient == 0f ? 1f : mag.Coefficient;
-                magnitudes[m] = ((float)Scenario.Num(v) + mag.PreMultiplyAdditive) * coeff + mag.PostMultiplyAdditive;
+                values[m] = (float)Scenario.Num(v);
+                magnitudes[m] = (values[m] + mag.PreMultiplyAdditive) * coeff + mag.PostMultiplyAdditive;
                 any = true;
             }
+            if (!any) values = null;
             return any ? magnitudes : null;
         }
 
@@ -354,7 +365,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     record.SetByCaller = values;
                 }
                 if (r.TryGetValue("CapturedAttributes", out var ca) && ca is Dictionary<string, object> capturedAttributes)
-                    record.CapturedMagnitudes = ReadCaptured(effect, capturedAttributes, $"record '{name}'");
+                {
+                    record.CapturedMagnitudes = ReadCaptured(effect, capturedAttributes, $"record '{name}'", out var capturedValues);
+                    record.CapturedValues = capturedValues;
+                }
                 // §14.3.6: the record's stream; the runtime refuses a record of an effect with an execution without one.
                 record.HasStream = r.ContainsKey("Stream");
                 if (r.TryGetValue("Stream", out var st) && st != null) record.Stream = ReadStream(st, $"record '{name}' Stream");
