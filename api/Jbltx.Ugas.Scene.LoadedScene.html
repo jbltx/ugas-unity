@@ -407,7 +407,7 @@ world load creates it again from them. <code class="paramref">anchored</code> sa
 
   <h3 id="Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double__" data-uid="Jbltx.Ugas.Scene.LoadedScene.CaptureWorld(System.Nullable{System.Double})">
     <span dir="auto">CaptureWorld(double?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L100"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Scene/WorldSaves.cs/#L102"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Captures the world as a world save (SPEC §14.6): closes the instant once, for the whole world, then captures
@@ -440,7 +440,9 @@ clock. Every running record carries its <code>ActivationOrder</code>, one order 
 
 
   <h4 class="section" id="Jbltx_Ugas_Scene_LoadedScene_CaptureWorld_System_Nullable_System_Double___remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.</p>
+  <div class="markdown level1 remarks"><p>The save holds the state as if every active attempt of the world had been cancelled at once (§14.2,
+§14.6 rule 1), and every <code>CurrentValue</code> and <code>SourceLastValues</code> is of that state. Nothing is
+cancelled: the captured world goes on with its abilities active.</p>
 </div>
 
   <h4 class="section">Exceptions</h4>

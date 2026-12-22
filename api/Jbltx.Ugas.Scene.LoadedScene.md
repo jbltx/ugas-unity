@@ -137,7 +137,9 @@ A title-defined clock reading (§14.5), written on the save and every snapshot; 
 
 #### Remarks
 
-Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.
+The save holds the state as if every active attempt of the world had been cancelled at once (§14.2,
+§14.6 rule 1), and every <code>CurrentValue</code> and <code>SourceLastValues</code> is of that state. Nothing is
+cancelled: the captured world goes on with its abilities active.
 
 #### Exceptions
 
