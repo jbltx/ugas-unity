@@ -43,7 +43,8 @@ namespace Jbltx.Ugas.Abilities
     /// <summary>
     /// Removes an active effect from the ability's owner by effect class (SPEC §10.3): the payload of
     /// verbs that clear a state — dropping a stance, cancelling a channel, ending a self-applied buff.
-    /// Removes the first active effect whose definition name matches; a no-op if none is active.
+    /// Removes every active and queued instance of the effect, whoever applied it, together (§9.6 rule 5): the
+    /// waiting ones first so none starts, then the running ones in the order they became active. No-op when there is none.
     /// Instantaneous: it completes during its own activation (§10.7 rule 2).
     /// </summary>
     public sealed class RemoveEffectFromOwnerTask : AbilityTaskBase
@@ -66,7 +67,7 @@ namespace Jbltx.Ugas.Abilities
         protected override void OnActivate()
         {
             // Reference check: a cleanup task runs during a §4.3 cleanup after the host destroyed the GameObject.
-            try { if (!(_owner is null)) _owner.RemoveEffectByName(_effectName); }
+            try { if (!(_owner is null)) _owner.RemoveAllEffectsByName(_effectName); }
             finally { Complete(); }
         }
     }

@@ -92,6 +92,53 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(fireHits, Is.EqualTo(1), "unregistered tag ignored");
         }
 
+        // §10.8 RemoveEffectFromOwner removes every active and queued instance of the effect, whoever applied it, together
+        // (§9.6 rule 5): the queued successor goes first and never starts (no cue, no grant), then the running ones in the
+        // order they became active.
+        [Test]
+        public void RemoveEffectFromOwner_RemovesEveryInstanceTogether_WithoutPromotingTheQueuedOne()
+        {
+            var gc = Actor();
+            var other = Actor();
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_SeqCue", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInSequence, 0,
+                new List<ModifierDefinition>(), new List<string> { "Status.Seq" }, null, new List<string> { "GameplayCue.Seq" });
+            // A second definition of the same effect class that runs in parallel.
+            var p = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(p);
+            p.Populate("GE_SeqCue", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), new List<string> { "Status.Seq" }, null, new List<string> { "GameplayCue.Par" });
+            int a = gc.ApplyEffect(e).Handle;              // running
+            int b = gc.ApplyEffect(p, 1, other).Handle;    // running in parallel, applied by another GC
+            gc.ApplyEffect(e);                             // queued behind a
+            Assert.That(gc.Effects.ActiveEffects, Has.Count.EqualTo(2));
+            Assert.That(gc.Effects.QueuedEffects, Has.Count.EqualTo(1));
+
+            var dispel = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(dispel);
+            dispel.Populate("GA_Dispel", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "RemoveEffectFromOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "GE_SeqCue" } } },
+            }, null, null);
+            gc.GrantAbility(dispel);
+            var events = new List<GameplayCueEvent>();
+            gc.OnGameplayCue += ev => events.Add(ev);
+
+            Assert.That(gc.TryActivateAbilityByName("GA_Dispel"), Is.True);
+            gc.Tick(0.016f);
+
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+            Assert.That(gc.Effects.QueuedEffects, Is.Empty);
+            Assert.That(gc.OwnedTags.HasTag("Status.Seq"), Is.False);
+            // The queued instance never starts (no Add); the running ones stop in the order they became active.
+            Assert.That(events.Select(ev => (ev.Type, ev.CueTag, ev.EffectHandle)), Is.EqualTo(new[]
+            {
+                (CueNotifyType.Remove, "GameplayCue.Seq", a),
+                (CueNotifyType.Remove, "GameplayCue.Par", b),
+            }));
+        }
+
         private GameplayEffectDefinition SequenceCueEffect(float duration)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();

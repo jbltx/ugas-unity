@@ -766,12 +766,42 @@ namespace Jbltx.Ugas.Runtime
         private System.Runtime.ExceptionServices.ExceptionDispatchInfo RemoveWithTags(GameplayEffectDefinition applying)
         {
             var listed = applying.RemoveEffectsWithTags;
+            return RemoveTogether(d => MatchesRemoval(d, applying, listed));
+        }
+
+        /// <summary>
+        /// Removes every active and queued instance of the named effect, whoever applied it (§10.8 RemoveEffectFromOwner,
+        /// the §9.6 instance key), as instances removed together (§9.6 rule 5): no waiting instance starts. Generated
+        /// instances (§9.7) are never matched. Returns true when at least one was removed.
+        /// </summary>
+        internal bool RemoveAllByName(string effectName)
+        {
+            if (string.IsNullOrEmpty(effectName)) return false;
+            bool any = false;
+            for (int i = 0; i < _pending.Count && !any; i++) any = Named(_pending[i], effectName);
+            for (int i = 0; i < _active.Count && !any; i++) any = Named(_active[i], effectName);
+            if (Gate is not null && Gate.DeferWhileCommitting(() => RemoveAllByName(effectName))) return any;
+            if (!any) return false;
+            BeginOp();
+            try { RemoveTogether(d => d != null && d.EffectName == effectName, derivedToo: false)?.Throw(); }
+            finally { EndOp(); }
+            return true;
+        }
+
+        private static bool Named(ActiveGameplayEffect a, string effectName)
+            => !a.IsDerived && a.Definition != null && a.Definition.EffectName == effectName;
+
+        // §9.6 rule 5: removes the matching instances together: the waiting ones in the order they were applied (so
+        // none is promoted), then the running ones in the order they became active. One that has ended when its turn
+        // comes is skipped. A throwing callback does not stop the removals: the first failure is returned at the end.
+        private System.Runtime.ExceptionServices.ExceptionDispatchInfo RemoveTogether(Func<GameplayEffectDefinition, bool> match, bool derivedToo = true)
+        {
             var set = new List<ActiveGameplayEffect>();
             for (int i = 0; i < _pending.Count; i++)
-                if (MatchesRemoval(_pending[i].Definition, applying, listed)) set.Add(_pending[i]);
+                if ((derivedToo || !_pending[i].IsDerived) && match(_pending[i].Definition)) set.Add(_pending[i]);
             var running = new List<ActiveGameplayEffect>();
             for (int i = 0; i < _active.Count; i++)
-                if (MatchesRemoval(_active[i].Definition, applying, listed)) running.Add(_active[i]);
+                if ((derivedToo || !_active[i].IsDerived) && match(_active[i].Definition)) running.Add(_active[i]);
             running.Sort((a, b) => a.ActivationOrder.CompareTo(b.ActivationOrder));
             set.AddRange(running);
             var serials = new long[set.Count];
