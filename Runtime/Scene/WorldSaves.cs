@@ -96,7 +96,9 @@ namespace Jbltx.Ugas.Scene
         /// </summary>
         /// <param name="captureTimestamp">A title-defined clock reading (§14.5), written on the save and every snapshot; null for none.</param>
         /// <exception cref="InvalidOperationException">The instances are not on one clock, or an effects operation is in progress.</exception>
-        /// <remarks>Abilities in progress are not cancelled for the capture (§14.6 rule 1): the state is the live one.</remarks>
+        /// <remarks>The save holds the state as if every active attempt of the world had been cancelled at once (§14.2,
+        /// §14.6 rule 1), and every <c>CurrentValue</c> and <c>SourceLastValues</c> is of that state. Nothing is
+        /// cancelled: the captured world goes on with its abilities active.</remarks>
         public WorldSave CaptureWorld(double? captureTimestamp = null)
         {
             // A capture of a scene a world load is replacing would read its handed-over, empty world.
@@ -128,10 +130,17 @@ namespace Jbltx.Ugas.Scene
                 Time = clock != null ? clock.Now : 0.0,
                 CaptureTimestamp = captureTimestamp,
             };
+            var gcs = new List<UgasController>(alive.Count);
+            var snapshots = new List<GCSnapshot>(alive.Count);
+            bool anyLeftOut = false;
             foreach (var e in alive)
             {
-                // The instant is closed for the whole world above: each controller is read as it stands.
-                var snapshot = e.Gc.CaptureSnapshot(closeInstant: false);
+                // The instant is closed for the whole world above: each controller is read as it stands, with what
+                // its active attempts' cancel would remove left out (§14.2).
+                var snapshot = e.Gc.CaptureSnapshot(closeInstant: false, asIfValues: false, out bool leftOut);
+                anyLeftOut |= leftOut;
+                gcs.Add(e.Gc);
+                snapshots.Add(snapshot);
                 snapshot.OwnerActorId = e.Id;
                 snapshot.CaptureTimestamp = captureTimestamp;
                 for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
@@ -156,6 +165,8 @@ namespace Jbltx.Ugas.Scene
                 }
                 save.Instances.Add(saved);
             }
+            // §14.6: the derived copies are of the state as if every attempt of the world had been cancelled at once.
+            if (anyLeftOut) UgasController.ComputeAsIfCancelled(gcs, snapshots);
             return save;
         }
 
