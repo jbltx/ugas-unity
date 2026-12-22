@@ -18,12 +18,12 @@ namespace Jbltx.Ugas.Tests.Editor
     public class DeviceInputCatalogueTests
     {
         private static string Mapping(string device, string input) =>
-            "ActionSet: OnFoot\n" +
-            "Bindings:\n" +
-            "  - Action: Slot1\n" +
-            "    Inputs:\n" +
-            $"      - Device: {device}\n" +
-            $"        Input: {input}\n";
+            "actionSet: OnFoot\n" +
+            "bindings:\n" +
+            "  - action: Slot1\n" +
+            "    inputs:\n" +
+            $"      - device: {device}\n" +
+            $"        input: {input}\n";
 
         [TestCase("Keyboard", "Key.1")]
         [TestCase("Mouse", "Mouse.Axis.X")]
@@ -74,39 +74,39 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void MissingDevice_IsImportError()
         {
-            const string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Slot1\n    Inputs:\n      - Input: Key.E\n";
+            const string yaml = "actionSet: OnFoot\nbindings:\n  - action: Slot1\n    inputs:\n      - input: Key.E\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             Assert.That(built, Is.Empty);
-            Assert.That(errors.Single(), Does.Contain("missing 'Device'").And.Contain("Keyboard, Mouse, Gamepad, Touch, Gyro, Custom"));
+            Assert.That(errors.Single(), Does.Contain("missing 'device'").And.Contain("Keyboard, Mouse, Gamepad, Touch, Gyro, Custom"));
         }
 
         [TestCase("Touch")]
         [TestCase("Custom")]
         public void MissingInput_IsImportError(string device)
         {
-            string yaml = $"ActionSet: OnFoot\nBindings:\n  - Action: Slot1\n    Inputs:\n      - Device: {device}\n";
+            string yaml = $"actionSet: OnFoot\nbindings:\n  - action: Slot1\n    inputs:\n      - device: {device}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             Assert.That(built, Is.Empty);
-            Assert.That(errors.Single(), Does.Contain("missing 'Input'"));
+            Assert.That(errors.Single(), Does.Contain("missing 'input'"));
         }
 
-        private const string Head = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n";
+        private const string Head = "actionSet: OnFoot\nbindings:\n  - action: Move\n";
 
-        [TestCase(Head + "    Inputs: [Key.Space]\n", "'Inputs[0]'", "{Device, Input}")]
-        [TestCase(Head + "    Inputs:\n      - Key.Space\n", "'Inputs[0]'", "{Device, Input}")]
-        [TestCase(Head + "    Inputs:\n      - [Keyboard, Key.Space]\n", "'Inputs[0]'", "{Device, Input}")]
-        [TestCase(Head + "    CompositeInputs:\n      Up: Key.W\n", "'CompositeInputs.Up'", "{Device, Input}")]
-        [TestCase(Head + "    CompositeInputs:\n      Up:\n", "'CompositeInputs.Up'", "{Device, Input}")]
-        [TestCase(Head + "    Inputs: Key.Space\n", "'Inputs' must be a non-empty sequence", "Move")]
-        [TestCase(Head + "    Inputs: []\n", "'Inputs' must be a non-empty sequence", "Move")]
-        [TestCase(Head + "    CompositeInputs: [Key.W]\n", "'CompositeInputs' must be a mapping", "Move")]
-        [TestCase(Head + "    CompositeInputs:\n      Jump:\n        Device: Keyboard\n        Input: Key.W\n", "unknown CompositeInputs slot 'Jump'", "Up, Down")]
-        [TestCase(Head + "    Priority: 1\n", "exactly one of 'Inputs' or 'CompositeInputs'", "Move")]
-        [TestCase(Head + "    Input: Key.W\n", "unknown field 'Input'", "Move")]
-        [TestCase(Head + "    Inputs:\n      - Device: Keyboard\n        Input: Key.W\n        Key: W\n", "unknown field 'Key'", "'Inputs[0]'")]
-        [TestCase("ActionSet: OnFoot\nBindings:\n  - Move\n", "binding #0", "expected a mapping")]
-        [TestCase("ActionSet: OnFoot\nBindings:\n  - Inputs:\n      - Device: Keyboard\n        Input: Key.W\n", "missing 'Action'", "binding #0")]
-        [TestCase("ActionSet: OnFoot\nBindings: []\n", "'Bindings'", "non-empty sequence")]
+        [TestCase(Head + "    inputs: [Key.Space]\n", "'inputs[0]'", "{device, input}")]
+        [TestCase(Head + "    inputs:\n      - Key.Space\n", "'inputs[0]'", "{device, input}")]
+        [TestCase(Head + "    inputs:\n      - [Keyboard, Key.Space]\n", "'inputs[0]'", "{device, input}")]
+        [TestCase(Head + "    compositeInputs:\n      up: Key.W\n", "'compositeInputs.up'", "{device, input}")]
+        [TestCase(Head + "    compositeInputs:\n      up:\n", "'compositeInputs.up'", "{device, input}")]
+        [TestCase(Head + "    inputs: Key.Space\n", "'inputs' must be a non-empty sequence", "Move")]
+        [TestCase(Head + "    inputs: []\n", "'inputs' must be a non-empty sequence", "Move")]
+        [TestCase(Head + "    compositeInputs: [Key.W]\n", "'compositeInputs' must be a mapping", "Move")]
+        [TestCase(Head + "    compositeInputs:\n      Jump:\n        device: Keyboard\n        input: Key.W\n", "unknown compositeInputs slot 'Jump'", "up, down")]
+        [TestCase(Head + "    priority: 1\n", "exactly one of 'inputs' or 'compositeInputs'", "Move")]
+        [TestCase(Head + "    input: Key.W\n", "unknown field 'input'", "Move")]
+        [TestCase(Head + "    inputs:\n      - device: Keyboard\n        input: Key.W\n        Key: W\n", "unknown field 'Key'", "'inputs[0]'")]
+        [TestCase("actionSet: OnFoot\nbindings:\n  - Move\n", "binding #0", "expected a mapping")]
+        [TestCase("actionSet: OnFoot\nbindings:\n  - inputs:\n      - device: Keyboard\n        input: Key.W\n", "missing 'action'", "binding #0")]
+        [TestCase("actionSet: OnFoot\nbindings: []\n", "'bindings'", "non-empty sequence")]
         public void MalformedShape_IsImportError(string yaml, string expected, string alsoExpected)
         {
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
@@ -125,13 +125,13 @@ namespace Jbltx.Ugas.Tests.Editor
         public void CompositeSlotOutsideCatalogue_IsImportError()
         {
             const string yaml =
-                "ActionSet: OnFoot\n" +
-                "Bindings:\n" +
-                "  - Action: Move\n" +
-                "    CompositeInputs:\n" +
-                "      Up:\n" +
-                "        Device: Keyboard\n" +
-                "        Input: Key.Up\n";
+                "actionSet: OnFoot\n" +
+                "bindings:\n" +
+                "  - action: Move\n" +
+                "    compositeInputs:\n" +
+                "      up:\n" +
+                "        device: Keyboard\n" +
+                "        input: Key.Up\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             Assert.That(built, Is.Empty);
             Assert.That(errors.Single(), Does.Contain("'Key.Up'"));
@@ -140,12 +140,12 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void CustomDeviceName_IsStillImportError()
         {
-            string yaml = Mapping("Custom", "Throttle") + "        CustomDeviceName: FlightStick\n";
+            string yaml = Mapping("Custom", "Throttle") + "        customDeviceName: FlightStick\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
                 Assert.That(built, Is.Empty);
-                Assert.That(errors.Single(), Does.Contain("'CustomDeviceName'").And.Contain("not supported yet"));
+                Assert.That(errors.Single(), Does.Contain("'customDeviceName'").And.Contain("not supported yet"));
             }
             finally
             {
@@ -156,7 +156,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void HoldThresholdAndRequiredTags_Import()
         {
-            string yaml = Mapping("Keyboard", "Key.E") + "    HoldThreshold: 0.25\n    Tags:\n      RequiredTags:\n        - State.Airborne\n";
+            string yaml = Mapping("Keyboard", "Key.E") + "    holdThreshold: 0.25\n    tags:\n      requiredTags:\n        - State.Airborne\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -171,11 +171,11 @@ namespace Jbltx.Ugas.Tests.Editor
             }
         }
 
-        [TestCase("    HoldThreshold: -1\n", "'HoldThreshold'")]
-        [TestCase("    HoldThreshold: soon\n", "'HoldThreshold'")]
-        [TestCase("    Tags: [State.Airborne]\n", "'Tags' must be a mapping")]
-        [TestCase("    Tags:\n      BlockedTags:\n        - State.Airborne\n", "unknown Tags field 'BlockedTags'")]
-        [TestCase("    Modifiers:\n      - Nowhere\n", "modifier 'Nowhere'")]
+        [TestCase("    holdThreshold: -1\n", "'holdThreshold'")]
+        [TestCase("    holdThreshold: soon\n", "'holdThreshold'")]
+        [TestCase("    tags: [State.Airborne]\n", "'tags' must be a mapping")]
+        [TestCase("    tags:\n      blockedTags:\n        - State.Airborne\n", "unknown tags field 'blockedTags'")]
+        [TestCase("    modifiers:\n      - Nowhere\n", "modifier 'Nowhere'")]
         public void InvalidHoldTagsOrModifier_IsImportError(string extra, string expected)
         {
             var built = UgasSpecImporter.BuildAll(Mapping("Keyboard", "Key.E") + extra, "input_mapping_test.yaml", out var errors);
@@ -191,12 +191,12 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         private static string TwoInputs(string action, string d1, string i1, string d2, string i2) =>
-            "ActionSet: OnFoot\n" +
-            "Bindings:\n" +
-            $"  - Action: {action}\n" +
-            "    Inputs:\n" +
-            $"      - Device: {d1}\n        Input: {i1}\n" +
-            $"      - Device: {d2}\n        Input: {i2}\n";
+            "actionSet: OnFoot\n" +
+            "bindings:\n" +
+            $"  - action: {action}\n" +
+            "    inputs:\n" +
+            $"      - device: {d1}\n        input: {i1}\n" +
+            $"      - device: {d2}\n        input: {i2}\n";
 
         // §11.5 axis binding: with no action file in the pack, two single-axis analog inputs are the X and Y components.
         [TestCase("Gamepad", "Gamepad.LeftStick.X", "Gamepad", "Gamepad.LeftStick.Y")]
@@ -245,7 +245,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void DeclaredDigitalAction_MakesAnalogInputsAChord()
         {
-            var pack = Actions("Name: BothTriggers\nValueType: Digital\n");
+            var pack = Actions("name: BothTriggers\nvalueType: Digital\n");
             var built = UgasSpecImporter.BuildAll(TwoInputs("BothTriggers", "Gamepad", "Gamepad.LeftTrigger", "Gamepad", "Gamepad.RightTrigger"),
                 "input_mapping_test.yaml", out var errors, pack);
             try
@@ -264,10 +264,10 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Axis1D", 2, "single entry")]
         public void DeclaredAxisAction_WrongInputCount_IsImportError(string valueType, int count, string expected)
         {
-            var pack = Actions($"Name: Move\nValueType: {valueType}\n");
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n    Inputs:\n";
+            var pack = Actions($"name: Move\nvalueType: {valueType}\n");
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Move\n    inputs:\n";
             var axes = new[] { "Gyro.Pitch", "Gyro.Yaw", "Gyro.Roll" };
-            for (int i = 0; i < count; i++) yaml += $"      - Device: Gyro\n        Input: {axes[i]}\n";
+            for (int i = 0; i < count; i++) yaml += $"      - device: Gyro\n        input: {axes[i]}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             try
             {
@@ -283,11 +283,11 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void DeclaredAxis3DAction_ThreeComponents_ImportsAsAxis()
         {
-            var pack = Actions("Name: Turn\nValueType: Axis3D\n");
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Turn\n    Inputs:\n" +
-                          "      - Device: Gyro\n        Input: Gyro.Pitch\n" +
-                          "      - Device: Gyro\n        Input: Gyro.Yaw\n" +
-                          "      - Device: Gyro\n        Input: Gyro.Roll\n";
+            var pack = Actions("name: Turn\nvalueType: Axis3D\n");
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Turn\n    inputs:\n" +
+                          "      - device: Gyro\n        input: Gyro.Pitch\n" +
+                          "      - device: Gyro\n        input: Gyro.Yaw\n" +
+                          "      - device: Gyro\n        input: Gyro.Roll\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             try
             {
@@ -305,8 +305,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Gamepad", "Gamepad.RightStick")]
         public void Single2DInput_ImportsAsVectorAxis(string device, string input)
         {
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Look\n    Inputs:\n" +
-                          $"      - Device: {device}\n        Input: {input}\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Look\n    inputs:\n" +
+                          $"      - device: {device}\n        input: {input}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -329,14 +329,14 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Gyro", "Gyro.Yaw", "digital input")]
         public void AnalogCompositeSlot_IsNotImported(string device, string input, string reason)
         {
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n    CompositeInputs:\n" +
-                          $"      Up:\n        Device: {device}\n        Input: {input}\n" +
-                          "      Down:\n        Device: Keyboard\n        Input: Key.S\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Move\n    compositeInputs:\n" +
+                          $"      up:\n        device: {device}\n        input: {input}\n" +
+                          "      down:\n        device: Keyboard\n        input: Key.S\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
                 Assert.That(built, Is.Empty, "a composite slot is read as one digital scalar");
-                Assert.That(errors.Single(), Does.Contain("'CompositeInputs.Up'").And.Contain(reason));
+                Assert.That(errors.Single(), Does.Contain("'compositeInputs.up'").And.Contain(reason));
             }
             finally
             {
@@ -350,8 +350,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Custom", "PedalUp")]
         public void DigitalOrUncataloguedCompositeSlot_Imports(string device, string input)
         {
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Move\n    CompositeInputs:\n" +
-                          $"      Up:\n        Device: {device}\n        Input: {input}\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Move\n    compositeInputs:\n" +
+                          $"      up:\n        device: {device}\n        input: {input}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -371,8 +371,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Gyro", "Gyro.Yaw")]
         public void SingleScalarAxis_ImportsAsSimple(string device, string input)
         {
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Throttle\n    Inputs:\n" +
-                          $"      - Device: {device}\n        Input: {input}\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Throttle\n    inputs:\n" +
+                          $"      - device: {device}\n        input: {input}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -392,12 +392,12 @@ namespace Jbltx.Ugas.Tests.Editor
         public void ButtonChord_StillImportsAsChord(string d1, string i1, string d2, string i2)
         {
             string yaml =
-                "ActionSet: OnFoot\n" +
-                "Bindings:\n" +
-                "  - Action: AltSlot\n" +
-                "    Inputs:\n" +
-                $"      - Device: {d1}\n        Input: {i1}\n" +
-                $"      - Device: {d2}\n        Input: {i2}\n";
+                "actionSet: OnFoot\n" +
+                "bindings:\n" +
+                "  - action: AltSlot\n" +
+                "    inputs:\n" +
+                $"      - device: {d1}\n        input: {i1}\n" +
+                $"      - device: {d2}\n        input: {i2}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -415,12 +415,12 @@ namespace Jbltx.Ugas.Tests.Editor
         public void MultiInputWithUncataloguedInput_IsRejected(string d1, string i1, string d2, string i2, string named)
         {
             string yaml =
-                "ActionSet: OnFoot\n" +
-                "Bindings:\n" +
-                "  - Action: Move\n" +
-                "    Inputs:\n" +
-                $"      - Device: {d1}\n        Input: {i1}\n" +
-                $"      - Device: {d2}\n        Input: {i2}\n";
+                "actionSet: OnFoot\n" +
+                "bindings:\n" +
+                "  - action: Move\n" +
+                "    inputs:\n" +
+                $"      - device: {d1}\n        input: {i1}\n" +
+                $"      - device: {d2}\n        input: {i2}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {
@@ -437,8 +437,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Custom", "Throttle")]
         public void SingleUncataloguedInput_ImportsAsSimple(string device, string input)
         {
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Throttle\n    Inputs:\n" +
-                          $"      - Device: {device}\n        Input: {input}\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Throttle\n    inputs:\n" +
+                          $"      - device: {device}\n        input: {input}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors);
             try
             {

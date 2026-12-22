@@ -194,10 +194,10 @@ namespace Jbltx.Ugas.Tests.Editor
             var so = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
             _spawned.Add(so);
             SpecEntityMapper.PopulateAbility(so, (YamlMapping)YamlParser.Parse(
-                "Name: GA_X\nTasks:\n  - Type: WaitAny\n    Params:\n      Tasks:\n" +
-                "        - Type: WaitDelay\n          Params:\n            Duration: 2\n" +
-                "        - Type: WaitAny\n          Params:\n            Tasks:\n" +
-                "              - Type: WaitTagRemoved\n                Params:\n                  Tag: Item.Sword\n"));
+                "name: GA_X\ntasks:\n  - type: WaitAny\n    params:\n      tasks:\n" +
+                "        - type: WaitDelay\n          params:\n            duration: 2\n" +
+                "        - type: WaitAny\n          params:\n            tasks:\n" +
+                "              - type: WaitTagRemoved\n                params:\n                  tag: Item.Sword\n"));
 
             var p = so.Tasks[0].Params.Find(x => x.Key == "Tasks");
             var children = AbilityTaskDefinition.DecodeTasks(p.Value);

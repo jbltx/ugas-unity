@@ -116,7 +116,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase(".inf")]
         public void Import_StaticInvalidDuration_IsAnError(string value)
         {
-            string yaml = "Name: GE_Bad\nDurationPolicy: HasDuration\nDuration:\n  Type: ScalableFloat\n  Value: " + value + "\n";
+            string yaml = "name: GE_Bad\ndurationPolicy: HasDuration\nduration:\n  type: ScalableFloat\n  value: " + value + "\n";
             var built = UgasSpecImporter.BuildAll(yaml, "bad.ugasentity", out var errors);
             Assert.That(built, Is.Empty);
             Assert.That(errors.Count, Is.EqualTo(1));
@@ -126,7 +126,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Import_StaticValidDuration_Imports()
         {
-            const string yaml = "Name: GE_Ok\nDurationPolicy: HasDuration\nDuration:\n  Type: ScalableFloat\n  Value: 2\n";
+            const string yaml = "name: GE_Ok\ndurationPolicy: HasDuration\nduration:\n  type: ScalableFloat\n  value: 2\n";
             var built = UgasSpecImporter.BuildAll(yaml, "ok.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(errors, Is.Empty);

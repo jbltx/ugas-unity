@@ -97,7 +97,7 @@ namespace Jbltx.Ugas.Editor
             if (!fileName.StartsWith("input_", StringComparison.Ordinal)) return false;
             try
             {
-                return YamlParser.ParseAll(text).Any(d => d is YamlMapping m && (InputPackContext.IsModifier(m) || m.Has("ValueType")));
+                return YamlParser.ParseAll(text).Any(d => d is YamlMapping m && (InputPackContext.IsModifier(m) || InputPackContext.IsAction(m)));
             }
             catch (YamlParseException)
             {

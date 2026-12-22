@@ -16,33 +16,33 @@ namespace Jbltx.Ugas.Tests.Editor
     {
         private const string TwoEffects =
             "# comment\n" +
-            "Name: GE_Form\n" +
-            "DurationPolicy: Infinite\n" +
-            "GrantedTags:\n" +
+            "name: GE_Form\n" +
+            "durationPolicy: Infinite\n" +
+            "grantedTags:\n" +
             "  - State.PowerUp.Super\n" +
             "---\n" +
-            "Name: GE_Heal\n" +
-            "DurationPolicy: Instant\n" +
-            "Modifiers:\n" +
-            "  - Attribute: Health\n" +
-            "    Operation: Add\n" +
-            "    Magnitude:\n" +
-            "      Type: ScalableFloat\n" +
-            "      Value: 1.0\n";
+            "name: GE_Heal\n" +
+            "durationPolicy: Instant\n" +
+            "modifiers:\n" +
+            "  - attribute: Health\n" +
+            "    operation: Add\n" +
+            "    magnitude:\n" +
+            "      type: ScalableFloat\n" +
+            "      value: 1.0\n";
 
         [Test]
         public void ParseAll_ReturnsOneDocumentPerSeparator()
         {
             var docs = YamlParser.ParseAll(TwoEffects);
             Assert.That(docs.Count, Is.EqualTo(2));
-            Assert.That(YamlParser.AsString(((YamlMapping)docs[0]).Get("Name")), Is.EqualTo("GE_Form"));
-            Assert.That(YamlParser.AsString(((YamlMapping)docs[1]).Get("Name")), Is.EqualTo("GE_Heal"));
+            Assert.That(YamlParser.AsString(((YamlMapping)docs[0]).Get("name")), Is.EqualTo("GE_Form"));
+            Assert.That(YamlParser.AsString(((YamlMapping)docs[1]).Get("name")), Is.EqualTo("GE_Heal"));
         }
 
         [Test]
         public void ParseAll_SkipsAnEmptyLeadingDocument()
         {
-            var docs = YamlParser.ParseAll("---\nName: A\n");
+            var docs = YamlParser.ParseAll("---\nname: A\n");
             Assert.That(docs.Count, Is.EqualTo(1));
         }
 

@@ -31,9 +31,9 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void InputFile_DetectedByContentNotName()
         {
-            const string mapping = "ActionSet: OnFoot\nBindings:\n  - Action: Jump\n    Inputs:\n      - Device: Keyboard\n        Input: Key.Space\n";
+            const string mapping = "actionSet: OnFoot\nbindings:\n  - action: Jump\n    inputs:\n      - device: Keyboard\n        input: Key.Space\n";
             Assert.That(SpecPackImportMenu.ShouldImport("input_custom.yaml", mapping), Is.True);
-            Assert.That(SpecPackImportMenu.ShouldImport("input_custom.yaml", "Actions:\n  - Name: Jump\n"), Is.False);
+            Assert.That(SpecPackImportMenu.ShouldImport("input_custom.yaml", "actions:\n  - name: Jump\n"), Is.False);
             Assert.That(SpecPackImportMenu.ShouldImport("input_bad.yaml", "a: [\n"), Is.False);
         }
     

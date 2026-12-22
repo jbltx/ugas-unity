@@ -386,9 +386,9 @@ namespace Jbltx.Ugas.Tests.Editor
 
         private static double CapturedTarget(Dictionary<string, object> doc, string attribute)
         {
-            var record = (Dictionary<string, object>)((System.Collections.IList)doc["ActiveEffects"])[0];
-            var captured = (Dictionary<string, object>)record["CapturedAttributes"];
-            return System.Convert.ToDouble(((Dictionary<string, object>)captured["Target"])[attribute]);
+            var record = (Dictionary<string, object>)((System.Collections.IList)doc["activeEffects"])[0];
+            var captured = (Dictionary<string, object>)record["capturedAttributes"];
+            return System.Convert.ToDouble(((Dictionary<string, object>)captured["target"])[attribute]);
         }
 
         // A RunInSequence instance queued through the Effects API (no recalculation follows) still keeps its

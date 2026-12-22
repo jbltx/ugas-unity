@@ -41,8 +41,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         {
             var doc = new Dictionary<string, object>
             {
-                ["Version"] = DocumentVersion,
-                ["OwnerActorID"] = inWorldSave ? snap.OwnerActorId : idOf?.Invoke(gc) ?? Owner,
+                ["version"] = DocumentVersion,
+                ["ownerActorId"] = inWorldSave ? snap.OwnerActorId : idOf?.Invoke(gc) ?? Owner,
             };
 
             // One entry per registered set, in the order the runtime captured them.
@@ -54,14 +54,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     attrs = new List<object>();
                     bySet[a.Set] = attrs;
-                    sets.Add(new Dictionary<string, object> { ["Name"] = a.Set, ["Attributes"] = attrs });
+                    sets.Add(new Dictionary<string, object> { ["name"] = a.Set, ["attributes"] = attrs });
                 }
-                var attr = new Dictionary<string, object> { ["Name"] = a.Name, ["BaseValue"] = (double)a.BaseValue };
+                var attr = new Dictionary<string, object> { ["name"] = a.Name, ["baseValue"] = (double)a.BaseValue };
                 // The CurrentValue copy a capture writes (§14.2), unless an advance removed it (§14.5).
-                if (a.CurrentValue is float current) attr["CurrentValue"] = (double)current;
+                if (a.CurrentValue is float current) attr["currentValue"] = (double)current;
                 attrs.Add(attr);
             }
-            doc["AttributeSets"] = sets;
+            doc["attributeSets"] = sets;
 
             var records = new List<object>();
             for (int i = 0; i < snap.ActiveEffects.Count; i++)
@@ -69,65 +69,65 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var r = snap.ActiveEffects[i];
                 var d = new Dictionary<string, object>
                 {
-                    ["Handle"] = r.Handle.ToString(CultureInfo.InvariantCulture),
-                    ["EffectClass"] = r.Effect.EffectName,
-                    ["DurationPolicy"] = r.HasDuration ? "HasDuration" : "Infinite",
-                    ["Level"] = Math.Max(1, r.Level),
+                    ["handle"] = r.Handle.ToString(CultureInfo.InvariantCulture),
+                    ["effectClass"] = r.Effect.EffectName,
+                    ["durationPolicy"] = r.HasDuration ? "HasDuration" : "Infinite",
+                    ["level"] = Math.Max(1, r.Level),
                 };
                 // §14.3.2: another GC is named while it exists; one that no longer exists is not named. A region's
                 // instance has no instigator unless another application (the owner's or another GC's) has since merged into it.
                 if (inWorldSave)
                 {
                     // The runtime names the instigator by its InstanceId; one that no longer exists is not named.
-                    if (!r.NoInstigator && r.InstigatorInstanceId != null) d["InstigatorGC"] = r.InstigatorInstanceId;
+                    if (!r.NoInstigator && r.InstigatorInstanceId != null) d["instigatorGC"] = r.InstigatorInstanceId;
                 }
                 else if (r.InstigatorIsOther)
                 {
-                    if (r.Source is UgasController other && other != null) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
+                    if (r.Source is UgasController other && other != null) d["instigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 }
                 else if (r.NoInstigator) { }
-                else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["InstigatorGC"] = idOf?.Invoke(gc) ?? Owner;
-                else if (r.Source is UgasController other) d["InstigatorGC"] = idOf?.Invoke(other) ?? other.name;
+                else if (r.Source == null || ReferenceEquals(r.Source, gc)) d["instigatorGC"] = idOf?.Invoke(gc) ?? Owner;
+                else if (r.Source is UgasController other) d["instigatorGC"] = idOf?.Invoke(other) ?? other.name;
                 // §14.3.2: the ability that applied the instance, whenever one did.
-                if (r.SourceAbility != null) d["SourceAbility"] = r.SourceAbility;
+                if (r.SourceAbility != null) d["sourceAbility"] = r.SourceAbility;
                 if (r.SourceLastValues != null && r.SourceLastValues.Count > 0)
                 {
                     var kept = new Dictionary<string, object>();
                     foreach (var kv in r.SourceLastValues) kept[kv.Key] = (double)kv.Value;
-                    d["SourceLastValues"] = kept;
+                    d["sourceLastValues"] = kept;
                 }
                 if ((inWorldSave || activationOrder) && r.ActivationOrder is long order && (!r.ExecutionPolicyState.HasValue || r.ExecutionPolicyState.Value.QueueIndex == 0))
-                    d["ActivationOrder"] = order;
-                if (r.HasDuration) d["RemainingDuration"] = r.RemainingDuration;
+                    d["activationOrder"] = order;
+                if (r.HasDuration) d["remainingDuration"] = r.RemainingDuration;
                 if (r.Effect.IsPeriodic)
-                    d["PeriodicState"] = new Dictionary<string, object>
+                    d["periodicState"] = new Dictionary<string, object>
                     {
-                        ["PeriodElapsed"] = r.PeriodElapsed,
-                        ["ExecutionCount"] = r.ExecutionCount,
+                        ["periodElapsed"] = r.PeriodElapsed,
+                        ["executionCount"] = r.ExecutionCount,
                     };
                 if (r.ExecutionPolicyState.HasValue)
-                    d["ExecutionPolicyState"] = new Dictionary<string, object> { ["QueueIndex"] = r.ExecutionPolicyState.Value.QueueIndex };
+                    d["executionPolicyState"] = new Dictionary<string, object> { ["queueIndex"] = r.ExecutionPolicyState.Value.QueueIndex };
                 if (r.SetByCaller != null && r.SetByCaller.Count > 0)
                 {
                     var sbc = new Dictionary<string, object>();
                     foreach (var kv in r.SetByCaller) sbc[kv.Key] = (double)kv.Value;
-                    d["SetByCallerMagnitudes"] = sbc;
+                    d["setByCallerMagnitudes"] = sbc;
                 }
                 // §9.8 / §14.3: the handles of the grants a running instance holds.
                 if (r.GrantHandles != null && r.GrantHandles.Count > 0)
                 {
                     var held = new List<object>();
                     foreach (var h in r.GrantHandles) held.Add(h.Value.ToString(CultureInfo.InvariantCulture));
-                    d["GrantHandles"] = held;
+                    d["grantHandles"] = held;
                 }
                 // §14.3.6: the instance's effect stream, exactly when its effect has an execution.
-                if (r.Stream is Jbltx.Ugas.Prediction.StreamState recordStream) d["Stream"] = WriteStream(recordStream);
+                if (r.Stream is Jbltx.Ugas.Prediction.StreamState recordStream) d["stream"] = WriteStream(recordStream);
                 // §14.3 CapturedAttributes: the value each Snapshot AttributeBased magnitude read, by side then name.
                 var captured = WriteCaptured(r);
-                if (captured != null) d["CapturedAttributes"] = captured;
+                if (captured != null) d["capturedAttributes"] = captured;
                 records.Add(d);
             }
-            doc["ActiveEffects"] = records;
+            doc["activeEffects"] = records;
 
             // The grants no instance holds, in grant order, with the handles the runtime issued (§8.1, §14.2).
             var grants = new List<object>();
@@ -137,14 +137,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 if (g.Ability == null) continue;
                 var gd = new Dictionary<string, object>
                 {
-                    ["AbilityClass"] = g.Ability.AbilityName,
-                    ["Level"] = Math.Max(1, g.Level),
-                    ["Handle"] = g.Handle.Value.ToString(CultureInfo.InvariantCulture),
+                    ["abilityClass"] = g.Ability.AbilityName,
+                    ["level"] = Math.Max(1, g.Level),
+                    ["handle"] = g.Handle.Value.ToString(CultureInfo.InvariantCulture),
                 };
-                if (!string.IsNullOrEmpty(g.InputID)) gd["InputID"] = g.InputID;
+                if (!string.IsNullOrEmpty(g.InputID)) gd["inputId"] = g.InputID;
                 grants.Add(gd);
             }
-            doc["GrantedAbilities"] = grants;
+            doc["grantedAbilities"] = grants;
             // §14.2 region memberships, by region Name (§17.4).
             if (snap.Regions.Count > 0)
             {
@@ -153,15 +153,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     var applied = new List<object>();
                     if (m.AppliedEffects != null) foreach (var h in m.AppliedEffects) applied.Add(h.ToString(CultureInfo.InvariantCulture));
-                    regions.Add(new Dictionary<string, object> { ["Region"] = m.Region.Definition.RegionName, ["AppliedEffects"] = applied });
+                    regions.Add(new Dictionary<string, object> { ["region"] = m.Region.Definition.RegionName, ["appliedEffects"] = applied });
                 }
-                doc["Regions"] = regions;
+                doc["regions"] = regions;
             }
             // §14.3.6: the controller stream.
-            if (snap.Stream is Jbltx.Ugas.Prediction.StreamState controllerStream) doc["Stream"] = WriteStream(controllerStream);
-            if (snap.CaptureTimestamp is double timestamp) doc["CaptureTimestamp"] = timestamp;
-            if (snap.LastEffectHandle != 0) doc["LastEffectHandle"] = snap.LastEffectHandle.ToString(CultureInfo.InvariantCulture);
-            if (snap.LastGrantHandle != 0) doc["LastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
+            if (snap.Stream is Jbltx.Ugas.Prediction.StreamState controllerStream) doc["stream"] = WriteStream(controllerStream);
+            if (snap.CaptureTimestamp is double timestamp) doc["captureTimestamp"] = timestamp;
+            if (snap.LastEffectHandle != 0) doc["lastEffectHandle"] = snap.LastEffectHandle.ToString(CultureInfo.InvariantCulture);
+            if (snap.LastGrantHandle != 0) doc["lastGrantHandle"] = snap.LastGrantHandle.ToString(CultureInfo.InvariantCulture);
             return doc;
         }
 
@@ -192,8 +192,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             if (source == null && target == null) return null;
             var d = new Dictionary<string, object>();
-            if (source != null) d["Source"] = source;
-            if (target != null) d["Target"] = target;
+            if (source != null) d["source"] = source;
+            if (target != null) d["target"] = target;
             return d;
         }
 
@@ -212,7 +212,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var mag = mods[m].Magnitude;
                 if (mag.Type != MagnitudeType.AttributeBased || !mag.Snapshot
                     || (effect.IsPeriodic && mods[m].Operation != Jbltx.Ugas.Kernel.ModifierOp.Multiply)) continue; // held as a Current-Value modifier
-                if (!(captured.TryGetValue(mag.Source == MagnitudeSource.Source ? "Source" : "Target", out var so) && so is Dictionary<string, object> side)
+                if (!(captured.TryGetValue(mag.Source == MagnitudeSource.Source ? "source" : "target", out var so) && so is Dictionary<string, object> side)
                     || !side.TryGetValue(mag.BackingAttribute, out var v) || v == null) continue;
                 float coeff = mag.Coefficient == 0f ? 1f : mag.Coefficient;
                 values[m] = (float)Scenario.Num(v);
@@ -226,10 +226,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         // §9.5.1 StreamState: State and Increment as unsigned decimal text, never JSON numbers.
         private static Dictionary<string, object> WriteStream(Jbltx.Ugas.Prediction.StreamState stream) => new Dictionary<string, object>
         {
-            ["Profile"] = stream.Profile,
-            ["State"] = stream.State.ToString(CultureInfo.InvariantCulture),
-            ["Increment"] = stream.Increment.ToString(CultureInfo.InvariantCulture),
-            ["Draws"] = (long)stream.Draws,
+            ["profile"] = stream.Profile,
+            ["state"] = stream.State.ToString(CultureInfo.InvariantCulture),
+            ["increment"] = stream.Increment.ToString(CultureInfo.InvariantCulture),
+            ["draws"] = (long)stream.Draws,
         };
 
         // A document's StreamState. A State or Increment that is not unsigned 64-bit decimal text (above 2^64 − 1, say) is
@@ -244,10 +244,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     throw new SnapshotRefusedException("malformed", $"{where} {key} is not an unsigned 64-bit decimal (§9.5.1, §14.4.1)");
                 return v;
             }
-            string profile = Required(d, "Profile", where) as string ?? throw new SnapshotRefusedException("malformed", $"{where} Profile is not text");
-            ulong state = U64("State");
-            ulong increment = U64("Increment");
-            double draws = Scenario.Num(Required(d, "Draws", where));
+            string profile = Required(d, "profile", where) as string ?? throw new SnapshotRefusedException("malformed", $"{where} Profile is not text");
+            ulong state = U64("state");
+            ulong increment = U64("increment");
+            double draws = Scenario.Num(Required(d, "draws", where));
             if (draws < 0 || draws != Math.Floor(draws)) throw new SnapshotRefusedException("malformed", $"{where} Draws is not a count");
             return new Jbltx.Ugas.Prediction.StreamState(profile, state, increment, (ulong)draws);
         }
@@ -277,8 +277,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             foreach (var field in RequiredFields)
                 if (!doc.TryGetValue(field, out var v) || v == null)
                     throw new SnapshotRefusedException("malformed", $"the document has no {field} (§14.2)");
-            int version = (int)Scenario.Num(Required(doc, "Version", "the document"));
-            string owner = Required(doc, "OwnerActorID", "the document") as string;
+            int version = (int)Scenario.Num(Required(doc, "version", "the document"));
+            string owner = Required(doc, "ownerActorId", "the document") as string;
             // The document names the controller by its scenario id; the runtime knows it by its own identity.
             var ownerGc = gc != null ? controllerById?.Invoke(owner) : null;
             bool ofGc = gc != null && (ownerGc != null ? ownerGc == gc : owner == Owner);
@@ -291,88 +291,88 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 AttributeSets = new List<string>(),
             };
 
-            foreach (var o in List(Required(doc, "AttributeSets", "the document")))
+            foreach (var o in List(Required(doc, "attributeSets", "the document")))
             {
                 var set = (Dictionary<string, object>)o;
-                string setName = (string)Required(set, "Name", "an AttributeSets entry");
+                string setName = (string)Required(set, "name", "an AttributeSets entry");
                 snap.AttributeSets.Add(setName);
-                foreach (var a in List(Required(set, "Attributes", $"set '{setName}'")))
+                foreach (var a in List(Required(set, "attributes", $"set '{setName}'")))
                 {
                     var am = (Dictionary<string, object>)a;
                     snap.Attributes.Add(new AttributeState
                     {
                         Set = setName,
-                        Name = (string)Required(am, "Name", $"an attribute of set '{setName}'"),
-                        BaseValue = (float)Scenario.Num(Required(am, "BaseValue", $"an attribute of set '{setName}'")),
-                        CurrentValue = am.TryGetValue("CurrentValue", out var cv) && cv != null ? (float)Scenario.Num(cv) : (float?)null,
+                        Name = (string)Required(am, "name", $"an attribute of set '{setName}'"),
+                        BaseValue = (float)Scenario.Num(Required(am, "baseValue", $"an attribute of set '{setName}'")),
+                        CurrentValue = am.TryGetValue("currentValue", out var cv) && cv != null ? (float)Scenario.Num(cv) : (float?)null,
                     });
                 }
             }
 
             int instigator = gc != null ? InstanceId(gc) : 0;
-            foreach (var o in List(Required(doc, "ActiveEffects", "the document")))
+            foreach (var o in List(Required(doc, "activeEffects", "the document")))
             {
                 var r = (Dictionary<string, object>)o;
-                string name = (string)Required(r, "EffectClass", "a record");
+                string name = (string)Required(r, "effectClass", "a record");
                 var effect = world.Effects.TryGetValue(name, out var def) ? def : gc?.ResolveEffect(name);
                 // The document names an effect the data does not have (§14.4.1).
                 if (effect == null) throw new SnapshotRefusedException("unknown-reference", $"no effect named '{name}'");
                 var record = new ActiveEffectRecord
                 {
-                    Handle = (int)HandleNumber(Required(r, "Handle", $"record '{name}'")),
+                    Handle = (int)HandleNumber(Required(r, "handle", $"record '{name}'")),
                     Effect = effect,
-                    Level = (int)Scenario.Num(Required(r, "Level", $"record '{name}'")),
-                    HasDuration = (string)Required(r, "DurationPolicy", $"record '{name}'") == "HasDuration",
-                    RemainingDuration = r.TryGetValue("RemainingDuration", out var rd) ? Scenario.Num(rd) : 0.0,
+                    Level = (int)Scenario.Num(Required(r, "level", $"record '{name}'")),
+                    HasDuration = (string)Required(r, "durationPolicy", $"record '{name}'") == "HasDuration",
+                    RemainingDuration = r.TryGetValue("remainingDuration", out var rd) ? Scenario.Num(rd) : 0.0,
                     InstanceCount = 1,
                     InstigatorId = instigator,
                 };
-                if (inWorldSave && r.TryGetValue("InstigatorGC", out var named) && named is string namedGc) record.InstigatorInstanceId = namedGc;
+                if (inWorldSave && r.TryGetValue("instigatorGC", out var named) && named is string namedGc) record.InstigatorInstanceId = namedGc;
                 // §14.3.5: optional in a lone snapshot, for all its running records or none; a restore of one does not read it.
-                if (r.TryGetValue("ActivationOrder", out var ao) && ao != null) record.ActivationOrder = (long)Scenario.Num(ao);
+                if (r.TryGetValue("activationOrder", out var ao) && ao != null) record.ActivationOrder = (long)Scenario.Num(ao);
                 // §14.3.2: InstigatorGC names the owner (self-applied) or another GC, which is bound when it exists.
-                if (r.TryGetValue("InstigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != owner)
+                if (r.TryGetValue("instigatorGC", out var ig) && ig is string instigatorGc && instigatorGc != owner)
                 {
                     record.InstigatorIsOther = true;
                     var other = controllerById?.Invoke(instigatorGc);
                     if (other != null && other != gc) record.Source = other;
                 }
-                if (r.TryGetValue("SourceAbility", out var sa) && sa is string sourceAbility) record.SourceAbility = sourceAbility;
-                if (r.TryGetValue("SourceLastValues", out var sl) && sl is Dictionary<string, object> lastValues && lastValues.Count > 0)
+                if (r.TryGetValue("sourceAbility", out var sa) && sa is string sourceAbility) record.SourceAbility = sourceAbility;
+                if (r.TryGetValue("sourceLastValues", out var sl) && sl is Dictionary<string, object> lastValues && lastValues.Count > 0)
                 {
                     var values = new Dictionary<string, float>();
                     foreach (var kv in lastValues) values[kv.Key] = (float)Scenario.Num(kv.Value);
                     record.SourceLastValues = values;
                     // An instigator that no longer exists is not named (Write): kept values still mark another GC.
-                    if (!r.ContainsKey("InstigatorGC")) record.InstigatorIsOther = true;
+                    if (!r.ContainsKey("instigatorGC")) record.InstigatorIsOther = true;
                 }
                 // §14.3.2: absent InstigatorGC with no kept values: the instance has none, never read as self-applied.
-                else if (!r.ContainsKey("InstigatorGC")) record.NoInstigator = true;
-                record.HasPeriodicState = r.ContainsKey("PeriodicState");
-                if (r.TryGetValue("PeriodicState", out var ps))
+                else if (!r.ContainsKey("instigatorGC")) record.NoInstigator = true;
+                record.HasPeriodicState = r.ContainsKey("periodicState");
+                if (r.TryGetValue("periodicState", out var ps))
                 {
                     var p = (Dictionary<string, object>)ps;
-                    record.PeriodElapsed = Scenario.Num(Required(p, "PeriodElapsed", $"record '{name}' PeriodicState"));
-                    record.ExecutionCount = (int)Scenario.Num(Required(p, "ExecutionCount", $"record '{name}' PeriodicState"));
+                    record.PeriodElapsed = Scenario.Num(Required(p, "periodElapsed", $"record '{name}' PeriodicState"));
+                    record.ExecutionCount = (int)Scenario.Num(Required(p, "executionCount", $"record '{name}' PeriodicState"));
                 }
-                if (r.TryGetValue("ExecutionPolicyState", out var es))
+                if (r.TryGetValue("executionPolicyState", out var es))
                     record.ExecutionPolicyState = new ExecutionPolicyState
-                        { QueueIndex = (int)Scenario.Num(Required((Dictionary<string, object>)es, "QueueIndex", $"record '{name}'")) };
-                if (r.TryGetValue("SetByCallerMagnitudes", out var sb))
+                        { QueueIndex = (int)Scenario.Num(Required((Dictionary<string, object>)es, "queueIndex", $"record '{name}'")) };
+                if (r.TryGetValue("setByCallerMagnitudes", out var sb))
                 {
                     var values = new Dictionary<string, float>();
                     foreach (var kv in (Dictionary<string, object>)sb) values[kv.Key] = (float)Scenario.Num(kv.Value);
                     record.SetByCaller = values;
                 }
-                if (r.TryGetValue("CapturedAttributes", out var ca) && ca is Dictionary<string, object> capturedAttributes)
+                if (r.TryGetValue("capturedAttributes", out var ca) && ca is Dictionary<string, object> capturedAttributes)
                 {
                     record.CapturedMagnitudes = ReadCaptured(effect, capturedAttributes, $"record '{name}'", out var capturedValues);
                     record.CapturedValues = capturedValues;
                 }
                 // §14.3.6: the record's stream; the runtime refuses a record of an effect with an execution without one.
-                record.HasStream = r.ContainsKey("Stream");
-                if (r.TryGetValue("Stream", out var st) && st != null) record.Stream = ReadStream(st, $"record '{name}' Stream");
-                if (r.TryGetValue("GrantHandles", out var gh) && gh is List<object> held)
+                record.HasStream = r.ContainsKey("stream");
+                if (r.TryGetValue("stream", out var st) && st != null) record.Stream = ReadStream(st, $"record '{name}' Stream");
+                if (r.TryGetValue("grantHandles", out var gh) && gh is List<object> held)
                 {
                     record.GrantHandles = new List<AbilitySpecHandle>();
                     foreach (var h in held) record.GrantHandles.Add(GrantHandle(h));
@@ -380,42 +380,42 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 snap.ActiveEffects.Add(record);
             }
 
-            foreach (var o in List(Required(doc, "GrantedAbilities", "the document")))
+            foreach (var o in List(Required(doc, "grantedAbilities", "the document")))
             {
                 var g = (Dictionary<string, object>)o;
-                string name = (string)Required(g, "AbilityClass", "a grant");
+                string name = (string)Required(g, "abilityClass", "a grant");
                 if (!world.Abilities.TryGetValue(name, out var ability)) throw new SnapshotRefusedException("unknown-reference", $"no ability named '{name}'");
                 snap.GrantedAbilities.Add(new AbilityGrant
                 {
                     Ability = ability,
-                    Level = (int)Scenario.Num(Required(g, "Level", $"grant '{name}'")),
-                    InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
-                    Handle = g.TryGetValue("Handle", out var gh) ? GrantHandle(gh) : AbilitySpecHandle.Invalid,
+                    Level = (int)Scenario.Num(Required(g, "level", $"grant '{name}'")),
+                    InputID = g.TryGetValue("inputId", out var input) ? (string)input : null,
+                    Handle = g.TryGetValue("handle", out var gh) ? GrantHandle(gh) : AbilitySpecHandle.Invalid,
                 });
             }
             // §14.2 region memberships, by region Name (§17.4).
-            if (doc.TryGetValue("Regions", out var rg) && rg is List<object> memberships && memberships.Count > 0)
+            if (doc.TryGetValue("regions", out var rg) && rg is List<object> memberships && memberships.Count > 0)
             {
                 if (regionByName == null) throw new Unmappable("the document lists region memberships and no region resolver was given");
                 foreach (var o in memberships)
                 {
                     var m = (Dictionary<string, object>)o;
-                    string regionName = (string)Required(m, "Region", "a Regions entry");
+                    string regionName = (string)Required(m, "region", "a Regions entry");
                     var region = regionByName(regionName);
                     if (region == null && !inWorldSave) throw new Unmappable($"no region named '{regionName}'");
                     var applied = new List<int>();
-                    foreach (var h in List(Required(m, "AppliedEffects", $"region '{regionName}'"))) applied.Add((int)HandleNumber(h));
+                    foreach (var h in List(Required(m, "appliedEffects", $"region '{regionName}'"))) applied.Add((int)HandleNumber(h));
                     snap.Regions.Add(new RegionMembership { Region = region, AppliedEffects = applied });
                 }
             }
-            if (doc.TryGetValue("Stream", out var cs) && cs != null) snap.Stream = ReadStream(cs, "the document's Stream");
-            if (doc.TryGetValue("CaptureTimestamp", out var ts) && ts != null) snap.CaptureTimestamp = Scenario.Num(ts);
-            if (doc.TryGetValue("LastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
-            if (doc.TryGetValue("LastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);
+            if (doc.TryGetValue("stream", out var cs) && cs != null) snap.Stream = ReadStream(cs, "the document's Stream");
+            if (doc.TryGetValue("captureTimestamp", out var ts) && ts != null) snap.CaptureTimestamp = Scenario.Num(ts);
+            if (doc.TryGetValue("lastGrantHandle", out var last) && last != null) snap.LastGrantHandle = HandleNumber(last);
+            if (doc.TryGetValue("lastEffectHandle", out var lastEffect) && lastEffect != null) snap.LastEffectHandle = (int)HandleNumber(lastEffect);
             return snap;
         }
 
-        private static readonly string[] RequiredFields = { "Version", "OwnerActorID", "AttributeSets", "ActiveEffects", "GrantedAbilities" };
+        private static readonly string[] RequiredFields = { "version", "ownerActorId", "attributeSets", "activeEffects", "grantedAbilities" };
 
         private static object Required(Dictionary<string, object> d, string key, string where) =>
             d.TryGetValue(key, out var v) && v != null ? v : throw new Unmappable($"{where} has no {key}");
@@ -435,13 +435,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         {
             if (doc == null) { failures.Add($"{where}: no document"); return; }
             // A scene scenario's save is a world save (§14.6): a check reads it whole, or one instance's snapshot.
-            if (doc.ContainsKey("Instances")) { WorldSaveDocument.Compare(x, doc, where, failures); return; }
+            if (doc.ContainsKey("instances")) { WorldSaveDocument.Compare(x, doc, where, failures); return; }
             if (x.TryGetValue("base", out var b))
             {
                 var bases = new Dictionary<string, object>();
-                foreach (var s in (List<object>)doc["AttributeSets"])
-                    foreach (var a in (List<object>)((Dictionary<string, object>)s)["Attributes"])
-                        bases[(string)((Dictionary<string, object>)a)["Name"]] = ((Dictionary<string, object>)a)["BaseValue"];
+                foreach (var s in (List<object>)doc["attributeSets"])
+                    foreach (var a in (List<object>)((Dictionary<string, object>)s)["attributes"])
+                        bases[(string)((Dictionary<string, object>)a)["name"]] = ((Dictionary<string, object>)a)["baseValue"];
                 foreach (var kv in (Dictionary<string, object>)b)
                     if (!ObservationCompare.NumberEquals(kv.Value, bases.TryGetValue(kv.Key, out var v) ? v : null, ObservationCompare.Tolerance))
                         failures.Add($"{where} base.{kv.Key}: expected {MiniJson.Write(kv.Value)}, got {(v == null ? "null" : MiniJson.Write(v))}");
@@ -450,13 +450,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 // The whole GrantedAbilities list, in order, on AbilityClass, Level and InputID (absent means absent).
                 var wantGrants = (List<object>)gr;
-                var gotGrants = doc.TryGetValue("GrantedAbilities", out var ga) ? (List<object>)ga : new List<object>();
+                var gotGrants = doc.TryGetValue("grantedAbilities", out var ga) ? (List<object>)ga : new List<object>();
                 bool same = wantGrants.Count == gotGrants.Count;
                 for (int i = 0; same && i < wantGrants.Count; i++)
                 {
                     var w = (Dictionary<string, object>)wantGrants[i];
                     var g = (Dictionary<string, object>)gotGrants[i];
-                    foreach (var key in new[] { "AbilityClass", "Level", "InputID" })
+                    foreach (var key in new[] { "abilityClass", "level", "inputId" })
                     {
                         bool hw = w.TryGetValue(key, out var wv), hg = g.TryGetValue(key, out var gv);
                         if (hw != hg || (hw && !ObservationCompare.NumberEquals(wv, gv, 0))) same = false;
@@ -468,20 +468,20 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 // Whether the document holds CurrentValue copies (14.2, 14.5).
                 bool copies = false;
-                foreach (var s in (List<object>)doc["AttributeSets"])
-                    foreach (var a in (List<object>)((Dictionary<string, object>)s)["Attributes"])
-                        copies |= ((Dictionary<string, object>)a).ContainsKey("CurrentValue");
+                foreach (var s in (List<object>)doc["attributeSets"])
+                    foreach (var a in (List<object>)((Dictionary<string, object>)s)["attributes"])
+                        copies |= ((Dictionary<string, object>)a).ContainsKey("currentValue");
                 if (!(cp is bool wc) || wc != copies) failures.Add($"{where} copies: expected {MiniJson.Write(cp)}, got {copies}");
             }
             if (x.TryGetValue("activation_order", out var ao))
             {
                 // Every running record carries an ActivationOrder, or none does (14.3.5).
                 bool any = false, all = true;
-                foreach (Dictionary<string, object> r in (List<object>)doc["ActiveEffects"])
+                foreach (Dictionary<string, object> r in (List<object>)doc["activeEffects"])
                 {
                     if (QueueIndex(r) != 0) continue;
                     any = true;
-                    all &= r.ContainsKey("ActivationOrder");
+                    all &= r.ContainsKey("activationOrder");
                 }
                 bool given = any && all;
                 if (!(ao is bool wa) || wa != given) failures.Add($"{where} activation_order: expected {MiniJson.Write(ao)}, got {given}");
@@ -490,7 +490,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             {
                 // LastEffectHandle and LastGrantHandle; null means absent (14.5).
                 var wantHandles = (Dictionary<string, object>)lh;
-                foreach (var (key, member) in new[] { ("effect", "LastEffectHandle"), ("grant", "LastGrantHandle") })
+                foreach (var (key, member) in new[] { ("effect", "lastEffectHandle"), ("grant", "lastGrantHandle") })
                 {
                     if (!wantHandles.TryGetValue(key, out var wv)) continue;
                     doc.TryGetValue(member, out var hv);
@@ -502,48 +502,48 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             if (x.TryGetValue("capture_timestamp", out var ct))
             {
-                doc.TryGetValue("CaptureTimestamp", out var hc);
+                doc.TryGetValue("captureTimestamp", out var hc);
                 if ((ct == null) != (hc == null) || (ct != null && !ObservationCompare.NumberEquals(ct, hc, ObservationCompare.Tolerance)))
                     failures.Add($"{where} capture_timestamp: expected {MiniJson.Write(ct)}, got {(hc == null ? "none" : MiniJson.Write(hc))}");
             }
             if (x.TryGetValue("stream", out var st))
             {
-                doc.TryGetValue("Stream", out var hs);
+                doc.TryGetValue("stream", out var hs);
                 StreamCheck(st, hs, $"{where} stream", failures);
             }
             if (!x.TryGetValue("effects", out var e)) return;
             var want = (List<object>)e;
-            var got = (List<object>)doc["ActiveEffects"];
+            var got = (List<object>)doc["activeEffects"];
             if (want.Count != got.Count)
             {
                 failures.Add($"{where} effects: expected {want.Count} record(s), got {got.Count}: {MiniJson.Write(got)}");
                 return;
             }
-            string[] fields = { "EffectClass", "DurationPolicy", "Level", "InstigatorGC", "SourceAbility", "RemainingDuration",
-                "PeriodicState", "ExecutionPolicyState", "CapturedAttributes", "SetByCallerMagnitudes", "Stream", "GrantHandles", "SourceLastValues" };
+            string[] fields = { "effectClass", "durationPolicy", "level", "instigatorGC", "sourceAbility", "remainingDuration",
+                "periodicState", "executionPolicyState", "capturedAttributes", "setByCallerMagnitudes", "stream", "grantHandles", "sourceLastValues" };
             for (int i = 0; i < want.Count; i++)
             {
                 var w = new Dictionary<string, object>((Dictionary<string, object>)want[i]);
-                if (w.TryGetValue("QueueIndex", out var qi))
+                if (w.TryGetValue("queueIndex", out var qi))
                 {
-                    w.Remove("QueueIndex");
-                    w["ExecutionPolicyState"] = new Dictionary<string, object> { ["QueueIndex"] = qi };
+                    w.Remove("queueIndex");
+                    w["executionPolicyState"] = new Dictionary<string, object> { ["queueIndex"] = qi };
                 }
                 var g = (Dictionary<string, object>)got[i];
                 foreach (var f in fields)
                 {
                     bool hasW = w.TryGetValue(f, out var wv), hasG = g.TryGetValue(f, out var gv);
-                    if (f == "Stream")
+                    if (f == "stream")
                     {
                         // Left out asserts nothing; null asserts the record has none.
                         if (hasW) StreamCheck(wv, gv, $"{where} effects[{i}].Stream", failures);
                         continue;
                     }
                     // SourceLastValues left out asserts nothing (core README `saved`).
-                    if (f == "SourceLastValues" && !hasW) continue;
+                    if (f == "sourceLastValues" && !hasW) continue;
                     if (!hasW && !hasG) continue;
                     bool differs = hasW != hasG;
-                    if (!differs && f == "GrantHandles")
+                    if (!differs && f == "grantHandles")
                         // A count: the handle numbers are the runtime's.
                         differs = !(gv is List<object> held) || !ObservationCompare.NumberEquals(wv, held.Count, 0);
                     else if (!differs)
@@ -555,7 +555,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         }
 
         // Record fields that are integers, compared exactly as the spec's runner does; every other number within the tolerance.
-        private static readonly HashSet<string> IntegerFields = new HashSet<string> { "Level", "ExecutionCount", "QueueIndex" };
+        private static readonly HashSet<string> IntegerFields = new HashSet<string> { "level", "executionCount", "queueIndex" };
 
         // A Stream check: null asserts there is none; an object its State (decimal text) and Draws, exactly.
         private static void StreamCheck(object want, object have, string where, List<string> failures)
@@ -567,16 +567,16 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             var w = (Dictionary<string, object>)want;
             if (!(have is Dictionary<string, object> h)) { failures.Add($"{where}: missing, expected {MiniJson.Write(want)}"); return; }
-            h.TryGetValue("State", out var hs);
-            if (!Equals(hs as string, w["State"] as string))
-                failures.Add($"{where}.State: expected {MiniJson.Write(w["State"])}, got {(hs == null ? "none" : MiniJson.Write(hs))}");
-            h.TryGetValue("Draws", out var hd);
-            if (hd == null || !ObservationCompare.NumberEquals(w["Draws"], hd, 0))
-                failures.Add($"{where}.Draws: expected {MiniJson.Write(w["Draws"])}, got {(hd == null ? "none" : MiniJson.Write(hd))}");
+            h.TryGetValue("state", out var hs);
+            if (!Equals(hs as string, w["state"] as string))
+                failures.Add($"{where}.State: expected {MiniJson.Write(w["state"])}, got {(hs == null ? "none" : MiniJson.Write(hs))}");
+            h.TryGetValue("draws", out var hd);
+            if (hd == null || !ObservationCompare.NumberEquals(w["draws"], hd, 0))
+                failures.Add($"{where}.Draws: expected {MiniJson.Write(w["draws"])}, got {(hd == null ? "none" : MiniJson.Write(hd))}");
         }
 
         private static double QueueIndex(Dictionary<string, object> record) =>
-            record.TryGetValue("ExecutionPolicyState", out var p) && p is Dictionary<string, object> d && d.TryGetValue("QueueIndex", out var q) && q != null
+            record.TryGetValue("executionPolicyState", out var p) && p is Dictionary<string, object> d && d.TryGetValue("queueIndex", out var q) && q != null
                 ? Convert.ToDouble(q, CultureInfo.InvariantCulture) : 0;
     }
 }

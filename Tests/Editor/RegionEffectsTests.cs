@@ -899,8 +899,8 @@ namespace Jbltx.Ugas.Tests.Editor
             var record = snap.ActiveEffects.Find(r => r.Effect == mud);
             Assert.That(record.InstigatorIsOther, Is.True, "precondition: the merge made B the instigator");
             var doc = Conformance.SnapshotDocument.Write(gc, snap, c => c == gc ? "A" : "B");
-            var written = (Dictionary<string, object>)((List<object>)doc["ActiveEffects"]).Find(o => (string)((Dictionary<string, object>)o)["EffectClass"] == "GE_Mud");
-            Assert.That(written.TryGetValue("InstigatorGC", out var ig) ? ig : null, Is.EqualTo("B"));
+            var written = (Dictionary<string, object>)((List<object>)doc["activeEffects"]).Find(o => (string)((Dictionary<string, object>)o)["effectClass"] == "GE_Mud");
+            Assert.That(written.TryGetValue("instigatorGC", out var ig) ? ig : null, Is.EqualTo("B"));
         }
 
         // A capture from a removal handler during a region exit would save the region's other instances without
@@ -948,8 +948,8 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.ApplyEffect(mud, 1, gc);
 
             var doc = Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), c => c == gc ? "A" : "B");
-            var written = (Dictionary<string, object>)((List<object>)doc["ActiveEffects"]).Find(o => (string)((Dictionary<string, object>)o)["EffectClass"] == "GE_Mud");
-            Assert.That(written.TryGetValue("InstigatorGC", out var ig) ? ig : null, Is.EqualTo("A"));
+            var written = (Dictionary<string, object>)((List<object>)doc["activeEffects"]).Find(o => (string)((Dictionary<string, object>)o)["effectClass"] == "GE_Mud");
+            Assert.That(written.TryGetValue("instigatorGC", out var ig) ? ig : null, Is.EqualTo("A"));
         }
 
         private sealed class ThrowOnTagMagnitude : IMagnitudeCalculation
@@ -1174,8 +1174,8 @@ namespace Jbltx.Ugas.Tests.Editor
             world.Tick();
             System.Func<UgasController, string> id = c => "A";
             object InstigatorOf(Dictionary<string, object> doc) =>
-                ((Dictionary<string, object>)((List<object>)doc["ActiveEffects"]).Find(o => (string)((Dictionary<string, object>)o)["EffectClass"] == "GE_Mud"))
-                    .TryGetValue("InstigatorGC", out var ig) ? ig : null;
+                ((Dictionary<string, object>)((List<object>)doc["activeEffects"]).Find(o => (string)((Dictionary<string, object>)o)["effectClass"] == "GE_Mud"))
+                    .TryGetValue("instigatorGC", out var ig) ? ig : null;
 
             Assert.That(InstigatorOf(Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), id)), Is.Null, "a region's instance has no instigator");
             var none = Conformance.SnapshotDocument.Write(gc, gc.CaptureSnapshot(), id);

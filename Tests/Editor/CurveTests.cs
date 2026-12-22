@@ -204,7 +204,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Importer_ReadsTheCurveEntity()
         {
-            const string yaml = "Name: DamageCurve\nPoints:\n  - { In: 1, Out: 25 }\n  - { In: 5, Out: 60 }\nMetadata:\n  DisplayName: Damage\n";
+            const string yaml = "name: DamageCurve\npoints:\n  - { in: 1, out: 25 }\n  - { in: 5, out: 60 }\nmetadata:\n  displayName: Damage\n";
             var root = (YamlMapping)YamlParser.Parse(yaml);
             Assert.That(SpecEntityMapper.Detect(root), Is.EqualTo(SpecEntityKind.Curve));
             var built = UgasSpecImporter.BuildAll(yaml, "curve.ugasentity", out var errors);
@@ -219,7 +219,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Importer_RefusesACurveWithUnorderedPoints()
         {
-            const string yaml = "Name: Falling\nPoints:\n  - { In: 5, Out: 1 }\n  - { In: 1, Out: 2 }\n";
+            const string yaml = "name: Falling\npoints:\n  - { in: 5, out: 1 }\n  - { in: 1, out: 2 }\n";
             var built = UgasSpecImporter.BuildAll(yaml, "curve.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(errors.Count, Is.EqualTo(1));
@@ -235,7 +235,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("'3'")]
         public void Importer_RefusesACurveWhosePointIsNotAFiniteNumber(string value)
         {
-            string yaml = "Name: Bad\nPoints:\n  - { In: 0, Out: 1 }\n  - { In: 1, Out: " + value + " }\n";
+            string yaml = "name: Bad\npoints:\n  - { in: 0, out: 1 }\n  - { in: 1, out: " + value + " }\n";
             var built = UgasSpecImporter.BuildAll(yaml, "curve.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(errors.Count, Is.EqualTo(1), string.Join("\n", errors));
@@ -244,13 +244,13 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.RegisterCurves(built.ConvertAll(o => (CurveDefinition)o)).Count, Is.EqualTo(1));
         }
 
-        [TestCase("Value: .nan")]
-        [TestCase("Value: lots")]
-        [TestCase("Coefficient: .inf")]
+        [TestCase("value: .nan")]
+        [TestCase("value: lots")]
+        [TestCase("coefficient: .inf")]
         public void Importer_ReportsANonNumericMagnitudeInsteadOfDefaulting(string field)
         {
-            string yaml = "Name: Hit\nDurationPolicy: Instant\nModifiers:\n  - Attribute: Health\n    Operation: Add\n"
-                + "    Magnitude:\n      Type: AttributeBased\n      BackingAttribute: Power\n      " + field + "\n";
+            string yaml = "name: Hit\ndurationPolicy: Instant\nmodifiers:\n  - attribute: Health\n    operation: Add\n"
+                + "    magnitude:\n      type: AttributeBased\n      backingAttribute: Power\n      " + field + "\n";
             var built = UgasSpecImporter.BuildAll(yaml, "effect.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(built, Is.Empty);
@@ -261,8 +261,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Importer_OmittedNumbersKeepTheirDefaults()
         {
-            const string yaml = "Name: Hit\nDurationPolicy: Instant\nModifiers:\n  - Attribute: Health\n    Operation: Add\n"
-                + "    Magnitude:\n      Type: ScalableFloat\n      Value: 5\n      Coefficient: null\n";
+            const string yaml = "name: Hit\ndurationPolicy: Instant\nmodifiers:\n  - attribute: Health\n    operation: Add\n"
+                + "    magnitude:\n      type: ScalableFloat\n      value: 5\n      coefficient: null\n";
             var built = UgasSpecImporter.BuildAll(yaml, "effect.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(errors, Is.Empty);
@@ -274,8 +274,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Importer_ARepeatedNameRefusesEveryCurveOfThatName_EvenWhenOneIsInvalid()
         {
-            const string yaml = "Name: C\nPoints:\n  - { In: 1, Out: 2 }\n---\n"
-                + "Name: C\nPoints:\n  - { In: 5, Out: 1 }\n  - { In: 1, Out: 2 }\n";
+            const string yaml = "name: C\npoints:\n  - { in: 1, out: 2 }\n---\n"
+                + "name: C\npoints:\n  - { in: 5, out: 1 }\n  - { in: 1, out: 2 }\n";
             var built = UgasSpecImporter.BuildAll(yaml, "curves.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(errors.Count, Is.EqualTo(2), string.Join("\n", errors));
@@ -289,15 +289,15 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.FindAttribute("Power").BaseValue, Is.EqualTo(100f));
         }
 
-        [TestCase("Points: null\n")]
-        [TestCase("Points:\n")]
-        [TestCase("Points: 3\n")]
-        [TestCase("Points: { In: 1, Out: 2 }\n")]
-        [TestCase("Points: []\n")]
-        [TestCase("Points:\n  - 7\n")]
+        [TestCase("points: null\n")]
+        [TestCase("points:\n")]
+        [TestCase("points: 3\n")]
+        [TestCase("points: { in: 1, out: 2 }\n")]
+        [TestCase("points: []\n")]
+        [TestCase("points:\n  - 7\n")]
         public void Importer_AMalformedCurveStillRefusesItsValidNamesake(string points)
         {
-            string yaml = "Name: C\nPoints:\n  - { In: 1, Out: 2 }\n---\nName: C\n" + points;
+            string yaml = "name: C\npoints:\n  - { in: 1, out: 2 }\n---\nname: C\n" + points;
             var built = UgasSpecImporter.BuildAll(yaml, "curves.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(errors.Count, Is.EqualTo(2), string.Join("\n", errors));
@@ -309,8 +309,8 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Importer_MapsAMagnitudeCurve_ValueDefaultsToOne()
         {
-            const string yaml = "Name: Hit\nDurationPolicy: Instant\nModifiers:\n  - Attribute: Health\n    Operation: Add\n"
-                + "    Magnitude:\n      Type: ScalableFloat\n      Curve: DamageCurve\n      CurveInput: Level\n";
+            const string yaml = "name: Hit\ndurationPolicy: Instant\nmodifiers:\n  - attribute: Health\n    operation: Add\n"
+                + "    magnitude:\n      type: ScalableFloat\n      curve: DamageCurve\n      curveInput: Level\n";
             var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(so);
             SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));
@@ -320,12 +320,12 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(m.Value, Is.EqualTo(1f));
         }
     
-        [TestCase("Modifiers:\n  - Attribute: Health\n    Operation: Add\n    Magnitude:\n      Type: ScalableFloat\n      Curve: C\n      CurveInput: Strength\n")]
-        [TestCase("Duration:\n  Type: ScalableFloat\n  Curve: C\n  CurveInput: Strength\n")]
+        [TestCase("modifiers:\n  - attribute: Health\n    operation: Add\n    magnitude:\n      type: ScalableFloat\n      curve: C\n      curveInput: Strength\n")]
+        [TestCase("duration:\n  type: ScalableFloat\n  curve: C\n  curveInput: Strength\n")]
         public void Importer_RejectsACurveInputOtherThanLevel(string body)
         {
             // §9.4.2: Level is the only curve input (schema enum [Level]).
-            string yaml = "Name: Hit\nDurationPolicy: HasDuration\n" + body;
+            string yaml = "name: Hit\ndurationPolicy: HasDuration\n" + body;
             var built = UgasSpecImporter.BuildAll(yaml, "effect.ugasentity", out var errors);
             foreach (var o in built) _spawned.Add(o);
             Assert.That(built, Is.Empty);
@@ -337,8 +337,8 @@ namespace Jbltx.Ugas.Tests.Editor
         public void ValidateEffect_AcceptsCurveBackedDurationWithNonPositiveMultiplier()
         {
             // Value -1 × Curve(x) -5 resolves to 5 s; only the runtime can judge the resolved Duration (§9.1).
-            const string yaml = "Name: Buff\nDurationPolicy: HasDuration\nDuration:\n  Type: ScalableFloat\n  Value: -1\n"
-                + "  Curve: NegCurve\n  CurveInput: Level\n";
+            const string yaml = "name: Buff\ndurationPolicy: HasDuration\nduration:\n  type: ScalableFloat\n  value: -1\n"
+                + "  curve: NegCurve\n  curveInput: Level\n";
             var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(so);
             SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));
@@ -349,7 +349,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void ValidateEffect_StillRejectsFlatNonPositiveDuration()
         {
-            const string yaml = "Name: Buff\nDurationPolicy: HasDuration\nDuration:\n  Type: ScalableFloat\n  Value: -1\n";
+            const string yaml = "name: Buff\ndurationPolicy: HasDuration\nduration:\n  type: ScalableFloat\n  value: -1\n";
             var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(so);
             SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(yaml));

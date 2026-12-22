@@ -18,24 +18,63 @@ namespace Jbltx.Ugas.Editor
     /// <remarks>Public so editor tooling and tests can convert spec text to SOs without the AssetDatabase.</remarks>
     public static class SpecEntityMapper
     {
-        /// <summary>Detects the entity kind from the parsed root mapping's keys.</summary>
+        /// <summary>
+        /// The spec type names a document's root <c>kind</c> takes (draft.32), mapped to the entity this importer
+        /// builds from it. Kinds the spec defines that the importer does not build (scenes, input actions, snapshots,
+        /// ...) map to <see cref="SpecEntityKind.Unknown"/>.
+        /// </summary>
+        private static readonly Dictionary<string, SpecEntityKind> Kinds = new Dictionary<string, SpecEntityKind>
+        {
+            ["AttributeSet"] = SpecEntityKind.AttributeSet,
+            ["TagRegistry"] = SpecEntityKind.GameplayTagRegistry,
+            ["GameplayEffect"] = SpecEntityKind.GameplayEffect,
+            ["GameplayAbility"] = SpecEntityKind.GameplayAbility,
+            ["GameplayController"] = SpecEntityKind.GameplayController,
+            ["Curve"] = SpecEntityKind.Curve,
+            ["InputMapping"] = SpecEntityKind.InputMapping,
+            ["Scene"] = SpecEntityKind.Unknown,
+            ["InputAction"] = SpecEntityKind.Unknown,
+            ["InputActionSet"] = SpecEntityKind.Unknown,
+            ["InputModifier"] = SpecEntityKind.Unknown,
+            ["GCSnapshot"] = SpecEntityKind.Unknown,
+            ["WorldSave"] = SpecEntityKind.Unknown,
+        };
+
+        /// <summary>
+        /// Why a document's root <c>kind</c> is refused, or null when it has none or names a spec type. draft.32: an
+        /// unknown <c>kind</c> is refused (a <c>kind</c> decides over <c>$schema</c> and the keys).
+        /// </summary>
+        public static string ValidateKind(YamlMapping root)
+        {
+            if (root == null || !root.Has("kind")) return null;
+            var kind = Str(root.Get("kind"));
+            if (kind != null && Kinds.ContainsKey(kind)) return null;
+            return $"unknown kind '{kind ?? Describe(root.Get("kind"))}'; a kind is one of {string.Join(", ", Kinds.Keys)}.";
+        }
+
+        /// <summary>
+        /// Detects the entity kind: from the root <c>kind</c> when present (an unknown one is
+        /// <see cref="SpecEntityKind.Unknown"/>), else from the root mapping's keys.
+        /// </summary>
         public static SpecEntityKind Detect(YamlMapping root)
         {
             if (root == null) return SpecEntityKind.Unknown;
-            if (root.Has("ActionSet") && root.Get("Bindings") is YamlSequence) return SpecEntityKind.InputMapping;
-            if (root.Has("DurationPolicy")) return SpecEntityKind.GameplayEffect;
-            // §4.6 (draft.31): OwnerActor is optional, so a controller is also known by its other lists. Effects
-            // (which may carry GrantedAbilities) were matched above by DurationPolicy.
-            if (root.Has("OwnerActor") || root.Has("AttributeSets") || root.Has("GrantedAbilities") ||
-                root.Has("StartupEffects") || IsSchema(root, "gameplay_controller.json"))
+            if (root.Has("kind"))
+                return Str(root.Get("kind")) is string kind && Kinds.TryGetValue(kind, out var named) ? named : SpecEntityKind.Unknown;
+            if (root.Has("actionSet") && root.Get("bindings") is YamlSequence) return SpecEntityKind.InputMapping;
+            if (root.Has("durationPolicy")) return SpecEntityKind.GameplayEffect;
+            // §4.6: ownerActor is optional, so a controller is also known by its other lists. Effects (which may carry
+            // grantedAbilities) were matched above by durationPolicy.
+            if (root.Has("ownerActor") || root.Has("attributeSets") || root.Has("abilities") ||
+                root.Has("startupEffects") || IsSchema(root, "gameplay_controller.json"))
                 return SpecEntityKind.GameplayController;
-            if (root.Has("Attributes")) return SpecEntityKind.AttributeSet;
-            // Any Points key (null, scalar, mapping, empty) marks a curve: only curves carry top-level Points, and a
+            if (root.Has("attributes")) return SpecEntityKind.AttributeSet;
+            // Any points key (null, scalar, mapping, empty) marks a curve: only curves carry top-level points, and a
             // malformed one must still reach the whole-file refusal so a valid namesake is refused too (§9.4.2).
-            if (root.Has("Name") && root.Has("Points")) return SpecEntityKind.Curve;
-            if (root.Has("Tags") && root.Get("Tags") is YamlSequence) return SpecEntityKind.GameplayTagRegistry;
-            if (root.Has("Name") && (root.Has("Cost") || root.Has("Cooldown") || root.Has("Tasks") ||
-                                     root.Get("Tags") is YamlMapping))
+            if (root.Has("name") && root.Has("points")) return SpecEntityKind.Curve;
+            if (root.Has("tags") && root.Get("tags") is YamlSequence) return SpecEntityKind.GameplayTagRegistry;
+            if (root.Has("name") && (root.Has("cost") || root.Has("cooldown") || root.Has("tasks") ||
+                                     AbilityTagLists.Any(root.Has)))
                 return SpecEntityKind.GameplayAbility;
             return SpecEntityKind.Unknown;
         }
@@ -45,45 +84,43 @@ namespace Jbltx.Ugas.Editor
         public static void PopulateAttributeSet(AttributeSetDefinition so, YamlMapping m)
         {
             var attrs = new List<AttributeDefinition>();
-            if (m.Get("Attributes") is YamlSequence seq)
+            if (m.Get("attributes") is YamlSequence seq)
             {
                 foreach (var item in seq.Items)
                     if (item is YamlMapping am) attrs.Add(MapAttribute(am));
             }
 
             string display = null, desc = null;
-            if (m.Get("Metadata") is YamlMapping meta)
+            if (m.Get("metadata") is YamlMapping meta)
             {
-                display = Str(meta.Get("DisplayName"));
-                desc = Str(meta.Get("Description"));
+                display = Str(meta.Get("displayName"));
+                desc = Str(meta.Get("description"));
             }
 
-            so.Populate(Str(m.Get("Name")), StrList(m.Get("Dependencies")), attrs, display, desc);
+            so.Populate(Str(m.Get("name")), StrList(m.Get("dependencies")), attrs, display, desc);
         }
 
         private static AttributeDefinition MapAttribute(YamlMapping m)
         {
             var a = new AttributeDefinition
             {
-                Name = Str(m.Get("Name")),
-                DefaultBaseValue = F(m, "DefaultBaseValue"),
-                Category = ParseCategory(Str(m.Get("Category"))),
-                Replication = ParseReplication(Str(m.Get("ReplicationMode"))),
+                Name = Str(m.Get("name")),
+                DefaultBaseValue = F(m, "defaultBaseValue"),
+                Category = ParseCategory(Str(m.Get("category"))),
+                Replication = ParseReplication(Str(m.Get("replicationMode"))),
                 Min = AttributeBound.Off,
                 Max = AttributeBound.Off
             };
 
-            if (m.Get("Clamping") is YamlMapping clamp)
-            {
-                a.Min = MapBound(clamp.Get("Min"));
-                a.Max = MapBound(clamp.Get("Max"));
-            }
+            // draft.32: the bounds are the attribute's own min and max (formerly Clamping {Min, Max}).
+            a.Min = MapBound(m.Get("min"));
+            a.Max = MapBound(m.Get("max"));
 
-            if (m.Get("Metadata") is YamlMapping meta)
+            if (m.Get("metadata") is YamlMapping meta)
             {
-                a.DisplayName = Str(meta.Get("DisplayName"));
-                a.Description = Str(meta.Get("Description"));
-                a.UICategory = Str(meta.Get("UICategory"));
+                a.DisplayName = Str(meta.Get("displayName"));
+                a.Description = Str(meta.Get("description"));
+                a.UICategory = Str(meta.Get("uiCategory"));
             }
             return a;
         }
@@ -101,17 +138,17 @@ namespace Jbltx.Ugas.Editor
 
         public static void PopulateEffect(GameplayEffectDefinition so, YamlMapping m)
         {
-            var duration = MapMagnitude(m.Get("Duration"));
+            var duration = MapMagnitude(m.Get("duration"));
 
             var period = default(PeriodDefinition);
-            if (m.Get("Period") is YamlMapping pm)
+            if (m.Get("period") is YamlMapping pm)
             {
-                period.Period = D(pm, "Period");
-                period.ExecuteOnApplication = B(pm.Get("ExecuteOnApplication"));
+                period.Period = D(pm, "period");
+                period.ExecuteOnApplication = B(pm.Get("executeOnApplication"));
             }
 
             var mods = new List<ModifierDefinition>();
-            if (m.Get("Modifiers") is YamlSequence ms)
+            if (m.Get("modifiers") is YamlSequence ms)
             {
                 foreach (var item in ms.Items)
                 {
@@ -119,66 +156,66 @@ namespace Jbltx.Ugas.Editor
                     {
                         mods.Add(new ModifierDefinition
                         {
-                            Attribute = Str(mm.Get("Attribute")),
-                            Operation = ParseOp(Str(mm.Get("Operation"))),
-                            Magnitude = MapMagnitude(mm.Get("Magnitude")),
-                            Channel = Str(mm.Get("Channel"))
+                            Attribute = Str(mm.Get("attribute")),
+                            Operation = ParseOp(Str(mm.Get("operation"))),
+                            Magnitude = MapMagnitude(mm.Get("magnitude")),
+                            Channel = Str(mm.Get("channel"))
                         });
                     }
                 }
             }
 
             so.Populate(
-                Str(m.Get("Name")),
-                ParseDuration(Str(m.Get("DurationPolicy"))),
+                Str(m.Get("name")),
+                ParseDuration(Str(m.Get("durationPolicy"))),
                 duration, period,
-                ParseExecution(Str(m.Get("ExecutionPolicy"))),
-                I(m, "Priority"),
+                ParseExecution(Str(m.Get("executionPolicy"))),
+                I(m, "priority"),
                 mods,
-                StrList(m.Get("GrantedTags")),
-                StrList(m.Get("ApplicationRequiredTags")),
-                StrList(m.Get("GameplayCues")));
-            so.SetMaxInstances(I(m, "MaxInstances"));
-            var overflow = Str(m.Get("OverflowPolicy"));
+                StrList(m.Get("grantedTags")),
+                StrList(m.Get("applicationRequiredTags")),
+                StrList(m.Get("gameplayCues")));
+            so.SetMaxInstances(I(m, "maxInstances"));
+            var overflow = Str(m.Get("overflowPolicy"));
             so.SetOverflowPolicy(overflow == "RefreshDuration" ? OverflowPolicy.RefreshDuration
                 : overflow == "ReplaceOldest" ? OverflowPolicy.ReplaceOldest : OverflowPolicy.Reject);
-            so.SetEffectTags(StrList(m.Get("EffectTags")));
-            so.SetRemoveEffectsWithTags(StrList(m.Get("RemoveEffectsWithTags")));
-            so.SetExpirationEffects(StrList(m.Get("ExpirationEffects")));
-            so.SetApplicationBlockedTags(StrList(m.Get("ApplicationBlockedTags")));
+            so.SetEffectTags(StrList(m.Get("effectTags")));
+            so.SetRemoveEffectsWithTags(StrList(m.Get("removeEffectsWithTags")));
+            so.SetExpirationEffects(StrList(m.Get("expirationEffects")));
+            so.SetApplicationBlockedTags(StrList(m.Get("applicationBlockedTags")));
 
             // §9.8 GrantedAbilities: abilities by name, bound to definitions with BindGrantedAbilities.
             var grants = new List<EffectAbilityGrant>();
-            if (m.Get("GrantedAbilities") is YamlSequence gs)
+            if (m.Get("grantedAbilities") is YamlSequence gs)
                 foreach (var item in gs.Items)
                     if (item is YamlMapping gm)
                         grants.Add(new EffectAbilityGrant
                         {
-                            AbilityClass = Str(gm.Get("AbilityClass")),
-                            Level = gm.Has("Level") ? I(gm, "Level") : 1,
-                            InputID = Str(gm.Get("InputID")),
+                            AbilityClass = Str(gm.Get("abilityClass")),
+                            Level = gm.Has("level") ? I(gm, "level") : 1,
+                            InputID = Str(gm.Get("inputId")),
                         });
             so.SetGrantedAbilities(grants);
 
             // §9.1 Metadata (draft.16): presentation only, imported like an ability's.
             string display = null, desc = null;
-            if (m.Get("Metadata") is YamlMapping meta)
+            if (m.Get("metadata") is YamlMapping meta)
             {
-                display = Str(meta.Get("DisplayName"));
-                desc = Str(meta.Get("Description"));
+                display = Str(meta.Get("displayName"));
+                desc = Str(meta.Get("description"));
             }
             so.SetMetadata(display, desc);
 
             // §9.6 custom execution: the schema's `Executions` is a list of { CalculatorClass }. The
             // reference effect runs a single ExecCalc, so map the first CalculatorClass. Previously dropped,
             // which left HasExecution=false — imported execution-driven combat effects silently did nothing.
-            if (m.Get("Executions") is YamlSequence execs)
+            if (m.Get("executions") is YamlSequence execs)
             {
                 foreach (var item in execs.Items)
                 {
                     if (item is YamlMapping em)
                     {
-                        var cls = Str(em.Get("CalculatorClass"));
+                        var cls = Str(em.Get("calculatorClass"));
                         if (!string.IsNullOrEmpty(cls)) { so.SetExecutionClass(cls); break; }
                     }
                 }
@@ -191,13 +228,13 @@ namespace Jbltx.Ugas.Editor
         /// </summary>
         public static string ValidateEffectDocument(YamlMapping m)
         {
-            if (Str(m.Get("DurationPolicy")) == "Instant" && m.Has("GrantedAbilities"))
-                return $"effect '{Str(m.Get("Name"))}' is Instant and has GrantedAbilities; an Instant effect cannot grant abilities (§9.8).";
+            if (Str(m.Get("durationPolicy")) == "Instant" && m.Has("grantedAbilities"))
+                return $"effect '{Str(m.Get("name"))}' is Instant and has GrantedAbilities; an Instant effect cannot grant abilities (§9.8).";
             // draft.31: only the controller's lists take a string short form; an effect's grant is always a mapping.
-            if (m.Get("GrantedAbilities") is YamlSequence gs)
+            if (m.Get("grantedAbilities") is YamlSequence gs)
                 foreach (var item in gs.Items)
                     if (!(item is YamlMapping))
-                        return $"effect '{Str(m.Get("Name"))}' has a GrantedAbilities entry that is not a mapping; an effect's grant is {{AbilityClass, Level?, InputID?}} (§9.8).";
+                        return $"effect '{Str(m.Get("name"))}' has a GrantedAbilities entry that is not a mapping; an effect's grant is {{AbilityClass, Level?, InputID?}} (§9.8).";
             return null;
         }
 
@@ -229,7 +266,7 @@ namespace Jbltx.Ugas.Editor
         private static string BadCurveInput(GameplayEffectDefinition effect, string curveInput) =>
             $"effect '{effect.EffectName}' has CurveInput '{curveInput}'; Level is the only curve input (SPEC §9.4.2).";
 
-        // §9.4.2 (draft.31): a number n where a magnitude definition is taken reads as {Type: ScalableFloat, Value: n}.
+        // §9.4.2 (draft.31): a number n where a magnitude definition is taken reads as {type: ScalableFloat, value: n}.
         // Absent reads as the default definition; a scalar that is not a finite number is recorded as a number error.
         private static MagnitudeDefinition MapMagnitude(YamlNode n)
         {
@@ -237,8 +274,8 @@ namespace Jbltx.Ugas.Editor
             if (YamlParser.IsAbsent(n) || !(n is YamlScalar)) return default;
             // Read through the long form so both forms yield the same definition.
             var longForm = new YamlMapping();
-            longForm.Add("Type", new YamlScalar("ScalableFloat", false));
-            longForm.Add("Value", n);
+            longForm.Add("type", new YamlScalar("ScalableFloat", false));
+            longForm.Add("value", n);
             return MapMagnitude(longForm);
         }
 
@@ -264,21 +301,21 @@ namespace Jbltx.Ugas.Editor
         private static MagnitudeDefinition MapMagnitude(YamlMapping m)
         {
             // §9.4.2: a ScalableFloat with only a Curve is Curve(x); the runtime computes Value × Curve(x).
-            string curve = Str(m.Get("Curve"));
+            string curve = Str(m.Get("curve"));
             return new MagnitudeDefinition
             {
-                Type = ParseMagnitudeType(Str(m.Get("Type"))),
-                Value = F(m, "Value", string.IsNullOrEmpty(curve) ? 0f : 1f),
+                Type = ParseMagnitudeType(Str(m.Get("type"))),
+                Value = F(m, "value", string.IsNullOrEmpty(curve) ? 0f : 1f),
                 Curve = curve,
-                CurveInput = Str(m.Get("CurveInput")),
-                BackingAttribute = Str(m.Get("BackingAttribute")),
-                Source = ParseSource(Str(m.Get("Source"))),
-                Coefficient = F(m, "Coefficient", 1f),
-                PreMultiplyAdditive = F(m, "PreMultiplyAdditive"),
-                PostMultiplyAdditive = F(m, "PostMultiplyAdditive"),
-                Snapshot = B(m.Get("Snapshot")),
-                CalculatorClass = Str(m.Get("CalculatorClass")),
-                DataTag = Str(m.Get("DataTag"))
+                CurveInput = Str(m.Get("curveInput")),
+                BackingAttribute = Str(m.Get("backingAttribute")),
+                Source = ParseSource(Str(m.Get("source"))),
+                Coefficient = F(m, "coefficient", 1f),
+                PreMultiplyAdditive = F(m, "preMultiplyAdditive"),
+                PostMultiplyAdditive = F(m, "postMultiplyAdditive"),
+                Snapshot = B(m.Get("snapshot")),
+                CalculatorClass = Str(m.Get("calculatorClass")),
+                DataTag = Str(m.Get("dataTag"))
             };
         }
 
@@ -287,18 +324,18 @@ namespace Jbltx.Ugas.Editor
         public static void PopulateCurve(CurveDefinition so, YamlMapping m)
         {
             var points = new List<CurvePoint>();
-            if (m.Get("Points") is YamlSequence seq)
+            if (m.Get("points") is YamlSequence seq)
                 foreach (var item in seq.Items)
                     points.Add(item is YamlMapping pm
-                        ? new CurvePoint(PointValue(pm.Get("In")), PointValue(pm.Get("Out")))
+                        ? new CurvePoint(PointValue(pm.Get("in")), PointValue(pm.Get("out")))
                         : new CurvePoint(float.NaN, float.NaN)); // a non-mapping point is refused, not skipped
             string display = null, desc = null;
-            if (m.Get("Metadata") is YamlMapping meta)
+            if (m.Get("metadata") is YamlMapping meta)
             {
-                display = Str(meta.Get("DisplayName"));
-                desc = Str(meta.Get("Description"));
+                display = Str(meta.Get("displayName"));
+                desc = Str(meta.Get("description"));
             }
-            so.Populate(Str(m.Get("Name")), points, display, desc);
+            so.Populate(Str(m.Get("name")), points, display, desc);
         }
 
         // ---- Gameplay ability ----
@@ -314,16 +351,17 @@ namespace Jbltx.Ugas.Editor
                 if (!(item is YamlMapping tm)) continue;
                 var task = new AbilityTaskDefinition
                 {
-                    Type = Str(tm.Get("Type")),
-                    TickInterval = F(tm, "TickInterval"),
-                    Priority = I(tm, "Priority"),
+                    Type = Str(tm.Get("type")),
+                    TickInterval = F(tm, "tickInterval"),
+                    Priority = I(tm, "priority"),
                     Params = new List<TaskParam>()
                 };
-                if (tm.Get("Params") is YamlMapping pm)
+                if (tm.Get("params") is YamlMapping pm)
                 {
-                    foreach (var key in pm.Keys)
+                    foreach (var specKey in pm.Keys)
                     {
-                        var v = pm.Children[key];
+                        var v = pm.Children[specKey];
+                        string key = TaskParamKey(task.Type, specKey);
                         string value;
                         if (key == "Tasks" && v is YamlSequence children)
                             value = AbilityTaskDefinition.EncodeTasks(Tasks(children));
@@ -340,6 +378,42 @@ namespace Jbltx.Ugas.Editor
             return tasks;
         }
 
+        // draft.32: the core task types' params are lowerCamelCase in the format; the runtime keeps its own names
+        // (AbilityTaskFactory reads Duration, EffectClass, ...), so the importer maps them. Other params (custom
+        // task types, or keys a core type does not define) are kept as authored.
+        private static readonly Dictionary<string, Dictionary<string, string>> CoreTaskParams =
+            new Dictionary<string, Dictionary<string, string>>
+            {
+                ["WaitDelay"] = new Dictionary<string, string> { ["duration"] = "Duration" },
+                ["WaitInputRelease"] = new Dictionary<string, string> { ["inputId"] = "InputID" },
+                ["WaitGameplayEvent"] = new Dictionary<string, string> { ["eventTag"] = "EventTag" },
+                ["WaitTagAdded"] = new Dictionary<string, string> { ["tag"] = "Tag" },
+                ["WaitTagRemoved"] = new Dictionary<string, string> { ["tag"] = "Tag" },
+                ["ApplyEffectToOwner"] = new Dictionary<string, string> { ["effectClass"] = "EffectClass" },
+                ["RemoveEffectFromOwner"] = new Dictionary<string, string> { ["effectClass"] = "EffectClass" },
+                ["ApplyEffectToTarget"] = new Dictionary<string, string>
+                {
+                    ["effectClass"] = "EffectClass", ["maxRange"] = "MaxRange", ["affiliation"] = "Affiliation",
+                    ["requireTags"] = "RequireTags", ["excludeTags"] = "ExcludeTags"
+                },
+                ["ApplyEffectToActorsInRadius"] = new Dictionary<string, string>
+                {
+                    ["effectClass"] = "EffectClass", ["radius"] = "Radius", ["affiliation"] = "Affiliation",
+                    ["requireTags"] = "RequireTags", ["excludeTags"] = "ExcludeTags", ["maxTargets"] = "MaxTargets"
+                },
+                ["WaitAny"] = new Dictionary<string, string> { ["tasks"] = "Tasks" },
+            };
+
+        private static string TaskParamKey(string type, string key)
+            => type != null && CoreTaskParams.TryGetValue(type, out var keys) && keys.TryGetValue(key, out var runtime) ? runtime : key;
+
+        /// <summary>The six tag lists of an ability (§10.2), top-level keys since draft.32.</summary>
+        public static readonly string[] AbilityTagLists =
+        {
+            "abilityTags", "blockAbilitiesWithTags", "cancelAbilitiesWithTags",
+            "activationRequiredTags", "activationBlockedTags", "activationOwnedTags"
+        };
+
         public static void PopulateAbility(GameplayAbilityDefinition so, YamlMapping m)
         {
             var tagSet = new AbilityTagSet
@@ -352,28 +426,25 @@ namespace Jbltx.Ugas.Editor
                 ActivationBlockedTags = new List<string>(),
                 ActivationOwnedTags = new List<string>()
             };
-            if (m.Get("Tags") is YamlMapping t)
-            {
-                tagSet.AbilityTags = StrList(t.Get("AbilityTags"));
-                tagSet.BlockedByTags = StrList(t.Get("BlockedByTags"));
-                tagSet.BlockAbilitiesWithTags = StrList(t.Get("BlockAbilitiesWithTags"));
-                tagSet.CancelAbilitiesWithTags = StrList(t.Get("CancelAbilitiesWithTags"));
-                tagSet.ActivationRequiredTags = StrList(t.Get("ActivationRequiredTags"));
-                tagSet.ActivationBlockedTags = StrList(t.Get("ActivationBlockedTags"));
-                tagSet.ActivationOwnedTags = StrList(t.Get("ActivationOwnedTags"));
-            }
+            // draft.32: the six tag lists are top-level keys of the ability (formerly a Tags block).
+            tagSet.AbilityTags = StrList(m.Get("abilityTags"));
+            tagSet.BlockAbilitiesWithTags = StrList(m.Get("blockAbilitiesWithTags"));
+            tagSet.CancelAbilitiesWithTags = StrList(m.Get("cancelAbilitiesWithTags"));
+            tagSet.ActivationRequiredTags = StrList(m.Get("activationRequiredTags"));
+            tagSet.ActivationBlockedTags = StrList(m.Get("activationBlockedTags"));
+            tagSet.ActivationOwnedTags = StrList(m.Get("activationOwnedTags"));
 
-            var tasks = Tasks(m.Get("Tasks") as YamlSequence);
+            var tasks = Tasks(m.Get("tasks") as YamlSequence);
 
             string display = null, desc = null;
-            if (m.Get("Metadata") is YamlMapping meta)
+            if (m.Get("metadata") is YamlMapping meta)
             {
-                display = Str(meta.Get("DisplayName"));
-                desc = Str(meta.Get("Description"));
+                display = Str(meta.Get("displayName"));
+                desc = Str(meta.Get("description"));
             }
 
-            so.Populate(Str(m.Get("Name")), tagSet, tasks, Str(m.Get("Cost")), Str(m.Get("Cooldown")), display, desc);
-            so.SetMaxRange(F(m, "MaxRange"));
+            so.Populate(Str(m.Get("name")), tagSet, tasks, Str(m.Get("cost")), Str(m.Get("cooldown")), display, desc);
+            so.SetMaxRange(F(m, "maxRange"));
         }
 
         // ---- Gameplay tag registry ----
@@ -381,17 +452,17 @@ namespace Jbltx.Ugas.Editor
         public static void PopulateTagRegistry(GameplayTagRegistry so, YamlMapping m)
         {
             var entries = new List<GameplayTagRegistry.Entry>();
-            if (m.Get("Tags") is YamlSequence seq)
+            if (m.Get("tags") is YamlSequence seq)
             {
                 foreach (var item in seq.Items)
                 {
-                    if (EntryMapping(item, "Tag") is YamlMapping tm)
+                    if (EntryMapping(item, "tag") is YamlMapping tm)
                     {
                         entries.Add(new GameplayTagRegistry.Entry
                         {
-                            Tag = Str(tm.Get("Tag")),
-                            Description = Str(tm.Get("Description")),
-                            AllowMultiple = B(tm.Get("AllowMultiple"))
+                            Tag = Str(tm.Get("tag")),
+                            Description = Str(tm.Get("description")),
+                            AllowMultiple = B(tm.Get("allowMultiple"))
                         });
                     }
                 }
@@ -410,44 +481,44 @@ namespace Jbltx.Ugas.Editor
         {
             pack ??= InputPackContext.Empty;
             var bindings = new List<InputBinding>();
-            if (m.Get("Bindings") is YamlSequence seq)
+            if (m.Get("bindings") is YamlSequence seq)
             {
                 foreach (var item in seq.Items)
                 {
                     if (!(item is YamlMapping bm)) continue;
                     var b = new InputBinding
                     {
-                        Action = Str(bm.Get("Action")),
-                        Priority = I(bm, "Priority"),
-                        Rebindable = B(bm.Get("bIsRebindable"), true),
-                        HoldThreshold = F(bm, "HoldThreshold"),
-                        RequiredTags = bm.Get("Tags") is YamlMapping tm ? StrList(tm.Get("RequiredTags")) : new List<string>()
+                        Action = Str(bm.Get("action")),
+                        Priority = I(bm, "priority"),
+                        Rebindable = B(bm.Get("isRebindable"), true),
+                        HoldThreshold = F(bm, "holdThreshold"),
+                        RequiredTags = bm.Get("tags") is YamlMapping tm ? StrList(tm.Get("requiredTags")) : new List<string>()
                     };
-                    if (bm.Get("CompositeInputs") is YamlMapping cm)
+                    if (bm.Get("compositeInputs") is YamlMapping cm)
                     {
                         b.Kind = BindingKind.Composite;
-                        b.Up = MapDeviceInput(cm.Get("Up"));
-                        b.Down = MapDeviceInput(cm.Get("Down"));
-                        b.Left = MapDeviceInput(cm.Get("Left"));
-                        b.Right = MapDeviceInput(cm.Get("Right"));
-                        b.Forward = MapDeviceInput(cm.Get("Forward"));
-                        b.Backward = MapDeviceInput(cm.Get("Backward"));
+                        b.Up = MapDeviceInput(cm.Get("up"));
+                        b.Down = MapDeviceInput(cm.Get("down"));
+                        b.Left = MapDeviceInput(cm.Get("left"));
+                        b.Right = MapDeviceInput(cm.Get("right"));
+                        b.Forward = MapDeviceInput(cm.Get("forward"));
+                        b.Backward = MapDeviceInput(cm.Get("backward"));
                     }
-                    else if (bm.Get("Inputs") is YamlSequence inputs)
+                    else if (bm.Get("inputs") is YamlSequence inputs)
                     {
                         foreach (var i in inputs.Items) b.Inputs.Add(MapDeviceInput(i));
                         b.Kind = KindOf(b.Action, inputs, pack);
                     }
-                    foreach (var name in StrList(bm.Get("Modifiers")))
+                    foreach (var name in StrList(bm.Get("modifiers")))
                         if (pack.TryGetModifier(name, out var mod, out _)) b.Modifiers.Add(mod);
                     bindings.Add(b);
                 }
             }
-            so.Populate(Str(m.Get("ActionSet")), Str(m.Get("Platform")), bindings);
+            so.Populate(Str(m.Get("actionSet")), Str(m.Get("platform")), bindings);
         }
 
         private static DeviceInput MapDeviceInput(YamlNode n)
-            => n is YamlMapping m ? new DeviceInput(Str(m.Get("Device")), Str(m.Get("Input"))) : default;
+            => n is YamlMapping m ? new DeviceInput(Str(m.Get("device")), Str(m.Get("input"))) : default;
 
         // §11.5 binding types. A Digital action makes several Inputs a chord; an Axis2D/Axis3D action makes them
         // the X, Y, Z components. When the pack does not declare the action, the inputs decide: catalogued analog
@@ -476,7 +547,7 @@ namespace Jbltx.Ugas.Editor
             {
                 if (declared && vt == InputValueType.Axis3D)
                 {
-                    error = "an Axis3D action needs three single-axis Inputs or one 3D input; a 2D input supplies only X and Y (§11.5).";
+                    error = "an Axis3D action needs three single-axis inputs or one 3D input; a 2D input supplies only X and Y (§11.5).";
                     return null;
                 }
                 return BindingKind.Axis;
@@ -484,9 +555,9 @@ namespace Jbltx.Ugas.Editor
             if (vector)
             {
                 error = vt == InputValueType.Axis2D
-                    ? "an Axis2D action needs two single-axis Inputs (X, Y) or one 2D input (e.g. a whole stick or Mouse.Axis); " +
+                    ? "an Axis2D action needs two single-axis inputs (X, Y) or one 2D input (e.g. a whole stick or Mouse.Axis); " +
                       $"a single {(c == InputClass.Button ? "digital" : "single-axis")} input supplies only one component (§11.5)."
-                    : "an Axis3D action needs three single-axis Inputs (X, Y, Z) or one 3D input; " +
+                    : "an Axis3D action needs three single-axis inputs (X, Y, Z) or one 3D input; " +
                       $"a single {(c == InputClass.Button ? "digital" : "single-axis")} input supplies only one component (§11.5).";
                 return null;
             }
@@ -503,54 +574,54 @@ namespace Jbltx.Ugas.Editor
         {
             pack ??= InputPackContext.Empty;
             var errors = new List<string>();
-            if (!(m.Get("Bindings") is YamlSequence seq) || seq.Items.Count == 0)
+            if (!(m.Get("bindings") is YamlSequence seq) || seq.Items.Count == 0)
             {
-                errors.Add("'Bindings' (§11.5) must be a non-empty sequence of bindings.");
+                errors.Add("'bindings' (§11.5) must be a non-empty sequence of bindings.");
                 return errors;
             }
             for (int index = 0; index < seq.Items.Count; index++)
             {
                 if (!(seq.Items[index] is YamlMapping bm))
                 {
-                    errors.Add($"binding #{index}: expected a mapping with 'Action' and 'Inputs' or 'CompositeInputs' (§11.5).");
+                    errors.Add($"binding #{index}: expected a mapping with 'action' and 'inputs' or 'compositeInputs' (§11.5).");
                     continue;
                 }
-                string action = Str(bm.Get("Action"));
+                string action = Str(bm.Get("action"));
                 if (action == null)
                 {
-                    errors.Add($"binding #{index}: missing 'Action' (§11.5).");
+                    errors.Add($"binding #{index}: missing 'action' (§11.5).");
                     action = "#" + index;
                 }
                 foreach (var key in bm.Keys)
                     if (Array.IndexOf(BindingFields, key) < 0)
                         errors.Add($"binding '{action}': unknown field '{key}' (§11.5). Allowed fields: {string.Join(", ", BindingFields)}.");
-                bool hasInputs = bm.Has("Inputs"), hasComposite = bm.Has("CompositeInputs");
+                bool hasInputs = bm.Has("inputs"), hasComposite = bm.Has("compositeInputs");
                 if (hasInputs == hasComposite)
-                    errors.Add($"binding '{action}': exactly one of 'Inputs' or 'CompositeInputs' is required (§11.5).");
-                if (hasInputs && !(bm.Get("Inputs") is YamlSequence s0 && s0.Items.Count > 0))
-                    errors.Add($"binding '{action}': 'Inputs' must be a non-empty sequence of {{Device, Input}} mappings (§11.5).");
-                if (hasComposite && !(bm.Get("CompositeInputs") is YamlMapping))
-                    errors.Add($"binding '{action}': 'CompositeInputs' must be a mapping of slots ({string.Join(", ", CompositeSlots)}) " +
-                               "to {Device, Input} mappings (§11.5).");
+                    errors.Add($"binding '{action}': exactly one of 'inputs' or 'compositeInputs' is required (§11.5).");
+                if (hasInputs && !(bm.Get("inputs") is YamlSequence s0 && s0.Items.Count > 0))
+                    errors.Add($"binding '{action}': 'inputs' must be a non-empty sequence of {{device, input}} mappings (§11.5).");
+                if (hasComposite && !(bm.Get("compositeInputs") is YamlMapping))
+                    errors.Add($"binding '{action}': 'compositeInputs' must be a mapping of slots ({string.Join(", ", CompositeSlots)}) " +
+                               "to {device, input} mappings (§11.5).");
                 CheckHoldAndTags(bm, action, errors);
                 CheckModifiers(bm, action, pack, errors);
-                if (bm.Get("Inputs") is YamlSequence inputs && inputs.Items.Count > 0)
+                if (bm.Get("inputs") is YamlSequence inputs && inputs.Items.Count > 0)
                 {
-                    for (int k = 0; k < inputs.Items.Count; k++) CheckDeviceInput(inputs.Items[k], action, $"Inputs[{k}]", errors);
+                    for (int k = 0; k < inputs.Items.Count; k++) CheckDeviceInput(inputs.Items[k], action, $"inputs[{k}]", errors);
                     CheckInputsShape(inputs, action, pack, errors);
                 }
-                if (bm.Get("CompositeInputs") is YamlMapping cm)
+                if (bm.Get("compositeInputs") is YamlMapping cm)
                     foreach (var key in cm.Keys)
                     {
                         if (Array.IndexOf(CompositeSlots, key) < 0)
-                            errors.Add($"binding '{action}': unknown CompositeInputs slot '{key}' (§11.5). " +
+                            errors.Add($"binding '{action}': unknown compositeInputs slot '{key}' (§11.5). " +
                                        $"Allowed slots: {string.Join(", ", CompositeSlots)}.");
                         else
                         {
-                            CheckDeviceInput(cm.Get(key), action, $"CompositeInputs.{key}", errors);
+                            CheckDeviceInput(cm.Get(key), action, $"compositeInputs.{key}", errors);
                             if (Classify(cm.Get(key)) is InputClass c && c != InputClass.Button)
-                                errors.Add($"binding '{action}': 'CompositeInputs.{key}' is an analog input (§11.4 Axis); a CompositeInputs slot takes " +
-                                           "a digital input (§11.5). Bind a key or button, or bind the analog input under 'Inputs'.");
+                                errors.Add($"binding '{action}': 'compositeInputs.{key}' is an analog input (§11.4 Axis); a compositeInputs slot takes " +
+                                           "a digital input (§11.5). Bind a key or button, or bind the analog input under 'inputs'.");
                         }
                     }
             }
@@ -559,29 +630,29 @@ namespace Jbltx.Ugas.Editor
 
         private static void CheckHoldAndTags(YamlMapping bm, string action, List<string> errors)
         {
-            if (bm.Has("HoldThreshold") &&
-                !(float.TryParse(Str(bm.Get("HoldThreshold")), NumberStyles.Float, CultureInfo.InvariantCulture, out var hold) &&
+            if (bm.Has("holdThreshold") &&
+                !(float.TryParse(Str(bm.Get("holdThreshold")), NumberStyles.Float, CultureInfo.InvariantCulture, out var hold) &&
                   hold >= 0f && !float.IsInfinity(hold)))
-                errors.Add($"binding '{action}': 'HoldThreshold' must be a number of seconds >= 0 (§11.5).");
-            if (!bm.Has("Tags")) return;
-            if (!(bm.Get("Tags") is YamlMapping tm))
+                errors.Add($"binding '{action}': 'holdThreshold' must be a number of seconds >= 0 (§11.5).");
+            if (!bm.Has("tags")) return;
+            if (!(bm.Get("tags") is YamlMapping tm))
             {
-                errors.Add($"binding '{action}': 'Tags' must be a mapping with 'RequiredTags' (§11.5).");
+                errors.Add($"binding '{action}': 'tags' must be a mapping with 'requiredTags' (§11.5).");
                 return;
             }
             foreach (var key in tm.Keys)
-                if (key != "RequiredTags")
-                    errors.Add($"binding '{action}': unknown Tags field '{key}' (§11.5). Allowed fields: RequiredTags.");
-            if (tm.Has("RequiredTags") && !(tm.Get("RequiredTags") is YamlSequence))
-                errors.Add($"binding '{action}': 'Tags.RequiredTags' must be a sequence of tag names (§11.5).");
+                if (key != "requiredTags")
+                    errors.Add($"binding '{action}': unknown tags field '{key}' (§11.5). Allowed fields: requiredTags.");
+            if (tm.Has("requiredTags") && !(tm.Get("requiredTags") is YamlSequence))
+                errors.Add($"binding '{action}': 'tags.requiredTags' must be a sequence of tag names (§11.5).");
         }
 
         private static void CheckModifiers(YamlMapping bm, string action, InputPackContext pack, List<string> errors)
         {
-            if (!bm.Has("Modifiers")) return;
-            if (!(bm.Get("Modifiers") is YamlSequence ms))
+            if (!bm.Has("modifiers")) return;
+            if (!(bm.Get("modifiers") is YamlSequence ms))
             {
-                errors.Add($"binding '{action}': 'Modifiers' must be a sequence of Input Modifier names (§11.6).");
+                errors.Add($"binding '{action}': 'modifiers' must be a sequence of Input Modifier names (§11.6).");
                 return;
             }
             foreach (var n in ms.Items)
@@ -607,76 +678,76 @@ namespace Jbltx.Ugas.Editor
             }
             if (known && vt == InputValueType.Axis1D)
             {
-                errors.Add($"binding '{action}': an Axis1D action takes its value from a single entry of 'Inputs' (§11.5); got {count}.");
+                errors.Add($"binding '{action}': an Axis1D action takes its value from a single entry of 'inputs' (§11.5); got {count}.");
                 return;
             }
             if (known && vt == InputValueType.Digital) return; // chord: every input must be active (non-zero)
             if (classes.Any(c => c == InputClass.Axis2D))
             {
                 errors.Add($"binding '{action}': a 2D input (§11.4, e.g. a whole stick or Mouse.Axis) must be the only entry of " +
-                           "an axis binding's 'Inputs' (§11.5); bind its X/Y components instead to list several.");
+                           "an axis binding's 'inputs' (§11.5); bind its X/Y components instead to list several.");
                 return;
             }
             if (known)
             {
                 int want = vt == InputValueType.Axis2D ? 2 : 3;
                 if (count != want)
-                    errors.Add($"binding '{action}': an {vt} action's axis binding needs {want} 'Inputs' (X, Y{(want == 3 ? ", Z" : "")}) " +
+                    errors.Add($"binding '{action}': an {vt} action's axis binding needs {want} 'inputs' (X, Y{(want == 3 ? ", Z" : "")}) " +
                                $"or one input reporting a vector (§11.5); got {count}.");
                 return;
             }
             // Action not declared in the pack: the inputs must say whether this is a chord or an axis binding.
             int unknown = classes.IndexOf(null);
             if (unknown >= 0)
-                errors.Add($"binding '{action}': several 'Inputs' including '{Str((inputs.Items[unknown] as YamlMapping)?.Get("Input"))}', " +
+                errors.Add($"binding '{action}': several 'inputs' including '{Str((inputs.Items[unknown] as YamlMapping)?.Get("input"))}', " +
                            "outside the closed catalogue (e.g. Touch or Custom), " +
                            "and the pack does not declare the action's ValueType (§11.2), so a chord cannot be told from an " +
                            "axis binding (§11.5). Add the action to the pack's input_actions file.");
             else if (classes.Any(c => c == InputClass.Button) && classes.Any(c => c == InputClass.Axis))
-                errors.Add($"binding '{action}': 'Inputs' mixes buttons and analog (§11.4 Axis) inputs, and the pack does not declare " +
+                errors.Add($"binding '{action}': 'inputs' mixes buttons and analog (§11.4 Axis) inputs, and the pack does not declare " +
                            "the action's ValueType (§11.2), so a chord cannot be told from an axis binding (§11.5).");
             else if (classes.All(c => c == InputClass.Axis) && count > 3)
-                errors.Add($"binding '{action}': an axis binding has at most 3 'Inputs' (X, Y, Z) (§11.5); got {count}.");
+                errors.Add($"binding '{action}': an axis binding has at most 3 'inputs' (X, Y, Z) (§11.5); got {count}.");
         }
 
         private static readonly string[] BindingFields =
-            { "Action", "Inputs", "CompositeInputs", "Modifiers", "Priority", "HoldThreshold", "bIsRebindable", "Tags" };
+            { "action", "inputs", "compositeInputs", "modifiers", "priority", "holdThreshold", "isRebindable", "tags" };
 
-        private static readonly string[] CompositeSlots = { "Up", "Down", "Left", "Right", "Forward", "Backward" };
+        private static readonly string[] CompositeSlots = { "up", "down", "left", "right", "forward", "backward" };
 
-        private static readonly string[] DeviceInputFields = { "Device", "Input", "CustomDeviceName" };
+        private static readonly string[] DeviceInputFields = { "device", "input", "customDeviceName" };
 
         private static bool IsAnalog(YamlNode n)
             => Classify(n) is InputClass c && (c == InputClass.Axis || c == InputClass.Axis2D);
 
         private static InputClass? Classify(YamlNode n)
-            => n is YamlMapping m ? DeviceInputCatalogue.Classify(Str(m.Get("Device")), Str(m.Get("Input"))) : null;
+            => n is YamlMapping m ? DeviceInputCatalogue.Classify(Str(m.Get("device")), Str(m.Get("input"))) : null;
 
         private static void CheckDeviceInput(YamlNode n, string action, string slot, List<string> errors)
         {
             if (!(n is YamlMapping m))
             {
-                errors.Add($"binding '{action}': '{slot}' must be a mapping of shape {{Device, Input}} (§11.5), " +
-                           $"e.g. {{Device: Keyboard, Input: Key.W}}; got {Describe(n)}.");
+                errors.Add($"binding '{action}': '{slot}' must be a mapping of shape {{device, input}} (§11.5), " +
+                           $"e.g. {{device: Keyboard, input: Key.W}}; got {Describe(n)}.");
                 return;
             }
             foreach (var key in m.Keys)
                 if (Array.IndexOf(DeviceInputFields, key) < 0)
                     errors.Add($"binding '{action}': '{slot}' has unknown field '{key}' (§11.5). " +
                                $"Allowed fields: {string.Join(", ", DeviceInputFields)}.");
-            if (m.Has("CustomDeviceName"))
-                errors.Add($"binding '{action}': 'CustomDeviceName' (§11.5) is not supported yet by the Unity runtime.");
-            string device = Str(m.Get("Device"));
-            string input = Str(m.Get("Input"));
+            if (m.Has("customDeviceName"))
+                errors.Add($"binding '{action}': 'customDeviceName' (§11.5) is not supported yet by the Unity runtime.");
+            string device = Str(m.Get("device"));
+            string input = Str(m.Get("input"));
             if (!DeviceInputCatalogue.IsKnownDevice(device))
             {
-                errors.Add($"binding '{action}': '{slot}' " + (device == null ? "missing 'Device'" : $"unknown Device '{device}'") +
+                errors.Add($"binding '{action}': '{slot}' " + (device == null ? "missing 'device'" : $"unknown Device '{device}'") +
                            " (§11.5). Allowed devices (case-sensitive): " + string.Join(", ", DeviceInputCatalogue.Devices) + ".");
                 return;
             }
             if (input == null)
             {
-                errors.Add($"binding '{action}': '{slot}' missing 'Input' for Device '{device}' (§11.5).");
+                errors.Add($"binding '{action}': '{slot}' missing 'input' for Device '{device}' (§11.5).");
                 return;
             }
             if (DeviceInputCatalogue.IsAllowed(device, input)) return;
@@ -694,26 +765,26 @@ namespace Jbltx.Ugas.Editor
         public static void PopulateController(GameplayControllerConfig so, YamlMapping m)
         {
             var startingValues = new List<GameplayControllerConfig.StartingAttribute>();
-            if (m.Get("AttributeSets") is YamlSequence sets)
+            if (m.Get("attributeSets") is YamlSequence sets)
             {
                 foreach (var item in sets.Items)
                 {
-                    if (EntryMapping(item, "Name") is YamlMapping sm)
+                    if (EntryMapping(item, "name") is YamlMapping sm)
                     {
-                        string setName = Str(sm.Get("Name"));
-                        if (sm.Get("Attributes") is YamlSequence attrs)
+                        string setName = Str(sm.Get("name"));
+                        if (sm.Get("attributes") is YamlSequence attrs)
                         {
                             foreach (var a in attrs.Items)
                             {
                                 // BaseValue overrides the attribute's DefaultBaseValue; when absent the
                                 // set's default applies, so no starting value is recorded.
-                                if (a is YamlMapping am && am.Has("BaseValue"))
+                                if (a is YamlMapping am && am.Has("baseValue"))
                                 {
                                     startingValues.Add(new GameplayControllerConfig.StartingAttribute
                                     {
                                         SetName = setName,
-                                        AttributeName = Str(am.Get("Name")),
-                                        BaseValue = F(am, "BaseValue")
+                                        AttributeName = Str(am.Get("name")),
+                                        BaseValue = F(am, "baseValue")
                                     });
                                 }
                             }
@@ -723,24 +794,24 @@ namespace Jbltx.Ugas.Editor
             }
 
             string display = null;
-            if (m.Get("Metadata") is YamlMapping meta) display = Str(meta.Get("DisplayName"));
+            if (m.Get("metadata") is YamlMapping meta) display = Str(meta.Get("displayName"));
 
-            so.Populate(StrList(m.Get("OwnedTags")), startingValues,
-                ParseControllerReplication(Str(m.Get("ReplicationMode"))), display);
-            so.SetTeam(Str(m.Get("Team"))); // §4.6 / §17.2: the team every GC created from this configuration is on
+            so.Populate(StrList(m.Get("ownedTags")), startingValues,
+                ParseControllerReplication(Str(m.Get("replicationMode"))), display);
+            so.SetTeam(Str(m.Get("team"))); // §4.6 / §17.2: the team every GC created from this configuration is on
 
             // §4.3 step 6 / §4.6: StartupEffects, by name and Level; the runtime resolves them through RegisterEffect.
             // A controller definition is configuration only (draft.20): saved state such as CurrentValue, grant
             // handles or active flags is not read from it.
             var startup = new List<StartupEffectConfig>();
-            if (m.Get("StartupEffects") is YamlSequence active)
+            if (m.Get("startupEffects") is YamlSequence active)
             {
                 foreach (var item in active.Items)
                 {
-                    if (!(EntryMapping(item, "EffectClass") is YamlMapping em)) continue;
-                    string effectClass = Str(em.Get("EffectClass"));
+                    if (!(EntryMapping(item, "effectClass") is YamlMapping em)) continue;
+                    string effectClass = Str(em.Get("effectClass"));
                     if (string.IsNullOrEmpty(effectClass)) continue;
-                    startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em, "Level", 1)) });
+                    startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em, "level", 1)) });
                 }
             }
             so.SetStartupEffects(startup);
