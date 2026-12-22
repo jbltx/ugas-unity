@@ -95,6 +95,13 @@ namespace Jbltx.Ugas.Runtime
         public float[] Captured;
 
         /// <summary>
+        /// §14.3.2 <c>CapturedAttributes</c>: the Current Value each <c>Snapshot</c> AttributeBased magnitude read, by
+        /// modifier index, kept so a save writes the value read rather than one rebuilt from the magnitude (§9.4.2).
+        /// NaN = none. Null = none kept.
+        /// </summary>
+        public float[] CapturedValues;
+
+        /// <summary>
         /// §14.3.2: the values of the instigator's attributes this instance reads by a late <c>Source</c> read, kept
         /// when that instigator (another GC) was destroyed, so a later capture can still write them. Null = none kept.
         /// </summary>
@@ -148,6 +155,17 @@ namespace Jbltx.Ugas.Runtime
             Captured[index] = value;
         }
 
+        /// <summary>Keeps <paramref name="value"/> as the attribute value modifier <paramref name="index"/>'s capture read.</summary>
+        public void CaptureValue(int index, int modifierCount, float value)
+        {
+            if (CapturedValues == null)
+            {
+                CapturedValues = new float[modifierCount];
+                for (int i = 0; i < CapturedValues.Length; i++) CapturedValues[i] = float.NaN;
+            }
+            CapturedValues[index] = value;
+        }
+
 
         // §9.8: the handles of the grants this instance holds, in declaration order (refused entries skipped).
         // Empty while it waits in a RunInSequence queue and once it has ended.
@@ -198,6 +216,7 @@ namespace Jbltx.Ugas.Runtime
             Source = null;
             SetByCaller = null;
             Captured = null;
+            CapturedValues = null;
             KeptSourceValues = null;
             NoInstigator = false;
             ExpiryAppliedAt = double.NaN;

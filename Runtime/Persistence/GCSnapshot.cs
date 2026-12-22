@@ -225,6 +225,13 @@ namespace Jbltx.Ugas.Persistence
         public float[] CapturedMagnitudes;
 
         /// <summary>
+        /// §14.3.2 <c>CapturedAttributes</c>: the Current Value each <c>Snapshot</c> AttributeBased magnitude read at
+        /// application, by modifier index (NaN: none). A save writes these, not values rebuilt from
+        /// <see cref="CapturedMagnitudes"/>, which is lossy. Null: not kept (a record built in code).
+        /// </summary>
+        public float[] CapturedValues;
+
+        /// <summary>
         /// §14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
         /// queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instance.
         /// </summary>
