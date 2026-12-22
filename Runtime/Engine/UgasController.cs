@@ -3890,8 +3890,8 @@ namespace Jbltx.Ugas.Runtime
         // a difference above the value tolerance refuses the load (value-mismatch) and nothing changes. The values are
         // those of a throwaway GC, inactive and in a world of its own, that restores the document and is then ended
         // silently: no event, cue or observer of this GC or its world runs. No copy is compared when a record makes a
-        // late Source read of another GC that exists, or captures from one at the load (its values now are not those
-        // of the capture), nor when the
+        // late Source read of another GC that exists, captures from one at the load (its values now are not those
+        // of the capture) or has a CustomCalculation magnitude with one as instigator, nor when the
         // document lists regions, whose generated effects the probe does not join.
         private void ValidateCurrentValues(GCSnapshot snapshot)
         {
@@ -3900,7 +3900,7 @@ namespace Jbltx.Ugas.Runtime
             if (!anyCopy || snapshot.Regions.Count > 0) return;
             foreach (var r in snapshot.ActiveEffects)
                 if (r.Effect != null && r.InstigatorIsOther && r.Source is UgasController c && c.Exists
-                    && (HasLateSourceReads(r.Effect) || r.CapturedMagnitudes == null))
+                    && (HasLateSourceReads(r.Effect) || r.CapturedMagnitudes == null || HasCustomCalculation(r.Effect)))
                     return;
 
             var go = new GameObject(name) { hideFlags = HideFlags.HideAndDontSave };
@@ -3919,8 +3919,10 @@ namespace Jbltx.Ugas.Runtime
                 probe._executions = _executions;
                 probe._curves = _curves;
                 probe._magnitudeCalcs = _magnitudeCalcs;
+                // The sets this GC registers now, a set replaced since the configuration's included.
                 foreach (var set in _sets.Values)
-                    if (!probe._sets.ContainsKey(set.Name)) probe.RegisterAttributeSet(new RuntimeAttributeSet(set.Definition));
+                    if (!probe._sets.TryGetValue(set.Name, out var own) || !ReferenceEquals(own.Definition, set.Definition))
+                        probe.RegisterAttributeSet(new RuntimeAttributeSet(set.Definition));
                 // A restore of this GC started from a callback the probe runs is refused, as one started from a
                 // callback of the restore itself is.
                 _restoring = true;
@@ -3944,6 +3946,16 @@ namespace Jbltx.Ugas.Runtime
                 if (probe != null) probe.EndForWorldLoad();
                 DestroyImmediate(go);
             }
+        }
+
+        // Whether a magnitude of `effect` is a CustomCalculation, which may read its instigator however it likes: the
+        // probe reads no other GC, so it cannot give what the calculator read of one.
+        private static bool HasCustomCalculation(GameplayEffectDefinition effect)
+        {
+            var mods = effect.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+                if (mods[i].Magnitude.Type == MagnitudeType.CustomCalculation) return true;
+            return false;
         }
 
         // The value tolerance of §14.4 step 6, relative to the magnitude of the value (absolute below 1).
