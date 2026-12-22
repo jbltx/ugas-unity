@@ -21,15 +21,6 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
         /// <summary>Scenario id → why it fails today. Remove an entry when its fix lands.</summary>
         internal static readonly Dictionary<string, string> KnownFailures = new Dictionary<string, string>
         {
-            // RNG streams (draft.20)
-            ["R4-invalid-seed-range"] = "the prediction Request takes a 64-bit seed; a seed above 2^64-1 cannot be submitted, so 'not predicted' (§13.4) is not expressible",
-            ["R4-invalid-seed-text"] = "the prediction Request takes a 64-bit seed; a seed that is not decimal text cannot be submitted, so 'not predicted' (§13.4) is not expressible",
-            ["R7-derived-seed"] = "UgasRandom has no derived-seed operation (§9.5.1): op `derive` is not supported",
-            ["R7-seeds-in-draw-order"] = "UgasRandom has no derived-seed operation (§9.5.1): op `derive` is not supported",
-            ["R8-a-withheld-stream-is-not-drawn"] = "the prediction client has no per-instance effect stream (§9.5 rule 3, §13.8.6): `tick_draws` and `state.period.stream` are not supported",
-            ["R8-holders-do-not-share-a-cursor"] = "the prediction client has no per-instance effect stream (§9.5 rule 3, §13.8.6): `tick_draws` and `state.period.stream` are not supported",
-            ["R8-state-names-no-controller-stream"] = "the prediction client has no per-instance effect stream (§9.5 rule 3, §13.8.6): `tick_draws`, `tick_seed` and `state.period.stream` are not supported",
-            ["R8-update-rebases-a-stream"] = "the prediction client has no per-instance effect stream (§9.5 rule 3, §13.8.6): `tick_draws` and `state.period.stream` are not supported",
         };
 
         public static IEnumerable<string> ScenarioIds() => BehaviorScenario.ManifestIds();
