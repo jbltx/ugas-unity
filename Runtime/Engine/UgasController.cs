@@ -82,7 +82,9 @@ namespace Jbltx.Ugas.Runtime
         {
             if (_effects != null) return;
             _instanceId = System.Threading.Interlocked.Increment(ref _nextInstanceId);
-            _tagRegistry = _config != null && _config.TagRegistry != null
+            // A value probe (§14.4 step 6) reads tags by the ids of the GC it probes for.
+            _tagRegistry = _probeOf != null ? _probeOf._tagRegistry
+                : _config != null && _config.TagRegistry != null
                 ? _config.TagRegistry.BuildRuntime()
                 : new GameplayTagRegistryRuntime();
             _ownedTags = new GameplayTagContainer(_tagRegistry);
@@ -124,6 +126,11 @@ namespace Jbltx.Ugas.Runtime
 
         // A world load restores every instance before any takes the Snapshot captures its records did not carry.
         internal bool DeferRestoreCaptures;
+
+        // The configuration this GC was bootstrapped from; a value probe (§14.4 step 6) is made from it.
+        private GameplayControllerConfig _bootConfig;
+        // Set on a value probe: the GC whose load it evaluates. A probe touches no region and reads no other GC.
+        private UgasController _probeOf;
         private Dictionary<string, float> _valuesAtDestroy;
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.
@@ -399,6 +406,7 @@ namespace Jbltx.Ugas.Runtime
         private void Bootstrap(GameplayControllerConfig config, string team,
             IEnumerable<KeyValuePair<string, float>> baseValueOverrides, bool startup)
         {
+            _bootConfig = config;
             if (baseValueOverrides != null)
             {
                 foreach (var o in baseValueOverrides)
@@ -2791,6 +2799,9 @@ namespace Jbltx.Ugas.Runtime
             effectHandles = PlanEffectHandles(snapshot, out lastEffect);
             queues = ValidateQueues(snapshot, effectHandles);
             ValidateDependencyCycle(snapshot);
+            // §14.4 step 6 belongs to the check of step 0: the restored Current Values are compared before anything
+            // here changes, on a throwaway GC that restores the same document.
+            if (_probeOf == null && !DeferRestoreCaptures) ValidateCurrentValues(snapshot);
 
             // A restore replaces the effect state (§14.4): the snapshot's records are the whole of it, so
             // drop the serializable instances already here (e.g. startup effects from Bootstrap) before
@@ -2809,7 +2820,7 @@ namespace Jbltx.Ugas.Runtime
                 _effects.ClearForRestore();
                 // Leave the regions the snapshot does not list before the handle sequence is reset, so their
                 // generated effects (kept by ClearForRestore) do not raise it (§14.4 step 4).
-                DropUnlistedRegionMemberships(snapshot);
+                if (_probeOf == null) DropUnlistedRegionMemberships(snapshot);
                 // The restored state owns its saved handles (§14.4 step 2): retained instances step off them.
                 _effects.BeginRestoreHandles(new HashSet<int>(effectHandles), lastEffect);
 
@@ -2842,7 +2853,7 @@ namespace Jbltx.Ugas.Runtime
                     double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
                     double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                        r.InstanceCount, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i],
+                        r.InstanceCount, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i],
                         r.Stream?.ToStream(), r.CapturedValues);
                 }
 
@@ -2861,7 +2872,7 @@ namespace Jbltx.Ugas.Runtime
                     var r = queues[pick][next[pick]++];
                     double duration = r.HasDuration ? r.RemainingDuration : 0.0;
                     // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
-                    _effects.RestoreQueued(r.Effect, r.Level, duration, RestoredSource(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle,
+                    _effects.RestoreQueued(r.Effect, r.Level, duration, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle,
                         r.Stream?.ToStream(), r.CapturedValues);
                 }
                 // Retained instances taken off a saved handle take new ones above the restored sequence.
@@ -2883,7 +2894,7 @@ namespace Jbltx.Ugas.Runtime
                 }
 
                 // 4 (memberships). The GC is a member of the regions the snapshot lists, and of no other (§14.4 step 4).
-                RestoreRegionMemberships(snapshot);
+                if (_probeOf == null) RestoreRegionMemberships(snapshot);
 
                 // 3b. Re-grant the directly-granted (loose) tags (§14.2 / §14.4) — lifecycle, class, faction,
                 // quest flags. Effect-granted tags already returned via step 2; these are the disjoint remainder.
@@ -3862,6 +3873,81 @@ namespace Jbltx.Ugas.Runtime
             if (r.Source is KeptSourceValues) return r.Source;
             return r.SourceLastValues != null && r.SourceLastValues.Count > 0 ? new KeptSourceValues(r.SourceLastValues) : null;
         }
+
+        // RestoredSource for this GC. A value probe stands for the GC it probes for, and reads no other GC: a record
+        // it restores with another live GC as instigator makes no late Source read (ValidateCurrentValues).
+        private IUgasRuntime SourceForRestore(in ActiveEffectRecord r)
+        {
+            var source = RestoredSource(r);
+            if (_probeOf == null) return source;
+            if (ReferenceEquals(source, _probeOf)) return this;
+            if (source is UgasController)
+                return new KeptSourceValues(r.SourceLastValues ?? (IReadOnlyDictionary<string, float>)new Dictionary<string, float>());
+            return source;
+        }
+
+        // §14.4 step 6: each restored Current Value is compared with the document's CurrentValue copy, where it has one;
+        // a difference above the value tolerance refuses the load (value-mismatch) and nothing changes. The values are
+        // those of a throwaway GC, inactive and in a world of its own, that restores the document and is then ended
+        // silently: no event, cue or observer of this GC or its world runs. No copy is compared when a record makes a
+        // late Source read of another GC that exists, or captures from one at the load (its values now are not those
+        // of the capture), nor when the
+        // document lists regions, whose generated effects the probe does not join.
+        private void ValidateCurrentValues(GCSnapshot snapshot)
+        {
+            bool anyCopy = false;
+            foreach (var a in snapshot.Attributes) if (a.CurrentValue.HasValue) { anyCopy = true; break; }
+            if (!anyCopy || snapshot.Regions.Count > 0) return;
+            foreach (var r in snapshot.ActiveEffects)
+                if (r.Effect != null && r.InstigatorIsOther && r.Source is UgasController c && c.Exists
+                    && (HasLateSourceReads(r.Effect) || r.CapturedMagnitudes == null))
+                    return;
+
+            var go = new GameObject(name) { hideFlags = HideFlags.HideAndDontSave };
+            go.SetActive(false);
+            UgasController probe = null;
+            try
+            {
+                probe = go.AddComponent<UgasController>();
+                probe.name = name;
+                probe._probeOf = this;
+                probe._tickFromUpdate = false;
+                if (_bootConfig != null) probe.BootstrapForWorldLoad(_bootConfig, null);
+                else probe.EnsureInitialized();
+                // The probe evaluates with this GC's registrations; it registers nothing of its own.
+                probe._effectsByName = _effectsByName;
+                probe._executions = _executions;
+                probe._curves = _curves;
+                probe._magnitudeCalcs = _magnitudeCalcs;
+                foreach (var set in _sets.Values)
+                    if (!probe._sets.ContainsKey(set.Name)) probe.RegisterAttributeSet(new RuntimeAttributeSet(set.Definition));
+                // A restore of this GC started from a callback the probe runs is refused, as one started from a
+                // callback of the restore itself is.
+                _restoring = true;
+                try { probe.RestoreSnapshot(snapshot); }
+                finally { _restoring = false; }
+                foreach (var a in snapshot.Attributes)
+                {
+                    if (!a.CurrentValue.HasValue) continue;
+                    RuntimeAttribute attr = null;
+                    if (a.Set != null) { if (probe._sets.TryGetValue(a.Set, out var s)) s.TryGet(a.Name, out attr); }
+                    else attr = probe.FindAttribute(a.Name);
+                    if (attr == null) continue;
+                    float expected = a.CurrentValue.Value;
+                    if (Mathf.Abs(attr.CurrentValue - expected) > ValueTolerance * Mathf.Max(1f, Mathf.Abs(expected)))
+                        throw new SnapshotRefusedException("value-mismatch",
+                            $"Snapshot has Current Value {expected} for '{a.Name}'; its restored state gives {attr.CurrentValue} (§14.4 step 6, §14.4.1).");
+                }
+            }
+            finally
+            {
+                if (probe != null) probe.EndForWorldLoad();
+                DestroyImmediate(go);
+            }
+        }
+
+        // The value tolerance of §14.4 step 6, relative to the magnitude of the value (absolute below 1).
+        internal const float ValueTolerance = 1e-4f;
 
         // Whether RestoredSource(r) leaves another GC's record with no instigator and nothing kept.
         private static bool IsGoneWithoutKeptValues(in ActiveEffectRecord r)

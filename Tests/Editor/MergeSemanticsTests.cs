@@ -124,7 +124,8 @@ namespace Jbltx.Ugas.Tests.Editor
             });
 
             var gc = NewController();
-            v1.Attributes.AddRange(gc.CaptureSnapshot().Attributes); // a Base Value for each registered attribute (§14.4.1)
+            // A Base Value for each registered attribute (§14.4.1), with no Current Value copy (§14.4 step 6).
+            foreach (var a in gc.CaptureSnapshot().Attributes) v1.Attributes.Add(new AttributeState { Set = a.Set, Name = a.Name, BaseValue = a.BaseValue });
             gc.RestoreSnapshot(v1);
 
             Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));

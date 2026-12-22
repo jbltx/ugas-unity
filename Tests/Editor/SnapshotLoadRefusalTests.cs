@@ -75,6 +75,28 @@ namespace Jbltx.Ugas.Tests.Editor
         public void ValidSnapshot_Loads() => Assert.DoesNotThrow(() => _gc.RestoreSnapshot(Valid()));
 
         [Test]
+        public void CurrentValueTheRestoreDoesNotGive_IsValueMismatch_AndRaisesNothing()
+        {
+            var s = Valid();
+            s.Attributes[0] = new AttributeState { Set = "attributes", Name = "Armor", BaseValue = 12f, CurrentValue = 99f };
+            int events = 0, cues = 0;
+            _gc.Effects.OnEffectEvent += _ => events++;
+            _gc.OnGameplayCue += _ => cues++;
+            AssertRefused(s, "value-mismatch");
+            Assert.That(events, Is.Zero, "a refused load raises no effect event");
+            Assert.That(cues, Is.Zero, "a refused load raises no cue");
+        }
+
+        [Test]
+        public void CurrentValueTheRestoreGives_Loads()
+        {
+            var s = Valid();
+            s.Attributes[0] = new AttributeState { Set = "attributes", Name = "Armor", BaseValue = 12f, CurrentValue = 62f };
+            Assert.DoesNotThrow(() => _gc.RestoreSnapshot(s));
+            Assert.That(_gc.GetCurrentValue("Armor"), Is.EqualTo(62f));
+        }
+
+        [Test]
         public void AnotherControllersSnapshot_IsUnknownReference()
         {
             var s = Valid();

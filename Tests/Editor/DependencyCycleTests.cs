@@ -347,6 +347,16 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(b.ApplyEffect(echo, 1, a, null), Is.Not.Null, "a.Charisma is not modified, so no cycle");
         }
 
+        private static void DropCurrentValueCopies(GCSnapshot snapshot)
+        {
+            for (int i = 0; i < snapshot.Attributes.Count; i++)
+            {
+                var a = snapshot.Attributes[i];
+                a.CurrentValue = null;
+                snapshot.Attributes[i] = a;
+            }
+        }
+
         // §14.4, §14.4.1: a record standing for an infinite effect self-applied on `gc`, with no handle (the restore
         // gives it one).
         private static ActiveEffectRecord Record(GameplayEffectDefinition effect, UgasController gc, bool other = false,
@@ -388,6 +398,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var snapshot = gc.CaptureSnapshot();
             snapshot.ActiveEffects.Clear();
             snapshot.ActiveEffects.Add(Record(Effect("Feedback", DurationPolicy.Infinite, Mod("Strength", "Might", MagnitudeSource.Target)), gc));
+            DropCurrentValueCopies(snapshot); // the document no longer gives them (§14.4 step 6)
 
             gc.RestoreSnapshot(snapshot);
 
@@ -422,6 +433,7 @@ namespace Jbltx.Ugas.Tests.Editor
             feedback.CapturedMagnitudes = new[] { 3f };
             feedback.ActivationOrder = snapshot.ActiveEffects[0].ActivationOrder + 1;
             snapshot.ActiveEffects.Add(feedback);
+            DropCurrentValueCopies(snapshot); // the document no longer gives them (§14.4 step 6)
 
             gc.RestoreSnapshot(snapshot);
 
