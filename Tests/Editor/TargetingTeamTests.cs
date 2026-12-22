@@ -223,14 +223,14 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
             _spawned.Add(config);
-            SpecEntityMapper.PopulateController(config, (YamlMapping)YamlParser.Parse("Name: GC_X\nTeam: heroes\n"));
+            SpecEntityMapper.PopulateController(config, (YamlMapping)YamlParser.Parse("name: GC_X\nteam: heroes\n"));
             Assert.That(config.Team, Is.EqualTo("heroes"));
 
             var ability = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
             _spawned.Add(ability);
             SpecEntityMapper.PopulateAbility(ability, (YamlMapping)YamlParser.Parse(
-                "Name: GA_X\nMaxRange: 4\nTasks:\n  - Type: ApplyEffectToTarget\n    Params:\n      EffectClass: GE_Hit\n" +
-                "      Affiliation: Hostile\n      RequireTags:\n        - State.Alive\n        - Unit\n"));
+                "name: GA_X\nmaxRange: 4\ntasks:\n  - type: ApplyEffectToTarget\n    params:\n      effectClass: GE_Hit\n" +
+                "      affiliation: Hostile\n      requireTags:\n        - State.Alive\n        - Unit\n"));
             Assert.That(ability.MaxRange, Is.EqualTo(4f));
             var param = ability.Tasks[0].Params.Find(p => p.Key == "RequireTags");
             Assert.That(param.Value, Is.EqualTo("State.Alive,Unit"));
@@ -268,7 +268,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var near = Gc("Near", 1, "rivals");
             var far = Gc("Far", 5, "rivals");
             GrantHit(hero, 0f, ("MaxRange", "2"), ("Affiliation", "Hostile"));
-            Assert.That(hero.TryActivateAbilityByName("GA_Hit", far), Is.True, "no ability MaxRange: no §8.3 gate");
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", far), Is.True, "no ability maxRange: no §8.3 gate");
             Assert.That(Health(far), Is.EqualTo(100f));
             Assert.That(Health(near), Is.EqualTo(100f));
         }

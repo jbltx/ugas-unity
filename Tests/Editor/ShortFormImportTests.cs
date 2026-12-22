@@ -30,8 +30,8 @@ namespace Jbltx.Ugas.Tests.Editor
         public void Effect_NumberMagnitudes_ReadAsScalableFloat()
         {
             AssertSame(
-                "Name: GE_Haste\nDurationPolicy: HasDuration\nDuration: 5\nModifiers:\n  - Attribute: MoveSpeed\n    Operation: Multiply\n    Magnitude: 0.25\n",
-                "Name: GE_Haste\nDurationPolicy: HasDuration\nDuration:\n  Type: ScalableFloat\n  Value: 5\nModifiers:\n  - Attribute: MoveSpeed\n    Operation: Multiply\n    Magnitude:\n      Type: ScalableFloat\n      Value: 0.25\n");
+                "name: GE_Haste\ndurationPolicy: HasDuration\nduration: 5\nmodifiers:\n  - attribute: MoveSpeed\n    operation: Multiply\n    magnitude: 0.25\n",
+                "name: GE_Haste\ndurationPolicy: HasDuration\nduration:\n  type: ScalableFloat\n  value: 5\nmodifiers:\n  - attribute: MoveSpeed\n    operation: Multiply\n    magnitude:\n      type: ScalableFloat\n      value: 0.25\n");
         }
 
         [TestCase("0")]
@@ -40,7 +40,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("abc")]
         public void Effect_BadNumberDuration_IsRefused(string value)
         {
-            var built = UgasSpecImporter.BuildAll("Name: GE_Blink\nDurationPolicy: HasDuration\nDuration: " + value + "\n",
+            var built = UgasSpecImporter.BuildAll("name: GE_Blink\ndurationPolicy: HasDuration\nduration: " + value + "\n",
                 "bad.ugasentity", out var errors);
             Assert.That(built, Is.Empty);
             Assert.That(errors.Count, Is.EqualTo(1));
@@ -49,7 +49,7 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void Effect_StringGrantedAbility_IsRefused()
         {
-            var built = UgasSpecImporter.BuildAll("Name: GE_Blessing\nDurationPolicy: Infinite\nGrantedAbilities:\n  - GA_Smite\n",
+            var built = UgasSpecImporter.BuildAll("name: GE_Blessing\ndurationPolicy: Infinite\ngrantedAbilities:\n  - GA_Smite\n",
                 "bad.ugasentity", out var errors);
             Assert.That(built, Is.Empty);
             Assert.That(errors.Count, Is.EqualTo(1));
@@ -59,14 +59,14 @@ namespace Jbltx.Ugas.Tests.Editor
         public void Controller_ShortForms_ReadAsLongForms()
         {
             AssertSame(
-                "Name: GC_Slime\nAttributeSets:\n  - VitalsSet\n  - Name: MovementSet\n    Attributes:\n      - Name: MoveSpeed\n        BaseValue: 3\nStartupEffects:\n  - GE_Passive_Regen\n  - EffectClass: GE_Slime_Armor\n    Level: 1\n",
-                "Name: GC_Slime\nOwnerActor: {}\nAttributeSets:\n  - Name: VitalsSet\n  - Name: MovementSet\n    Attributes:\n      - Name: MoveSpeed\n        BaseValue: 3\nStartupEffects:\n  - EffectClass: GE_Passive_Regen\n  - EffectClass: GE_Slime_Armor\n    Level: 1\n");
+                "name: GC_Slime\nattributeSets:\n  - VitalsSet\n  - name: MovementSet\n    attributes:\n      - name: MoveSpeed\n        baseValue: 3\nstartupEffects:\n  - GE_Passive_Regen\n  - effectClass: GE_Slime_Armor\n    level: 1\n",
+                "name: GC_Slime\nownerActor: {}\nattributeSets:\n  - name: VitalsSet\n  - name: MovementSet\n    attributes:\n      - name: MoveSpeed\n        baseValue: 3\nstartupEffects:\n  - effectClass: GE_Passive_Regen\n  - effectClass: GE_Slime_Armor\n    level: 1\n");
         }
 
         [Test]
         public void Controller_WithoutOwnerActorOrSets_IsDetected()
         {
-            var root = (YamlMapping)YamlParser.Parse("Name: GC_Bare\nStartupEffects:\n  - GE_Regen\n");
+            var root = (YamlMapping)YamlParser.Parse("name: GC_Bare\nstartupEffects:\n  - GE_Regen\n");
             Assert.That(SpecEntityMapper.Detect(root), Is.EqualTo(SpecEntityKind.GameplayController));
             var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
             SpecEntityMapper.PopulateController(config, root);
@@ -77,19 +77,19 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void Controller_StringGrantedAbility_ReadsAsAbilityClass()
+        public void Controller_StringAbility_ReadsAsAbilityClass()
         {
-            var root = (YamlMapping)YamlParser.Parse("Name: GC\nGrantedAbilities:\n  - GA_Hop\n");
-            var entry = SpecEntityMapper.EntryMapping(((YamlSequence)root.Get("GrantedAbilities")).Items[0], "AbilityClass");
-            Assert.That(YamlParser.AsString(entry.Get("AbilityClass")), Is.EqualTo("GA_Hop"));
+            var root = (YamlMapping)YamlParser.Parse("name: GC\nabilities:\n  - GA_Hop\n");
+            var entry = SpecEntityMapper.EntryMapping(((YamlSequence)root.Get("abilities")).Items[0], "abilityClass");
+            Assert.That(YamlParser.AsString(entry.Get("abilityClass")), Is.EqualTo("GA_Hop"));
         }
 
         [Test]
         public void TagRegistry_StringEntries_ReadAsTag()
         {
             AssertSame(
-                "Tags:\n  - State.Stunned\n  - Tag: State.Alive\n    Description: Entity is alive\n",
-                "Tags:\n  - Tag: State.Stunned\n  - Tag: State.Alive\n    Description: Entity is alive\n");
+                "tags:\n  - State.Stunned\n  - tag: State.Alive\n    description: Entity is alive\n",
+                "tags:\n  - tag: State.Stunned\n  - tag: State.Alive\n    description: Entity is alive\n");
         }
     }
 }

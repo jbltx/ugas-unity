@@ -221,7 +221,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(next.Instances.Count, Is.EqualTo(2));
             var a = next.Instance("a");
             Assert.That(a.Team, Is.EqualTo("blue"));
-            Assert.That(a.OwnedTags.GetTagCount("Rank.Elite"), Is.Zero, "no StartupTags: it is the instance of no placement");
+            Assert.That(a.OwnedTags.GetTagCount("Rank.Elite"), Is.Zero, "no startupTags: it is the instance of no placement");
             Assert.That(a.OwnedTags.GetTagCount("Unit"), Is.EqualTo(1));
 
             var again = next.CaptureWorld();

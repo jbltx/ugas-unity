@@ -17,29 +17,29 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void FlowMappingAsValue()
         {
-            var m = Map("Magnitude: {Type: ScalableFloat, Value: -30}\n");
-            var mag = m.Get("Magnitude").AsMapping;
+            var m = Map("magnitude: {type: ScalableFloat, value: -30}\n");
+            var mag = m.Get("magnitude").AsMapping;
             Assert.That(mag, Is.Not.Null);
-            Assert.That(YamlParser.AsString(mag.Get("Type")), Is.EqualTo("ScalableFloat"));
-            Assert.That(YamlParser.AsFloat(mag.Get("Value")), Is.EqualTo(-30f));
+            Assert.That(YamlParser.AsString(mag.Get("type")), Is.EqualTo("ScalableFloat"));
+            Assert.That(YamlParser.AsFloat(mag.Get("value")), Is.EqualTo(-30f));
         }
 
         [Test]
         public void FlowMappingsAsSequenceItems()
         {
-            var m = Map("Attributes:\n  - {Name: Health, BaseValue: 100}\n  - {Name: Mana}\n");
-            var items = m.Get("Attributes").AsSequence.Items;
+            var m = Map("attributes:\n  - {name: Health, baseValue: 100}\n  - {name: Mana}\n");
+            var items = m.Get("attributes").AsSequence.Items;
             Assert.That(items, Has.Count.EqualTo(2));
-            Assert.That(YamlParser.AsString(items[0].AsMapping.Get("Name")), Is.EqualTo("Health"));
-            Assert.That(YamlParser.AsFloat(items[0].AsMapping.Get("BaseValue")), Is.EqualTo(100f));
-            Assert.That(items[1].AsMapping.Has("BaseValue"), Is.False);
+            Assert.That(YamlParser.AsString(items[0].AsMapping.Get("name")), Is.EqualTo("Health"));
+            Assert.That(YamlParser.AsFloat(items[0].AsMapping.Get("baseValue")), Is.EqualTo(100f));
+            Assert.That(items[1].AsMapping.Has("baseValue"), Is.False);
         }
 
         [Test]
         public void FlowSequences_IncludingEmptyAndNested()
         {
-            var m = Map("Tags: [A.B, C]\nNone: []\nGrid: [[1, 2], [3]]\nEmpty: {}\n");
-            Assert.That(YamlParser.AsStringList(m.Get("Tags")), Is.EqualTo(new[] { "A.B", "C" }));
+            var m = Map("tags: [A.B, C]\nNone: []\nGrid: [[1, 2], [3]]\nEmpty: {}\n");
+            Assert.That(YamlParser.AsStringList(m.Get("tags")), Is.EqualTo(new[] { "A.B", "C" }));
             Assert.That(m.Get("None").AsSequence.Items, Is.Empty);
             var grid = m.Get("Grid").AsSequence.Items;
             Assert.That(grid[0].AsSequence.Items, Has.Count.EqualTo(2));
@@ -50,11 +50,11 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void NestedFlowInFlow_AndInlineMapItem()
         {
-            var m = Map("Modifiers:\n  - Attribute: Health\n    Magnitude: {Type: ScalableFloat, Curve: {Name: C, Points: [0, 1]}}\n");
-            var mod = m.Get("Modifiers").AsSequence.Items[0].AsMapping;
-            var curve = mod.Get("Magnitude").AsMapping.Get("Curve").AsMapping;
-            Assert.That(YamlParser.AsString(curve.Get("Name")), Is.EqualTo("C"));
-            Assert.That(curve.Get("Points").AsSequence.Items, Has.Count.EqualTo(2));
+            var m = Map("modifiers:\n  - attribute: Health\n    magnitude: {type: ScalableFloat, curve: {name: C, points: [0, 1]}}\n");
+            var mod = m.Get("modifiers").AsSequence.Items[0].AsMapping;
+            var curve = mod.Get("magnitude").AsMapping.Get("curve").AsMapping;
+            Assert.That(YamlParser.AsString(curve.Get("name")), Is.EqualTo("C"));
+            Assert.That(curve.Get("points").AsSequence.Items, Has.Count.EqualTo(2));
         }
 
         [Test]
@@ -82,10 +82,10 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void ApostropheInsidePlainScalar_IsText()
         {
-            var m = Map("Metadata: {Description: Hero's attack, Tags: [It's, ok]}  # note\nNote: Hero's # gone\n");
-            var meta = m.Get("Metadata").AsMapping;
-            Assert.That(YamlParser.AsString(meta.Get("Description")), Is.EqualTo("Hero's attack"));
-            Assert.That(YamlParser.AsStringList(meta.Get("Tags")), Is.EqualTo(new[] { "It's", "ok" }));
+            var m = Map("metadata: {description: Hero's attack, tags: [It's, ok]}  # note\nNote: Hero's # gone\n");
+            var meta = m.Get("metadata").AsMapping;
+            Assert.That(YamlParser.AsString(meta.Get("description")), Is.EqualTo("Hero's attack"));
+            Assert.That(YamlParser.AsStringList(meta.Get("tags")), Is.EqualTo(new[] { "It's", "ok" }));
             Assert.That(YamlParser.AsString(m.Get("Note")), Is.EqualTo("Hero's"));
         }
 
@@ -100,12 +100,12 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void TwoRootFlowMappingsWithoutSeparator_Throws()
         {
-            Assert.Throws<YamlParseException>(() => YamlParser.ParseAll("{Name: A}\n{Name: B}\n"));
-            Assert.That(YamlParser.ParseAll("{Name: A}\n---\n{Name: B}\n"), Has.Count.EqualTo(2));
+            Assert.Throws<YamlParseException>(() => YamlParser.ParseAll("{name: A}\n{name: B}\n"));
+            Assert.That(YamlParser.ParseAll("{name: A}\n---\n{name: B}\n"), Has.Count.EqualTo(2));
         }
 
-        [TestCase("Tags: [A\n---\nB]\n")]
-        [TestCase("Tags: {A: 1,\n...\n}\n")]
+        [TestCase("tags: [A\n---\nB]\n")]
+        [TestCase("tags: {A: 1,\n...\n}\n")]
         [TestCase("X: {A: 1\n")]
         [TestCase("X: [1, 2\n")]
         [TestCase("X: {A: 1} junk\n")]
@@ -127,8 +127,8 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             SpecEntityMapper.PopulateEffect(so, Map(
-                "Name: GE_Fireball\nDurationPolicy: Instant\nModifiers:\n" +
-                "  - {Attribute: Health, Operation: Add, Magnitude: {Type: ScalableFloat, Value: -30}}\n"));
+                "name: GE_Fireball\ndurationPolicy: Instant\nmodifiers:\n" +
+                "  - {attribute: Health, operation: Add, magnitude: {type: ScalableFloat, value: -30}}\n"));
             Assert.That(so.Modifiers, Has.Count.EqualTo(1));
             Assert.That(so.Modifiers[0].Attribute, Is.EqualTo("Health"));
             Object.DestroyImmediate(so);
@@ -139,8 +139,8 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var so = ScriptableObject.CreateInstance<GameplayControllerConfig>();
             SpecEntityMapper.PopulateController(so, Map(
-                "Name: Hero\nAttributeSets:\n  - Name: Vitals\n    Attributes:\n" +
-                "      - Name: Health\n      - {Name: Armor, BaseValue: 25}\n"));
+                "name: Hero\nattributeSets:\n  - name: Vitals\n    attributes:\n" +
+                "      - name: Health\n      - {name: Armor, baseValue: 25}\n"));
             Assert.That(so.StartingAttributeValues, Has.Count.EqualTo(1),
                 "an attribute without BaseValue records no override, so the set's DefaultBaseValue applies");
             Assert.That(so.StartingAttributeValues[0].AttributeName, Is.EqualTo("Armor"));
@@ -152,13 +152,13 @@ namespace Jbltx.Ugas.Tests.Editor
         public void TabInFlowContinuationLine_IsRejected()
         {
             Assert.Throws<YamlParseException>(() =>
-                YamlParser.Parse("Magnitude: {\n Type:\tScalableFloat,\n Value:\t-30\n}\n"));
+                YamlParser.Parse("magnitude: {\n type:\tScalableFloat,\n value:\t-30\n}\n"));
         }
 
         [Test]
         public void PlainScalarAcrossBlankLine_IsRejected()
         {
-            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Description: first\n\n second}\n"));
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {description: first\n\n second}\n"));
         }
 
         [Test]
@@ -172,13 +172,13 @@ namespace Jbltx.Ugas.Tests.Editor
         // left open at the end of a line is rejected instead of guessed at.
         [TestCase("X: {\n  A: 1,  # one\n  B: [2,\n     3],\n}\nY: 4\n")]
         [TestCase("X: {A: \"hello\n  # world\"}\n")]
-        [TestCase("X: {Description: The\n  '80s hero}\n")]
+        [TestCase("X: {description: The\n  '80s hero}\n")]
         [TestCase("X: [A, # note\n\n B]\n")]
-        [TestCase("X: {Description: first\n second}\n")]
-        [TestCase("Magnitude: {Type: ScalableFloat,# note\n  Value: -30}\n")]
-        [TestCase("Magnitude: {Type: ScalableFloat, # note\n  Value: -30}\n")]
-        [TestCase("X: {Description: Players'\n\n  choice}\n")]
-        [TestCase("X: {Description: Players' # c\n  choice}\n")]
+        [TestCase("X: {description: first\n second}\n")]
+        [TestCase("magnitude: {type: ScalableFloat,# note\n  value: -30}\n")]
+        [TestCase("magnitude: {type: ScalableFloat, # note\n  value: -30}\n")]
+        [TestCase("X: {description: Players'\n\n  choice}\n")]
+        [TestCase("X: {description: Players' # c\n  choice}\n")]
         [TestCase("X: 'a\n  b'\n")]
         public void FlowOrQuotedSpanningLines_IsRejected(string yaml)
         {
@@ -188,10 +188,10 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void DashAndApostropheInsidePlainScalar_AreText()
         {
-            var m = Map("X: {Description: Hero - '90s fighter, Tags: [a - 'b, c]}  # n\nY: Hero - '90s # gone\n");
+            var m = Map("X: {description: Hero - '90s fighter, tags: [a - 'b, c]}  # n\nY: Hero - '90s # gone\n");
             var x = m.Get("X").AsMapping;
-            Assert.That(YamlParser.AsString(x.Get("Description")), Is.EqualTo("Hero - '90s fighter"));
-            Assert.That(YamlParser.AsStringList(x.Get("Tags")), Is.EqualTo(new[] { "a - 'b", "c" }));
+            Assert.That(YamlParser.AsString(x.Get("description")), Is.EqualTo("Hero - '90s fighter"));
+            Assert.That(YamlParser.AsStringList(x.Get("tags")), Is.EqualTo(new[] { "a - 'b", "c" }));
             Assert.That(YamlParser.AsString(m.Get("Y")), Is.EqualTo("Hero - '90s"));
         }
 
@@ -209,14 +209,14 @@ namespace Jbltx.Ugas.Tests.Editor
         public void KeyColonDirectlyFollowedByFlowCollection_IsRejected()
         {
             Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Tags:[A, B]}\n"));
-            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Magnitude:{Type: ScalableFloat, Value: -30}}\n"));
+            Assert.Throws<YamlParseException>(() => YamlParser.Parse("X: {Magnitude:{type: ScalableFloat, value: -30}}\n"));
         }
 
         [Test]
         public void CompactQuotedKey_ColonWithoutSpaceIsValueIndicator()
         {
-            var m = Map("Metadata: {\"Description\":\"a # b\"}\nB: {\"k\":\"x [y] {z}\", 'q':'r # s'}\nC: {\"a\":[1,2]}  # c\n");
-            Assert.That(YamlParser.AsString(m.Get("Metadata").AsMapping.Get("Description")), Is.EqualTo("a # b"));
+            var m = Map("metadata: {\"description\":\"a # b\"}\nB: {\"k\":\"x [y] {z}\", 'q':'r # s'}\nC: {\"a\":[1,2]}  # c\n");
+            Assert.That(YamlParser.AsString(m.Get("metadata").AsMapping.Get("description")), Is.EqualTo("a # b"));
             var b = m.Get("B").AsMapping;
             Assert.That(YamlParser.AsString(b.Get("k")), Is.EqualTo("x [y] {z}"));
             Assert.That(YamlParser.AsString(b.Get("q")), Is.EqualTo("r # s"));

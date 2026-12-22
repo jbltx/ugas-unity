@@ -94,8 +94,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public void Import_AcceptsAnOlderSchemaVersion()
         {
             const string effect = "$schema: https://ugas.jbltx.com/v1.0.0-draft.15/schemas/gameplay_effect.json\n" +
-                                  "Name: GE_Old\nDurationPolicy: Instant\nModifiers:\n  - Attribute: Health\n    Operation: Add\n" +
-                                  "    Magnitude:\n      Type: ScalableFloat\n      Value: -5\n";
+                                  "name: GE_Old\ndurationPolicy: Instant\nmodifiers:\n  - attribute: Health\n    operation: Add\n" +
+                                  "    magnitude:\n      type: ScalableFloat\n      value: -5\n";
             var built = UgasSpecImporter.BuildAll(effect, "effect_old.yaml", out var errors);
             try
             {

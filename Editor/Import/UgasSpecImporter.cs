@@ -20,10 +20,10 @@ namespace Jbltx.Ugas.Editor
     /// <para>A file may hold several entities as <c>---</c>-separated YAML documents (as some genre
     /// pack files do); each becomes a sub-asset of the imported file, and the first is its main object.</para>
     /// <para>The file's entity kind (attribute set / effect / ability / tag registry / controller / input mapping / curve) is
-    /// detected from its root keys, so one importer handles every UGAS entity type. YAML parsing and
+    /// detected from its root <c>kind</c>, else its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 9, ext: "ugasentity")]
+    [ScriptedImporter(version: 10, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -116,6 +116,11 @@ namespace Jbltx.Ugas.Editor
             var curveDocs = new List<(CurveDefinition curve, int doc)>();
             for (int i = 0; i < documents.Count; i++)
             {
+                if (documents[i] is YamlMapping kindDoc && SpecEntityMapper.ValidateKind(kindDoc) is string badKind)
+                {
+                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {badKind}");
+                    continue;
+                }
                 if (documents[i] is YamlMapping mapping &&
                     SpecEntityMapper.Detect(mapping) == SpecEntityKind.InputMapping &&
                     SpecEntityMapper.ValidateInputMapping(mapping, pack) is var inputErrors && inputErrors.Count > 0)
@@ -135,7 +140,9 @@ namespace Jbltx.Ugas.Editor
                 var numberErrors = SpecEntityMapper.TakeNumberErrors();
                 if (built == null)
                 {
-                    errors.Add($"UGAS import: could not determine entity kind of document {i + 1} in '{fileName}'.");
+                    errors.Add(documents[i] is YamlMapping named && named.Has("kind")
+                        ? $"UGAS import: document {i + 1} in '{fileName}' is a {YamlParser.AsString(named.Get("kind"))}, which this importer does not build."
+                        : $"UGAS import: could not determine entity kind of document {i + 1} in '{fileName}'.");
                     continue;
                 }
                 if (numberErrors.Count > 0)
@@ -212,7 +219,7 @@ namespace Jbltx.Ugas.Editor
         {
             var so = ScriptableObject.CreateInstance<GameplayControllerConfig>();
             SpecEntityMapper.PopulateController(so, root);
-            so.name = NameOrDefault(YamlParser.AsString(root.Get("Name")), "GameplayControllerConfig");
+            so.name = NameOrDefault(YamlParser.AsString(root.Get("name")), "GameplayControllerConfig");
             return so;
         }
 

@@ -142,17 +142,17 @@ namespace Jbltx.Ugas.Tests.Editor
         // ---- importer: modifiers by name ----
 
         private const string Modifiers =
-            "Name: StickDeadzone\nType: DeadZone\nParams:\n  DeadZoneShape: Radial\n  InnerThreshold: 0.15\n  OuterThreshold: 0.95\nUserConfigurable: true\n" +
-            "---\nName: Sens\nType: Sensitivity\nParams:\n  Multiplier: 3\n  MultiplierY: 2\n" +
-            "---\nName: Trig\nType: TriggerThreshold\n";
+            "name: StickDeadzone\ntype: DeadZone\nparams:\n  deadZoneShape: Radial\n  innerThreshold: 0.15\n  outerThreshold: 0.95\nuserConfigurable: true\n" +
+            "---\nname: Sens\ntype: Sensitivity\nparams:\n  multiplier: 3\n  multiplierY: 2\n" +
+            "---\nname: Trig\ntype: TriggerThreshold\n";
 
         [Test]
         public void ModifierNames_ResolveFromThePack_WithSpecDefaults()
         {
             var pack = InputPackContext.FromFiles(new[] { ("input_modifiers.yaml", Modifiers) });
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Look\n    Inputs:\n" +
-                          "      - Device: Gamepad\n        Input: Gamepad.RightStick\n" +
-                          "    Modifiers:\n      - StickDeadzone\n      - Sens\n      - Trig\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Look\n    inputs:\n" +
+                          "      - device: Gamepad\n        input: Gamepad.RightStick\n" +
+                          "    modifiers:\n      - StickDeadzone\n      - Sens\n      - Trig\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             _spawned.AddRange(built);
             Assert.That(errors, Is.Empty);
@@ -171,10 +171,10 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("")]
         public void NullModifierParam_IsOmitted_AndKeepsItsDefault(string empty)
         {
-            string mods = $"Name: M\nType: DeadZone\nParams:\n  InnerThreshold: {empty}\n  OuterThreshold: {empty}\n  MultiplierX: {empty}\n";
+            string mods = $"name: M\ntype: DeadZone\nparams:\n  innerThreshold: {empty}\n  outerThreshold: {empty}\n  multiplierX: {empty}\n";
             var pack = InputPackContext.FromFiles(new[] { ("input_modifiers.yaml", mods) });
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Look\n    Inputs:\n" +
-                          "      - Device: Gamepad\n        Input: Gamepad.RightStick\n    Modifiers:\n      - M\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Look\n    inputs:\n" +
+                          "      - device: Gamepad\n        input: Gamepad.RightStick\n    modifiers:\n      - M\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             _spawned.AddRange(built);
             Assert.That(errors, Is.Empty);
@@ -188,13 +188,13 @@ namespace Jbltx.Ugas.Tests.Editor
         public void NullCurvePointIn_IsRefused_BecauseItIsRequired()
         {
             var pack = InputPackContext.FromFiles(new[] { ("input_modifiers.yaml",
-                "Name: M\nType: ResponseCurve\nParams:\n  CurveType: Custom\n  CurvePoints:\n    - {In: null, Out: 1}\n") });
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Fire\n    Inputs:\n" +
-                          "      - Device: Mouse\n        Input: Mouse.LeftButton\n    Modifiers:\n      - M\n";
+                "name: M\ntype: ResponseCurve\nparams:\n  curveType: Custom\n  curvePoints:\n    - {in: null, out: 1}\n") });
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Fire\n    inputs:\n" +
+                          "      - device: Mouse\n        input: Mouse.LeftButton\n    modifiers:\n      - M\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             _spawned.AddRange(built);
             Assert.That(built, Is.Empty);
-            Assert.That(errors.Single(), Does.Contain("'In'"));
+            Assert.That(errors.Single(), Does.Contain("'in'"));
         }
 
         // §11.5, a single entry of 'Inputs': declared ValueType (null = not in the pack) x input class -> kind or error.
@@ -210,12 +210,12 @@ namespace Jbltx.Ugas.Tests.Editor
         [TestCase("Axis1D", "Mouse", "Mouse.Axis.X", BindingKind.Simple, null)]
         [TestCase("Axis1D", "Mouse", "Mouse.Axis", BindingKind.Axis, null)]
         [TestCase("Axis1D", "Touch", "Touch.Drag", BindingKind.Simple, null)]
-        [TestCase("Axis2D", "Keyboard", "Key.W", null, "an Axis2D action needs two single-axis Inputs")]
-        [TestCase("Axis2D", "Mouse", "Mouse.Axis.X", null, "an Axis2D action needs two single-axis Inputs")]
+        [TestCase("Axis2D", "Keyboard", "Key.W", null, "an Axis2D action needs two single-axis inputs")]
+        [TestCase("Axis2D", "Mouse", "Mouse.Axis.X", null, "an Axis2D action needs two single-axis inputs")]
         [TestCase("Axis2D", "Mouse", "Mouse.Axis", BindingKind.Axis, null)]
         [TestCase("Axis2D", "Touch", "Touch.Drag", BindingKind.Axis, null)]
-        [TestCase("Axis3D", "Keyboard", "Key.W", null, "an Axis3D action needs three single-axis Inputs")]
-        [TestCase("Axis3D", "Mouse", "Mouse.Axis.X", null, "an Axis3D action needs three single-axis Inputs")]
+        [TestCase("Axis3D", "Keyboard", "Key.W", null, "an Axis3D action needs three single-axis inputs")]
+        [TestCase("Axis3D", "Mouse", "Mouse.Axis.X", null, "an Axis3D action needs three single-axis inputs")]
         [TestCase("Axis3D", "Mouse", "Mouse.Axis", null, "a 2D input supplies only X and Y")]
         [TestCase("Axis3D", "Touch", "Touch.Drag", BindingKind.Axis, null)]
         public void SingleInput_KindOrError_FollowsTheDeclaredValueType(string valueType, string device, string input,
@@ -223,8 +223,8 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var pack = valueType == null
                 ? InputPackContext.Empty
-                : InputPackContext.FromFiles(new[] { ("input_actions.yaml", $"Name: Act\nValueType: {valueType}\n") });
-            string yaml = $"ActionSet: OnFoot\nBindings:\n  - Action: Act\n    Inputs:\n      - Device: {device}\n        Input: {input}\n";
+                : InputPackContext.FromFiles(new[] { ("input_actions.yaml", $"name: Act\nvalueType: {valueType}\n") });
+            string yaml = $"actionSet: OnFoot\nbindings:\n  - action: Act\n    inputs:\n      - device: {device}\n        input: {input}\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             _spawned.AddRange(built);
             if (error != null)
@@ -239,9 +239,9 @@ namespace Jbltx.Ugas.Tests.Editor
         [Test]
         public void SingleUncataloguedInput_OfADeclaredAxis2DAction_IsReadAsAVector()
         {
-            var pack = InputPackContext.FromFiles(new[] { ("input_actions.yaml", "Name: Pan\nValueType: Axis2D\n") });
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Pan\n    Inputs:\n" +
-                          "      - Device: Touch\n        Input: Touch.Drag\n";
+            var pack = InputPackContext.FromFiles(new[] { ("input_actions.yaml", "name: Pan\nvalueType: Axis2D\n") });
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Pan\n    inputs:\n" +
+                          "      - device: Touch\n        input: Touch.Drag\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             _spawned.AddRange(built);
             Assert.That(errors, Is.Empty);
@@ -253,16 +253,16 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(InputMappingResolver.Resolve(pan, src), Is.EqualTo(new Vector3(0.4f, -0.7f, 0f)));
         }
 
-        [TestCase("Name: M\nType: Wobble\n", "unknown modifier Type 'Wobble'")]
-        [TestCase("Name: M\nType: Custom\n", "CalculatorClass")]
-        [TestCase("Name: M\nType: AxisSwizzle\nParams:\n  SwizzleOrder: XXZ\n", "SwizzleOrder")]
-        [TestCase("Name: M\nType: Clamp\nParams:\n  Lo: 0\n", "unknown Params field 'Lo'")]
-        [TestCase("Name: M\nType: Clamp\n---\nName: M\nType: Normalize\n", "share this Name")]
+        [TestCase("name: M\ntype: Wobble\n", "unknown modifier Type 'Wobble'")]
+        [TestCase("name: M\ntype: Custom\n", "CalculatorClass")]
+        [TestCase("name: M\ntype: AxisSwizzle\nparams:\n  swizzleOrder: XXZ\n", "SwizzleOrder")]
+        [TestCase("name: M\ntype: Clamp\nparams:\n  Lo: 0\n", "unknown Params field 'Lo'")]
+        [TestCase("name: M\ntype: Clamp\n---\nname: M\ntype: Normalize\n", "share this Name")]
         public void InvalidOrDuplicateModifier_IsImportErrorWhereReferenced(string modifiers, string expected)
         {
             var pack = InputPackContext.FromFiles(new[] { ("input_modifiers.yaml", modifiers) });
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Fire\n    Inputs:\n" +
-                          "      - Device: Mouse\n        Input: Mouse.LeftButton\n    Modifiers:\n      - M\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Fire\n    inputs:\n" +
+                          "      - device: Mouse\n        input: Mouse.LeftButton\n    modifiers:\n      - M\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             _spawned.AddRange(built);
             Assert.That(built, Is.Empty);
@@ -274,13 +274,13 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var pack = InputPackContext.FromFiles(new[]
             {
-                ("input_modifiers.yaml", "Name: M\nType: [Clamp\n"),
-                ("input_actions.yaml", "Name: Fire\nValueType: Digital\n"),
+                ("input_modifiers.yaml", "name: M\ntype: [Clamp\n"),
+                ("input_actions.yaml", "name: Fire\nvalueType: Digital\n"),
                 ("notes.yaml", "Title: unrelated\n"),
             });
             Assert.That(pack.SourceFiles, Is.EquivalentTo(new[] { "input_modifiers.yaml", "input_actions.yaml" }));
-            string yaml = "ActionSet: OnFoot\nBindings:\n  - Action: Fire\n    Inputs:\n" +
-                          "      - Device: Mouse\n        Input: Mouse.LeftButton\n    Modifiers:\n      - M\n";
+            string yaml = "actionSet: OnFoot\nbindings:\n  - action: Fire\n    inputs:\n" +
+                          "      - device: Mouse\n        input: Mouse.LeftButton\n    modifiers:\n      - M\n";
             var built = UgasSpecImporter.BuildAll(yaml, "input_mapping_test.yaml", out var errors, pack);
             _spawned.AddRange(built);
             Assert.That(errors.Single(), Does.Contain("modifier 'M'").And.Contain("input_modifiers.yaml"));
@@ -294,7 +294,7 @@ namespace Jbltx.Ugas.Tests.Editor
             try
             {
                 string mapping = Path.Combine(dir, "input_mapping.ugasentity");
-                File.WriteAllText(mapping, "ActionSet: OnFoot\nBindings: []\n");
+                File.WriteAllText(mapping, "actionSet: OnFoot\nbindings: []\n");
                 File.WriteAllText(Path.Combine(dir, "input_actions.yaml"), "");
                 File.WriteAllText(Path.Combine(dir, "notes.yaml"), "Title: unrelated\n");
                 File.WriteAllText(Path.Combine(dir, "readme.txt"), "x");
@@ -308,13 +308,13 @@ namespace Jbltx.Ugas.Tests.Editor
         public void NeedsInputPack_OnlyForFilesWithAnInputMapping()
         {
             Assert.IsTrue(UgasSpecImporter.NeedsInputPack(MappingYaml));
-            Assert.IsTrue(UgasSpecImporter.NeedsInputPack("EffectName: Burn\nDurationPolicy: Instant\n---\n" + MappingYaml));
-            Assert.IsFalse(UgasSpecImporter.NeedsInputPack("EffectName: Burn\nDurationPolicy: Instant\n"));
+            Assert.IsTrue(UgasSpecImporter.NeedsInputPack("EffectName: Burn\ndurationPolicy: Instant\n---\n" + MappingYaml));
+            Assert.IsFalse(UgasSpecImporter.NeedsInputPack("EffectName: Burn\ndurationPolicy: Instant\n"));
             Assert.IsFalse(UgasSpecImporter.NeedsInputPack(Modifiers));
             Assert.IsFalse(UgasSpecImporter.NeedsInputPack("a: [unclosed"));
         }
 
-        private const string MappingYaml = "ActionSet: OnFoot\nBindings: []\n";
+        private const string MappingYaml = "actionSet: OnFoot\nbindings: []\n";
 
         private static List<string> Reimports(string[] imported, string[] deleted = null, string[] moved = null, string[] movedFrom = null)
         {
@@ -322,8 +322,8 @@ namespace Jbltx.Ugas.Tests.Editor
             {
                 { "Assets/Pack/input_mapping_kb.ugasentity", MappingYaml },
                 { "Assets/Pack/input_mapping_pad.ugasentity", MappingYaml },
-                { "Assets/Pack/input_actions.yaml", "Name: Fire\nValueType: Digital\n" },
-                { "Assets/Pack/effect.ugasentity", "Name: E\nDurationPolicy: Instant\n" },
+                { "Assets/Pack/input_actions.yaml", "name: Fire\nvalueType: Digital\n" },
+                { "Assets/Pack/effect.ugasentity", "name: E\ndurationPolicy: Instant\n" },
                 { "Assets/Other/input_mapping.ugasentity", MappingYaml },
             };
             return InputPackPostprocessor.MappingsToReimport(imported, deleted ?? new string[0], moved ?? new string[0],

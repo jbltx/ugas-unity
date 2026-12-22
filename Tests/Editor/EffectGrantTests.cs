@@ -805,8 +805,8 @@ namespace Jbltx.Ugas.Tests.Editor
         public void Driver_HeldBy_MatchesTheControllerAsWellAsTheHandle()
         {
             const string json = @"{""id"":""held-by-two-controllers"",""duration"":3,
-""world"":{""controllers"":[{""id"":""a"",""attributes"":[{""Name"":""Mana"",""BaseValue"":1}]},{""id"":""b"",""attributes"":[{""Name"":""Mana"",""BaseValue"":1}]}],
-""effects"":[{""Name"":""Rage"",""DurationPolicy"":""Infinite"",""GrantedAbilities"":[{""AbilityClass"":""Roar""}]}]},
+""world"":{""controllers"":[{""id"":""a"",""attributes"":[{""name"":""Mana"",""baseValue"":1}]},{""id"":""b"",""attributes"":[{""name"":""Mana"",""baseValue"":1}]}],
+""effects"":[{""name"":""Rage"",""durationPolicy"":""Infinite"",""grantedAbilities"":[{""abilityClass"":""Roar""}]}]},
 ""timeline"":[{""at"":0,""apply"":""Rage"",""target"":""a"",""id"":""ra""},{""at"":1,""apply"":""Rage"",""target"":""b"",""id"":""rb""}],
 ""expect"":[{""check"":""grants"",""at"":2,""controller"":""b"",""grants"":[{""ability"":""Roar"",""level"":1,""held_by"":""rb""}]}]}";
             string path = System.IO.Path.Combine(Application.temporaryCachePath, "held-by-two-controllers.json");

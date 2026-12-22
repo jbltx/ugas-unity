@@ -141,9 +141,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     var g = (Dictionary<string, object>)o;
                     list.Add(new GrantedAbilityConfig
                     {
-                        Ability = Ability(world, s, (string)g["AbilityClass"]),
-                        Level = g.TryGetValue("Level", out var lv) ? (int)Scenario.Num(lv) : 1,
-                        InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
+                        Ability = Ability(world, s, (string)g["abilityClass"]),
+                        Level = g.TryGetValue("level", out var lv) ? (int)Scenario.Num(lv) : 1,
+                        InputID = g.TryGetValue("inputId", out var input) ? (string)input : null,
                     });
                 }
                 SetGrants(world.Controllers[0].Config, list);
@@ -170,18 +170,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             var names = new List<string>();
             if (s.World.TryGetValue("grants", out var grants))
-                foreach (var o in (List<object>)grants) names.Add((string)((Dictionary<string, object>)o)["AbilityClass"]);
+                foreach (var o in (List<object>)grants) names.Add((string)((Dictionary<string, object>)o)["abilityClass"]);
             if (s.World.TryGetValue("effects", out var effects))
                 foreach (var o in (List<object>)effects)
-                    if (((Dictionary<string, object>)o).TryGetValue("GrantedAbilities", out var ga))
-                        foreach (var g in (List<object>)ga) names.Add((string)((Dictionary<string, object>)g)["AbilityClass"]);
+                    if (((Dictionary<string, object>)o).TryGetValue("grantedAbilities", out var ga))
+                        foreach (var g in (List<object>)ga) names.Add((string)((Dictionary<string, object>)g)["abilityClass"]);
             foreach (var e in s.Timeline) if (e.Grant != null) names.Add(e.Grant);
             foreach (string name in names)
             {
                 if (world.Abilities.ContainsKey(name)) continue;
                 var ability = world.New<GameplayAbilityDefinition>();
                 var m = new YamlMapping();
-                m.Add("Name", new YamlScalar(name, true));
+                m.Add("name", new YamlScalar(name, true));
                 SpecEntityMapper.PopulateAbility(ability, m);
                 world.Abilities[name] = ability;
             }
@@ -241,17 +241,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 var a = (Dictionary<string, object>)o;
                 var def = new AttributeDefinition
                 {
-                    Name = (string)a["Name"],
-                    DefaultBaseValue = (float)Scenario.Num(a["BaseValue"]),
+                    Name = (string)a["name"],
+                    DefaultBaseValue = (float)Scenario.Num(a["baseValue"]),
                     Min = AttributeBound.Off,
                     Max = AttributeBound.Off,
                 };
-                if (a.TryGetValue("Clamping", out var clampObj))
-                {
-                    var clamp = (Dictionary<string, object>)clampObj;
-                    if (clamp.TryGetValue("Min", out var min)) def.Min = Bound(min);
-                    if (clamp.TryGetValue("Max", out var max)) def.Max = Bound(max);
-                }
+                if (a.TryGetValue("min", out var min)) def.Min = Bound(min);
+                if (a.TryGetValue("max", out var max)) def.Max = Bound(max);
                 attrs.Add(def);
             }
             var set = world.New<AttributeSetDefinition>();
@@ -285,10 +281,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 world.Unsupported.Add($"{name}.Executions with {execs.Count} calculations (one ExecutionClass per effect, §9.5)");
                 return;
             }
-            var roll = (Dictionary<string, object>)((Dictionary<string, object>)execs[0])["Roll"];
+            var roll = (Dictionary<string, object>)((Dictionary<string, object>)execs[0])["roll"];
             string cls = "Roll:" + name;
-            world.Executions[cls] = new RollExecution((string)roll["Attribute"], (long)Scenario.Num(roll["Min"]),
-                (long)Scenario.Num(roll["Max"]), Scenario.Num(roll["Scale"]));
+            world.Executions[cls] = new RollExecution((string)roll["attribute"], (long)Scenario.Num(roll["min"]),
+                (long)Scenario.Num(roll["max"]), Scenario.Num(roll["scale"]));
             so.SetExecutionClass(cls);
         }
 
@@ -310,50 +306,50 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         private static void AddInlineEffect(World world, Dictionary<string, object> e)
         {
-            string name = (string)e["Name"];
-            var policy = (string)e["DurationPolicy"] switch
+            string name = (string)e["name"];
+            var policy = (string)e["durationPolicy"] switch
             {
                 "Instant" => DurationPolicy.Instant,
                 "Infinite" => DurationPolicy.Infinite,
                 _ => DurationPolicy.HasDuration,
             };
-            var duration = e.TryGetValue("Duration", out var d) ? InlineMagnitude(world, name, d) : default;
+            var duration = e.TryGetValue("duration", out var d) ? InlineMagnitude(world, name, d) : default;
             var period = default(PeriodDefinition);
-            if (e.TryGetValue("Period", out var p))
+            if (e.TryGetValue("period", out var p))
             {
                 var pm = (Dictionary<string, object>)p;
-                period.Period = Scenario.Num(pm["Period"]);
-                period.ExecuteOnApplication = pm.TryGetValue("ExecuteOnApplication", out var eoa) && (bool)eoa;
+                period.Period = Scenario.Num(pm["period"]);
+                period.ExecuteOnApplication = pm.TryGetValue("executeOnApplication", out var eoa) && (bool)eoa;
             }
-            var exec = e.TryGetValue("ExecutionPolicy", out var x) ? (string)x switch
+            var exec = e.TryGetValue("executionPolicy", out var x) ? (string)x switch
             {
                 "RunInSequence" => ExecutionPolicy.RunInSequence,
                 "RunInMerge" => ExecutionPolicy.RunInMerge,
                 _ => ExecutionPolicy.RunInParallel,
             } : ExecutionPolicy.RunInParallel;
-            int priority = e.TryGetValue("Priority", out var pr) ? (int)Scenario.Num(pr) : 0;
+            int priority = e.TryGetValue("priority", out var pr) ? (int)Scenario.Num(pr) : 0;
 
             var mods = new List<ModifierDefinition>();
-            if (e.TryGetValue("Modifiers", out var ms))
+            if (e.TryGetValue("modifiers", out var ms))
             {
                 foreach (var o in (List<object>)ms)
                 {
                     var m = (Dictionary<string, object>)o;
                     mods.Add(new ModifierDefinition
                     {
-                        Attribute = (string)m["Attribute"],
-                        Operation = ParseOp((string)m["Operation"]),
-                        Magnitude = InlineMagnitude(world, name, m["Magnitude"]),
-                        Channel = m.TryGetValue("Channel", out var ch) ? (string)ch : null,
+                        Attribute = (string)m["attribute"],
+                        Operation = ParseOp((string)m["operation"]),
+                        Magnitude = InlineMagnitude(world, name, m["magnitude"]),
+                        Channel = m.TryGetValue("channel", out var ch) ? (string)ch : null,
                     });
                 }
             }
 
             var so = world.New<GameplayEffectDefinition>();
             so.Populate(name, policy, duration, period, exec, priority, mods,
-                Strings(e, "GrantedTags"), Strings(e, "ApplicationRequiredTags"), Strings(e, "GameplayCues"));
+                Strings(e, "grantedTags"), Strings(e, "applicationRequiredTags"), Strings(e, "gameplayCues"));
             // §9.8: the abilities by name, bound once the world's abilities exist (BindEffectGrants).
-            if (e.TryGetValue("GrantedAbilities", out var ga))
+            if (e.TryGetValue("grantedAbilities", out var ga))
             {
                 var grants = new List<EffectAbilityGrant>();
                 foreach (var o in (List<object>)ga)
@@ -361,36 +357,36 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     var g = (Dictionary<string, object>)o;
                     grants.Add(new EffectAbilityGrant
                     {
-                        AbilityClass = (string)g["AbilityClass"],
-                        Level = g.TryGetValue("Level", out var lv) ? (int)Scenario.Num(lv) : 1,
-                        InputID = g.TryGetValue("InputID", out var input) ? (string)input : null,
+                        AbilityClass = (string)g["abilityClass"],
+                        Level = g.TryGetValue("level", out var lv) ? (int)Scenario.Num(lv) : 1,
+                        InputID = g.TryGetValue("inputId", out var input) ? (string)input : null,
                     });
                 }
                 so.SetGrantedAbilities(grants);
             }
             // §17.3: an Area makes every application of the effect an area application.
-            if (e.TryGetValue("Area", out var areaObj) && areaObj is Dictionary<string, object> area)
+            if (e.TryGetValue("area", out var areaObj) && areaObj is Dictionary<string, object> area)
             {
                 so.SetArea(new AreaDefinition
                 {
                     Enabled = true,
-                    Shape = area.TryGetValue("Shape", out var shape) ? (AreaShape)Enum.Parse(typeof(AreaShape), (string)shape) : AreaShape.Sphere,
-                    Radius = InlineMagnitude(world, name, area["Radius"]),
-                    HalfAngleDeg = area.TryGetValue("HalfAngleDeg", out var half) ? (float)Scenario.Num(half) : 0f,
-                    MaxTargets = area.TryGetValue("MaxTargets", out var cap) ? (int)Scenario.Num(cap) : 0,
-                    Affiliation = area.TryGetValue("Affiliation", out var aff)
+                    Shape = area.TryGetValue("shape", out var shape) ? (AreaShape)Enum.Parse(typeof(AreaShape), (string)shape) : AreaShape.Sphere,
+                    Radius = InlineMagnitude(world, name, area["radius"]),
+                    HalfAngleDeg = area.TryGetValue("halfAngleDeg", out var half) ? (float)Scenario.Num(half) : 0f,
+                    MaxTargets = area.TryGetValue("maxTargets", out var cap) ? (int)Scenario.Num(cap) : 0,
+                    Affiliation = area.TryGetValue("affiliation", out var aff)
                         ? (Jbltx.Ugas.Spatial.Affiliation)Enum.Parse(typeof(Jbltx.Ugas.Spatial.Affiliation), (string)aff)
                         : Jbltx.Ugas.Spatial.Affiliation.ExcludeSelf,
                 });
             }
-            if (e.TryGetValue("MaxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
-            if (e.TryGetValue("OverflowPolicy", out var overflow))
+            if (e.TryGetValue("maxInstances", out var max)) so.SetMaxInstances((int)Scenario.Num(max));
+            if (e.TryGetValue("overflowPolicy", out var overflow))
                 so.SetOverflowPolicy((OverflowPolicy)Enum.Parse(typeof(OverflowPolicy), (string)overflow));
-            so.SetEffectTags(Strings(e, "EffectTags"));
-            so.SetRemoveEffectsWithTags(Strings(e, "RemoveEffectsWithTags"));
-            so.SetExpirationEffects(Strings(e, "ExpirationEffects"));
-            so.SetApplicationBlockedTags(Strings(e, "ApplicationBlockedTags"));
-            if (e.TryGetValue("Executions", out var execs)) AddExecutions(world, so, name, (List<object>)execs);
+            so.SetEffectTags(Strings(e, "effectTags"));
+            so.SetRemoveEffectsWithTags(Strings(e, "removeEffectsWithTags"));
+            so.SetExpirationEffects(Strings(e, "expirationEffects"));
+            so.SetApplicationBlockedTags(Strings(e, "applicationBlockedTags"));
+            if (e.TryGetValue("executions", out var execs)) AddExecutions(world, so, name, (List<object>)execs);
             world.Effects[name] = so;
         }
 
@@ -398,25 +394,25 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static MagnitudeDefinition InlineMagnitude(World world, string effect, object v)
         {
             if (!(v is Dictionary<string, object> m)) return MagnitudeDefinition.Scalable((float)Scenario.Num(v));
-            if ((string)m["Type"] == "ScalableFloat")
+            if ((string)m["type"] == "ScalableFloat")
             {
                 // Engine part: a ScalableFloat that reads a curve of `world.curves`; Value defaults to 1 with a Curve.
-                string curve = m.TryGetValue("Curve", out var cv) ? (string)cv : null;
-                float value = m.TryGetValue("Value", out var val) ? (float)Scenario.Num(val) : curve != null ? 1f : 0f;
+                string curve = m.TryGetValue("curve", out var cv) ? (string)cv : null;
+                float value = m.TryGetValue("value", out var val) ? (float)Scenario.Num(val) : curve != null ? 1f : 0f;
                 return curve != null ? MagnitudeDefinition.ScalableCurved(value, curve, null) : MagnitudeDefinition.Scalable(value);
             }
-            if ((string)m["Type"] != "AttributeBased")
-                throw new InvalidOperationException($"{effect}: inline magnitude type '{m["Type"]}' is not in the format");
+            if ((string)m["type"] != "AttributeBased")
+                throw new InvalidOperationException($"{effect}: inline magnitude type '{m["type"]}' is not in the format");
             float F(string key, float fallback) => m.TryGetValue(key, out var x) ? (float)Scenario.Num(x) : fallback;
             return new MagnitudeDefinition
             {
                 Type = MagnitudeType.AttributeBased,
-                BackingAttribute = (string)m["BackingAttribute"],
-                Source = m.TryGetValue("Source", out var src) && (string)src == "Target" ? MagnitudeSource.Target : MagnitudeSource.Source,
-                Coefficient = F("Coefficient", 1f),
-                PreMultiplyAdditive = F("PreMultiplyAdditive", 0f),
-                PostMultiplyAdditive = F("PostMultiplyAdditive", 0f),
-                Snapshot = m.TryGetValue("Snapshot", out var snap) && (bool)snap,
+                BackingAttribute = (string)m["backingAttribute"],
+                Source = m.TryGetValue("source", out var src) && (string)src == "Target" ? MagnitudeSource.Target : MagnitudeSource.Source,
+                Coefficient = F("coefficient", 1f),
+                PreMultiplyAdditive = F("preMultiplyAdditive", 0f),
+                PostMultiplyAdditive = F("postMultiplyAdditive", 0f),
+                Snapshot = m.TryGetValue("snapshot", out var snap) && (bool)snap,
             };
         }
 
@@ -424,13 +420,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static void AddCurve(World world, Dictionary<string, object> c)
         {
             var pts = new List<CurvePoint>();
-            foreach (var o in (List<object>)c["Points"])
+            foreach (var o in (List<object>)c["points"])
             {
                 var p = (Dictionary<string, object>)o;
-                pts.Add(new CurvePoint((float)Scenario.Num(p["In"]), (float)Scenario.Num(p["Out"])));
+                pts.Add(new CurvePoint((float)Scenario.Num(p["in"]), (float)Scenario.Num(p["out"])));
             }
             var curve = world.New<CurveDefinition>();
-            curve.Populate((string)c["Name"], pts);
+            curve.Populate((string)c["name"], pts);
             world.Curves.Add(curve);
         }
 
@@ -448,34 +444,34 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             Func<string, GameplayControllerConfig> configOf)
         {
             var placements = new List<ScenePlacement>();
-            foreach (var o in (List<object>)scene["Placements"])
+            foreach (var o in (List<object>)scene["placements"])
             {
                 var p = (Dictionary<string, object>)o;
-                string controller = (string)p["Controller"];
+                string controller = (string)p["controller"];
                 var placement = new ScenePlacement
                 {
                     Controller = configOf(controller),
-                    InstanceId = (string)p["InstanceId"],
+                    InstanceId = (string)p["instanceId"],
                     // No Position: a non-spatial controller (§17.1, §18.2 rule 2).
-                    HasPosition = p.ContainsKey("Position"),
-                    Position = p.TryGetValue("Position", out var pos) ? Vec(pos) : Vector3.zero,
-                    Team = p.TryGetValue("Team", out var team) ? (string)team : null,
-                    StartupTags = Strings(p, "StartupTags"),
+                    HasPosition = p.ContainsKey("position"),
+                    Position = p.TryGetValue("position", out var pos) ? Vec(pos) : Vector3.zero,
+                    Team = p.TryGetValue("team", out var team) ? (string)team : null,
+                    StartupTags = Strings(p, "startupTags"),
                 };
                 // Rotation is a quaternion [x, y, z, w] (§17.1); the placement stores it as Euler angles.
-                if (p.TryGetValue("Rotation", out var rot) && rot is List<object> q)
+                if (p.TryGetValue("rotation", out var rot) && rot is List<object> q)
                     placement.EulerRotation = new Quaternion((float)Scenario.Num(q[0]), (float)Scenario.Num(q[1]),
                         (float)Scenario.Num(q[2]), (float)Scenario.Num(q[3])).eulerAngles;
                 // Each entry is {EffectClass, Level?} or its string short form (§18.2), applied at its Level (1 when absent).
-                if (p.TryGetValue("StartupEffects", out var startupEffects))
+                if (p.TryGetValue("startupEffects", out var startupEffects))
                     foreach (var o2 in (List<object>)startupEffects)
                     {
-                        // draft.31: a string entry "GE_X" is {EffectClass: GE_X}.
-                        var se = o2 is string name2 ? new Dictionary<string, object> { ["EffectClass"] = name2 } : (Dictionary<string, object>)o2;
-                        placement.StartupEffects.Add(Effect(world, s, (string)se["EffectClass"]));
-                        placement.StartupEffectLevels.Add(se.TryGetValue("Level", out var lv) ? (int)Scenario.Num(lv) : 1);
+                        // draft.31: a string entry "GE_X" is {effectClass: GE_X}.
+                        var se = o2 is string name2 ? new Dictionary<string, object> { ["effectClass"] = name2 } : (Dictionary<string, object>)o2;
+                        placement.StartupEffects.Add(Effect(world, s, (string)se["effectClass"]));
+                        placement.StartupEffectLevels.Add(se.TryGetValue("level", out var lv) ? (int)Scenario.Num(lv) : 1);
                     }
-                if (p.TryGetValue("AttributeOverrides", out var ov))
+                if (p.TryGetValue("attributeOverrides", out var ov))
                     foreach (var kv in (Dictionary<string, object>)ov)
                         placement.AttributeOverrides.Add(new AttributeOverride { Attribute = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
                 placements.Add(placement);
@@ -483,46 +479,46 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
 
             var regions = new List<SceneRegionPlacement>();
-            if (scene.TryGetValue("Regions", out var rs))
+            if (scene.TryGetValue("regions", out var rs))
             {
                 foreach (var o in (List<object>)rs)
                 {
                     var r = (Dictionary<string, object>)o;
-                    var shape = (string)r["Shape"] switch
+                    var shape = (string)r["shape"] switch
                     {
                         "Box" => RegionShape.Box,
                         "Capsule" => RegionShape.Capsule,
                         _ => RegionShape.Sphere,
                     };
                     var def = world.New<RegionDefinition>();
-                    def.Populate((string)r["Name"], shape, r.TryGetValue("Radius", out var rad) ? (float)Scenario.Num(rad) : 0f,
-                        Strings(r, "GrantedTags"));
+                    def.Populate((string)r["name"], shape, r.TryGetValue("radius", out var rad) ? (float)Scenario.Num(rad) : 0f,
+                        Strings(r, "grantedTags"));
                     if (shape == RegionShape.Box)
                     {
                         var q = Quaternion.identity;
-                        if (r.TryGetValue("Orientation", out var or))
+                        if (r.TryGetValue("orientation", out var or))
                         {
                             var l = (List<object>)or;
                             q = new Quaternion((float)Scenario.Num(l[0]), (float)Scenario.Num(l[1]), (float)Scenario.Num(l[2]), (float)Scenario.Num(l[3]));
                         }
-                        def.SetBox(Vec(r["HalfExtents"]), q);
+                        def.SetBox(Vec(r["halfExtents"]), q);
                     }
-                    if (shape == RegionShape.Capsule) def.SetCapsule(Vec(r["P0"]), Vec(r["P1"]));
-                    if (r.TryGetValue("Filter", out var f))
+                    if (shape == RegionShape.Capsule) def.SetCapsule(Vec(r["p0"]), Vec(r["p1"]));
+                    if (r.TryGetValue("filter", out var f))
                     {
                         var fm = (Dictionary<string, object>)f;
-                        def.SetFilter(Strings(fm, "RequireTags"), Strings(fm, "ExcludeTags"));
+                        def.SetFilter(Strings(fm, "requireTags"), Strings(fm, "excludeTags"));
                     }
                     var applied = new List<GameplayEffectDefinition>();
-                    foreach (var en in Strings(r, "AppliedEffects")) applied.Add(Effect(world, s, en));
+                    foreach (var en in Strings(r, "appliedEffects")) applied.Add(Effect(world, s, en));
                     def.SetAppliedEffects(applied);
-                    regions.Add(new SceneRegionPlacement { Region = def, Origin = r.TryGetValue("Origin", out var origin) ? Vec(origin) : Vector3.zero });
+                    regions.Add(new SceneRegionPlacement { Region = def, Origin = r.TryGetValue("origin", out var origin) ? Vec(origin) : Vector3.zero });
                 }
             }
 
             world.Scene = world.New<SceneDefinition>();
-            world.Scene.name = (string)scene["Name"];
-            world.Scene.Populate((string)scene["Name"], placements, regions, null);
+            world.Scene.name = (string)scene["name"];
+            world.Scene.Populate((string)scene["name"], placements, regions, null);
         }
 
         // A YAML node as the JSON reader's objects (mapping, list, string or double).
@@ -615,10 +611,10 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         break;
                     }
                     case SpecEntityKind.GameplayController:
-                        controllers[YamlParser.AsString(m.Get("Name"))] = m;
+                        controllers[YamlParser.AsString(m.Get("name"))] = m;
                         break;
                     default:
-                        if (m.Has("Placements")) sceneDocs.Add(m);
+                        if (m.Has("placements")) sceneDocs.Add(m);
                         break;
                 }
             }
@@ -644,7 +640,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 if (sceneMap == null)
                 {
                     foreach (var doc in sceneDocs)
-                        if (YamlParser.AsString(doc.Get("Name")) == (string)packScene) sceneMap = (Dictionary<string, object>)Plain(doc);
+                        if (YamlParser.AsString(doc.Get("name")) == (string)packScene) sceneMap = (Dictionary<string, object>)Plain(doc);
                     if (sceneMap == null) throw new InvalidOperationException($"{s.Id}: no scene '{packScene}' in pack '{pack}'");
                 }
                 var configs = new Dictionary<string, GameplayControllerConfig>();
@@ -731,11 +727,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
             // The controller registers its sets by name; the config asset holds references, as the importer does.
             var registered = new List<AttributeSetDefinition>();
-            if (controller.Get("AttributeSets") is YamlSequence setRefs)
+            if (controller.Get("attributeSets") is YamlSequence setRefs)
             {
                 foreach (var item in setRefs.Items)
                 {
-                    string setName = YamlParser.AsString(SpecEntityMapper.EntryMapping(item, "Name")?.Get("Name"));
+                    string setName = YamlParser.AsString(SpecEntityMapper.EntryMapping(item, "name")?.Get("name"));
                     if (setName == null || !sets.TryGetValue(setName, out var set))
                         throw new InvalidOperationException($"{s.Id}: controller set '{setName}' not found in pack '{pack}'");
                     registered.Add(scope == null ? set : Restrict(world, set, scope));
@@ -762,22 +758,22 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 config.SetStartingAttributeValues(values);
             }
 
-            // GrantedAbilities (§4.6): the pack's abilities by name; the runtime makes them at creation (§4.3 step 4).
-            if (controller.Get("GrantedAbilities") is YamlSequence grants)
+            // abilities (§4.6, formerly GrantedAbilities): the pack's abilities by name; the runtime makes them at creation (§4.3 step 4).
+            if (controller.Get("abilities") is YamlSequence grants)
             {
                 var list = new List<GrantedAbilityConfig>();
                 foreach (var item in grants.Items)
                 {
-                    if (!(SpecEntityMapper.EntryMapping(item, "AbilityClass") is YamlMapping g)) continue;
-                    string abilityName = YamlParser.AsString(g.Get("AbilityClass"));
+                    if (!(SpecEntityMapper.EntryMapping(item, "abilityClass") is YamlMapping g)) continue;
+                    string abilityName = YamlParser.AsString(g.Get("abilityClass"));
                     if (string.IsNullOrEmpty(abilityName)) continue;
                     if (!world.Abilities.TryGetValue(abilityName, out var ability))
                         throw new InvalidOperationException($"{s.Id}: no ability named '{abilityName}' in pack '{pack}'");
                     list.Add(new GrantedAbilityConfig
                     {
                         Ability = ability,
-                        Level = Mathf.Max(1, YamlParser.AsInt(g.Get("Level"), 1)),
-                        InputID = YamlParser.AsString(g.Get("InputID")),
+                        Level = Mathf.Max(1, YamlParser.AsInt(g.Get("level"), 1)),
+                        InputID = YamlParser.AsString(g.Get("inputId")),
                     });
                 }
                 SetGrants(config, list);

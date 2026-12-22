@@ -23,13 +23,13 @@ namespace Jbltx.Ugas.Editor
         /// <summary>An empty context: no modifier resolves and no action value type is known.</summary>
         public static readonly InputPackContext Empty = new InputPackContext();
 
-        private static readonly string[] ModifierFields = { "$schema", "Name", "Type", "Params", "UserConfigurable", "Metadata" };
+        private static readonly string[] ModifierFields = { "$schema", "kind", "name", "type", "params", "userConfigurable", "metadata" };
 
         private static readonly string[] ParamFields =
         {
-            "InnerThreshold", "OuterThreshold", "DeadZoneShape", "Multiplier", "MultiplierX", "MultiplierY", "CurveType",
-            "Exponent", "CurvePoints", "InvertX", "InvertY", "ScaleX", "ScaleY", "ScaleZ", "SwizzleOrder", "MaxRadius",
-            "PressThreshold", "Min", "Max", "CalculatorClass"
+            "innerThreshold", "outerThreshold", "deadZoneShape", "multiplier", "multiplierX", "multiplierY", "curveType",
+            "exponent", "curvePoints", "invertX", "invertY", "scaleX", "scaleY", "scaleZ", "swizzleOrder", "maxRadius",
+            "pressThreshold", "min", "max", "calculatorClass"
         };
 
         /// <summary>
@@ -88,15 +88,15 @@ namespace Jbltx.Ugas.Editor
                     if (IsModifier(m))
                     {
                         used = true;
-                        string name = Str(m.Get("Name"));
+                        string name = Str(m.Get("name"));
                         if (name == null) continue;
                         if (ctx._modifiers.ContainsKey(name) || ctx._invalidModifiers.ContainsKey(name)) duplicates.Add(name);
                         var error = ParseModifier(m, out var def);
                         if (error != null) ctx._invalidModifiers[name] = error;
                         else ctx._modifiers[name] = def;
                     }
-                    else if (m.Has("ValueType") && Str(m.Get("Name")) is string action &&
-                             Enum.TryParse(Str(m.Get("ValueType")), false, out InputValueType vt) &&
+                    else if (IsAction(m) && Str(m.Get("name")) is string action &&
+                             Enum.TryParse(Str(m.Get("valueType")), false, out InputValueType vt) &&
                              Enum.IsDefined(typeof(InputValueType), vt))
                     {
                         used = true;
@@ -136,9 +136,18 @@ namespace Jbltx.Ugas.Editor
                 : "; these pack files did not parse: " +
                   string.Join("; ", UnreadableFiles.Select(u => $"{Path.GetFileName(u.path)} ({u.error})"));
 
-        /// <summary>Whether a document is an Input Modifier (§11.6): a Type and only modifier fields.</summary>
+        /// <summary>
+        /// Whether a document is an Input Modifier (§11.6): its <c>kind</c> says so, or, without a kind, a type, a
+        /// name and only modifier fields.
+        /// </summary>
         public static bool IsModifier(YamlMapping m)
-            => m.Has("Type") && m.Has("Name") && m.Keys.All(k => Array.IndexOf(ModifierFields, k) >= 0);
+            => m.Has("kind")
+                ? Str(m.Get("kind")) == "InputModifier"
+                : m.Has("type") && m.Has("name") && m.Keys.All(k => Array.IndexOf(ModifierFields, k) >= 0);
+
+        /// <summary>Whether a document is an Input Action (§11.2): its <c>kind</c> says so, or, without one, it has a valueType.</summary>
+        public static bool IsAction(YamlMapping m)
+            => m.Has("kind") ? Str(m.Get("kind")) == "InputAction" : m.Has("valueType");
 
         /// <summary>
         /// Maps a modifier document; returns an error when it is invalid. Params the document omits take the
@@ -155,8 +164,8 @@ namespace Jbltx.Ugas.Editor
         {
             def = new InputModifierDefinition
             {
-                Name = Str(m.Get("Name")),
-                UserConfigurable = YamlParser.AsBool(m.Get("UserConfigurable"), false),
+                Name = Str(m.Get("name")),
+                UserConfigurable = YamlParser.AsBool(m.Get("userConfigurable"), false),
                 OuterThreshold = 1f,
                 Multiplier = 1f,
                 MultiplierX = 1f,
@@ -171,58 +180,58 @@ namespace Jbltx.Ugas.Editor
                 Min = float.NegativeInfinity,
                 Max = float.PositiveInfinity,
             };
-            string type = Str(m.Get("Type"));
+            string type = Str(m.Get("type"));
             if (!Enum.TryParse(type, false, out InputModifierType t) || !Enum.IsDefined(typeof(InputModifierType), t))
                 return $"unknown modifier Type '{type}' (§11.6)";
             def.Type = t;
-            var p = m.Get("Params") as YamlMapping;
-            if (m.Has("Params") && p == null) return "'Params' must be a mapping (§11.6)";
+            var p = m.Get("params") as YamlMapping;
+            if (m.Has("params") && p == null) return "'params' must be a mapping (§11.6)";
             if (p != null)
             {
                 foreach (var k in p.Keys)
                     if (Array.IndexOf(ParamFields, k) < 0) return $"unknown Params field '{k}' (§11.6)";
-                if (Given(p, "InnerThreshold")) def.InnerThreshold = F(p, "InnerThreshold");
-                if (Given(p, "OuterThreshold")) def.OuterThreshold = F(p, "OuterThreshold");
-                if (Given(p, "DeadZoneShape"))
+                if (Given(p, "innerThreshold")) def.InnerThreshold = F(p, "innerThreshold");
+                if (Given(p, "outerThreshold")) def.OuterThreshold = F(p, "outerThreshold");
+                if (Given(p, "deadZoneShape"))
                 {
-                    string s = Str(p.Get("DeadZoneShape"));
+                    string s = Str(p.Get("deadZoneShape"));
                     if (!Enum.TryParse(s, false, out DeadZoneShape shape) || !Enum.IsDefined(typeof(DeadZoneShape), shape))
                         return $"unknown DeadZoneShape '{s}' (§11.6)";
                     def.DeadZoneShape = shape;
                 }
-                if (Given(p, "Multiplier")) def.Multiplier = F(p, "Multiplier");
+                if (Given(p, "multiplier")) def.Multiplier = F(p, "multiplier");
                 def.MultiplierX = def.MultiplierY = def.Multiplier; // spec main §11.6 Parameter Defaults
-                if (Given(p, "MultiplierX")) { def.MultiplierX = F(p, "MultiplierX"); def.PerAxisMultiplier = true; }
-                if (Given(p, "MultiplierY")) { def.MultiplierY = F(p, "MultiplierY"); def.PerAxisMultiplier = true; }
-                if (Given(p, "CurveType"))
+                if (Given(p, "multiplierX")) { def.MultiplierX = F(p, "multiplierX"); def.PerAxisMultiplier = true; }
+                if (Given(p, "multiplierY")) { def.MultiplierY = F(p, "multiplierY"); def.PerAxisMultiplier = true; }
+                if (Given(p, "curveType"))
                 {
-                    string s = Str(p.Get("CurveType"));
+                    string s = Str(p.Get("curveType"));
                     if (!Enum.TryParse(s, false, out ResponseCurveType curve) || !Enum.IsDefined(typeof(ResponseCurveType), curve))
                         return $"unknown CurveType '{s}' (§11.6)";
                     def.CurveType = curve;
                 }
-                if (Given(p, "Exponent")) def.Exponent = F(p, "Exponent");
-                if (p.Get("CurvePoints") is YamlSequence pts)
+                if (Given(p, "exponent")) def.Exponent = F(p, "exponent");
+                if (p.Get("curvePoints") is YamlSequence pts)
                 {
                     def.CurvePoints = new List<Vector2>();
                     foreach (var item in pts.Items)
                     {
                         if (!(item is YamlMapping pm)) return "each CurvePoints entry must be an {In, Out} mapping (§11.6)";
-                        def.CurvePoints.Add(new Vector2(F(pm, "In"), F(pm, "Out")));
+                        def.CurvePoints.Add(new Vector2(F(pm, "in"), F(pm, "out")));
                     }
                     def.CurvePoints.Sort((a, b) => a.x.CompareTo(b.x));
                 }
-                def.InvertX = YamlParser.AsBool(p.Get("InvertX"), false);
-                def.InvertY = YamlParser.AsBool(p.Get("InvertY"), false);
-                if (Given(p, "ScaleX")) def.ScaleX = F(p, "ScaleX");
-                if (Given(p, "ScaleY")) def.ScaleY = F(p, "ScaleY");
-                if (Given(p, "ScaleZ")) def.ScaleZ = F(p, "ScaleZ");
-                def.SwizzleOrder = Str(p.Get("SwizzleOrder")) ?? "XYZ";
-                if (Given(p, "MaxRadius")) def.MaxRadius = F(p, "MaxRadius");
-                if (Given(p, "PressThreshold")) def.PressThreshold = F(p, "PressThreshold");
-                if (Given(p, "Min")) def.Min = F(p, "Min");
-                if (Given(p, "Max")) def.Max = F(p, "Max");
-                def.CalculatorClass = Str(p.Get("CalculatorClass"));
+                def.InvertX = YamlParser.AsBool(p.Get("invertX"), false);
+                def.InvertY = YamlParser.AsBool(p.Get("invertY"), false);
+                if (Given(p, "scaleX")) def.ScaleX = F(p, "scaleX");
+                if (Given(p, "scaleY")) def.ScaleY = F(p, "scaleY");
+                if (Given(p, "scaleZ")) def.ScaleZ = F(p, "scaleZ");
+                def.SwizzleOrder = Str(p.Get("swizzleOrder")) ?? "XYZ";
+                if (Given(p, "maxRadius")) def.MaxRadius = F(p, "maxRadius");
+                if (Given(p, "pressThreshold")) def.PressThreshold = F(p, "pressThreshold");
+                if (Given(p, "min")) def.Min = F(p, "min");
+                if (Given(p, "max")) def.Max = F(p, "max");
+                def.CalculatorClass = Str(p.Get("calculatorClass"));
             }
             if (t == InputModifierType.Custom && string.IsNullOrEmpty(def.CalculatorClass))
                 return "a Custom modifier needs Params.CalculatorClass (§11.6)";
