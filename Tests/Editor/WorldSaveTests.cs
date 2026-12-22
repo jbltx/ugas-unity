@@ -433,6 +433,100 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(seen.Value.Targets[0].Target, Is.SameAs(restored));
         }
 
+        // An attempt in progress on `gc` whose cleanup removes the effect it applied: +5 Strength, left out of a save.
+        private void Channel(UgasController gc, UgasWorld clock)
+        {
+            var focus = New<GameplayEffectDefinition>();
+            focus.Populate("GE_Focus", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Strength", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(5f) } },
+                null, null, null);
+            gc.RegisterEffect(focus);
+            var channel = New<GameplayAbilityDefinition>();
+            channel.Populate("GA_Channel", default, new List<AbilityTaskDefinition>
+            {
+                new AbilityTaskDefinition { Type = "ApplyEffectToOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "GE_Focus" } } },
+                new AbilityTaskDefinition { Type = "WaitDelay", Params = new List<TaskParam> { new TaskParam { Key = "Duration", Value = "10" } } },
+                new AbilityTaskDefinition { Type = "RemoveEffectFromOwner", Params = new List<TaskParam> { new TaskParam { Key = "EffectClass", Value = "GE_Focus" } } },
+            }, null, null);
+            gc.GrantAbility(channel);
+            Assert.That(gc.TryActivateAbilityByName("GA_Channel"), Is.True);
+            clock.Tick(0.016f);
+            Assert.That(gc.GetCurrentValue("Strength"), Is.EqualTo(15f).Within(1e-4f));
+        }
+
+        private GameplayEffectDefinition Reads(string name, string attribute, MagnitudeDefinition magnitude)
+        {
+            var e = New<GameplayEffectDefinition>();
+            e.Populate(name, DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add, Magnitude = magnitude } },
+                null, null, null);
+            return e;
+        }
+
+        private static MagnitudeDefinition SourceRead(string attribute) => new MagnitudeDefinition
+            { Type = MagnitudeType.AttributeBased, BackingAttribute = attribute, Source = MagnitudeSource.Source, Coefficient = 1f };
+
+        private static float Copy(WorldSave save, string id, string attribute) =>
+            save.Instances.Find(i => i.InstanceId == id).Snapshot.Attributes.Find(a => a.Name == attribute).CurrentValue.Value;
+
+        // #147: a controller whose GameObject name is not its InstanceId is probed under its InstanceId.
+        [Test]
+        public void AnAsIfCancelledCaptureOfARenamedInstance_DoesNotThrow()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            a.gameObject.name = "renamed";
+            Channel(a, clock);
+
+            WorldSave save = null;
+            Assert.DoesNotThrow(() => save = scene.CaptureWorld());
+            Assert.That(Copy(save, "a", "Strength"), Is.EqualTo(10f).Within(1e-4f));
+        }
+
+        // #147: a chain of live reads that goes back and forth between two controllers settles fully.
+        [Test]
+        public void AnAsIfCancelledCapture_SettlesAChainThatComesBackToTheSameControllers()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            var b = scene.Instance("b");
+            b.ApplyEffect(Reads("DexFromStr", "Dexterity", SourceRead("Strength")), 1, a);
+            a.ApplyEffect(Reads("IntFromDex", "Intelligence", SourceRead("Dexterity")), 1, b);
+            b.ApplyEffect(Reads("VitFromInt", "Vitality", SourceRead("Intelligence")), 1, a);
+            Channel(a, clock);
+            Assert.That(b.GetCurrentValue("Vitality"), Is.EqualTo(45f).Within(1e-4f));
+
+            var save = scene.CaptureWorld();
+
+            Assert.That(Copy(save, "a", "Strength"), Is.EqualTo(10f).Within(1e-4f));
+            Assert.That(Copy(save, "b", "Dexterity"), Is.EqualTo(20f).Within(1e-4f));
+            Assert.That(Copy(save, "a", "Intelligence"), Is.EqualTo(30f).Within(1e-4f));
+            Assert.That(Copy(save, "b", "Vitality"), Is.EqualTo(40f).Within(1e-4f));
+        }
+
+        private sealed class SourceStrengthMMC : IMagnitudeCalculation
+        {
+            public float Calculate(MagnitudeCalculationContext c) => c.SourceAttribute("Strength") * 2f;
+        }
+
+        // #147: a CustomCalculation that reads its instigator reads the instigator's as-if-cancelled values in the probe.
+        [Test]
+        public void AnAsIfCancelledCapture_GivesACustomCalculationItsInstigatorsValues()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            var b = scene.Instance("b");
+            b.RegisterMagnitudeCalculation("MMC_Strength", new SourceStrengthMMC());
+            b.ApplyEffect(Reads("Warded", "Armor", new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Strength" }), 1, a);
+            Channel(a, clock);
+            var save = scene.CaptureWorld();
+
+            Assert.That(Copy(save, "b", "Armor"), Is.EqualTo(20f).Within(1e-4f), "2 × Strength 10, as if cancelled");
+        }
+
         [Test]
         public void AnAnchoredSpawnedInstanceIsInTheSpatialWorld()
         {
