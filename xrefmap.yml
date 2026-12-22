@@ -4800,6 +4800,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.Detect
   nameWithType: SpecEntityMapper.Detect
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.EntryMapping(Jbltx.Ugas.Editor.Yaml.YamlNode,System.String)
+  name: EntryMapping(YamlNode, string)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_EntryMapping_Jbltx_Ugas_Editor_Yaml_YamlNode_System_String_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.EntryMapping(Jbltx.Ugas.Editor.Yaml.YamlNode,System.String)
+  name.vb: EntryMapping(YamlNode, String)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.EntryMapping(Jbltx.Ugas.Editor.Yaml.YamlNode, string)
+  fullName.vb: Jbltx.Ugas.Editor.SpecEntityMapper.EntryMapping(Jbltx.Ugas.Editor.Yaml.YamlNode, String)
+  nameWithType: SpecEntityMapper.EntryMapping(YamlNode, string)
+  nameWithType.vb: SpecEntityMapper.EntryMapping(YamlNode, String)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.EntryMapping*
+  name: EntryMapping
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_EntryMapping_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.EntryMapping
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.EntryMapping
+  nameWithType: SpecEntityMapper.EntryMapping
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateAbility(Jbltx.Ugas.Definitions.GameplayAbilityDefinition,Jbltx.Ugas.Editor.Yaml.YamlMapping)
   name: PopulateAbility(GameplayAbilityDefinition, YamlMapping)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_PopulateAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_

@@ -89,7 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pinned to UGAS spec 1.0.0-draft.29 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
+- Pinned to UGAS spec 1.0.0-draft.31 (draft.20 changes below). A controller's `ActiveEffects` are now `StartupEffects`
   (`GameplayControllerConfig.StartupEffects` / `SetStartupEffects`; serialized data migrates). The importer reads
   `StartupEffects` and no saved state from a `gameplay_controller` (`CurrentValue`, grant `Handle`, `bIsActive`,
   `ActiveActionSets`). A scene placement's `StartupEffects` entries carry a `Level` (`ScenePlacement.StartupEffectLevels`).
@@ -127,6 +127,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- draft.31 short forms in the importer (§4.6, §7.6, §9.4.2, §18.2): a controller needs no `OwnerActor`; a number
+  where a magnitude is taken reads as `{Type: ScalableFloat, Value: n}` (a number `Duration` must still be > 0); string
+  entries in a controller's `AttributeSets` and `StartupEffects` and a tag registry's `Tags`. An effect's
+  `GrantedAbilities` entry that is a string is refused. `SpecEntityMapper.EntryMapping` reads a string entry.
 - §10.7, §10.8: the `WaitAny` task (`WaitAnyTask`). It activates its `Params.Tasks` children in declaration order,
   completes when the first one completes and cancels the others; a child that completes during its own activation
   leaves the later ones unactivated, and children that complete in one tick are taken in declaration order. Cancelling

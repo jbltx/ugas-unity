@@ -200,7 +200,7 @@ an earlier one activated (§11.9), before any <code>BindAction</code> binding.</
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
-<li>Pinned to UGAS spec 1.0.0-draft.29 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
+<li>Pinned to UGAS spec 1.0.0-draft.31 (draft.20 changes below). A controller's <code>ActiveEffects</code> are now <code>StartupEffects</code>
 (<code>GameplayControllerConfig.StartupEffects</code> / <code>SetStartupEffects</code>; serialized data migrates). The importer reads
 <code>StartupEffects</code> and no saved state from a <code>gameplay_controller</code> (<code>CurrentValue</code>, grant <code>Handle</code>, <code>bIsActive</code>,
 <code>ActiveActionSets</code>). A scene placement's <code>StartupEffects</code> entries carry a <code>Level</code> (<code>ScenePlacement.StartupEffectLevels</code>).</li>
@@ -238,6 +238,11 @@ GameObject, so <code>E55</code>, <code>E57</code> and <code>E124</code> pass. A 
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li><p>draft.31 short forms in the importer (§4.6, §7.6, §9.4.2, §18.2): a controller needs no <code>OwnerActor</code>; a number
+where a magnitude is taken reads as <code>{Type: ScalableFloat, Value: n}</code> (a number <code>Duration</code> must still be &gt; 0); string
+entries in a controller's <code>AttributeSets</code> and <code>StartupEffects</code> and a tag registry's <code>Tags</code>. An effect's
+<code>GrantedAbilities</code> entry that is a string is refused. <code>SpecEntityMapper.EntryMapping</code> reads a string entry.</p>
+</li>
 <li><p>§10.7, §10.8: the <code>WaitAny</code> task (<code>WaitAnyTask</code>). It activates its <code>Params.Tasks</code> children in declaration order,
 completes when the first one completes and cancels the others; a child that completes during its own activation
 leaves the later ones unactivated, and children that complete in one tick are taken in declaration order. Cancelling

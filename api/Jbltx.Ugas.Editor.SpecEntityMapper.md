@@ -37,6 +37,25 @@ public static SpecEntityKind Detect(YamlMapping root)
 
  [SpecEntityKind](Jbltx.Ugas.Editor.SpecEntityKind.md)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_EntryMapping_Jbltx_Ugas_Editor_Yaml_YamlNode_System_String_"></a> EntryMapping\(YamlNode, string\)
+
+draft.31 short form of a list entry: a string <code>"X"</code> reads as <code>{key: X}</code> (§4.6, §7.6, §18.2). A
+mapping is returned as is; anything else is null.
+
+```csharp
+public static YamlMapping EntryMapping(YamlNode item, string key)
+```
+
+#### Parameters
+
+`item` [YamlNode](Jbltx.Ugas.Editor.Yaml.YamlNode.md)
+
+`key` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_PopulateAbility_Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> PopulateAbility\(GameplayAbilityDefinition, YamlMapping\)
 
 ```csharp
