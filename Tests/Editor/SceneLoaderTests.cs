@@ -207,6 +207,26 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void Unload_DestroysThePlacementsGameObject_WhenItsCleanupThrows()
+        {
+            // Issue 135: a callback that throws during the §4.3 cleanup still leaves no GameObject of the placement behind.
+            var cfg = Config("Unit", RpgSet());
+            var scene = ScriptableObject.CreateInstance<SceneDefinition>();
+            _spawned.Add(scene);
+            scene.Populate("ThrowingArena",
+                new List<ScenePlacement> { new ScenePlacement { Controller = cfg, InstanceId = "u1", Position = Vector3.zero } },
+                new List<SceneRegionPlacement>(),
+                new List<SceneSpawnPoint>());
+            var loaded = SceneLoader.Load(scene, new UgasSpatialWorld());
+            var unit = loaded.Instance("u1");
+            unit.GrantTag("State.Marked");
+            unit.OwnedTags.OnTagChanged += (tag, present) => { if (!present) throw new System.InvalidOperationException("cleanup boom"); };
+
+            Assert.Throws<System.InvalidOperationException>(() => loaded.Unload());
+            Assert.That(unit == null, Is.True, "the placement's GameObject is destroyed even though its cleanup threw");
+        }
+
+        [Test]
         public void Load_OverrideOnUnregisteredAttribute_ReportsAndLeavesNothing()
         {
             // §18.2 rule 4: the scene is invalid; it is reported on load and no Attribute is created.

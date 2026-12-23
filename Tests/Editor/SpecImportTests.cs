@@ -148,5 +148,46 @@ namespace Jbltx.Ugas.Tests.Editor
                 if (sv.AttributeName == "Strength") strength = sv.BaseValue;
             Assert.That(strength, Is.EqualTo(50f));
         }
+
+        [Test]
+        public void Effect_Area_IsImported_WithANumberRadius()
+        {
+            // Issue 138: the importer reads §17.3 Area, and a number radius n reads as {type: ScalableFloat, value: n}.
+            var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            try
+            {
+                SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(
+                    "name: Shockwave\ndurationPolicy: Instant\narea:\n  shape: Cone\n  radius: 4\n  halfAngleDeg: 30\n"
+                    + "  affiliation: Hostile\n  maxTargets: 3\n  requireTags: [State.Alive]\n"));
+                Assert.That(so.Area.Enabled, Is.True);
+                Assert.That(so.Area.Shape, Is.EqualTo(AreaShape.Cone));
+                Assert.That(so.Area.Radius.Type, Is.EqualTo(MagnitudeType.ScalableFloat));
+                Assert.That(so.Area.Radius.Value, Is.EqualTo(4f));
+                Assert.That(so.Area.HalfAngleDeg, Is.EqualTo(30f));
+                Assert.That(so.Area.Affiliation, Is.EqualTo(Jbltx.Ugas.Spatial.Affiliation.Hostile));
+                Assert.That(so.Area.MaxTargets, Is.EqualTo(3));
+                Assert.That(so.Area.RequireTags, Is.EqualTo(new[] { "State.Alive" }));
+            }
+            finally { Object.DestroyImmediate(so); }
+        }
+
+        [TestCase("radius: 0")]
+        [TestCase("radius: -2")]
+        [TestCase("radius: {type: ScalableFloat, value: 0}")]
+        public void Effect_Area_WithAStaticRadiusOfZeroOrLess_IsRefused(string radius)
+        {
+            // Issue 138 / schema: a static radius, or a number, must be positive (§17.3).
+            var m = (YamlMapping)YamlParser.Parse("name: Blast\ndurationPolicy: Instant\narea:\n  shape: Sphere\n  " + radius + "\n");
+            Assert.That(SpecEntityMapper.ValidateEffectDocument(m), Does.Contain("radius"));
+        }
+
+        [Test]
+        public void Effect_Area_WithAPositiveOrEvaluatedRadius_IsAccepted()
+        {
+            Assert.That(SpecEntityMapper.ValidateEffectDocument((YamlMapping)YamlParser.Parse(
+                "name: Blast\ndurationPolicy: Instant\narea:\n  shape: Sphere\n  radius: 2.5\n")), Is.Null);
+            Assert.That(SpecEntityMapper.ValidateEffectDocument((YamlMapping)YamlParser.Parse(
+                "name: Blast\ndurationPolicy: Instant\narea:\n  shape: Sphere\n  radius: {type: ScalableFloat, value: 0, curve: Size}\n")), Is.Null);
+        }
     }
 }

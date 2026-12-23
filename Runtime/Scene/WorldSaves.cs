@@ -212,6 +212,13 @@ namespace Jbltx.Ugas.Scene
             return _clock;
         }
 
+        // The instances of no placement an unload keeps (§18.3), in creation order.
+        internal void TakeSurvivors(List<(string id, UgasController gc, string controller, bool anchored)> into)
+        {
+            foreach (var e in _entries)
+                if (e.Placement == null && e.Gc != null && !e.Gc.IsDestroyed) into.Add((e.Id, e.Gc, e.Controller, e.Anchored));
+        }
+
         // Set while a world load commits over this scene: its instances are being ended and handed over.
         internal bool _worldLoadCommitting;
 
@@ -237,6 +244,24 @@ namespace Jbltx.Ugas.Scene
 
     public static partial class SceneLoader
     {
+        // The GCs an unload kept in a world (§18.3), held until the next scene is loaded into it.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UgasSpatialWorld, List<(string id, UgasController gc, string controller, bool anchored)>> s_survivors
+            = new System.Runtime.CompilerServices.ConditionalWeakTable<UgasSpatialWorld, List<(string id, UgasController gc, string controller, bool anchored)>>();
+
+        internal static void KeepSurvivors(UgasSpatialWorld world, LoadedScene unloaded)
+        {
+            if (world == null) return;
+            unloaded.TakeSurvivors(s_survivors.GetOrCreateValue(world));
+        }
+
+        internal static void AdoptSurvivors(UgasSpatialWorld world, LoadedScene loaded)
+        {
+            if (world == null || !s_survivors.TryGetValue(world, out var kept)) return;
+            s_survivors.Remove(world);
+            foreach (var (id, gc, controller, anchored) in kept)
+                if (gc != null && !gc.IsDestroyed) loaded.AddInstance(id, gc, null, controller, anchored);
+        }
+
         /// <summary>
         /// Loads a world save (SPEC §14.6) into the world <paramref name="current"/> holds, and returns the scene that
         /// then holds it. The load is accepted or refused as a whole: every check is made, and every instance created

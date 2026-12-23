@@ -566,6 +566,31 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void AnInstanceAnUnloadKeptIsInTheNextSceneAndEndsAtAWorldLoad()
+        {
+            // Issue 135: an unload keeps a spawned instance in the world (§18.3), so a world load ends it (§14.6 rule 5).
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world);
+            var save = scene.CaptureWorld();
+            var go = new GameObject("summon");
+            _spawned.Add(go);
+            var gc = go.AddComponent<UgasController>();
+            clock.Add(gc);
+            scene.AddSpawned("summon", gc, "Soldier", anchored: false);
+            scene.Unload();
+
+            var again = SceneLoader.Load(_scene, world, null, (p, c) => clock.Add(c));
+            _scenes.Add(again);
+            Assert.That(again.InstanceIdOf(gc), Is.EqualTo("summon"), "the world still holds the kept instance");
+            Assert.That(again.CaptureWorld().Instances.ConvertAll(i => i.InstanceId), Is.EqualTo(new[] { "summon", "a", "b" }));
+
+            Load(save, again, clock);
+
+            Assert.That(gc.IsDestroyed, Is.True, "every GC the world held ends at a world load");
+        }
+
+        [Test]
         public void AThrowingWorldLoadedListenerDoesNotFailACommittedLoad()
         {
             var clock = new UgasWorld();

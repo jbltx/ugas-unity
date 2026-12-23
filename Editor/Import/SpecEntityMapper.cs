@@ -387,6 +387,23 @@ namespace Jbltx.Ugas.Editor
                         });
             so.SetGrantedAbilities(grants);
 
+            // §17.3 Area: every application of the effect is an area application. draft.31: a number radius n reads
+            // as {type: ScalableFloat, value: n}, as any magnitude.
+            if (m.Get("area") is YamlMapping am)
+            {
+                so.SetArea(new AreaDefinition
+                {
+                    Enabled = true,
+                    Shape = Str(am.Get("shape")) == "Cone" ? AreaShape.Cone : AreaShape.Sphere,
+                    Radius = MapMagnitude(am.Get("radius")),
+                    HalfAngleDeg = F(am, "halfAngleDeg"),
+                    RequireTags = StrList(am.Get("requireTags")),
+                    ExcludeTags = StrList(am.Get("excludeTags")),
+                    MaxTargets = I(am, "maxTargets"),
+                    Affiliation = ParseAffiliation(Str(am.Get("affiliation"))),
+                });
+            }
+
             // §9.1 Metadata (draft.16): presentation only, imported like an ability's.
             string display = null, desc = null;
             if (m.Get("metadata") is YamlMapping meta)
@@ -423,6 +440,20 @@ namespace Jbltx.Ugas.Editor
                 return $"effect '{Str(m.Get("name"))}' has a period and neither a duration nor a durationPolicy; write a duration or durationPolicy: Infinite (§9.2).";
             if (DurationPolicyOf(m) == "Instant" && m.Has("grantedAbilities"))
                 return $"effect '{Str(m.Get("name"))}' is Instant and has GrantedAbilities; an Instant effect cannot grant abilities (§9.8).";
+            // §17.3 / schema: an area has a shape, a radius, and a half-angle for a Cone; a static radius (a number or
+            // a ScalableFloat without a curve) must be greater than zero.
+            if (m.Get("area") is YamlMapping area)
+            {
+                string shape = Str(area.Get("shape"));
+                if (shape != "Sphere" && shape != "Cone")
+                    return $"effect '{Str(m.Get("name"))}' has an area whose shape is not Sphere or Cone (§17.3).";
+                if (!area.Has("radius"))
+                    return $"effect '{Str(m.Get("name"))}' has an area with no radius (§17.3).";
+                if (shape == "Cone" && !area.Has("halfAngleDeg"))
+                    return $"effect '{Str(m.Get("name"))}' has a Cone area with no halfAngleDeg (§17.3).";
+                if (StaticRadius(area.Get("radius")) is double r && !(r > 0))
+                    return $"effect '{Str(m.Get("name"))}' has an area radius of {r.ToString(CultureInfo.InvariantCulture)}; a static radius must be greater than zero (§17.3).";
+            }
             // draft.31: only the controller's lists take a string short form; an effect's grant is always a mapping.
             if (m.Get("grantedAbilities") is YamlSequence gs)
                 foreach (var item in gs.Items)
@@ -453,6 +484,18 @@ namespace Jbltx.Ugas.Editor
             return $"effect '{effect.EffectName}' is HasDuration but its Duration Value is {d.Value.ToString(CultureInfo.InvariantCulture)}; "
                 + "it must be finite and greater than zero (SPEC §9.1).";
         }
+
+        // The value of a radius that is a number or a ScalableFloat with no curve; null for any other (evaluated) one.
+        private static double? StaticRadius(YamlNode n)
+        {
+            if (n is YamlScalar && double.TryParse(Str(n), NumberStyles.Float, CultureInfo.InvariantCulture, out var v)) return v;
+            if (n is YamlMapping rm && (Str(rm.Get("type")) ?? "ScalableFloat") == "ScalableFloat" && !rm.Has("curve")
+                && double.TryParse(Str(rm.Get("value")), NumberStyles.Float, CultureInfo.InvariantCulture, out var sv)) return sv;
+            return null;
+        }
+
+        private static Jbltx.Ugas.Spatial.Affiliation ParseAffiliation(string s)
+            => !string.IsNullOrEmpty(s) && Enum.TryParse<Jbltx.Ugas.Spatial.Affiliation>(s, out var a) ? a : Jbltx.Ugas.Spatial.Affiliation.ExcludeSelf;
 
         private static bool IsLevelCurveInput(string curveInput) => string.IsNullOrEmpty(curveInput) || curveInput == "Level";
 
