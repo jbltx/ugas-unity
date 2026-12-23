@@ -50,12 +50,12 @@ namespace Jbltx.Ugas.Tests.Dots
         [Test]
         public void WorkedExample_WeaponDamageIs18()
         {
-            // SPEC §16.3: base 10 × MainStat(1+0.50) × DamageBonuses(1+0.20) = 18.
+            // SPEC §16.3: base 10 × MainStat(1.50) × DamageBonuses(1.20) = 18.
             // Two Multiply modifiers in DIFFERENT channels (ids 0 and 1) → the channels multiply.
             float result = Aggregate(10f, new[]
             {
-                new ModifierSample(ModifierOp.Multiply, 0.50f, channelId: 0),
-                new ModifierSample(ModifierOp.Multiply, 0.20f, channelId: 1),
+                new ModifierSample(ModifierOp.Multiply, 1.50f, channelId: 0),
+                new ModifierSample(ModifierOp.Multiply, 1.20f, channelId: 1),
             });
             Assert.That(result, Is.EqualTo(18f).Within(1e-4f));
         }
@@ -63,12 +63,12 @@ namespace Jbltx.Ugas.Tests.Dots
         [Test]
         public void SameChannelSums_DifferentChannelsMultiply()
         {
-            // Same channel: +20% and +20% SUM to ×1.40; another channel +30% multiplies → ×1.82.
+            // Same channel: 1.20 and 1.20 add their bonuses to ×1.40; another channel 1.30 multiplies → ×1.82.
             float result = Aggregate(100f, new[]
             {
-                new ModifierSample(ModifierOp.Multiply, 0.20f, channelId: 0),
-                new ModifierSample(ModifierOp.Multiply, 0.20f, channelId: 0),
-                new ModifierSample(ModifierOp.Multiply, 0.30f, channelId: 1),
+                new ModifierSample(ModifierOp.Multiply, 1.20f, channelId: 0),
+                new ModifierSample(ModifierOp.Multiply, 1.20f, channelId: 0),
+                new ModifierSample(ModifierOp.Multiply, 1.30f, channelId: 1),
             });
             Assert.That(result, Is.EqualTo(182f).Within(1e-3f));
         }
@@ -90,8 +90,8 @@ namespace Jbltx.Ugas.Tests.Dots
             var mods = new[]
             {
                 new ModifierSample(ModifierOp.Add, 5f),
-                new ModifierSample(ModifierOp.Multiply, 0.25f, channelId: 0),
-                new ModifierSample(ModifierOp.Multiply, 0.10f, channelId: 1),
+                new ModifierSample(ModifierOp.Multiply, 1.25f, channelId: 0),
+                new ModifierSample(ModifierOp.Multiply, 1.10f, channelId: 1),
                 new ModifierSample(ModifierOp.AddPost, 3f),
             };
             float expected = AttributeKernel.Aggregate(20f, mods, new float[mods.Length]);

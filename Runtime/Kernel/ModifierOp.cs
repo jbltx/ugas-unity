@@ -8,7 +8,7 @@ namespace Jbltx.Ugas.Kernel
     /// Pipeline-step ordering is fixed by <see cref="AttributeKernel"/>:
     /// <list type="bullet">
     /// <item><see cref="Add"/> — pre-multiply flat additive (step 2).</item>
-    /// <item><see cref="Multiply"/> — multiplicative bonus aggregated per channel (step 6). Signed: +0.25 = +25%.</item>
+    /// <item><see cref="Multiply"/> — a factor aggregated per channel (step 6): 1.25 = +25%, 0.75 = −25%, 1 = no change.</item>
     /// <item><see cref="AddPost"/> — post-multiply flat additive (step 7; rare).</item>
     /// <item><see cref="Override"/> — replaces the computed result (step 8).</item>
     /// </list>

@@ -24,13 +24,13 @@ namespace Jbltx.Ugas.Tests.Dots.Play
             Assert.That(world, Is.Not.Null, "the default DOTS world should exist in play mode");
             var em = world.EntityManager;
 
-            // base 10 × MainStat(1+0.50) × DamageBonuses(1+0.20) = 18 (SPEC §16.3), via the ECS path —
+            // base 10 × MainStat(1.50) × DamageBonuses(1.20) = 18 (SPEC §16.3), via the ECS path —
             // but here recomputed by the auto-ticked system, not a manual Update().
             var entity = UgasDotsConversion.CreateAttributeEntity(em, attributeId: 0, baseValue: 10f,
                 new[]
                 {
-                    new ModifierSample(ModifierOp.Multiply, 0.50f, channelId: 0),
-                    new ModifierSample(ModifierOp.Multiply, 0.20f, channelId: 1),
+                    new ModifierSample(ModifierOp.Multiply, 1.50f, channelId: 0),
+                    new ModifierSample(ModifierOp.Multiply, 1.20f, channelId: 1),
                 });
 
             // Let the player loop advance: the SimulationSystemGroup updates the system each frame.

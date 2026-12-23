@@ -30,8 +30,8 @@ namespace Jbltx.Ugas.Tests.Editor
         public void Effect_NumberMagnitudes_ReadAsScalableFloat()
         {
             AssertSame(
-                "name: GE_Haste\ndurationPolicy: HasDuration\nduration: 5\nmodifiers:\n  - attribute: MoveSpeed\n    operation: Multiply\n    magnitude: 0.25\n",
-                "name: GE_Haste\ndurationPolicy: HasDuration\nduration:\n  type: ScalableFloat\n  value: 5\nmodifiers:\n  - attribute: MoveSpeed\n    operation: Multiply\n    magnitude:\n      type: ScalableFloat\n      value: 0.25\n");
+                "name: GE_Haste\ndurationPolicy: HasDuration\nduration: 5\nmodifiers:\n  - attribute: MoveSpeed\n    operation: Multiply\n    magnitude: 1.25\n",
+                "name: GE_Haste\ndurationPolicy: HasDuration\nduration:\n  type: ScalableFloat\n  value: 5\nmodifiers:\n  - attribute: MoveSpeed\n    operation: Multiply\n    magnitude:\n      type: ScalableFloat\n      value: 1.25\n");
         }
 
         [TestCase("0")]

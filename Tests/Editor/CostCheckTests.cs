@@ -94,9 +94,9 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = Controller(Attr("Gold", 100));
             // Each spend alone is affordable; together they are not.
             Assert.That(gc.CanAfford(Cost(("Gold", ModifierOp.Add, -60), ("Gold", ModifierOp.Add, -60))), Is.False);
-            // Multiply then Add: 100 * (1 - 0.5) - 50 = 0, affordable; Add then Multiply: (100 - 50) * 0.5 = 25.
-            Assert.That(gc.CanAfford(Cost(("Gold", ModifierOp.Multiply, -0.5f), ("Gold", ModifierOp.Add, -50))), Is.True);
-            Assert.That(gc.CanAfford(Cost(("Gold", ModifierOp.Multiply, -0.5f), ("Gold", ModifierOp.Add, -51))), Is.False);
+            // Multiply then Add: 100 * 0.5 - 50 = 0, affordable; Add then Multiply: (100 - 50) * 0.5 = 25.
+            Assert.That(gc.CanAfford(Cost(("Gold", ModifierOp.Multiply, 0.5f), ("Gold", ModifierOp.Add, -50))), Is.True);
+            Assert.That(gc.CanAfford(Cost(("Gold", ModifierOp.Multiply, 0.5f), ("Gold", ModifierOp.Add, -51))), Is.False);
         }
 
         [Test]

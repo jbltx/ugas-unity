@@ -84,7 +84,7 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var gc = NewController();
             var add = Effect("GE_Add", ModifierOp.Add, 5f);
-            var mul = Effect("GE_Mul", ModifierOp.Multiply, 1f);
+            var mul = Effect("GE_Mul", ModifierOp.Multiply, 2f);
             var names = new List<string>();
             gc.Effects.OnEffectEvent += e => { if (e.Kind == EffectEventKind.Applied) names.Add(e.EffectName); };
             gc.RegisterEffect(mul); // resolved by name

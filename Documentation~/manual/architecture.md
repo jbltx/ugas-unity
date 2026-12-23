@@ -64,10 +64,10 @@ The DOTS path is a **soft dependency**. The mechanism:
 `AttributeKernel.Aggregate` implements the spec pipeline exactly:
 
 ```
-CurrentValue = clamp( ( Base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost, Min, Max )
+CurrentValue = clamp( ( Base + Σ Add ) × Π_channels( 1 + Σ (f − 1) ) + Σ AddPost, Min, Max )
 ```
 
 with `Override` (highest `Priority`; last-applied on tie) replacing the result before clamping.
-**Same-channel `Multiply` bonuses sum** (two +20% → ×1.40); **different channels multiply**
+A `Multiply` magnitude `f` is a factor (`1.2` = +20%, `1` = no change). **Same-channel `Multiply` bonuses (`f − 1`) sum** (two `1.2` → ×1.40; a channel of one modifier, or no channel, is `f`); **different channels multiply**
 (×1.40 and ×1.30 → ×1.82). Channels are interned to ints; the kernel is span-based and allocation-free
 so the identical code runs in the managed path and inside Burst jobs.

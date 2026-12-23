@@ -78,7 +78,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Magnitude = new MagnitudeDefinition
             {
                 Type = MagnitudeType.AttributeBased, BackingAttribute = "Power", Source = MagnitudeSource.Source,
-                Coefficient = 1f, Snapshot = snapshot,
+                Coefficient = 1f, PostMultiplyAdditive = 1f, Snapshot = snapshot,
             },
         };
 
@@ -99,7 +99,7 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             // Mixed: the Add is executed into the base on each period, the Multiply is held.
             var gc = Owner(100f);
-            gc.ApplyEffect(Effect("Fever", 1.0, 2f, Mod(ModifierOp.Add, -5f), Mod(ModifierOp.Multiply, 0.5f)));
+            gc.ApplyEffect(Effect("Fever", 1.0, 2f, Mod(ModifierOp.Add, -5f), Mod(ModifierOp.Multiply, 1.5f)));
             Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(100f).Within(1e-4f));
             Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(150f).Within(1e-4f), "held from application");
 
@@ -137,7 +137,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(target.GetCurrentValue("Health"), Is.EqualTo(150f).Within(1e-4f), "Snapshot: captured at application");
         }
 
-        // Power 0.5, held Multiply Power +1 -> 1.0; the periodic Health Add reads Power x 10 (live, target).
+        // Power 0.5, held Multiply Power x2 -> 1.0; the periodic Health Add reads Power x 10 (live, target).
         private GameplayEffectDefinition PoweredRegen(ExecutionPolicy policy)
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
@@ -146,7 +146,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 new PeriodDefinition { Period = 1.0, ExecuteOnApplication = true }, policy, 0,
                 new List<ModifierDefinition>
                 {
-                    new ModifierDefinition { Attribute = "Power", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(1f) },
+                    new ModifierDefinition { Attribute = "Power", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(2f) },
                     new ModifierDefinition
                     {
                         Attribute = "Health", Operation = ModifierOp.Add,

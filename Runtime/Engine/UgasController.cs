@@ -3302,7 +3302,7 @@ namespace Jbltx.Ugas.Runtime
         public void MultiplyBaseValue(string attributeName, float magnitude)
         {
             var attr = FindAttribute(attributeName);
-            if (attr != null) { ClampBase(attr); attr.BaseValue *= 1f + magnitude; ClampBase(attr); }
+            if (attr != null) { ClampBase(attr); attr.BaseValue *= magnitude; ClampBase(attr); }
         }
 
         // §5.2, §9.5 rule 2: one execution's one Base Value write. Each attribute it writes is re-clamped to its current
@@ -3323,7 +3323,7 @@ namespace Jbltx.Ugas.Runtime
                     case ModifierOp.Add:
                     case ModifierOp.AddPost: attr.BaseValue += m; break;
                     case ModifierOp.Override: attr.BaseValue = m; break;
-                    case ModifierOp.Multiply: attr.BaseValue *= 1f + m; break;
+                    case ModifierOp.Multiply: attr.BaseValue *= m; break;
                 }
             }
             for (int i = 0; i < written.Count; i++) ClampBase(written[i]);
@@ -4188,7 +4188,7 @@ namespace Jbltx.Ugas.Runtime
                 {
                     case ModifierOp.Add:
                     case ModifierOp.AddPost: value += magnitude; break;
-                    case ModifierOp.Multiply: value *= 1f + magnitude; break;
+                    case ModifierOp.Multiply: value *= magnitude; break;
                     case ModifierOp.Override: value = magnitude; break;
                 }
                 _costScratch[m.Attribute] = value;

@@ -621,7 +621,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var times = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(times);
             times.Populate("GE_Times", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
-                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Materials", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(9f) } },
+                new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Materials", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(10f) } },
                 null, null, null);
             gc.RegisterEffect(times);
             Grant(gc, "GA_A", Wait(1), Apply("GE_Plus"), Apply("GE_Plus"));

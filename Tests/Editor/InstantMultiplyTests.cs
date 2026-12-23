@@ -9,7 +9,7 @@ namespace Jbltx.Ugas.Tests.Editor
 {
     /// <summary>
     /// Regression coverage for the RPG-eval finding F2: an Instant effect's <c>Multiply</c> modifier scales
-    /// the Base Value by <c>(1 + magnitude)</c> (SPEC §5.2/§5.3) instead of being a silent no-op. Previously
+    /// the Base Value by its magnitude, a factor (SPEC §5.2/§5.3) instead of being a silent no-op. Previously
     /// <see cref="GameplayEffectsSystem"/>'s <c>ModifierOp.Multiply</c> branch was an empty TODO.
     /// </summary>
     [TestFixture]
@@ -53,8 +53,8 @@ namespace Jbltx.Ugas.Tests.Editor
         public void InstantMultiply_PositiveMagnitude_ScalesBaseValue()
         {
             var gc = Owner(10f);
-            gc.ApplyEffect(InstantMultiply("GE_Double", "WeaponDamage", 1.0f)); // ×(1 + 1.0)
-            Assert.That(gc.GetBaseValue("WeaponDamage"), Is.EqualTo(20f).Within(1e-4f), "Instant Multiply +1.0 scales base ×2 → 20 (was a silent no-op before F2)");
+            gc.ApplyEffect(InstantMultiply("GE_Double", "WeaponDamage", 2.0f)); // ×2
+            Assert.That(gc.GetBaseValue("WeaponDamage"), Is.EqualTo(20f).Within(1e-4f), "Instant Multiply 2 scales base ×2 → 20 (was a silent no-op before F2)");
             Assert.That(gc.GetCurrentValue("WeaponDamage"), Is.EqualTo(20f).Within(1e-4f), "current tracks the mutated base");
         }
 
@@ -62,16 +62,26 @@ namespace Jbltx.Ugas.Tests.Editor
         public void InstantMultiply_NegativeMagnitude_ReducesBaseValue()
         {
             var gc = Owner(20f);
-            gc.ApplyEffect(InstantMultiply("GE_Halve", "WeaponDamage", -0.5f)); // ×(1 - 0.5)
-            Assert.That(gc.GetBaseValue("WeaponDamage"), Is.EqualTo(10f).Within(1e-4f), "Instant Multiply -0.5 scales base ×0.5 → 10");
+            gc.ApplyEffect(InstantMultiply("GE_Halve", "WeaponDamage", 0.5f)); // ×0.5
+            Assert.That(gc.GetBaseValue("WeaponDamage"), Is.EqualTo(10f).Within(1e-4f), "Instant Multiply 0.5 scales base ×0.5 → 10");
         }
 
         [Test]
-        public void InstantMultiply_ZeroMagnitude_IsIdentity()
+        public void InstantMultiply_OneMagnitude_IsIdentity()
         {
             var gc = Owner(10f);
-            gc.ApplyEffect(InstantMultiply("GE_Noop", "WeaponDamage", 0f)); // ×(1 + 0) = identity
-            Assert.That(gc.GetBaseValue("WeaponDamage"), Is.EqualTo(10f).Within(1e-4f), "Instant Multiply 0 is the identity (×1), not a discard");
+            gc.ApplyEffect(InstantMultiply("GE_Noop", "WeaponDamage", 1f)); // ×1 = identity
+            Assert.That(gc.GetBaseValue("WeaponDamage"), Is.EqualTo(10f).Within(1e-4f), "Instant Multiply 1 is the identity (×1), not a discard");
+        }
+
+        // §5.2 (draft.34): an Instant Multiply with magnitude 0 writes 0.
+        [Test]
+        public void InstantMultiply_ZeroMagnitude_WritesZero()
+        {
+            var gc = Owner(10f);
+            gc.ApplyEffect(InstantMultiply("GE_Zero", "WeaponDamage", 0f));
+            Assert.That(gc.GetBaseValue("WeaponDamage"), Is.EqualTo(0f), "Instant Multiply 0 writes 0");
+            Assert.That(gc.GetCurrentValue("WeaponDamage"), Is.EqualTo(0f));
         }
     }
 }

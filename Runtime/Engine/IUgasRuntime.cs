@@ -35,9 +35,9 @@ namespace Jbltx.Ugas.Runtime
         void SetBaseValue(string attributeName, float value);
 
         /// <summary>
-        /// Scales the named attribute's base value by <c>(1 + <paramref name="magnitude"/>)</c> — the
-        /// §5.3 Multiply convention applied to the Base Value by an Instant effect (§5.2). e.g. magnitude
-        /// +1.0 doubles the base, -0.25 removes 25%.
+        /// Multiplies the named attribute's base value by <paramref name="magnitude"/>, a factor as in the
+        /// §5.3 pipeline, applied to the Base Value by an Instant effect (§5.2). e.g. magnitude 2 doubles the
+        /// base, 0.75 removes 25%, 1 changes nothing and 0 writes 0.
         /// </summary>
         void MultiplyBaseValue(string attributeName, float magnitude);
 

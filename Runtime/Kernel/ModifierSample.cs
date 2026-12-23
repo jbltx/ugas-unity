@@ -9,7 +9,7 @@ namespace Jbltx.Ugas.Kernel
     /// <remarks>
     /// <para>Channels are <b>interned to ints</b> rather than strings: <see cref="ChannelId"/> is an
     /// index into the registry's channel table (or <see cref="NoChannel"/>). Same-channel
-    /// <see cref="ModifierOp.Multiply"/> bonuses sum; different channels multiply; modifiers tagged
+    /// <see cref="ModifierOp.Multiply"/> bonuses (factor − 1) sum; different channels multiply; modifiers tagged
     /// <see cref="NoChannel"/> each form their own implicit singleton channel (SPEC §16.3).</para>
     /// <para><see cref="Priority"/> and <see cref="Sequence"/> resolve <see cref="ModifierOp.Override"/>
     /// conflicts: highest priority wins, most-recently-applied (highest sequence) wins on a tie.</para>
@@ -22,7 +22,7 @@ namespace Jbltx.Ugas.Kernel
         /// <summary>The operation to apply.</summary>
         public ModifierOp Op;
 
-        /// <summary>The resolved numeric magnitude. For <see cref="ModifierOp.Multiply"/> this is the signed bonus.</summary>
+        /// <summary>The resolved numeric magnitude. For <see cref="ModifierOp.Multiply"/> this is the factor (1 = no change).</summary>
         public float Magnitude;
 
         /// <summary>Interned channel id, or <see cref="NoChannel"/>.</summary>

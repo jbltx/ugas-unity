@@ -206,7 +206,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = Gc();
             var burst = Effect("Burst", DurationPolicy.Instant, mods: new List<ModifierDefinition>
             {
-                new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(-0.5f) },
+                new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(0.5f) },
             });
             var poison = Effect("Poison", DurationPolicy.HasDuration, 2f, mods: Add("Health", -5f), period: 1f, expiration: "Burst");
             Register(gc, burst, poison);

@@ -118,7 +118,7 @@ namespace Jbltx.Ugas.Runtime
             else Target?.SetBaseValue(attribute, value);
         }
 
-        /// <summary>Returns a <c>Multiply</c> result: a target attribute's Base Value is scaled by <c>1 + magnitude</c> (§9.5).</summary>
+        /// <summary>Returns a <c>Multiply</c> result: a target attribute's Base Value is multiplied by <c>magnitude</c>, a factor (§9.5).</summary>
         public void MultiplyTarget(string attribute, float magnitude)
         {
             if (Results != null) Results.Add((attribute, Jbltx.Ugas.Kernel.ModifierOp.Multiply, magnitude));
