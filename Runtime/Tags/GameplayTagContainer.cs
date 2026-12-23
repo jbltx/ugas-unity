@@ -82,7 +82,12 @@ namespace Jbltx.Ugas.Tags
         // ---- Mutation ----
 
         /// <summary>Adds one grant of <paramref name="tag"/>; increments self + ancestor "all" counts.</summary>
-        public void AddTag(GameplayTag tag)
+        public void AddTag(GameplayTag tag) => AddTag(tag, true);
+
+        /// <summary>As <see cref="AddTag(GameplayTag)"/> without notifying (a world load staging its region tags, §14.6).</summary>
+        internal void AddTagSilently(GameplayTag tag) => AddTag(tag, false);
+
+        private void AddTag(GameplayTag tag, bool notify)
         {
             if (!tag.IsValid) return;
 
@@ -92,7 +97,7 @@ namespace Jbltx.Ugas.Tags
             Increment(tag.Id);
             foreach (int ancestor in _registry.GetAncestors(tag)) Increment(ancestor);
 
-            if (prev == 0) RaiseChanged(tag, true);
+            if (prev == 0 && notify) RaiseChanged(tag, true);
         }
 
         /// <summary>Removes one grant of <paramref name="tag"/>; counts never go below zero.</summary>
