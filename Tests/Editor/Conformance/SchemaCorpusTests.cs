@@ -175,7 +175,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         }
 
         // Block-style YAML of parsed JSON: strings double-quoted (JSON escapes are YAML escapes), empty collections in flow.
-        private static string ToBlockYaml(object v)
+        internal static string ToBlockYaml(object v)
         {
             var sb = new System.Text.StringBuilder();
             Write(sb, v, 0, false);
