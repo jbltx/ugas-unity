@@ -97,7 +97,7 @@
 
   <h1 id="Jbltx_Ugas_Kernel_AttributeKernel" data-uid="Jbltx.Ugas.Kernel.AttributeKernel" class="text-break">
     <span dir="auto">Class AttributeKernel</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -161,7 +161,10 @@ portability layer.</p>
 
   <h2 id="Jbltx_Ugas_Kernel_AttributeKernel_remarks">Remarks</h2>
   <div class="markdown level0 remarks"><p>Pipeline (identical to the value that yields the spec's worked example WeaponDamage = 18.0):</p>
-<pre><code class="lang-csharp">V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost , min, max )</code></pre>
+<pre><code class="lang-csharp">V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ (f − 1) ) + Σ AddPost , min, max )</code></pre>
+<p>Each <code>Multiply</code> magnitude f is a factor (1.25 = +25%, 1 = no change, 0 = zero); a channel of one
+modifier, and a modifier with no channel, contributes f.</p>
+<pre><code class="lang-csharp"></code></pre>
 <p>with an Override (highest Priority, then highest Sequence) replacing the result before
 clamping. The method is Burst-compatible: it takes <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlyspan-1">ReadOnlySpan&lt;T&gt;</a> inputs and a
 caller-provided <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.span-1">Span&lt;T&gt;</a> scratch buffer for per-channel sums, so it never
@@ -177,7 +180,7 @@ allocates.</p>
 
   <h3 id="Jbltx_Ugas_Kernel_AttributeKernel_Aggregate_System_Single_System_ReadOnlySpan_Jbltx_Ugas_Kernel_ModifierSample__System_Span_System_Single__System_Boolean_System_Single_System_Boolean_System_Single_" data-uid="Jbltx.Ugas.Kernel.AttributeKernel.Aggregate(System.Single,System.ReadOnlySpan{Jbltx.Ugas.Kernel.ModifierSample},System.Span{System.Single},System.Boolean,System.Single,System.Boolean,System.Single)">
     <span dir="auto">Aggregate(float, ReadOnlySpan&lt;ModifierSample&gt;, Span&lt;float&gt;, bool, float, bool, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L39"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Aggregates <code class="paramref">modifiers</code> over <code class="paramref">baseValue</code>.</p>
@@ -197,7 +200,7 @@ allocates.</p>
     <dd><p>Resolved modifiers targeting this attribute (already filtered).</p>
 </dd>
     <dt><code>channelScratch</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.span-1">Span</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
-    <dd><p>Scratch buffer for per-channel multiply sums. Its length defines how many distinct named
+    <dd><p>Scratch buffer for per-channel multiply factors. Its length defines how many distinct named
 channels are addressable; a modifier's <a class="xref" href="Jbltx.Ugas.Kernel.ModifierSample.html#Jbltx_Ugas_Kernel_ModifierSample_ChannelId">ChannelId</a> indexes into
 it. Pass <code>default</code> (empty) if no named channels are used. The buffer is fully
 overwritten; callers may reuse one buffer across attributes.</p>
@@ -236,7 +239,7 @@ overwritten; callers may reuse one buffer across attributes.</p>
 
   <h3 id="Jbltx_Ugas_Kernel_AttributeKernel_Clamp_System_Single_System_Boolean_System_Single_System_Boolean_System_Single_" data-uid="Jbltx.Ugas.Kernel.AttributeKernel.Clamp(System.Single,System.Boolean,System.Single,System.Boolean,System.Single)">
     <span dir="auto">Clamp(float, bool, float, bool, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L125"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L131"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clamps <code class="paramref">value</code> to its resolved bounds (SPEC §5.4): <code>max(Min, min(Max, value))</code>.
@@ -282,7 +285,7 @@ Max applies first, so when a resolved Min exceeds a resolved Max, Min wins.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L22" class="edit-link">Edit this page</a>
+          <a href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/AttributeKernel.cs/#L26" class="edit-link">Edit this page</a>
         </div>
 
 

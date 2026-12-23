@@ -118,7 +118,7 @@ public float GetSetByCaller(string tag, float fallback = 0)
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_MultiplyTarget_System_String_System_Single_"></a> MultiplyTarget\(string, float\)
 
-Returns a <code>Multiply</code> result: a target attribute's Base Value is scaled by <code>1 + magnitude</code> (§9.5).
+Returns a <code>Multiply</code> result: a target attribute's Base Value is multiplied by <code>magnitude</code>, a factor (§9.5).
 
 ```csharp
 public void MultiplyTarget(string attribute, float magnitude)

@@ -843,9 +843,9 @@ public void GrantTag(string tag)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_MultiplyBaseValue_System_String_System_Single_"></a> MultiplyBaseValue\(string, float\)
 
-Scales the named attribute's base value by <code>(1 + <code class="paramref">magnitude</code>)</code> — the
-§5.3 Multiply convention applied to the Base Value by an Instant effect (§5.2). e.g. magnitude
-+1.0 doubles the base, -0.25 removes 25%.
+Multiplies the named attribute's base value by <code class="paramref">magnitude</code>, a factor as in the
+§5.3 pipeline, applied to the Base Value by an Instant effect (§5.2). e.g. magnitude 2 doubles the
+base, 0.75 removes 25%, 1 changes nothing and 0 writes 0.
 
 ```csharp
 public void MultiplyBaseValue(string attributeName, float magnitude)

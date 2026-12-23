@@ -26,7 +26,7 @@ public string Attribute
 ### <a id="Jbltx_Ugas_Definitions_ModifierDefinition_Channel"></a> Channel
 
 ```csharp
-[Tooltip("Optional aggregation channel. Same-channel Multiply bonuses sum; different channels multiply.")]
+[Tooltip("Optional aggregation channel. Same-channel Multiply bonuses (factor - 1) sum; different channels multiply.")]
 public string Channel
 ```
 
@@ -47,7 +47,7 @@ public MagnitudeDefinition Magnitude
 ### <a id="Jbltx_Ugas_Definitions_ModifierDefinition_Operation"></a> Operation
 
 ```csharp
-[Tooltip("Operation: Add (pre-mult flat), Multiply (per-channel %), AddPost (post-mult flat), Override.")]
+[Tooltip("Operation: Add (pre-mult flat), Multiply (factor: 1.25 = +25%, 1 = no change), AddPost (post-mult flat), Override.")]
 public ModifierOp Operation
 ```
 

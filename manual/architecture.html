@@ -167,10 +167,10 @@ it is absent — so its <code>Unity.Entities</code> references never cause error
 </ul>
 <h2 id="the-modifier-aggregation-pipeline-5">The modifier-aggregation pipeline (§5)</h2>
 <p><code>AttributeKernel.Aggregate</code> implements the spec pipeline exactly:</p>
-<pre><code>CurrentValue = clamp( ( Base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost, Min, Max )
+<pre><code>CurrentValue = clamp( ( Base + Σ Add ) × Π_channels( 1 + Σ (f − 1) ) + Σ AddPost, Min, Max )
 </code></pre>
 <p>with <code>Override</code> (highest <code>Priority</code>; last-applied on tie) replacing the result before clamping.
-<strong>Same-channel <code>Multiply</code> bonuses sum</strong> (two +20% → ×1.40); <strong>different channels multiply</strong>
+A <code>Multiply</code> magnitude <code>f</code> is a factor (<code>1.2</code> = +20%, <code>1</code> = no change). <strong>Same-channel <code>Multiply</code> bonuses (<code>f − 1</code>) sum</strong> (two <code>1.2</code> → ×1.40; a channel of one modifier, or no channel, is <code>f</code>); <strong>different channels multiply</strong>
 (×1.40 and ×1.30 → ×1.82). Channels are interned to ints; the kernel is span-based and allocation-free
 so the identical code runs in the managed path and inside Burst jobs.</p>
 

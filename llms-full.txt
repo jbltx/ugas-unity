@@ -136,11 +136,11 @@ The DOTS path is a **soft dependency**. The mechanism:
 `AttributeKernel.Aggregate` implements the spec pipeline exactly:
 
 ```
-CurrentValue = clamp( ( Base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost, Min, Max )
+CurrentValue = clamp( ( Base + Σ Add ) × Π_channels( 1 + Σ (f − 1) ) + Σ AddPost, Min, Max )
 ```
 
 with `Override` (highest `Priority`; last-applied on tie) replacing the result before clamping.
-**Same-channel `Multiply` bonuses sum** (two +20% → ×1.40); **different channels multiply**
+A `Multiply` magnitude `f` is a factor (`1.2` = +20%, `1` = no change). **Same-channel `Multiply` bonuses (`f − 1`) sum** (two `1.2` → ×1.40; a channel of one modifier, or no channel, is `f`); **different channels multiply**
 (×1.40 and ×1.30 → ×1.82). Channels are interned to ints; the kernel is span-based and allocation-free
 so the identical code runs in the managed path and inside Burst jobs.
 
@@ -5069,7 +5069,7 @@ public string Attribute
 ### <a id="Jbltx_Ugas_Definitions_ModifierDefinition_Channel"></a> Channel
 
 ```csharp
-[Tooltip("Optional aggregation channel. Same-channel Multiply bonuses sum; different channels multiply.")]
+[Tooltip("Optional aggregation channel. Same-channel Multiply bonuses (factor - 1) sum; different channels multiply.")]
 public string Channel
 ```
 
@@ -5090,7 +5090,7 @@ public MagnitudeDefinition Magnitude
 ### <a id="Jbltx_Ugas_Definitions_ModifierDefinition_Operation"></a> Operation
 
 ```csharp
-[Tooltip("Operation: Add (pre-mult flat), Multiply (per-channel %), AddPost (post-mult flat), Override.")]
+[Tooltip("Operation: Add (pre-mult flat), Multiply (factor: 1.25 = +25%, 1 = no change), AddPost (post-mult flat), Override.")]
 public ModifierOp Operation
 ```
 
@@ -7023,7 +7023,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(11, "ugasentity")]
+[ScriptedImporter(12, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -9621,7 +9621,12 @@ public static class AttributeKernel
 
 Pipeline (identical to the value that yields the spec's worked example WeaponDamage = 18.0):
 
-<pre><code class="lang-csharp">V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost , min, max )</code></pre>
+<pre><code class="lang-csharp">V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ (f − 1) ) + Σ AddPost , min, max )</code></pre>
+
+Each <code>Multiply</code> magnitude f is a factor (1.25 = +25%, 1 = no change, 0 = zero); a channel of one
+modifier, and a modifier with no channel, contributes f.
+
+<pre><code class="lang-csharp"></code></pre>
 
 with an Override (highest Priority, then highest Sequence) replacing the result before
 clamping. The method is Burst-compatible: it takes `ReadOnlySpan`1` inputs and a
@@ -9650,7 +9655,7 @@ Resolved modifiers targeting this attribute (already filtered).
 
 `channelScratch` [Span](https://learn.microsoft.com/dotnet/api/system.span-1)<[float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
-Scratch buffer for per-channel multiply sums. Its length defines how many distinct named
+Scratch buffer for per-channel multiply factors. Its length defines how many distinct named
 channels are addressable; a modifier's [ChannelId](api/Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_ChannelId) indexes into
 it. Pass <code>default</code> (empty) if no named channels are used. The buffer is fully
 overwritten; callers may reuse one buffer across attributes.
@@ -9729,7 +9734,7 @@ public enum ModifierOp : byte
 
 Pipeline-step ordering is fixed by [AttributeKernel](api/Jbltx.Ugas.Kernel.AttributeKernel.md):
 
-<ul><li>[Add](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Add) — pre-multiply flat additive (step 2).</li><li>[Multiply](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) — multiplicative bonus aggregated per channel (step 6). Signed: +0.25 = +25%.</li><li>[AddPost](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_AddPost) — post-multiply flat additive (step 7; rare).</li><li>[Override](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Override) — replaces the computed result (step 8).</li></ul>
+<ul><li>[Add](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Add) — pre-multiply flat additive (step 2).</li><li>[Multiply](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) — a factor aggregated per channel (step 6): 1.25 = +25%, 0.75 = −25%, 1 = no change.</li><li>[AddPost](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_AddPost) — post-multiply flat additive (step 7; rare).</li><li>[Override](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Override) — replaces the computed result (step 8).</li></ul>
 
 ---
 
@@ -9753,7 +9758,7 @@ public struct ModifierSample
 
 <p>Channels are <b>interned to ints</b> rather than strings: [ChannelId](api/Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_ChannelId) is an
 index into the registry's channel table (or [NoChannel](api/Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_NoChannel)). Same-channel
-[Multiply](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) bonuses sum; different channels multiply; modifiers tagged
+[Multiply](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) bonuses (factor − 1) sum; different channels multiply; modifiers tagged
 [NoChannel](api/Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_NoChannel) each form their own implicit singleton channel (SPEC §16.3).</p>
 <p>[Priority](api/Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_Priority) and [Sequence](api/Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_Sequence) resolve [Override](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Override)
 conflicts: highest priority wins, most-recently-applied (highest sequence) wins on a tie.</p>
@@ -9794,7 +9799,7 @@ public int ChannelId
 
 ### <a id="Jbltx_Ugas_Kernel_ModifierSample_Magnitude"></a> Magnitude
 
-The resolved numeric magnitude. For [Multiply](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) this is the signed bonus.
+The resolved numeric magnitude. For [Multiply](api/Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) this is the factor (1 = no change).
 
 ```csharp
 public float Magnitude
@@ -14740,7 +14745,7 @@ public float GetSetByCaller(string tag, float fallback = 0)
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_MultiplyTarget_System_String_System_Single_"></a> MultiplyTarget\(string, float\)
 
-Returns a <code>Multiply</code> result: a target attribute's Base Value is scaled by <code>1 + magnitude</code> (§9.5).
+Returns a <code>Multiply</code> result: a target attribute's Base Value is multiplied by <code>magnitude</code>, a factor (§9.5).
 
 ```csharp
 public void MultiplyTarget(string attribute, float magnitude)
@@ -15881,9 +15886,9 @@ void GrantTag(string tag)
 
 ### <a id="Jbltx_Ugas_Runtime_IUgasRuntime_MultiplyBaseValue_System_String_System_Single_"></a> MultiplyBaseValue\(string, float\)
 
-Scales the named attribute's base value by <code>(1 + <code class="paramref">magnitude</code>)</code> — the
-§5.3 Multiply convention applied to the Base Value by an Instant effect (§5.2). e.g. magnitude
-+1.0 doubles the base, -0.25 removes 25%.
+Multiplies the named attribute's base value by <code class="paramref">magnitude</code>, a factor as in the
+§5.3 pipeline, applied to the Base Value by an Instant effect (§5.2). e.g. magnitude 2 doubles the
+base, 0.75 removes 25%, 1 changes nothing and 0 writes 0.
 
 ```csharp
 void MultiplyBaseValue(string attributeName, float magnitude)
@@ -17349,9 +17354,9 @@ public void GrantTag(string tag)
 
 ### <a id="Jbltx_Ugas_Runtime_UgasController_MultiplyBaseValue_System_String_System_Single_"></a> MultiplyBaseValue\(string, float\)
 
-Scales the named attribute's base value by <code>(1 + <code class="paramref">magnitude</code>)</code> — the
-§5.3 Multiply convention applied to the Base Value by an Instant effect (§5.2). e.g. magnitude
-+1.0 doubles the base, -0.25 removes 25%.
+Multiplies the named attribute's base value by <code class="paramref">magnitude</code>, a factor as in the
+§5.3 pipeline, applied to the Base Value by an Instant effect (§5.2). e.g. magnitude 2 doubles the
+base, 0.75 removes 25%, 1 changes nothing and 0 writes 0.
 
 ```csharp
 public void MultiplyBaseValue(string attributeName, float magnitude)
@@ -17965,7 +17970,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.33"
+public const string Version = "1.0.0-draft.34"
 ```
 
 #### Field Value
@@ -21153,6 +21158,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed (breaking)
+
+- Pinned to UGAS spec 1.0.0-draft.34. A `Multiply` magnitude is now a factor: `1.5` multiplies by 1.5, `0.75` takes
+  25% off, `1` changes nothing and `0` writes 0. Before, it was the change (`0.5` was +50%, `0` changed nothing).
+  Modifiers that share a `channel` add their bonuses, `1 + Σ(f − 1)`; a channel that holds one modifier, and a modifier
+  with no channel, is `f` exactly; channel factors multiply. The Current-Value aggregator (also the DOTS one), the
+  Instant write, Execution Calculation `Multiply` results and the ability cost check all multiply by `f`.
+  `UgasSpecImporter` is version 12, so imported assets are rebuilt. Data written for an earlier draft still imports
+  but gives other results until it is converted. To migrate:
+  - Run `npx -p @ugas/spec@next ugas-migrate multiply --from v1.0.0-draft.33 --check <data folders>` and read the
+    list, then run it again without `--check`. It adds 1 to every `Multiply` magnitude (`postMultiplyAdditive + 1` on
+    an `AttributeBased` one). Convert by hand the files it leaves for a person (curves, `SetByCaller`,
+    `CustomCalculation`, YAML anchors), then prove the result with `--verify <tree before> <data folders>`.
+  - Add 1 in code: a `ModifierDefinition` or DOTS `ModifierSample` built with a `Multiply` magnitude, an
+    `IExecutionCalculation` that returns a `Multiply` result (`MultiplyTarget`), a custom calculation that feeds a
+    `Multiply`, and a `SetByCaller` value passed for a `Multiply`.
+  - Saves: the save format and its version do not change. A `Snapshot` `AttributeBased` `Multiply` restored from a
+    `GCSnapshot` that kept the value its capture read (`CapturedValues`) takes its factor again from that value with
+    the converted effect, so it restores the same result. A title that loads an older save must add 1 itself to each
+    `setByCallerMagnitudes` (`GCSnapshot` `SetByCaller`) entry that feeds a `Multiply`, and to each
+    `CapturedMagnitudes` entry of a `Multiply` that has no `CapturedValues` entry (a live magnitude frozen when its
+    source was destroyed, or a save written before `CapturedValues` was kept).
 
 ### Added
 

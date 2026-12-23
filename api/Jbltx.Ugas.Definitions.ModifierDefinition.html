@@ -193,7 +193,7 @@ public string Attribute</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[Tooltip(&quot;Optional aggregation channel. Same-channel Multiply bonuses sum; different channels multiply.&quot;)]
+    <pre><code class="lang-csharp hljs">[Tooltip(&quot;Optional aggregation channel. Same-channel Multiply bonuses (factor - 1) sum; different channels multiply.&quot;)]
 public string Channel</code></pre>
   </div>
 
@@ -254,7 +254,7 @@ public string Channel</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[Tooltip(&quot;Operation: Add (pre-mult flat), Multiply (per-channel %), AddPost (post-mult flat), Override.&quot;)]
+    <pre><code class="lang-csharp hljs">[Tooltip(&quot;Operation: Add (pre-mult flat), Multiply (factor: 1.25 = +25%, 1 = no change), AddPost (post-mult flat), Override.&quot;)]
 public ModifierOp Operation</code></pre>
   </div>
 

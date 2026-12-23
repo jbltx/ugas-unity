@@ -21,7 +21,12 @@ public static class AttributeKernel
 
 Pipeline (identical to the value that yields the spec's worked example WeaponDamage = 18.0):
 
-<pre><code class="lang-csharp">V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost , min, max )</code></pre>
+<pre><code class="lang-csharp">V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ (f − 1) ) + Σ AddPost , min, max )</code></pre>
+
+Each <code>Multiply</code> magnitude f is a factor (1.25 = +25%, 1 = no change, 0 = zero); a channel of one
+modifier, and a modifier with no channel, contributes f.
+
+<pre><code class="lang-csharp"></code></pre>
 
 with an Override (highest Priority, then highest Sequence) replacing the result before
 clamping. The method is Burst-compatible: it takes `ReadOnlySpan`1` inputs and a
@@ -50,7 +55,7 @@ Resolved modifiers targeting this attribute (already filtered).
 
 `channelScratch` [Span](https://learn.microsoft.com/dotnet/api/system.span-1)<[float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
-Scratch buffer for per-channel multiply sums. Its length defines how many distinct named
+Scratch buffer for per-channel multiply factors. Its length defines how many distinct named
 channels are addressable; a modifier's [ChannelId](Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_ChannelId) indexes into
 it. Pass <code>default</code> (empty) if no named channels are used. The buffer is fully
 overwritten; callers may reuse one buffer across attributes.

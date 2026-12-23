@@ -98,6 +98,32 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
+<h3 id="changed-breaking">Changed (breaking)</h3>
+<ul>
+<li>Pinned to UGAS spec 1.0.0-draft.34. A <code>Multiply</code> magnitude is now a factor: <code>1.5</code> multiplies by 1.5, <code>0.75</code> takes
+25% off, <code>1</code> changes nothing and <code>0</code> writes 0. Before, it was the change (<code>0.5</code> was +50%, <code>0</code> changed nothing).
+Modifiers that share a <code>channel</code> add their bonuses, <code>1 + Σ(f − 1)</code>; a channel that holds one modifier, and a modifier
+with no channel, is <code>f</code> exactly; channel factors multiply. The Current-Value aggregator (also the DOTS one), the
+Instant write, Execution Calculation <code>Multiply</code> results and the ability cost check all multiply by <code>f</code>.
+<code>UgasSpecImporter</code> is version 12, so imported assets are rebuilt. Data written for an earlier draft still imports
+but gives other results until it is converted. To migrate:
+<ul>
+<li>Run <code>npx -p @ugas/spec@next ugas-migrate multiply --from v1.0.0-draft.33 --check &lt;data folders&gt;</code> and read the
+list, then run it again without <code>--check</code>. It adds 1 to every <code>Multiply</code> magnitude (<code>postMultiplyAdditive + 1</code> on
+an <code>AttributeBased</code> one). Convert by hand the files it leaves for a person (curves, <code>SetByCaller</code>,
+<code>CustomCalculation</code>, YAML anchors), then prove the result with <code>--verify &lt;tree before&gt; &lt;data folders&gt;</code>.</li>
+<li>Add 1 in code: a <code>ModifierDefinition</code> or DOTS <code>ModifierSample</code> built with a <code>Multiply</code> magnitude, an
+<code>IExecutionCalculation</code> that returns a <code>Multiply</code> result (<code>MultiplyTarget</code>), a custom calculation that feeds a
+<code>Multiply</code>, and a <code>SetByCaller</code> value passed for a <code>Multiply</code>.</li>
+<li>Saves: the save format and its version do not change. A <code>Snapshot</code> <code>AttributeBased</code> <code>Multiply</code> restored from a
+<code>GCSnapshot</code> that kept the value its capture read (<code>CapturedValues</code>) takes its factor again from that value with
+the converted effect, so it restores the same result. A title that loads an older save must add 1 itself to each
+<code>setByCallerMagnitudes</code> (<code>GCSnapshot</code> <code>SetByCaller</code>) entry that feeds a <code>Multiply</code>, and to each
+<code>CapturedMagnitudes</code> entry of a <code>Multiply</code> that has no <code>CapturedValues</code> entry (a live magnitude frozen when its
+source was destroyed, or a save written before <code>CapturedValues</code> was kept).</li>
+</ul>
+</li>
+</ul>
 <h3 id="added">Added</h3>
 <ul>
 <li>Pinned to UGAS spec 1.0.0-draft.33 (additive). The importer reads its new short forms like their long forms:
@@ -113,7 +139,7 @@ instance, returned by <code>ExecutionContext.SourceAttribute</code> / <code>Targ
 <code>CapturedAttributes</code> by side (§14.3.2). A capture of an Attribute its side does not register fails the application
 (§9.1 test 3).</li>
 </ul>
-<h3 id="changed-breaking">Changed (breaking)</h3>
+<h3 id="changed-breaking-1">Changed (breaking)</h3>
 <ul>
 <li><p>Pinned to UGAS spec 1.0.0-draft.32, whose document format is lowerCamelCase. The importer reads only the new
 property names: every key is lowerCamelCase (<code>ActorID</code> is <code>actorId</code>, <code>InputID</code> is <code>inputId</code>, <code>OwnerActorID</code> is

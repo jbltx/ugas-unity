@@ -143,7 +143,7 @@ as a plain enum so it is usable from both the managed runtime and Burst-compiled
 
   <h2 id="Jbltx_Ugas_Kernel_ModifierOp_remarks">Remarks</h2>
   <div class="markdown level0 remarks"><p>Pipeline-step ordering is fixed by <a class="xref" href="Jbltx.Ugas.Kernel.AttributeKernel.html">AttributeKernel</a>:</p>
-<ul><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Add">Add</a> — pre-multiply flat additive (step 2).</li><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Multiply">Multiply</a> — multiplicative bonus aggregated per channel (step 6). Signed: +0.25 = +25%.</li><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_AddPost">AddPost</a> — post-multiply flat additive (step 7; rare).</li><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Override">Override</a> — replaces the computed result (step 8).</li></ul>
+<ul><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Add">Add</a> — pre-multiply flat additive (step 2).</li><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Multiply">Multiply</a> — a factor aggregated per channel (step 6): 1.25 = +25%, 0.75 = −25%, 1 = no change.</li><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_AddPost">AddPost</a> — post-multiply flat additive (step 7; rare).</li><li><a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Override">Override</a> — replaces the computed result (step 8).</li></ul>
 </div>
 
 </article>

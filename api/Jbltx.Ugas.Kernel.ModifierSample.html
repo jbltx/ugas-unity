@@ -151,7 +151,7 @@ Burst-compiled job.</p>
   <h2 id="Jbltx_Ugas_Kernel_ModifierSample_remarks">Remarks</h2>
   <div class="markdown level0 remarks"><p>Channels are <b>interned to ints</b> rather than strings: <a class="xref" href="Jbltx.Ugas.Kernel.ModifierSample.html#Jbltx_Ugas_Kernel_ModifierSample_ChannelId">ChannelId</a> is an
 index into the registry's channel table (or <a class="xref" href="Jbltx.Ugas.Kernel.ModifierSample.html#Jbltx_Ugas_Kernel_ModifierSample_NoChannel">NoChannel</a>). Same-channel
-<a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Multiply">Multiply</a> bonuses sum; different channels multiply; modifiers tagged
+<a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Multiply">Multiply</a> bonuses (factor − 1) sum; different channels multiply; modifiers tagged
 <a class="xref" href="Jbltx.Ugas.Kernel.ModifierSample.html#Jbltx_Ugas_Kernel_ModifierSample_NoChannel">NoChannel</a> each form their own implicit singleton channel (SPEC §16.3).</p>
 <p><a class="xref" href="Jbltx.Ugas.Kernel.ModifierSample.html#Jbltx_Ugas_Kernel_ModifierSample_Priority">Priority</a> and <a class="xref" href="Jbltx.Ugas.Kernel.ModifierSample.html#Jbltx_Ugas_Kernel_ModifierSample_Sequence">Sequence</a> resolve <a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Override">Override</a>
 conflicts: highest priority wins, most-recently-applied (highest sequence) wins on a tie.</p>
@@ -242,7 +242,7 @@ conflicts: highest priority wins, most-recently-applied (highest sequence) wins 
   <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Kernel/ModifierSample.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>The resolved numeric magnitude. For <a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Multiply">Multiply</a> this is the signed bonus.</p>
+  <div class="markdown level1 summary"><p>The resolved numeric magnitude. For <a class="xref" href="Jbltx.Ugas.Kernel.ModifierOp.html#Jbltx_Ugas_Kernel_ModifierOp_Multiply">Multiply</a> this is the factor (1 = no change).</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

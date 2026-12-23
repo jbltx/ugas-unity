@@ -16,7 +16,7 @@ public struct ModifierSample
 
 <p>Channels are <b>interned to ints</b> rather than strings: [ChannelId](Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_ChannelId) is an
 index into the registry's channel table (or [NoChannel](Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_NoChannel)). Same-channel
-[Multiply](Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) bonuses sum; different channels multiply; modifiers tagged
+[Multiply](Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) bonuses (factor − 1) sum; different channels multiply; modifiers tagged
 [NoChannel](Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_NoChannel) each form their own implicit singleton channel (SPEC §16.3).</p>
 <p>[Priority](Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_Priority) and [Sequence](Jbltx.Ugas.Kernel.ModifierSample.md#Jbltx_Ugas_Kernel_ModifierSample_Sequence) resolve [Override](Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Override)
 conflicts: highest priority wins, most-recently-applied (highest sequence) wins on a tie.</p>
@@ -57,7 +57,7 @@ public int ChannelId
 
 ### <a id="Jbltx_Ugas_Kernel_ModifierSample_Magnitude"></a> Magnitude
 
-The resolved numeric magnitude. For [Multiply](Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) this is the signed bonus.
+The resolved numeric magnitude. For [Multiply](Jbltx.Ugas.Kernel.ModifierOp.md#Jbltx_Ugas_Kernel_ModifierOp_Multiply) this is the factor (1 = no change).
 
 ```csharp
 public float Magnitude
