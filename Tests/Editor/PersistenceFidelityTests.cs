@@ -463,6 +463,120 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(victim.Effects.ActiveEffects, Is.Empty);
         }
 
+        // §9.5: a calculation that captures the source's Power OnExecution and deals it to Health at each execution.
+        private sealed class PowerOnExecutionCalc : IExecutionCalculation
+        {
+            public IReadOnlyList<AttributeCapture> SourceCaptureDefinitions { get; } =
+                new[] { new AttributeCapture("Power", CaptureTime.OnExecution) };
+
+            public void Execute(ExecutionContext context) => context.AddToTarget("Health", -context.SourceAttribute("Power"));
+        }
+
+        private GameplayEffectDefinition Strike(string calc, DurationPolicy policy = DurationPolicy.Instant, float period = 0f)
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Strike_" + calc + policy, policy, default,
+                period > 0f ? new PeriodDefinition { Period = period } : default,
+                ExecutionPolicy.RunInParallel, 0, new List<ModifierDefinition>(), null, null, null);
+            e.SetExecutionClass(calc);
+            return e;
+        }
+
+        private UgasController Duelist()
+        {
+            var gc = Controller(Set("Duelist", Stat("Health", 100f), Stat("Power", 7f)));
+            gc.RegisterExecution("PowerOnApplication", new PowerOnApplicationCalc());
+            gc.RegisterExecution("PowerOnExecution", new PowerOnExecutionCalc());
+            return gc;
+        }
+
+        // #154, §9.5: a Source capture of an Instant application with no instigator reads the target, as it does on a
+        // durational effect and as a Source magnitude does (§9.4.2).
+        [TestCase("PowerOnApplication")]
+        [TestCase("PowerOnExecution")]
+        public void SourceCapture_OfAnInstantApplicationWithNoSource_ReadsTheTarget(string calc)
+        {
+            var gc = Duelist();
+            gc.ApplyEffect(Strike(calc));
+            Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(93f).Within(1e-4f), "the target's Power 7, not 0");
+        }
+
+        // A mage whose own buff raises its Power from 10 to 30; destroying it removes the buff after step 2 (§4.3).
+        private UgasController BuffedMage()
+        {
+            var mage = Controller(Set("Mage", Stat("Power", 10f)));
+            mage.ApplyEffect(Effect("GE_Focus", DurationPolicy.Infinite,
+                new ModifierDefinition { Attribute = "Power", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(20f) }));
+            Assert.That(mage.GetCurrentValue("Power"), Is.EqualTo(30f).Within(1e-4f));
+            return mage;
+        }
+
+        private UgasController OnExecutionTarget()
+        {
+            var gc = Controller(Set("Victim", Stat("Health", 100f)));
+            gc.RegisterExecution("PowerOnExecution", new PowerOnExecutionCalc());
+            return gc;
+        }
+
+        // #154, §9.4.2, §9.5: an OnExecution Source capture is a late Source read: once the instigator is destroyed it
+        // returns the instigator's Current Value at step 2 of its cleanup (§4.3).
+        [Test]
+        public void OnExecutionSourceCapture_AfterTheSourceIsDestroyed_ReadsItsLastValue()
+        {
+            var mage = BuffedMage();
+            var victim = OnExecutionTarget();
+            victim.ApplyEffect(Strike("PowerOnExecution", DurationPolicy.Infinite, 1f), 1, mage);
+            Kill(mage);
+
+            victim.Tick(1.5f);
+            Assert.That(victim.GetBaseValue("Health"), Is.EqualTo(70f).Within(1e-4f), "the mage's last Power 30");
+        }
+
+        // #154, §14.3.2: the Attribute an OnExecution Source capture reads is kept in SourceLastValues, and a load
+        // restores the instance reading it.
+        [Test]
+        public void OnExecutionSourceCapture_IsKeptInSourceLastValues_AndRestored()
+        {
+            var mage = BuffedMage();
+            var victim = OnExecutionTarget();
+            var strike = Strike("PowerOnExecution", DurationPolicy.Infinite, 1f);
+            victim.ApplyEffect(strike, 1, mage);
+            var live = victim.CaptureSnapshot().ActiveEffects.Find(r => r.Effect == strike);
+            Assert.That(live.SourceLastValues, Is.Not.Null, "an existing instigator's values are written");
+            Assert.That(live.SourceLastValues["Power"], Is.EqualTo(30f).Within(1e-4f));
+            Kill(mage);
+
+            var snap = victim.CaptureSnapshot();
+            var record = snap.ActiveEffects.Find(r => r.Effect == strike);
+            Assert.That(record.SourceLastValues, Is.Not.Null, "the destroyed source's values are kept");
+            Assert.That(record.SourceLastValues["Power"], Is.EqualTo(30f).Within(1e-4f));
+
+            var fresh = OnExecutionTarget();
+            fresh.RestoreSnapshot(snap);
+            fresh.Tick(1.5f);
+            Assert.That(fresh.GetBaseValue("Health"), Is.EqualTo(70f).Within(1e-4f), "the kept Power 30 after the load");
+        }
+
+        // §14.4.1: a record of another instigator that lacks an OnExecution Source capture's Attribute is refused.
+        [Test]
+        public void Restore_OfARecordLackingAnOnExecutionCapturesValue_IsRefused()
+        {
+            var mage = BuffedMage();
+            var victim = OnExecutionTarget();
+            var strike = Strike("PowerOnExecution", DurationPolicy.Infinite, 1f);
+            victim.ApplyEffect(strike, 1, mage);
+            var snap = victim.CaptureSnapshot();
+            int i = snap.ActiveEffects.FindIndex(r => r.Effect == strike);
+            var r0 = snap.ActiveEffects[i];
+            r0.SourceLastValues = null;
+            snap.ActiveEffects[i] = r0;
+
+            var fresh = OnExecutionTarget();
+            var e = Assert.Throws<SnapshotRefusedException>(() => fresh.RestoreSnapshot(snap));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+        }
+
         private static double CapturedTarget(Dictionary<string, object> doc, string attribute)
         {
             var record = (Dictionary<string, object>)((System.Collections.IList)doc["activeEffects"])[0];
