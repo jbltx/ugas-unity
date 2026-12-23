@@ -1,3 +1,4 @@
+using Jbltx.Ugas.Definitions;
 using Jbltx.Ugas.Editor;
 using NUnit.Framework;
 using UnityEditor;
@@ -83,6 +84,50 @@ namespace Jbltx.Ugas.Tests.Editor
             AssertSame(
                 "ownerActor: Hero\nattributeSets:\n  - name: Vitals\n    attributes:\n      - name: Vitals.Health\n        baseValue: 50\n",
                 "ownerActor: Hero\nattributeSets:\n  - name: Vitals\n    attributes:\n      - name: Health\n        baseValue: 50\n");
+
+        [Test]
+        public void AttributeSet_QualifiedNumericBound_IsAReference() =>
+            AssertSame(
+                "name: Vitals\nattributes:\n  - name: \"100\"\n    defaultBaseValue: 50\n  - name: Health\n    defaultBaseValue: 10\n    max: Vitals.100\n",
+                "name: Vitals\nattributes:\n  - name: \"100\"\n    defaultBaseValue: 50\n  - name: Health\n    defaultBaseValue: 10\n    max: \"100\"\n");
+
+        [TestCase("null")]
+        public void Controller_QualifiedAttribute_StaysAString(string attr) =>
+            AssertSame(
+                $"ownerActor: Hero\nattributeSets:\n  - name: Vitals\n    attributes:\n      - name: Vitals.{attr}\n        baseValue: 50\n",
+                $"ownerActor: Hero\nattributeSets:\n  - name: Vitals\n    attributes:\n      - name: \"{attr}\"\n        baseValue: 50\n");
+
+        [Test]
+        public void PackWorld_ReadsShortForms()
+        {
+            string root = System.IO.Path.Combine(Application.temporaryCachePath, "ugas-short-form-pack");
+            string entities = System.IO.Path.Combine(root, "p", "entities");
+            if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+            System.IO.Directory.CreateDirectory(entities);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(entities, "pack.yaml"),
+                "name: Vitals\nattributes:\n  - name: Health\n    defaultBaseValue: 100\n---\n" +
+                "name: GE_Poison\nduration: {policy: HasDuration, seconds: 4}\nperiod: {seconds: 1}\n" +
+                "modifiers:\n  - attribute: Vitals.Health\n    operation: Add\n    magnitude: -1\n---\n" +
+                "name: GC_Hero\nownerActor: Hero\nattributeSets:\n  - name: Vitals\n    attributes:\n      - name: Vitals.Health\n        baseValue: 50\n");
+            string scenario = System.IO.Path.Combine(root, "scenario.json");
+            System.IO.File.WriteAllText(scenario,
+                @"{""id"":""short-form-pack"",""duration"":1,""pack"":{""name"":""p"",""controller"":""GC_Hero""},""timeline"":[],""expect"":[]}");
+            try
+            {
+                var s = Conformance.Scenario.LoadFile(scenario);
+                using (var world = Conformance.WorldBuilder.Build(s, root))
+                {
+                    var effect = world.Effects["GE_Poison"];
+                    Assert.That(effect.DurationPolicy, Is.EqualTo(DurationPolicy.HasDuration));
+                    Assert.That(effect.Period.Period, Is.EqualTo(1d));
+                    Assert.That(effect.Modifiers[0].Attribute, Is.EqualTo("Health"));
+                    var start = world.Controllers[0].Config.StartingAttributeValues;
+                    Assert.That(start.Count, Is.EqualTo(1));
+                    Assert.That(start[0].AttributeName, Is.EqualTo("Health"));
+                }
+            }
+            finally { System.IO.Directory.Delete(root, true); }
+        }
 
         [TestCase("name: GE_Burn\ndurationPolicy: Instant\ndescription: Burns\nmetadata:\n  description: Burns the target\n")]
         [TestCase("name: GE_Haste\ndurationPolicy: HasDuration\nduration: {policy: HasDuration, seconds: 5}\n")]

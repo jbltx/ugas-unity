@@ -245,7 +245,8 @@ namespace Jbltx.Ugas.Editor
                 return $"'{written}' is not an attribute reference; one is written AttributeName or SetName.AttributeName, with at most one dot (§6.5).";
             if (expectedSet != null && set != expectedSet)
                 return $"'{written}' is listed under the set '{expectedSet}' but names the set '{set}' (§6.5).";
-            m.Add(key, new YamlScalar(attr, s.WasQuoted));
+            // The bare name is a name: mark it quoted so `Vitals.100` or `Vitals.null` stays a string.
+            m.Add(key, new YamlScalar(attr, true));
             return null;
         }
 
