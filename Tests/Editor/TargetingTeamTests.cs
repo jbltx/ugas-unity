@@ -422,5 +422,108 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(hits, Is.EqualTo(new[] { other }));
             Assert.That(Health(caster), Is.EqualTo(100f));
         }
+            // ---- §8.3 check 9, §10.8 ability target fallback ----
+
+        private GameplayAbility GrantWithTarget(UgasController gc, Affiliation? target, params (string Key, string Value)[] taskParams)
+        {
+            var ability = GrantHit(gc, 0f, taskParams);
+            ability.Definition.SetTarget(target);
+            return ability;
+        }
+
+        [Test]
+        public void TaskAffiliation_FallsBackToTheAbilityTarget()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var friend = Gc("Friend", 1, "heroes");
+            var foe = Gc("Foe", 2, "rivals");
+            GrantWithTarget(hero, Affiliation.Hostile);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit"), Is.True);
+            Assert.That(Health(friend), Is.EqualTo(100f));
+            Assert.That(Health(foe), Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void TaskAffiliation_WinsOverTheAbilityTarget()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var friend = Gc("Friend", 1, "heroes");
+            var foe = Gc("Foe", 2, "rivals");
+            GrantWithTarget(hero, Affiliation.Hostile, ("Affiliation", "Allied"));
+            hero.TryActivateAbilityByName("GA_Hit");
+            Assert.That(Health(hero), Is.EqualTo(90f), "Allied includes the owner, the nearest");
+            Assert.That(Health(friend), Is.EqualTo(100f));
+            Assert.That(Health(foe), Is.EqualTo(100f));
+        }
+
+        [Test]
+        public void AlliedTarget_NamingTheOwner_HitsTheOwner()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            GrantWithTarget(hero, Affiliation.Allied);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", hero), Is.True);
+            Assert.That(Health(hero), Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void TargetCheck_RejectsANamedTargetOfTheWrongSide_AndGatesNothingWithoutOne()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var friend = Gc("Friend", 1, "heroes");
+            var foe = Gc("Foe", 2, "rivals");
+            var ability = GrantWithTarget(hero, Affiliation.Hostile);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", friend), Is.False);
+            Assert.That(ability.State, Is.EqualTo(AbilityState.Granted));
+            Assert.That(Health(friend), Is.EqualTo(100f));
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", foe), Is.True);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit"), Is.True, "no named target: no Target check");
+        }
+
+        [Test]
+        public void TargetCheck_SelfOnly_RefusesAnotherTarget_AcceptsTheOwner()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var friend = Gc("Friend", 1, "heroes");
+            GrantWithTarget(hero, Affiliation.SelfOnly);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", friend), Is.False);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", hero), Is.True);
+        }
+
+        [Test]
+        public void TargetCheck_DestroyedTarget_MatchesNothing()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var foe = Gc("Foe", 1, "rivals");
+            GrantWithTarget(hero, Affiliation.Any);
+            Object.DestroyImmediate(foe.gameObject);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", foe), Is.False);
+        }
+
+        [Test]
+        public void NoAbilityTarget_NamedTargetIsNotChecked_TaskExcludesSelf()
+        {
+            var hero = Gc("Hero", 0, "heroes");
+            var friend = Gc("Friend", 1, "heroes");
+            GrantWithTarget(hero, null);
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", hero), Is.True);
+            Assert.That(Health(hero), Is.EqualTo(100f), "ExcludeSelf");
+            Assert.That(hero.TryActivateAbilityByName("GA_Hit", friend), Is.True);
+            Assert.That(Health(friend), Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void Importer_ReadsAbilityTarget_AndRefusesABadOne()
+        {
+            var ability = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(ability);
+            SpecEntityMapper.ResetNumberErrors();
+            SpecEntityMapper.PopulateAbility(ability, (YamlMapping)YamlParser.Parse("name: GA_X\ntarget: Allied\n"));
+            Assert.That(ability.Target, Is.EqualTo(Affiliation.Allied));
+            Assert.That(SpecEntityMapper.TakeNumberErrors(), Is.Empty);
+            SpecEntityMapper.PopulateAbility(ability, (YamlMapping)YamlParser.Parse("name: GA_X\n"));
+            Assert.That(ability.Target, Is.Null);
+            SpecEntityMapper.PopulateAbility(ability, (YamlMapping)YamlParser.Parse("name: GA_X\ntarget: Hero\n"));
+            Assert.That(SpecEntityMapper.TakeNumberErrors(), Has.Count.EqualTo(1));
+        }
     }
 }

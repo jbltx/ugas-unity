@@ -37,6 +37,16 @@ namespace Jbltx.Ugas.Abilities
         /// <summary>The activation stream of the activation whose tasks these are (§9.5 rule 3): what they apply takes its seed from it.</summary>
         public readonly ActivationStream Activation;
 
+        /// <summary>The ability's <c>target</c> (§8.7), the fallback of a task's own <c>Affiliation</c> (§10.8); null = none.</summary>
+        public readonly Affiliation? AbilityTarget;
+
+        public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level,
+            UgasController target, float abilityMaxRange, string sourceAbility, ActivationStream activation, Affiliation? abilityTarget)
+            : this(instigator, provider, level, target, abilityMaxRange, sourceAbility, activation)
+        {
+            AbilityTarget = abilityTarget;
+        }
+
         public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level,
             UgasController target, float abilityMaxRange, string sourceAbility)
             : this(instigator, provider, level, target, abilityMaxRange, sourceAbility, null) { }
@@ -51,6 +61,7 @@ namespace Jbltx.Ugas.Abilities
             Level = level;
             Target = target;
             AbilityMaxRange = abilityMaxRange;
+            AbilityTarget = null;
         }
     }
 
@@ -87,7 +98,7 @@ namespace Jbltx.Ugas.Abilities
                         ctx.Provider,
                         ctx.Instigator != null ? ctx.Instigator.ResolveEffect(GetString(def.Params, "EffectClass", null)) : null,
                         GetFloat(def.Params, "Radius", 0f),
-                        Filter(def.Params),
+                        Filter(def.Params, ctx.AbilityTarget),
                         ctx.Level,
                         def.TickInterval,
                         def.Priority) { SourceAbility = ctx.SourceAbility, Activation = ctx.Activation };
@@ -98,7 +109,7 @@ namespace Jbltx.Ugas.Abilities
                         ctx.Provider,
                         ctx.Instigator != null ? ctx.Instigator.ResolveEffect(GetString(def.Params, "EffectClass", null)) : null,
                         GetFloat(def.Params, "MaxRange", GetFloat(def.Params, "Range", GetFloat(def.Params, "Radius", ctx.AbilityMaxRange))),
-                        Filter(def.Params),
+                        Filter(def.Params, ctx.AbilityTarget),
                         ctx.Target,
                         ctx.Level,
                         def.TickInterval,
@@ -134,13 +145,14 @@ namespace Jbltx.Ugas.Abilities
             }
         }
 
-        // §10.8 Target selection: RequireTags, ExcludeTags and Affiliation (default ExcludeSelf). The singular
-        // RequireTag/TargetTag and IgnoreTargetsWithTag/IgnoreTag of older data are read when the list is absent.
-        private static SpatialFilter Filter(List<TaskParam> p) => new SpatialFilter
+        // §10.8 Target selection: RequireTags, ExcludeTags and Affiliation. Affiliation is the task's own, falling back
+        // to the ability's target (§8.7), then ExcludeSelf. The singular RequireTag/TargetTag and
+        // IgnoreTargetsWithTag/IgnoreTag of older data are read when the list is absent.
+        private static SpatialFilter Filter(List<TaskParam> p, Affiliation? abilityTarget) => new SpatialFilter
         {
             RequireTags = GetList(p, "RequireTags") ?? GetList(p, "RequireTag") ?? GetList(p, "TargetTag"),
             ExcludeTags = GetList(p, "ExcludeTags") ?? GetList(p, "IgnoreTargetsWithTag") ?? GetList(p, "IgnoreTag"),
-            Affiliation = SpatialFilter.ParseAffiliation(GetString(p, "Affiliation", null)),
+            Affiliation = SpatialFilter.ParseAffiliation(GetString(p, "Affiliation", null), abilityTarget ?? Affiliation.ExcludeSelf),
         };
 
         // A list param, imported as its items joined by ',' (see SpecEntityMapper); null when absent or empty.

@@ -1,4 +1,5 @@
 using System;
+using Jbltx.Ugas.Spatial;
 using System.Collections.Generic;
 using Jbltx.Ugas.Abilities;
 using Jbltx.Ugas.Definitions;
@@ -249,8 +250,8 @@ namespace Jbltx.Ugas.Runtime
             if (runtime == null || State != AbilityState.Granted) return false;
 
             State = AbilityState.Activating;
-            // §8.3: checks 3-7, then check 8 (range) last.
-            if (!MeetsActivationRequirements(runtime) || !CheckRange(runtime, target))
+            // §8.3: checks 3-7, then check 8 (range), then check 9 (target) last.
+            if (!MeetsActivationRequirements(runtime) || !CheckRange(runtime, target) || !CheckTarget(runtime, target))
             {
                 State = AbilityState.Granted;
                 return false;
@@ -396,6 +397,22 @@ namespace Jbltx.Ugas.Runtime
             return owner != null && TargetSelection.WithinRange(owner.SpatialProvider, owner, target, range);
         }
 
+        /// <summary>
+        /// §8.3 check 9 (§17.2 Target): when the ability declares a <c>Target</c> and the activation names a target, the
+        /// target must match that affiliation relative to the owner. Without a <c>Target</c> or without a target there is
+        /// nothing to check. With <c>SelfOnly</c> a target other than the owner fails. A supplied reference to a
+        /// destroyed controller matches no affiliation. Only affiliation is read, never tags. A failure here is a Target
+        /// failure, distinct from the Range failure of <see cref="CheckRange"/>.
+        /// </summary>
+        protected virtual bool CheckTarget(IUgasRuntime runtime, UgasController target)
+        {
+            var affiliation = Definition.Target;
+            if (!affiliation.HasValue || target is null) return true;
+            var owner = runtime as UgasController;
+            if (owner == null) return false;
+            return new SpatialFilter { Querier = owner, Affiliation = affiliation.Value }.Admits(target);
+        }
+
         /// <summary>Validates the ability is not on cooldown (no cooldown-granted tag present, §8.5).</summary>
         protected virtual bool CheckCooldown(IUgasRuntime runtime)
             => _cooldownTags.Count == 0 || !runtime.OwnedTags.HasAny(_cooldownTags);
@@ -444,7 +461,7 @@ namespace Jbltx.Ugas.Runtime
             // Spatial/targeted tasks (§10.3/§17.3) need the instigator + its spatial provider; others ignore it.
             var instigator = runtime as UgasController;
             var ctx = new AbilityTaskContext(instigator, instigator != null ? instigator.SpatialProvider : null, Level,
-                ActivationTarget, Definition.MaxRange, Definition.AbilityName, ActivationStream);
+                ActivationTarget, Definition.MaxRange, Definition.AbilityName, ActivationStream, Definition.Target);
 
             var tasks = Definition.Tasks;
             for (int i = 0; i < tasks.Count; i++)

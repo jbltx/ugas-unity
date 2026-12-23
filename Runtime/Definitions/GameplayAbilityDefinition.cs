@@ -76,6 +76,9 @@ namespace Jbltx.Ugas.Definitions
         [SerializeField] private List<AbilityTaskDefinition> _tasks = new List<AbilityTaskDefinition>();
         [Tooltip("Targeting range (§8.7, §17.3). 0 = self-targeted or no range gate.")]
         [SerializeField, Min(0f)] private float _maxRange;
+        [Tooltip("Who the ability may hit, relative to its owner (§8.7, §17.2). Unset: each task's affiliation, else ExcludeSelf.")]
+        [SerializeField] private bool _hasTarget;
+        [SerializeField] private Jbltx.Ugas.Spatial.Affiliation _target;
 
         [Header("Provenance")]
         [Tooltip("Original Cost effect name from the spec pack (resolved to an asset at import time).")]
@@ -100,6 +103,20 @@ namespace Jbltx.Ugas.Definitions
 
         /// <summary>Sets <see cref="MaxRange"/> (importer / authoring / tests). Negative values mean 0.</summary>
         public void SetMaxRange(float maxRange) => _maxRange = Mathf.Max(0f, maxRange);
+
+        /// <summary>
+        /// The ability's root <c>target</c> (§8.7, §17.2), or null when it declares none: the affiliation of §8.3 check 9
+        /// when an activation names a target, and the fallback affiliation of its <c>ApplyEffectToTarget</c> and
+        /// <c>ApplyEffectToActorsInRadius</c> tasks (§10.8).
+        /// </summary>
+        public Jbltx.Ugas.Spatial.Affiliation? Target => _hasTarget ? _target : (Jbltx.Ugas.Spatial.Affiliation?)null;
+
+        /// <summary>Sets <see cref="Target"/> (importer / authoring / tests); null clears it.</summary>
+        public void SetTarget(Jbltx.Ugas.Spatial.Affiliation? target)
+        {
+            _hasTarget = target.HasValue;
+            _target = target ?? default;
+        }
 
         /// <summary>Spec-pack reference names, kept for late binding when the asset isn't resolved yet.</summary>
         public string CostRef => _costRef;

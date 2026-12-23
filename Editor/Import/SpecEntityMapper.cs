@@ -897,6 +897,7 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(Str(m.Get("name")), tagSet, tasks, Str(m.Get("cost")), Str(m.Get("cooldown")), display, desc);
             so.SetMaxRange(F(m, "maxRange"));
+            so.SetTarget(AbilityTarget(m));
         }
 
         // ---- Gameplay tag registry ----
@@ -1293,6 +1294,20 @@ namespace Jbltx.Ugas.Editor
 
         private static string DescribeNode(YamlNode n)
             => n is YamlScalar s ? $"'{s.Raw}'" : n is YamlMapping ? "a mapping" : "a sequence";
+
+        // §8.7: an ability's root target is one of the six §17.2 affiliations; absent or null = none. Anything else is an
+        // import error, recorded like a bad number.
+        private static Jbltx.Ugas.Spatial.Affiliation? AbilityTarget(YamlMapping m)
+        {
+            var n = m.Get("target");
+            if (YamlParser.IsAbsent(n)) return null;
+            string name = n is YamlScalar ? Str(n) : null;
+            if (!string.IsNullOrEmpty(name) && char.IsLetter(name[0])
+                && System.Enum.TryParse(name, false, out Jbltx.Ugas.Spatial.Affiliation a))
+                return a;
+            NumberError("target", n, "one of Any, Allied, Hostile, Neutral, SelfOnly, ExcludeSelf");
+            return null;
+        }
 
         private static double D(YamlMapping m, string key, double fb = 0.0)
         {
