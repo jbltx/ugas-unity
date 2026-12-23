@@ -10,7 +10,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 {
     /// <summary>
     /// The spec's normalization corpus (<c>conformance/normalization</c>): each case's <c>input</c> is run through
-    /// <see cref="SpecEntityMapper.ReadShortForms"/> and compared to <c>expected</c> as JSON values (numbers by value,
+    /// <see cref="SpecEntityMapper.ReadShortForms"/>, given the case's <c>type</c>, and compared to <c>expected</c> as JSON values (numbers by value,
     /// key order ignored, list order kept); <c>expected</c> must also be a fixed point.
     /// </summary>
     [TestFixture]
@@ -18,42 +18,23 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
     public class NormalizationCorpusTests
     {
         /// <summary>
-        /// Cases whose form the mapper reads while building entities, not in <c>ReadShortForms</c>, so the rewritten
-        /// document keeps the short form → why. They are not comparable at the document level.
+        /// Case types the importer does not build at all → why. A case of such a type that uses a form is skipped; a
+        /// long one (no forms) still runs, since the rewrite must leave it as it is.
         /// </summary>
-        internal static readonly Dictionary<string, string> NotComparable = new Dictionary<string, string>
+        internal static readonly Dictionary<string, string> UnsupportedTypes = new Dictionary<string, string>
         {
-            ["F01-number-modifier-magnitude"] = "a number for a ScalableFloat is read by the mapper",
-            ["F02-number-duration"] = "a number for a ScalableFloat is read by the mapper",
-            ["F03-number-period"] = "a number for a period is read by the mapper",
-            ["F04-inferred-has-duration"] = "an inferred durationPolicy is read by the mapper",
-            ["F05-inferred-instant"] = "an inferred durationPolicy is read by the mapper",
-            ["F06-controller-attribute-set-name"] = "a plain-name entry is read by the mapper",
-            ["F07-controller-ability-name"] = "a plain-name entry is read by the mapper",
-            ["F08-controller-startup-effect-name"] = "a plain-name entry is read by the mapper",
-            ["F09-registry-tag-name"] = "a plain-name entry is read by the mapper",
-            ["F10-placement-startup-effect-name"] = "a scene: the importer does not build scenes",
-            ["F11-ability-effects-name"] = "an ability's effects list is read by the mapper as apply tasks",
-            ["F12-ability-effects-target"] = "an ability's effects list is read by the mapper as apply tasks",
-            ["F13-ability-effects-self"] = "an ability's effects list is read by the mapper as apply tasks",
-            ["F22-qualified-attribute-override"] = "a scene: the importer does not build scenes",
-            ["F23-kind-effect"] = "a kind alias is read by Detect, not rewritten",
-            ["F24-kind-ability"] = "a kind alias is read by Detect, not rewritten",
-            ["F25-kind-controller"] = "a kind alias is read by Detect, not rewritten",
-            ["F26-number-area-radius"] = "a number for a ScalableFloat is read by the mapper",
-            ["T18-duration-group"] = "the group's seconds become a number duration, a number for a ScalableFloat is read by the mapper",
-            ["T20-duration-group-seconds"] = "an inferred durationPolicy is read by the mapper",
-            ["C01-effect-tolerated-and-short"] = "a number for a ScalableFloat is read by the mapper",
-            ["C02-effect-format-forms"] = "an inferred durationPolicy is read by the mapper; also number magnitudes",
-            ["C04-controller-mixed"] = "a kind alias is read by Detect, not rewritten; also plain-name entries",
-            ["C05-ability-mixed"] = "an ability's effects list is read by the mapper as apply tasks",
-            ["C06-registry-mixed"] = "a plain-name entry is read by the mapper",
+            ["scene"] = "the importer does not build scenes, so it does not rewrite their forms",
         };
 
-        /// <summary>Comparable cases the runtime gets wrong today → why. Remove an entry when it passes.</summary>
-        internal static readonly Dictionary<string, string> KnownGaps = new Dictionary<string, string>
+        /// <summary>The importer's kind for each case <c>type</c> (the schema name).</summary>
+        private static readonly Dictionary<string, SpecEntityKind> KindOfType = new Dictionary<string, SpecEntityKind>
         {
-            ["F15-ability-description-beside-metadata"] = "Detect does not see an ability with only name, description and metadata, so the root description is not moved",
+            ["attribute_set"] = SpecEntityKind.AttributeSet,
+            ["gameplay_tag"] = SpecEntityKind.GameplayTagRegistry,
+            ["gameplay_effect"] = SpecEntityKind.GameplayEffect,
+            ["gameplay_ability"] = SpecEntityKind.GameplayAbility,
+            ["gameplay_controller"] = SpecEntityKind.GameplayController,
+            ["curve"] = SpecEntityKind.Curve,
         };
 
         private static string Dir => Path.Combine(CorpusPaths.SpecRoot, "conformance", "normalization");
@@ -70,23 +51,27 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         public void Case(string id)
         {
             var c = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(Path.Combine(Dir, id + ".json")));
-            if (NotComparable.TryGetValue(id, out var why)) Assert.Ignore("not comparable at the document level: " + why);
-            if (KnownGaps.TryGetValue(id, out var gap)) Assert.Ignore("known gap: " + gap);
+            string type = (string)c["type"];
+            var forms = (List<object>)c["forms"];
+            if (forms.Count > 0 && UnsupportedTypes.TryGetValue(type, out var why))
+                Assert.Ignore($"forms {string.Join(", ", forms)} of a {type}: {why}");
+            // The README: a normalizer is given the case's type and does not guess it from the keys.
+            SpecEntityKind kind = KindOfType.TryGetValue(type, out var k) ? k : SpecEntityKind.Unknown;
             var expected = c["expected"];
 
-            string diff = Diff(Normalize(c["input"], out var err), expected, "");
+            string diff = Diff(Normalize(c["input"], kind, out var err), expected, "");
             Assert.That(err, Is.Null, $"{id}: input refused: {err}");
             Assert.That(diff, Is.Null, $"{id}: input → {diff}");
 
-            string fixedDiff = Diff(Normalize(expected, out var err2), expected, "");
+            string fixedDiff = Diff(Normalize(expected, kind, out var err2), expected, "");
             Assert.That(err2, Is.Null, $"{id}: expected refused: {err2}");
             Assert.That(fixedDiff, Is.Null, $"{id}: expected is not a fixed point → {fixedDiff}");
         }
 
-        private static object Normalize(object doc, out string error)
+        private static object Normalize(object doc, SpecEntityKind kind, out string error)
         {
             var node = YamlParser.Parse(SchemaCorpusTests.ToBlockYaml(doc));
-            error = node is YamlMapping m ? SpecEntityMapper.ReadShortForms(m) : null;
+            error = node is YamlMapping m ? SpecEntityMapper.ReadShortForms(m, kind) : null;
             return ToJson(node);
         }
 

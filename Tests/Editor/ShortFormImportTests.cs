@@ -68,6 +68,7 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var root = (YamlMapping)YamlParser.Parse("name: GC_Bare\nstartupEffects:\n  - GE_Regen\n");
             Assert.That(SpecEntityMapper.Detect(root), Is.EqualTo(SpecEntityKind.GameplayController));
+            Assert.That(SpecEntityMapper.ReadShortForms(root), Is.Null);
             var config = ScriptableObject.CreateInstance<GameplayControllerConfig>();
             SpecEntityMapper.PopulateController(config, root);
             Assert.That(config.StartupEffects.Count, Is.EqualTo(1));

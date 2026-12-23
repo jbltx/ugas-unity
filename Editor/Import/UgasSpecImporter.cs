@@ -140,13 +140,6 @@ namespace Jbltx.Ugas.Editor
                     errors.Add($"UGAS import: document {i + 1} in '{fileName}': {refused}");
                     continue;
                 }
-                if (documents[i] is YamlMapping abilityDoc &&
-                    SpecEntityMapper.Detect(abilityDoc) == SpecEntityKind.GameplayAbility &&
-                    SpecEntityMapper.ValidateAbilityDocument(abilityDoc) is string refusedAbility)
-                {
-                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {refusedAbility}");
-                    continue;
-                }
                 SpecEntityMapper.ResetNumberErrors();
                 var built = documents[i] is YamlMapping root ? Build(root, pack) : null;
                 var numberErrors = SpecEntityMapper.TakeNumberErrors();
