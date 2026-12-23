@@ -298,6 +298,19 @@ public string SourceAbility
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceApplicationCaptures"></a> SourceApplicationCaptures
+
+§9.5, §14.3.2 <code>CapturedAttributes</code>: the value each <code>OnApplication</code> source capture of the effect's
+Execution Calculation read at application, by attribute name. Null: none kept, taken again when the load ends.
+
+```csharp
+public Dictionary<string, float> SourceApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues"></a> SourceLastValues
 
 §14.3.2 <code>SourceLastValues</code>: for each Attribute the effect reads from its instigator by a late
@@ -340,3 +353,15 @@ public StreamState? Stream
 #### Field Value
 
  [StreamState](Jbltx.Ugas.Prediction.StreamState.md)?
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_TargetApplicationCaptures"></a> TargetApplicationCaptures
+
+As [SourceApplicationCaptures](Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceApplicationCaptures), for the target captures.
+
+```csharp
+public Dictionary<string, float> TargetApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>

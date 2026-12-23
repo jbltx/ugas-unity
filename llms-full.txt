@@ -10314,6 +10314,19 @@ public string SourceAbility
 
  [string](https://learn.microsoft.com/dotnet/api/system.string)
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceApplicationCaptures"></a> SourceApplicationCaptures
+
+§9.5, §14.3.2 <code>CapturedAttributes</code>: the value each <code>OnApplication</code> source capture of the effect's
+Execution Calculation read at application, by attribute name. Null: none kept, taken again when the load ends.
+
+```csharp
+public Dictionary<string, float> SourceApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues"></a> SourceLastValues
 
 §14.3.2 <code>SourceLastValues</code>: for each Attribute the effect reads from its instigator by a late
@@ -10356,6 +10369,18 @@ public StreamState? Stream
 #### Field Value
 
  [StreamState](api/Jbltx.Ugas.Prediction.StreamState.md)?
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_TargetApplicationCaptures"></a> TargetApplicationCaptures
+
+As [SourceApplicationCaptures](api/Jbltx.Ugas.Persistence.ActiveEffectRecord.md#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceApplicationCaptures), for the target captures.
+
+```csharp
+public Dictionary<string, float> TargetApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
 ---
 
@@ -13227,6 +13252,10 @@ The result of an area application (SPEC §4.5 <code>ApplyGameplayEffectInArea</c
 when it was, its targets in order, each with the instance its application returned (null when that application
 failed or left no instance, as an Instant one does).
 
+ [AttributeCapture](api/Jbltx.Ugas.Runtime.AttributeCapture.md)
+
+§9.5 <code>AttributeCapture</code>: one attribute an Execution Calculation captures, and when.
+
  [EffectEvent](api/Jbltx.Ugas.Runtime.EffectEvent.md)
 
 One effect event. [DueTime](api/Jbltx.Ugas.Runtime.EffectEvent.md#Jbltx_Ugas_Runtime_EffectEvent_DueTime) is when the event was due on the effects system's clock
@@ -13272,6 +13301,10 @@ The terminal outcome of an activation request (§8.8.2). Set exactly once.
  [ActivationPhase](api/Jbltx.Ugas.Runtime.ActivationPhase.md)
 
 Where an activation attempt is in its §8.8 life.
+
+ [CaptureTime](api/Jbltx.Ugas.Runtime.CaptureTime.md)
+
+§9.5 <code>CaptureTime</code>: when a capture reads its attribute.
 
  [EffectEventKind](api/Jbltx.Ugas.Runtime.EffectEventKind.md)
 
@@ -14062,6 +14095,31 @@ public IUgasRuntime Source
 
  [IUgasRuntime](api/Jbltx.Ugas.Runtime.IUgasRuntime.md)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceApplicationCaptures"></a> SourceApplicationCaptures
+
+§9.5, §14.3.2 <code>CapturedAttributes</code>: the values of the Execution Calculation's <code>OnApplication</code> source
+captures, taken when the effect was applied (again on a merge), by attribute name. Null = none.
+
+```csharp
+public Dictionary<string, float> SourceApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TargetApplicationCaptures"></a> TargetApplicationCaptures
+
+As [SourceApplicationCaptures](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md#Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceApplicationCaptures), for the target captures.
+
+```csharp
+public Dictionary<string, float> TargetApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
 ## Properties
 
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_GrantHandles"></a> GrantHandles
@@ -14280,6 +14338,86 @@ public IReadOnlyList<(UgasController Target, ActiveGameplayEffect Instance)> Tar
 #### Property Value
 
  [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<\([UgasController](api/Jbltx.Ugas.Runtime.UgasController.md) [Target](https://learn.microsoft.com/dotnet/api/system.valuetuple-jbltx.ugas.runtime.ugascontroller,jbltx.ugas.runtime.activegameplayeffect-.target), [ActiveGameplayEffect](api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.md) [Instance](https://learn.microsoft.com/dotnet/api/system.valuetuple-jbltx.ugas.runtime.ugascontroller,jbltx.ugas.runtime.activegameplayeffect-.instance)\)\>
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.AttributeCapture.md -->
+
+# <a id="Jbltx_Ugas_Runtime_AttributeCapture"></a> Struct AttributeCapture
+
+Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)  
+
+§9.5 <code>AttributeCapture</code>: one attribute an Execution Calculation captures, and when.
+
+```csharp
+[Serializable]
+public struct AttributeCapture
+```
+
+
+## Constructors
+
+### <a id="Jbltx_Ugas_Runtime_AttributeCapture__ctor_System_String_Jbltx_Ugas_Runtime_CaptureTime_"></a> AttributeCapture\(string, CaptureTime\)
+
+```csharp
+public AttributeCapture(string attribute, CaptureTime captureTime)
+```
+
+#### Parameters
+
+`attribute` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`captureTime` [CaptureTime](api/Jbltx.Ugas.Runtime.CaptureTime.md)
+
+## Fields
+
+### <a id="Jbltx_Ugas_Runtime_AttributeCapture_Attribute"></a> Attribute
+
+The captured attribute's name.
+
+```csharp
+public string Attribute
+```
+
+#### Field Value
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+### <a id="Jbltx_Ugas_Runtime_AttributeCapture_CaptureTime"></a> CaptureTime
+
+When the attribute is read.
+
+```csharp
+public CaptureTime CaptureTime
+```
+
+#### Field Value
+
+ [CaptureTime](api/Jbltx.Ugas.Runtime.CaptureTime.md)
+
+---
+
+<!-- Source: https://www.jbltx.com/ugas-unity/api/Jbltx.Ugas.Runtime.CaptureTime.md -->
+
+# <a id="Jbltx_Ugas_Runtime_CaptureTime"></a> Enum CaptureTime
+
+Namespace: [Jbltx.Ugas.Runtime](api/Jbltx.Ugas.Runtime.md)  
+
+§9.5 <code>CaptureTime</code>: when a capture reads its attribute.
+
+```csharp
+public enum CaptureTime
+```
+
+## Fields
+
+<a id="Jbltx_Ugas_Runtime_CaptureTime_OnApplication"></a> `OnApplication = 0` 
+
+Read once, when the effect is applied (again on a <code>RunInMerge</code> merge), and kept with the instance.
+
+<a id="Jbltx_Ugas_Runtime_CaptureTime_OnExecution"></a> `OnExecution = 1` 
+
+Read each time the effect executes.
 
 ---
 
@@ -14630,7 +14768,8 @@ public void SetTarget(string attribute, float value)
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_SourceAttribute_System_String_"></a> SourceAttribute\(string\)
 
-Current value of a source attribute (0 if no source / absent).
+A source attribute: the value captured at application for an <code>OnApplication</code> source capture (§9.5),
+otherwise its Current Value now (0 if no source / absent).
 
 ```csharp
 public float SourceAttribute(string name)
@@ -14646,7 +14785,8 @@ public float SourceAttribute(string name)
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_TargetAttribute_System_String_"></a> TargetAttribute\(string\)
 
-Current value of a target attribute (0 if absent).
+A target attribute: the value captured at application for an <code>OnApplication</code> target capture (§9.5),
+otherwise its Current Value now (0 if absent).
 
 ```csharp
 public float TargetAttribute(string name)
@@ -15367,7 +15507,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int, UgasRandom?, float\[\]\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int, UgasRandom?, float\[\], \(Dictionary<string, float\> Source, Dictionary<string, float\> Target\)\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -15378,7 +15518,7 @@ ExecutionCount, which leaves the execution on application out (§14.3.3). Tags a
 attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null, (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
 ```
 
 #### Parameters
@@ -15413,14 +15553,16 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 
 `capturedValues` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int, UgasRandom?, float\[\]\)
+`applicationCaptures` \([Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Source](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.source), [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Target](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.target)\)
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int, UgasRandom?, float\[\], \(Dictionary<string, float\> Source, Dictionary<string, float\> Target\)\)
 
 Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
 has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
 grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
 
 ```csharp
-public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null)
+public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null, (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
 ```
 
 #### Parameters
@@ -15444,6 +15586,8 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 `stream` [UgasRandom](api/Jbltx.Ugas.Prediction.UgasRandom.md)?
 
 `capturedValues` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
+`applicationCaptures` \([Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Source](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.source), [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Target](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.target)\)
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 
@@ -15539,6 +15683,32 @@ invoked when an effect that names it executes.
 ```csharp
 public interface IExecutionCalculation
 ```
+
+## Properties
+
+### <a id="Jbltx_Ugas_Runtime_IExecutionCalculation_SourceCaptureDefinitions"></a> SourceCaptureDefinitions
+
+§9.5 <code>SourceCaptureDefinitions</code>: the attributes this calculation captures from the source.
+
+```csharp
+IReadOnlyList<AttributeCapture> SourceCaptureDefinitions { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AttributeCapture](api/Jbltx.Ugas.Runtime.AttributeCapture.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_IExecutionCalculation_TargetCaptureDefinitions"></a> TargetCaptureDefinitions
+
+§9.5 <code>TargetCaptureDefinitions</code>: the attributes this calculation captures from the target.
+
+```csharp
+IReadOnlyList<AttributeCapture> TargetCaptureDefinitions { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AttributeCapture](api/Jbltx.Ugas.Runtime.AttributeCapture.md)\>
 
 ## Methods
 
@@ -20992,6 +21162,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an effect's `durationPolicy` may be left out (`HasDuration` with a `duration`, else `Instant`; a `period` with
   neither is refused); `period: n` is `period: {period: n}`; and `kind` takes the short values `Effect`,
   `Ability` and `Controller`. `UgasSpecImporter` is version 11, so imported assets are rebuilt.
+- Execution Calculation captures (§9.5): `IExecutionCalculation` declares `SourceCaptureDefinitions` and
+  `TargetCaptureDefinitions` (`AttributeCapture`, `CaptureTime.OnApplication` or `OnExecution`; both default to
+  none). An `OnApplication` capture is read when the effect is applied (again on a `RunInMerge` merge), kept with the
+  instance, returned by `ExecutionContext.SourceAttribute` / `TargetAttribute`, and saved and restored through
+  `CapturedAttributes` by side (§14.3.2). A capture of an Attribute its side does not register fails the application
+  (§9.1 test 3).
 
 ### Changed (breaking)
 

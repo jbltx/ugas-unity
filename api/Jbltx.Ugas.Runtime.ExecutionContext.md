@@ -146,7 +146,8 @@ public void SetTarget(string attribute, float value)
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_SourceAttribute_System_String_"></a> SourceAttribute\(string\)
 
-Current value of a source attribute (0 if no source / absent).
+A source attribute: the value captured at application for an <code>OnApplication</code> source capture (§9.5),
+otherwise its Current Value now (0 if no source / absent).
 
 ```csharp
 public float SourceAttribute(string name)
@@ -162,7 +163,8 @@ public float SourceAttribute(string name)
 
 ### <a id="Jbltx_Ugas_Runtime_ExecutionContext_TargetAttribute_System_String_"></a> TargetAttribute\(string\)
 
-Current value of a target attribute (0 if absent).
+A target attribute: the value captured at application for an <code>OnApplication</code> target capture (§9.5),
+otherwise its Current Value now (0 if absent).
 
 ```csharp
 public float TargetAttribute(string name)

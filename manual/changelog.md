@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an effect's `durationPolicy` may be left out (`HasDuration` with a `duration`, else `Instant`; a `period` with
   neither is refused); `period: n` is `period: {period: n}`; and `kind` takes the short values `Effect`,
   `Ability` and `Controller`. `UgasSpecImporter` is version 11, so imported assets are rebuilt.
+- Execution Calculation captures (§9.5): `IExecutionCalculation` declares `SourceCaptureDefinitions` and
+  `TargetCaptureDefinitions` (`AttributeCapture`, `CaptureTime.OnApplication` or `OnExecution`; both default to
+  none). An `OnApplication` capture is read when the effect is applied (again on a `RunInMerge` merge), kept with the
+  instance, returned by `ExecutionContext.SourceAttribute` / `TargetAttribute`, and saved and restored through
+  `CapturedAttributes` by side (§14.3.2). A capture of an Attribute its side does not register fails the application
+  (§9.1 test 3).
 
 ### Changed (breaking)
 

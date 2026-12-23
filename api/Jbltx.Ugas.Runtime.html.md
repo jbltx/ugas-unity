@@ -131,6 +131,10 @@ The result of an area application (SPEC §4.5 <code>ApplyGameplayEffectInArea</c
 when it was, its targets in order, each with the instance its application returned (null when that application
 failed or left no instance, as an Instant one does).
 
+ [AttributeCapture](Jbltx.Ugas.Runtime.AttributeCapture.md)
+
+§9.5 <code>AttributeCapture</code>: one attribute an Execution Calculation captures, and when.
+
  [EffectEvent](Jbltx.Ugas.Runtime.EffectEvent.md)
 
 One effect event. [DueTime](Jbltx.Ugas.Runtime.EffectEvent.md#Jbltx_Ugas_Runtime_EffectEvent_DueTime) is when the event was due on the effects system's clock
@@ -176,6 +180,10 @@ The terminal outcome of an activation request (§8.8.2). Set exactly once.
  [ActivationPhase](Jbltx.Ugas.Runtime.ActivationPhase.md)
 
 Where an activation attempt is in its §8.8 life.
+
+ [CaptureTime](Jbltx.Ugas.Runtime.CaptureTime.md)
+
+§9.5 <code>CaptureTime</code>: when a capture reads its attribute.
 
  [EffectEventKind](Jbltx.Ugas.Runtime.EffectEventKind.md)
 

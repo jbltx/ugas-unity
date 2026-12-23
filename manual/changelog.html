@@ -106,6 +106,12 @@ an ability's <code>effects</code> list (each entry an effect name or <code>{effe
 an effect's <code>durationPolicy</code> may be left out (<code>HasDuration</code> with a <code>duration</code>, else <code>Instant</code>; a <code>period</code> with
 neither is refused); <code>period: n</code> is <code>period: {period: n}</code>; and <code>kind</code> takes the short values <code>Effect</code>,
 <code>Ability</code> and <code>Controller</code>. <code>UgasSpecImporter</code> is version 11, so imported assets are rebuilt.</li>
+<li>Execution Calculation captures (§9.5): <code>IExecutionCalculation</code> declares <code>SourceCaptureDefinitions</code> and
+<code>TargetCaptureDefinitions</code> (<code>AttributeCapture</code>, <code>CaptureTime.OnApplication</code> or <code>OnExecution</code>; both default to
+none). An <code>OnApplication</code> capture is read when the effect is applied (again on a <code>RunInMerge</code> merge), kept with the
+instance, returned by <code>ExecutionContext.SourceAttribute</code> / <code>TargetAttribute</code>, and saved and restored through
+<code>CapturedAttributes</code> by side (§14.3.2). A capture of an Attribute its side does not register fails the application
+(§9.1 test 3).</li>
 </ul>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>

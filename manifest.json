@@ -2103,6 +2103,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.AttributeCapture.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.AttributeCapture.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.AttributeCapture",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.AttributeCapture.yml\" sourcestartlinenumber=\"1\">§9.5 <code>AttributeCapture</code>: one attribute an Execution Calculation captures, and when.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Jbltx.Ugas.Runtime.CaptureTime.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Jbltx.Ugas.Runtime.CaptureTime.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Jbltx.Ugas.Runtime.CaptureTime",
+      "Summary": "<p sourcefile=\"api/Jbltx.Ugas.Runtime.CaptureTime.yml\" sourcestartlinenumber=\"1\">§9.5 <code>CaptureTime</code>: when a capture reads its attribute.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Jbltx.Ugas.Runtime.ChannelTable.yml",
       "output": {
         ".html": {

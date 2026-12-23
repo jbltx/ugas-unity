@@ -7097,6 +7097,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceAbility
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceAbility
   nameWithType: ActiveEffectRecord.SourceAbility
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceApplicationCaptures
+  name: SourceApplicationCaptures
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceApplicationCaptures
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceApplicationCaptures
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceApplicationCaptures
+  nameWithType: ActiveEffectRecord.SourceApplicationCaptures
 - uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.SourceLastValues
   name: SourceLastValues
   href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_SourceLastValues
@@ -7115,6 +7121,12 @@ references:
   commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.Stream
   fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.Stream
   nameWithType: ActiveEffectRecord.Stream
+- uid: Jbltx.Ugas.Persistence.ActiveEffectRecord.TargetApplicationCaptures
+  name: TargetApplicationCaptures
+  href: api/Jbltx.Ugas.Persistence.ActiveEffectRecord.html#Jbltx_Ugas_Persistence_ActiveEffectRecord_TargetApplicationCaptures
+  commentId: F:Jbltx.Ugas.Persistence.ActiveEffectRecord.TargetApplicationCaptures
+  fullName: Jbltx.Ugas.Persistence.ActiveEffectRecord.TargetApplicationCaptures
+  nameWithType: ActiveEffectRecord.TargetApplicationCaptures
 - uid: Jbltx.Ugas.Persistence.AttributeState
   name: AttributeState
   href: api/Jbltx.Ugas.Persistence.AttributeState.html
@@ -9658,6 +9670,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility
   nameWithType: ActiveGameplayEffect.SourceAbility
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceApplicationCaptures
+  name: SourceApplicationCaptures
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceApplicationCaptures
+  commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceApplicationCaptures
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceApplicationCaptures
+  nameWithType: ActiveGameplayEffect.SourceApplicationCaptures
 - uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Stream
   name: Stream
   href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_Stream
@@ -9671,6 +9689,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.Stream
   nameWithType: ActiveGameplayEffect.Stream
+- uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TargetApplicationCaptures
+  name: TargetApplicationCaptures
+  href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_TargetApplicationCaptures
+  commentId: F:Jbltx.Ugas.Runtime.ActiveGameplayEffect.TargetApplicationCaptures
+  fullName: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TargetApplicationCaptures
+  nameWithType: ActiveGameplayEffect.TargetApplicationCaptures
 - uid: Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(System.Int32,System.Single@)
   name: TryGetCaptured(int, out float)
   href: api/Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_System_Int32_System_Single__
@@ -9732,6 +9756,61 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.AreaApplicationResult.Targets
   nameWithType: AreaApplicationResult.Targets
+- uid: Jbltx.Ugas.Runtime.AttributeCapture
+  name: AttributeCapture
+  href: api/Jbltx.Ugas.Runtime.AttributeCapture.html
+  commentId: T:Jbltx.Ugas.Runtime.AttributeCapture
+  fullName: Jbltx.Ugas.Runtime.AttributeCapture
+  nameWithType: AttributeCapture
+- uid: Jbltx.Ugas.Runtime.AttributeCapture.#ctor(System.String,Jbltx.Ugas.Runtime.CaptureTime)
+  name: AttributeCapture(string, CaptureTime)
+  href: api/Jbltx.Ugas.Runtime.AttributeCapture.html#Jbltx_Ugas_Runtime_AttributeCapture__ctor_System_String_Jbltx_Ugas_Runtime_CaptureTime_
+  commentId: M:Jbltx.Ugas.Runtime.AttributeCapture.#ctor(System.String,Jbltx.Ugas.Runtime.CaptureTime)
+  name.vb: New(String, CaptureTime)
+  fullName: Jbltx.Ugas.Runtime.AttributeCapture.AttributeCapture(string, Jbltx.Ugas.Runtime.CaptureTime)
+  fullName.vb: Jbltx.Ugas.Runtime.AttributeCapture.New(String, Jbltx.Ugas.Runtime.CaptureTime)
+  nameWithType: AttributeCapture.AttributeCapture(string, CaptureTime)
+  nameWithType.vb: AttributeCapture.New(String, CaptureTime)
+- uid: Jbltx.Ugas.Runtime.AttributeCapture.#ctor*
+  name: AttributeCapture
+  href: api/Jbltx.Ugas.Runtime.AttributeCapture.html#Jbltx_Ugas_Runtime_AttributeCapture__ctor_
+  commentId: Overload:Jbltx.Ugas.Runtime.AttributeCapture.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Jbltx.Ugas.Runtime.AttributeCapture.AttributeCapture
+  fullName.vb: Jbltx.Ugas.Runtime.AttributeCapture.New
+  nameWithType: AttributeCapture.AttributeCapture
+  nameWithType.vb: AttributeCapture.New
+- uid: Jbltx.Ugas.Runtime.AttributeCapture.Attribute
+  name: Attribute
+  href: api/Jbltx.Ugas.Runtime.AttributeCapture.html#Jbltx_Ugas_Runtime_AttributeCapture_Attribute
+  commentId: F:Jbltx.Ugas.Runtime.AttributeCapture.Attribute
+  fullName: Jbltx.Ugas.Runtime.AttributeCapture.Attribute
+  nameWithType: AttributeCapture.Attribute
+- uid: Jbltx.Ugas.Runtime.AttributeCapture.CaptureTime
+  name: CaptureTime
+  href: api/Jbltx.Ugas.Runtime.AttributeCapture.html#Jbltx_Ugas_Runtime_AttributeCapture_CaptureTime
+  commentId: F:Jbltx.Ugas.Runtime.AttributeCapture.CaptureTime
+  fullName: Jbltx.Ugas.Runtime.AttributeCapture.CaptureTime
+  nameWithType: AttributeCapture.CaptureTime
+- uid: Jbltx.Ugas.Runtime.CaptureTime
+  name: CaptureTime
+  href: api/Jbltx.Ugas.Runtime.CaptureTime.html
+  commentId: T:Jbltx.Ugas.Runtime.CaptureTime
+  fullName: Jbltx.Ugas.Runtime.CaptureTime
+  nameWithType: CaptureTime
+- uid: Jbltx.Ugas.Runtime.CaptureTime.OnApplication
+  name: OnApplication
+  href: api/Jbltx.Ugas.Runtime.CaptureTime.html#Jbltx_Ugas_Runtime_CaptureTime_OnApplication
+  commentId: F:Jbltx.Ugas.Runtime.CaptureTime.OnApplication
+  fullName: Jbltx.Ugas.Runtime.CaptureTime.OnApplication
+  nameWithType: CaptureTime.OnApplication
+- uid: Jbltx.Ugas.Runtime.CaptureTime.OnExecution
+  name: OnExecution
+  href: api/Jbltx.Ugas.Runtime.CaptureTime.html#Jbltx_Ugas_Runtime_CaptureTime_OnExecution
+  commentId: F:Jbltx.Ugas.Runtime.CaptureTime.OnExecution
+  fullName: Jbltx.Ugas.Runtime.CaptureTime.OnExecution
+  nameWithType: CaptureTime.OnExecution
 - uid: Jbltx.Ugas.Runtime.ChannelTable
   name: ChannelTable
   href: api/Jbltx.Ugas.Runtime.ChannelTable.html
@@ -10658,15 +10737,15 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RemoveEffect
   nameWithType: GameplayEffectsSystem.RemoveEffect
-- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Runtime.AbilitySpecHandle},System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[])
-  name: RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], IReadOnlyList<AbilitySpecHandle>, int, UgasRandom?, float[])
-  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___
-  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Runtime.AbilitySpecHandle},System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[])
-  name.vb: RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), IReadOnlyList(Of AbilitySpecHandle), Integer, UgasRandom?, Single())
-  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, bool, double, double, int, int, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[], System.Collections.Generic.IReadOnlyList<Jbltx.Ugas.Runtime.AbilitySpecHandle>, int, Jbltx.Ugas.Prediction.UgasRandom?, float[])
-  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single(), System.Collections.Generic.IReadOnlyList(Of Jbltx.Ugas.Runtime.AbilitySpecHandle), Integer, Jbltx.Ugas.Prediction.UgasRandom?, Single())
-  nameWithType: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], IReadOnlyList<AbilitySpecHandle>, int, UgasRandom?, float[])
-  nameWithType.vb: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), IReadOnlyList(Of AbilitySpecHandle), Integer, UgasRandom?, Single())
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Runtime.AbilitySpecHandle},System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[],System.ValueTuple{System.Collections.Generic.Dictionary{System.String,System.Single},System.Collections.Generic.Dictionary{System.String,System.Single}})
+  name: RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], IReadOnlyList<AbilitySpecHandle>, int, UgasRandom?, float[], (Dictionary<string, float> Source, Dictionary<string, float> Target))
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___
+  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Boolean,System.Double,System.Double,System.Int32,System.Int32,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Collections.Generic.IReadOnlyList{Jbltx.Ugas.Runtime.AbilitySpecHandle},System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[],System.ValueTuple{System.Collections.Generic.Dictionary{System.String,System.Single},System.Collections.Generic.Dictionary{System.String,System.Single}})
+  name.vb: RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), IReadOnlyList(Of AbilitySpecHandle), Integer, UgasRandom?, Single(), (Source As Dictionary(Of String, Single), Target As Dictionary(Of String, Single)))
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, bool, double, double, int, int, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[], System.Collections.Generic.IReadOnlyList<Jbltx.Ugas.Runtime.AbilitySpecHandle>, int, Jbltx.Ugas.Prediction.UgasRandom?, float[], (System.Collections.Generic.Dictionary<string, float> Source, System.Collections.Generic.Dictionary<string, float> Target))
+  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single(), System.Collections.Generic.IReadOnlyList(Of Jbltx.Ugas.Runtime.AbilitySpecHandle), Integer, Jbltx.Ugas.Prediction.UgasRandom?, Single(), (Source As System.Collections.Generic.Dictionary(Of String, Single), Target As System.Collections.Generic.Dictionary(Of String, Single)))
+  nameWithType: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], IReadOnlyList<AbilitySpecHandle>, int, UgasRandom?, float[], (Dictionary<string, float> Source, Dictionary<string, float> Target))
+  nameWithType.vb: GameplayEffectsSystem.RestoreActive(GameplayEffectDefinition, Integer, Boolean, Double, Double, Integer, Integer, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), IReadOnlyList(Of AbilitySpecHandle), Integer, UgasRandom?, Single(), (Source As Dictionary(Of String, Single), Target As Dictionary(Of String, Single)))
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive*
   name: RestoreActive
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_
@@ -10674,15 +10753,15 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreActive
   nameWithType: GameplayEffectsSystem.RestoreActive
-- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[])
-  name: RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], int, UgasRandom?, float[])
-  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___
-  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[])
-  name.vb: RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), Integer, UgasRandom?, Single())
-  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, double, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[], int, Jbltx.Ugas.Prediction.UgasRandom?, float[])
-  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Double, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single(), Integer, Jbltx.Ugas.Prediction.UgasRandom?, Single())
-  nameWithType: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], int, UgasRandom?, float[])
-  nameWithType.vb: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), Integer, UgasRandom?, Single())
+- uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[],System.ValueTuple{System.Collections.Generic.Dictionary{System.String,System.Single},System.Collections.Generic.Dictionary{System.String,System.Single}})
+  name: RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], int, UgasRandom?, float[], (Dictionary<string, float> Source, Dictionary<string, float> Target))
+  href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___
+  commentId: M:Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition,System.Int32,System.Double,Jbltx.Ugas.Runtime.IUgasRuntime,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Single},System.Single[],System.Int32,System.Nullable{Jbltx.Ugas.Prediction.UgasRandom},System.Single[],System.ValueTuple{System.Collections.Generic.Dictionary{System.String,System.Single},System.Collections.Generic.Dictionary{System.String,System.Single}})
+  name.vb: RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), Integer, UgasRandom?, Single(), (Source As Dictionary(Of String, Single), Target As Dictionary(Of String, Single)))
+  fullName: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, int, double, Jbltx.Ugas.Runtime.IUgasRuntime, int, System.Collections.Generic.IReadOnlyDictionary<string, float>, float[], int, Jbltx.Ugas.Prediction.UgasRandom?, float[], (System.Collections.Generic.Dictionary<string, float> Source, System.Collections.Generic.Dictionary<string, float> Target))
+  fullName.vb: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued(Jbltx.Ugas.Definitions.GameplayEffectDefinition, Integer, Double, Jbltx.Ugas.Runtime.IUgasRuntime, Integer, System.Collections.Generic.IReadOnlyDictionary(Of String, Single), Single(), Integer, Jbltx.Ugas.Prediction.UgasRandom?, Single(), (Source As System.Collections.Generic.Dictionary(Of String, Single), Target As System.Collections.Generic.Dictionary(Of String, Single)))
+  nameWithType: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float>, float[], int, UgasRandom?, float[], (Dictionary<string, float> Source, Dictionary<string, float> Target))
+  nameWithType.vb: GameplayEffectsSystem.RestoreQueued(GameplayEffectDefinition, Integer, Double, IUgasRuntime, Integer, IReadOnlyDictionary(Of String, Single), Single(), Integer, UgasRandom?, Single(), (Source As Dictionary(Of String, Single), Target As Dictionary(Of String, Single)))
 - uid: Jbltx.Ugas.Runtime.GameplayEffectsSystem.RestoreQueued*
   name: RestoreQueued
   href: api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.html#Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_
@@ -10751,6 +10830,32 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.IExecutionCalculation.Execute
   nameWithType: IExecutionCalculation.Execute
+- uid: Jbltx.Ugas.Runtime.IExecutionCalculation.SourceCaptureDefinitions
+  name: SourceCaptureDefinitions
+  href: api/Jbltx.Ugas.Runtime.IExecutionCalculation.html#Jbltx_Ugas_Runtime_IExecutionCalculation_SourceCaptureDefinitions
+  commentId: P:Jbltx.Ugas.Runtime.IExecutionCalculation.SourceCaptureDefinitions
+  fullName: Jbltx.Ugas.Runtime.IExecutionCalculation.SourceCaptureDefinitions
+  nameWithType: IExecutionCalculation.SourceCaptureDefinitions
+- uid: Jbltx.Ugas.Runtime.IExecutionCalculation.SourceCaptureDefinitions*
+  name: SourceCaptureDefinitions
+  href: api/Jbltx.Ugas.Runtime.IExecutionCalculation.html#Jbltx_Ugas_Runtime_IExecutionCalculation_SourceCaptureDefinitions_
+  commentId: Overload:Jbltx.Ugas.Runtime.IExecutionCalculation.SourceCaptureDefinitions
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.IExecutionCalculation.SourceCaptureDefinitions
+  nameWithType: IExecutionCalculation.SourceCaptureDefinitions
+- uid: Jbltx.Ugas.Runtime.IExecutionCalculation.TargetCaptureDefinitions
+  name: TargetCaptureDefinitions
+  href: api/Jbltx.Ugas.Runtime.IExecutionCalculation.html#Jbltx_Ugas_Runtime_IExecutionCalculation_TargetCaptureDefinitions
+  commentId: P:Jbltx.Ugas.Runtime.IExecutionCalculation.TargetCaptureDefinitions
+  fullName: Jbltx.Ugas.Runtime.IExecutionCalculation.TargetCaptureDefinitions
+  nameWithType: IExecutionCalculation.TargetCaptureDefinitions
+- uid: Jbltx.Ugas.Runtime.IExecutionCalculation.TargetCaptureDefinitions*
+  name: TargetCaptureDefinitions
+  href: api/Jbltx.Ugas.Runtime.IExecutionCalculation.html#Jbltx_Ugas_Runtime_IExecutionCalculation_TargetCaptureDefinitions_
+  commentId: Overload:Jbltx.Ugas.Runtime.IExecutionCalculation.TargetCaptureDefinitions
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.IExecutionCalculation.TargetCaptureDefinitions
+  nameWithType: IExecutionCalculation.TargetCaptureDefinitions
 - uid: Jbltx.Ugas.Runtime.IMagnitudeCalculation
   name: IMagnitudeCalculation
   href: api/Jbltx.Ugas.Runtime.IMagnitudeCalculation.html

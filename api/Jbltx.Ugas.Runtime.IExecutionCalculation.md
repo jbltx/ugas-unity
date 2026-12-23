@@ -11,6 +11,32 @@ invoked when an effect that names it executes.
 public interface IExecutionCalculation
 ```
 
+## Properties
+
+### <a id="Jbltx_Ugas_Runtime_IExecutionCalculation_SourceCaptureDefinitions"></a> SourceCaptureDefinitions
+
+§9.5 <code>SourceCaptureDefinitions</code>: the attributes this calculation captures from the source.
+
+```csharp
+IReadOnlyList<AttributeCapture> SourceCaptureDefinitions { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AttributeCapture](Jbltx.Ugas.Runtime.AttributeCapture.md)\>
+
+### <a id="Jbltx_Ugas_Runtime_IExecutionCalculation_TargetCaptureDefinitions"></a> TargetCaptureDefinitions
+
+§9.5 <code>TargetCaptureDefinitions</code>: the attributes this calculation captures from the target.
+
+```csharp
+IReadOnlyList<AttributeCapture> TargetCaptureDefinitions { get; }
+```
+
+#### Property Value
+
+ [IReadOnlyList](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1)<[AttributeCapture](Jbltx.Ugas.Runtime.AttributeCapture.md)\>
+
 ## Methods
 
 ### <a id="Jbltx_Ugas_Runtime_IExecutionCalculation_Execute_Jbltx_Ugas_Runtime_ExecutionContext_"></a> Execute\(ExecutionContext\)

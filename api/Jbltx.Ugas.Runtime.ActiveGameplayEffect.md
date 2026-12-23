@@ -241,6 +241,31 @@ public IUgasRuntime Source
 
  [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceApplicationCaptures"></a> SourceApplicationCaptures
+
+§9.5, §14.3.2 <code>CapturedAttributes</code>: the values of the Execution Calculation's <code>OnApplication</code> source
+captures, taken when the effect was applied (again on a merge), by attribute name. Null = none.
+
+```csharp
+public Dictionary<string, float> SourceApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TargetApplicationCaptures"></a> TargetApplicationCaptures
+
+As [SourceApplicationCaptures](Jbltx.Ugas.Runtime.ActiveGameplayEffect.md#Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceApplicationCaptures), for the target captures.
+
+```csharp
+public Dictionary<string, float> TargetApplicationCaptures
+```
+
+#### Field Value
+
+ [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
 ## Properties
 
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_GrantHandles"></a> GrantHandles
