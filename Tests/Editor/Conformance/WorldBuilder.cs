@@ -160,7 +160,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 foreach (var o in (List<object>)abilities)
                 {
                     var ability = world.New<GameplayAbilityDefinition>();
-                    SpecEntityMapper.PopulateAbility(ability, (YamlMapping)Yaml(o));
+                    var m = (YamlMapping)Yaml(o);
+                    // Read the short forms (an effects list) as their long forms, as the importer does.
+                    if (SpecEntityMapper.ReadShortForms(m, SpecEntityKind.GameplayAbility) is string badShort)
+                        throw new InvalidOperationException($"{s.Id}: world ability: {badShort}");
+                    SpecEntityMapper.PopulateAbility(ability, m);
                     world.Abilities[ability.AbilityName] = ability;
                 }
                 foreach (var ability in world.Abilities.Values)
