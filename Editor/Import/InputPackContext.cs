@@ -85,6 +85,8 @@ namespace Jbltx.Ugas.Editor
                 foreach (var d in docs)
                 {
                     if (!(d is YamlMapping m)) continue;
+                    // §1.3: the neighbouring documents are read in their long forms (a root `id` is the `name`).
+                    if (SpecEntityMapper.ReadShortForms(m) != null) continue;
                     if (IsModifier(m))
                     {
                         used = true;

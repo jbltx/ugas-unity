@@ -529,6 +529,8 @@ namespace Jbltx.Ugas.Runtime
                     throw new UgasDependencyException($"AttributeSet '{set.Name}' requires '{dep}', which is not registered.");
             }
             _sets[set.Name] = set;
+            // §9.4.2: a CustomCalculation modifier skipped while its Attribute was unregistered is now evaluated, once.
+            _effects.CaptureMissingCustomMagnitudes();
             // Pre-intern channels referenced by no effects yet; sized on demand during recompute.
             // A new or replaced set changes values without a Current Value moving from what it held, so
             // the controllers that read this one live recalculate whatever the comparison finds (§9.4.2).
@@ -4044,10 +4046,18 @@ namespace Jbltx.Ugas.Runtime
 
         // §14.3.2, §14.4.1: a record holds the kept value of each CustomCalculation modifier of its effect, as the
         // restoring runtime defines it (content-mismatch), each a finite number (malformed). A modifier on an Attribute
-        // `target` does not register is skipped (§9.1), so it has none; offline (`target` null) every one is required.
+        // `target` does not register is skipped (§9.1), so it has none; offline (`target` null) the Attributes the document lists
+        // stand for the registered ones.
         // An index that names no such modifier is ignored. Checked before anything changes.
         private static void ValidateCustomMagnitudes(GCSnapshot snapshot, UgasController target)
         {
+            // Offline, the snapshot's own Attributes stand for the registrations of the controller that captured it.
+            HashSet<string> offlineAttrs = null;
+            if (target == null)
+            {
+                offlineAttrs = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var a in snapshot.Attributes) if (a.Name != null) offlineAttrs.Add(a.Name);
+            }
             foreach (var r in snapshot.ActiveEffects)
             {
                 if (r.Effect == null) continue;
@@ -4060,7 +4070,7 @@ namespace Jbltx.Ugas.Runtime
                 for (int m = 0; m < mods.Count; m++)
                 {
                     if (mods[m].Magnitude.Type != MagnitudeType.CustomCalculation) continue;
-                    if (target != null && target.FindAttribute(mods[m].Attribute) == null) continue;
+                    if (target != null ? target.FindAttribute(mods[m].Attribute) == null : !offlineAttrs.Contains(mods[m].Attribute)) continue;
                     if (r.CustomMagnitudes == null || !r.CustomMagnitudes.ContainsKey(m))
                         throw new SnapshotRefusedException("content-mismatch",
                             $"Snapshot record of '{r.Effect.EffectName}' has no CustomMagnitudes value for modifier {m}, whose magnitude is a CustomCalculation (§14.3.2, §14.4.1).");
