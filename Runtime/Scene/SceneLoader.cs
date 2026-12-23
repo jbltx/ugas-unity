@@ -218,7 +218,9 @@ namespace Jbltx.Ugas.Scene
                     // marked dirty and rebuilt once, when a load-time query needs it, so a load never re-indexes the
                     // world per placement. This evaluates no region.
                     if (p.HasPosition) lazy.Register(gc);
-                    if (gc.SpatialProvider == null) { gc.SpatialProvider = lazy; lazyUsers.Add(gc); }
+                    // A host that binds the world's own provider in onCreated still gets the lazy index during the load.
+                    if (gc.SpatialProvider == null || ReferenceEquals(gc.SpatialProvider, world.Provider))
+                    { gc.SpatialProvider = lazy; lazyUsers.Add(gc); }
                     // §18.2 Team: the placement's team, when present, in place of the configuration's (§17.2).
                     // Startup state order (§18.2 rule 3): attribute overrides become Base Values inside the §4.3
                     // sequence, before the configuration's OwnedTags and startup effects; tags and effects follow.

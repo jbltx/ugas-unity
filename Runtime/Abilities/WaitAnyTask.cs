@@ -44,6 +44,8 @@ namespace Jbltx.Ugas.Abilities
             for (int i = 0; i < _children.Length && State == AbilityTaskState.Active; i++)
             {
                 var child = _children[i];
+                // A child with no completion event (a custom IAbilityTask) may complete between ticks.
+                if (child.State == AbilityTaskState.Completed) { Win(child); break; }
                 if (child.State != AbilityTaskState.Active) continue;
                 child.Tick(step);
                 if (child.State == AbilityTaskState.Completed) Win(child);

@@ -31,8 +31,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
             public int Draws;
             /// <summary>The Base's Seed; null when the request's seed is invalid (§13.4), so it is not predicted.</summary>
             public ulong? Seed = 42;
+            /// <summary>The request's seed as sent and its predictable flag: two different invalid seeds are different requests.</summary>
+            public string RawSeed = "42";
+            public bool Predictable = true;
 
             public bool Equals(NodePayload o) => o != null && Cost.Equals(o.Cost) && Draws == o.Draws && Seed == o.Seed
+                && string.Equals(RawSeed, o.RawSeed, StringComparison.Ordinal) && Predictable == o.Predictable
                 && BlockedBy.SequenceEqual(o.BlockedBy, StringComparer.Ordinal);
             public override bool Equals(object obj) => Equals(obj as NodePayload);
             public override int GetHashCode() => Cost.GetHashCode() ^ Draws ^ Seed.GetHashCode();
@@ -155,7 +159,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                         _client.Advance(Long(args, "milliseconds", 0), Long(args, "frames", 1),
                             args.TryGetValue("simulation_ms", out var s) && s != null ? Convert.ToInt64(s) : (long?)null);
                         break;
-                    case "update": _client.ApplyUpdate(Update(args)); break;
+                    case "update": if (!IgnoresUpdate(args)) _client.ApplyUpdate(Update(args)); break;
                     case "receipt": _client.Receipt(Long(args, "base", 0)); break;
                     case "cancel": _client.Cancel(Long(args, "base", 0)); break;
                     case "reconnect": _client.Reconnect(Long(args, "epoch", 0), Str(args, "owner", null)); break;
@@ -229,7 +233,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
         private static PredictionRequest<NodePayload> Request(Dictionary<string, object> args)
         {
             // A seed that is not unsigned decimal text, or is above 2^64-1, is a missing seed (§13.4): not predicted.
-            ulong? seed = ParseSeed(Str(args, "seed", "42"));
+            string rawSeed = Str(args, "seed", "42");
+            ulong? seed = ParseSeed(rawSeed);
+            bool predictable = Bool(args, "predictable", true);
             var nodes = new List<PredictionNode<NodePayload>>();
             if (args.TryGetValue("nodes", out var raw) && raw is List<object> list)
                 foreach (var o in list)
@@ -242,6 +248,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                         Payload = new NodePayload
                         {
                             Cost = Num(n, "cost", 0), Draws = (int)Long(n, "draws", 0), Seed = seed,
+                            RawSeed = rawSeed, Predictable = predictable,
                             BlockedBy = List(n, "blocked_by").Select(x => (string)x).ToList(),
                         },
                         Target = Str(n, "target", null),
@@ -250,9 +257,18 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance.Behavior
                 }
             return new PredictionRequest<NodePayload>
             {
-                Base = Long(args, "base", 0), Nodes = nodes, Predictable = seed.HasValue && Bool(args, "predictable", true),
+                Base = Long(args, "base", 0), Nodes = nodes, Predictable = seed.HasValue && predictable,
                 LocalFailure = Bool(args, "local_failure", false), LateNonPredictable = Bool(args, "late_nonpredictable", false),
             };
+        }
+
+        // The client's ignore check (§13.8.6), run before the state is parsed: an ignored update is never read.
+        private bool IgnoresUpdate(Dictionary<string, object> args)
+        {
+            long? epoch = args.TryGetValue("epoch", out var ep) && ep != null ? Convert.ToInt64(ep) : (long?)null;
+            string owner = Str(args, "owner", null);
+            return (epoch.HasValue && epoch.Value != _client.Epoch) || (owner != null && owner != _client.Owner)
+                || Long(args, "revision", 0) <= _client.Revision;
         }
 
         private PredictionUpdate<ModelState> Update(Dictionary<string, object> args)
