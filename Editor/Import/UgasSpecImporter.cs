@@ -23,7 +23,7 @@ namespace Jbltx.Ugas.Editor
     /// detected from its root <c>kind</c>, else its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 10, ext: "ugasentity")]
+    [ScriptedImporter(version: 11, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -133,6 +133,13 @@ namespace Jbltx.Ugas.Editor
                     SpecEntityMapper.ValidateEffectDocument(effectDoc) is string refused)
                 {
                     errors.Add($"UGAS import: document {i + 1} in '{fileName}': {refused}");
+                    continue;
+                }
+                if (documents[i] is YamlMapping abilityDoc &&
+                    SpecEntityMapper.Detect(abilityDoc) == SpecEntityKind.GameplayAbility &&
+                    SpecEntityMapper.ValidateAbilityDocument(abilityDoc) is string refusedAbility)
+                {
+                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {refusedAbility}");
                     continue;
                 }
                 SpecEntityMapper.ResetNumberErrors();

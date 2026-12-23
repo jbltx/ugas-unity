@@ -38,6 +38,21 @@ namespace Jbltx.Ugas.Editor
             ["InputModifier"] = SpecEntityKind.Unknown,
             ["GCSnapshot"] = SpecEntityKind.Unknown,
             ["WorldSave"] = SpecEntityKind.Unknown,
+            // draft.33 (§1.3): three types also take a short value, read like the long one.
+            ["Effect"] = SpecEntityKind.GameplayEffect,
+            ["Ability"] = SpecEntityKind.GameplayAbility,
+            ["Controller"] = SpecEntityKind.GameplayController,
+        };
+
+        /// <summary>
+        /// Keys only an effect carries at its root (draft.33: <c>durationPolicy</c> may be left out, so an effect is
+        /// also known by these). Checked after the controller and the ability, whose own keys decide first.
+        /// </summary>
+        private static readonly string[] EffectKeys =
+        {
+            "duration", "period", "modifiers", "executions", "executionPolicy", "maxInstances", "overflowPolicy",
+            "grantedTags", "effectTags", "applicationRequiredTags", "applicationBlockedTags", "removeEffectsWithTags",
+            "expirationEffects", "gameplayCues", "grantedAbilities",
         };
 
         /// <summary>
@@ -74,8 +89,11 @@ namespace Jbltx.Ugas.Editor
             if (root.Has("name") && root.Has("points")) return SpecEntityKind.Curve;
             if (root.Has("tags") && root.Get("tags") is YamlSequence) return SpecEntityKind.GameplayTagRegistry;
             if (root.Has("name") && (root.Has("cost") || root.Has("cooldown") || root.Has("tasks") ||
-                                     AbilityTagLists.Any(root.Has)))
+                                     root.Has("effects") || AbilityTagLists.Any(root.Has)) ||
+                IsSchema(root, "gameplay_ability.json"))
                 return SpecEntityKind.GameplayAbility;
+            if (root.Has("name") && EffectKeys.Any(root.Has) || IsSchema(root, "gameplay_effect.json"))
+                return SpecEntityKind.GameplayEffect;
             return SpecEntityKind.Unknown;
         }
 
@@ -146,6 +164,8 @@ namespace Jbltx.Ugas.Editor
                 period.Period = D(pm, "period");
                 period.ExecuteOnApplication = B(pm.Get("executeOnApplication"));
             }
+            else if (m.Get("period") is YamlScalar)
+                period.Period = D(m, "period"); // draft.33 (§9.3): a number period n is {period: n}.
 
             var mods = new List<ModifierDefinition>();
             if (m.Get("modifiers") is YamlSequence ms)
@@ -167,7 +187,7 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(
                 Str(m.Get("name")),
-                ParseDuration(Str(m.Get("durationPolicy"))),
+                ParseDuration(DurationPolicyOf(m)),
                 duration, period,
                 ParseExecution(Str(m.Get("executionPolicy"))),
                 I(m, "priority"),
@@ -228,7 +248,10 @@ namespace Jbltx.Ugas.Editor
         /// </summary>
         public static string ValidateEffectDocument(YamlMapping m)
         {
-            if (Str(m.Get("durationPolicy")) == "Instant" && m.Has("grantedAbilities"))
+            // draft.33 (§9.2): a period needs a duration or a written policy to infer from.
+            if (m.Has("period") && !m.Has("duration") && !m.Has("durationPolicy"))
+                return $"effect '{Str(m.Get("name"))}' has a period and neither a duration nor a durationPolicy; write a duration or durationPolicy: Infinite (§9.2).";
+            if (DurationPolicyOf(m) == "Instant" && m.Has("grantedAbilities"))
                 return $"effect '{Str(m.Get("name"))}' is Instant and has GrantedAbilities; an Instant effect cannot grant abilities (§9.8).";
             // draft.31: only the controller's lists take a string short form; an effect's grant is always a mapping.
             if (m.Get("grantedAbilities") is YamlSequence gs)
@@ -434,7 +457,7 @@ namespace Jbltx.Ugas.Editor
             tagSet.ActivationBlockedTags = StrList(m.Get("activationBlockedTags"));
             tagSet.ActivationOwnedTags = StrList(m.Get("activationOwnedTags"));
 
-            var tasks = Tasks(m.Get("tasks") as YamlSequence);
+            var tasks = Tasks(m.Get("tasks") as YamlSequence ?? EffectsAsTasks(m.Get("effects") as YamlSequence));
 
             string display = null, desc = null;
             if (m.Get("metadata") is YamlMapping meta)
@@ -445,6 +468,52 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(Str(m.Get("name")), tagSet, tasks, Str(m.Get("cost")), Str(m.Get("cooldown")), display, desc);
             so.SetMaxRange(F(m, "maxRange"));
+        }
+
+        /// <summary>
+        /// Returns why an ability document is invalid before it is mapped, or null. draft.33 (§8.7): <c>effects</c> is
+        /// the short form of <c>tasks</c>, so a document does not write both; it lists at least one entry, each an
+        /// effect name or <c>{effect, target?}</c> with <c>target</c> <c>Self</c> or <c>Target</c>.
+        /// </summary>
+        public static string ValidateAbilityDocument(YamlMapping m)
+        {
+            if (!m.Has("effects")) return null;
+            var name = Str(m.Get("name"));
+            if (m.Has("tasks"))
+                return $"ability '{name}' writes both effects and tasks; effects is the short form of tasks (§8.7).";
+            if (!(m.Get("effects") is YamlSequence seq) || seq.Items.Count == 0)
+                return $"ability '{name}' has an effects that is not a list of at least one entry (§8.7).";
+            foreach (var item in seq.Items)
+            {
+                if (item is YamlScalar && !string.IsNullOrEmpty(Str(item))) continue;
+                if (item is YamlMapping em && !string.IsNullOrEmpty(Str(em.Get("effect"))) &&
+                    em.Keys.All(k => k == "effect" || k == "target") &&
+                    (!em.Has("target") || Str(em.Get("target")) == "Self" || Str(em.Get("target")) == "Target"))
+                    continue;
+                return $"ability '{name}' has an effects entry that is neither an effect name nor {{effect, target?}} with target Self or Target (§8.7).";
+            }
+            return null;
+        }
+
+        // draft.33 (§8.7, §10.8): an effects list is one ApplyEffectToOwner (Self, the default) or ApplyEffectToTarget
+        // (Target) task per entry, in listed order, each with only its effectClass.
+        private static YamlSequence EffectsAsTasks(YamlSequence effects)
+        {
+            if (effects == null) return null;
+            var tasks = new YamlSequence();
+            foreach (var item in effects.Items)
+            {
+                var entry = item as YamlMapping;
+                var effect = entry != null ? entry.Get("effect") : item;
+                var task = new YamlMapping();
+                task.Add("type", new YamlScalar(
+                    entry != null && Str(entry.Get("target")) == "Target" ? "ApplyEffectToTarget" : "ApplyEffectToOwner", false));
+                var param = new YamlMapping();
+                param.Add("effectClass", effect);
+                task.Add("params", param);
+                tasks.Items.Add(task);
+            }
+            return tasks;
         }
 
         // ---- Gameplay tag registry ----
@@ -891,6 +960,10 @@ namespace Jbltx.Ugas.Editor
             "OwnerOnly" => AttributeReplication.OwnerOnly,
             _ => AttributeReplication.All
         };
+
+        // draft.33 (§9.2): an effect without durationPolicy is HasDuration when it has a duration, else Instant.
+        private static string DurationPolicyOf(YamlMapping m) =>
+            m.Has("durationPolicy") ? Str(m.Get("durationPolicy")) : m.Has("duration") ? "HasDuration" : "Instant";
 
         private static DurationPolicy ParseDuration(string s) => s switch
         {

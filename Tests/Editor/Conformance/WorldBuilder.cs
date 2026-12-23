@@ -307,7 +307,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         private static void AddInlineEffect(World world, Dictionary<string, object> e)
         {
             string name = (string)e["name"];
-            var policy = (string)e["durationPolicy"] switch
+            // draft.33 (§9.2): durationPolicy may be left out: HasDuration with a duration, else Instant.
+            var policy = (e.TryGetValue("durationPolicy", out var dp) ? (string)dp
+                    : e.ContainsKey("duration") ? "HasDuration" : "Instant") switch
             {
                 "Instant" => DurationPolicy.Instant,
                 "Infinite" => DurationPolicy.Infinite,
@@ -317,9 +319,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             var period = default(PeriodDefinition);
             if (e.TryGetValue("period", out var p))
             {
-                var pm = (Dictionary<string, object>)p;
-                period.Period = Scenario.Num(pm["period"]);
-                period.ExecuteOnApplication = pm.TryGetValue("executeOnApplication", out var eoa) && (bool)eoa;
+                // draft.33 (§9.3): a number period n is {period: n}.
+                if (p is Dictionary<string, object> pm)
+                {
+                    period.Period = Scenario.Num(pm["period"]);
+                    period.ExecuteOnApplication = pm.TryGetValue("executeOnApplication", out var eoa) && (bool)eoa;
+                }
+                else
+                    period.Period = Scenario.Num(p);
             }
             var exec = e.TryGetValue("executionPolicy", out var x) ? (string)x switch
             {

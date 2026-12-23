@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Pinned to UGAS spec 1.0.0-draft.33 (additive). The importer reads its new short forms like their long forms:
+  an ability's `effects` list (each entry an effect name or `{effect, target}`, `target` `Self` or `Target`) is its
+  `ApplyEffectToOwner` / `ApplyEffectToTarget` tasks, and a document with both `effects` and `tasks` is refused;
+  an effect's `durationPolicy` may be left out (`HasDuration` with a `duration`, else `Instant`; a `period` with
+  neither is refused); `period: n` is `period: {period: n}`; and `kind` takes the short values `Effect`,
+  `Ability` and `Controller`. `UgasSpecImporter` is version 11, so imported assets are rebuilt.
+
 ### Changed (breaking)
 
 - Pinned to UGAS spec 1.0.0-draft.32, whose document format is lowerCamelCase. The importer reads only the new
