@@ -304,9 +304,21 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 context.AddToTarget(_attribute, (float)(_scale * context.Rng.NextInt(_min, _max)));
         }
 
+        // draft.35 (§6.5): SetName.AttributeName names the attribute AttributeName.
+        private static string BareAttribute(string written) =>
+            SpecEntityMapper.SplitQualified(written, out _, out var attr) ? attr : written;
+
         private static void AddInlineEffect(World world, Dictionary<string, object> e)
         {
             string name = (string)e["name"];
+            // draft.35 (§9.2): a duration group {policy, seconds} (an object without type) is durationPolicy with duration.
+            if (e.TryGetValue("duration", out var dg) && dg is Dictionary<string, object> group && !group.ContainsKey("type"))
+            {
+                e = new Dictionary<string, object>(e);
+                e.Remove("duration");
+                if (group.TryGetValue("policy", out var gp)) e["durationPolicy"] = gp;
+                if (group.TryGetValue("seconds", out var gs)) e["duration"] = gs;
+            }
             // draft.33 (§9.2): durationPolicy may be left out: HasDuration with a duration, else Instant.
             var policy = (e.TryGetValue("durationPolicy", out var dp) ? (string)dp
                     : e.ContainsKey("duration") ? "HasDuration" : "Instant") switch
@@ -322,7 +334,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 // draft.33 (§9.3): a number period n is {period: n}.
                 if (p is Dictionary<string, object> pm)
                 {
-                    period.Period = Scenario.Num(pm["period"]);
+                    // draft.35 (§9.3): seconds is another spelling of period.
+                    period.Period = Scenario.Num(pm.TryGetValue("period", out var pp) ? pp : pm["seconds"]);
                     period.ExecuteOnApplication = pm.TryGetValue("executeOnApplication", out var eoa) && (bool)eoa;
                 }
                 else
@@ -344,7 +357,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     var m = (Dictionary<string, object>)o;
                     mods.Add(new ModifierDefinition
                     {
-                        Attribute = (string)m["attribute"],
+                        Attribute = BareAttribute((string)m["attribute"]),
                         Operation = ParseOp((string)m["operation"]),
                         Magnitude = InlineMagnitude(world, name, m["magnitude"]),
                         Channel = m.TryGetValue("channel", out var ch) ? (string)ch : null,
@@ -414,7 +427,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             return new MagnitudeDefinition
             {
                 Type = MagnitudeType.AttributeBased,
-                BackingAttribute = (string)m["backingAttribute"],
+                BackingAttribute = BareAttribute((string)m["backingAttribute"]),
                 Source = m.TryGetValue("source", out var src) && (string)src == "Target" ? MagnitudeSource.Target : MagnitudeSource.Source,
                 Coefficient = F("coefficient", 1f),
                 PreMultiplyAdditive = F("preMultiplyAdditive", 0f),
@@ -480,7 +493,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     }
                 if (p.TryGetValue("attributeOverrides", out var ov))
                     foreach (var kv in (Dictionary<string, object>)ov)
-                        placement.AttributeOverrides.Add(new AttributeOverride { Attribute = kv.Key, BaseValue = (float)Scenario.Num(kv.Value) });
+                        placement.AttributeOverrides.Add(new AttributeOverride { Attribute = BareAttribute(kv.Key), BaseValue = (float)Scenario.Num(kv.Value) });
                 placements.Add(placement);
                 world.SceneIds.Add(placement.InstanceId);
             }
