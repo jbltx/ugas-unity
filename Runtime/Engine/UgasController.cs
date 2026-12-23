@@ -1240,7 +1240,7 @@ namespace Jbltx.Ugas.Runtime
             public double Duration, ExpiresAt, ExpiresAtError;
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
-            public float[] Captured, CapturedValues;
+            public float[] Captured, CapturedValues, CustomMagnitudes;
             public bool PendingCapture, PendingApplicationCaptures, NoInstigator;
             public string SourceAbility;
             // Replaced, never changed in place, so the references are kept as they are.
@@ -1251,6 +1251,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt, ExpiresAtError = a.ExpiresAtError,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(), CapturedValues = (float[])a.CapturedValues?.Clone(),
+                CustomMagnitudes = (float[])a.CustomMagnitudes?.Clone(),
                 PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues, NoInstigator = a.NoInstigator,
                 SourceAbility = a.SourceAbility, PendingApplicationCaptures = a.PendingApplicationCaptures,
                 SourceApplicationCaptures = a.SourceApplicationCaptures, TargetApplicationCaptures = a.TargetApplicationCaptures,
@@ -1266,6 +1267,7 @@ namespace Jbltx.Ugas.Runtime
                 a.SetByCaller = SetByCaller;
                 a.Captured = (float[])Captured?.Clone();
                 a.CapturedValues = (float[])CapturedValues?.Clone();
+                a.CustomMagnitudes = (float[])CustomMagnitudes?.Clone();
                 a.PendingCapture = PendingCapture;
                 a.PendingApplicationCaptures = PendingApplicationCaptures;
                 a.SourceApplicationCaptures = SourceApplicationCaptures;

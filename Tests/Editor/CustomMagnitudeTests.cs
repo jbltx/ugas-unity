@@ -120,6 +120,55 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(104f), "a RunInMerge re-application evaluates it again");
         }
 
+        // Merges into the effect, then refuses the Cooldown, so the commit rolls back.
+        private sealed class MergeThenRefuseCooldown : IExecutionCalculation
+        {
+            public GameplayEffectDefinition Effect;
+            public void Execute(ExecutionContext context)
+            {
+                var gc = (UgasController)context.Target;
+                gc.ApplyEffect(Effect);
+                gc.GrantTag("State.NoCooldown");
+            }
+        }
+
+        // Review PR 166, P1: a commit that merges into an existing record and then fails restores the record's
+        // kept CustomCalculation values with the rest of it.
+        [Test]
+        public void Merge_InARejectedCommit_RestoresTheKeptValue()
+        {
+            var mmc = new SettableMMC { Value = 1f };
+            var gc = Controller(mmc);
+            var e = Effect("GE_Merge", DurationPolicy.Infinite, 0f, default, ExecutionPolicy.RunInMerge);
+            gc.ApplyEffect(e);
+            Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(101f));
+
+            var cost = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(cost);
+            cost.Populate("Spell.Cost", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, null, null, null);
+            cost.SetExecutionClass("Gate");
+            gc.RegisterExecution("Gate", new MergeThenRefuseCooldown { Effect = e });
+            var cooldown = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(cooldown);
+            cooldown.Populate("Spell.Cooldown", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
+                null, new List<string> { "Cooldown.Spell" }, null, null);
+            cooldown.SetApplicationBlockedTags(new List<string> { "State.NoCooldown" });
+            var spell = ScriptableObject.CreateInstance<GameplayAbilityDefinition>();
+            _spawned.Add(spell);
+            spell.Populate("Spell", new AbilityTagSet(), null, null, null);
+            spell.BindEffects(cost, cooldown);
+            gc.GrantAbility(spell);
+
+            mmc.Value = 4f;
+            gc.BeginActivation("A", "Spell");
+            Assert.That(gc.ResolveActivation("A", true), Is.EqualTo(ActivationOutcome.Rejected));
+            Assert.That(mmc.Runs, Is.EqualTo(2), "the merge ran in the commit");
+            Assert.That(gc.OwnedTags.HasTag("State.NoCooldown"), Is.False, "the commit rolled back");
+            gc.RecalculateAttributes();
+            Assert.That(gc.GetCurrentValue("Health"), Is.EqualTo(101f), "the rolled-back merge keeps the earlier value");
+        }
+
         [Test]
         public void Capture_WritesTheKeptValue_AndRestoreNeverRunsTheCalculator()
         {
