@@ -69,27 +69,12 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         };
 
         /// <summary>
-        /// Invalid documents that use only a tolerated spelling (a root <c>id</c>, <c>op</c>, a lower-case operation,
-        /// <c>default</c>/<c>base</c>/<c>initial</c>, the attributes mapping, <c>set</c>/<c>initial</c>, a tag
-        /// <c>name</c>, <c>duration: {policy, seconds}</c>, <c>period: {seconds}</c>). The schema refuses them, but the
-        /// spec lets a tool accept and rewrite them, and this importer does: each must import.
-        /// Temporary stand-in: replace <see cref="IsToleratedSpelling"/> with a read of the marker the spec will put on
-        /// these fixtures in <c>conformance/invalid/expected.json</c>.
+        /// Whether invalid/expected.json marks the document <c>"tolerated": true</c>: it uses only a tolerated
+        /// spelling, which the schema refuses but the spec lets a tool accept and rewrite. This importer does, so it
+        /// must import.
         /// </summary>
-        internal static readonly HashSet<string> ToleratedSpellings = new HashSet<string>
-        {
-            "attribute_set_attributes_mapping.yaml",
-            "attribute_set_value_spellings.yaml",
-            "controller_set_initial.yaml",
-            "effect_duration_group.yaml",
-            "effect_id.yaml",
-            "effect_modifier_lower_case_operation.yaml",
-            "effect_modifier_op.yaml",
-            "effect_period_seconds.yaml",
-            "tag_registry_name_entries.yaml",
-        };
-
-        private static bool IsToleratedSpelling(string file) => ToleratedSpellings.Contains(file);
+        private static bool IsToleratedSpelling(string file) =>
+            ExpectedEntry(file) is Dictionary<string, object> m && m.TryGetValue("tolerated", out var t) && t is bool b && b;
 
         /// <summary>Valid documents the importer refuses today → why.</summary>
         internal static readonly Dictionary<string, string> ValidGaps = new Dictionary<string, string>
@@ -238,11 +223,23 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         // The schema keyword and path the spec expects an invalid document to fail on (invalid/expected.json).
         private static string Expected(string file)
         {
-            var path = Path.Combine(Dir("invalid"), "expected.json");
-            if (!File.Exists(path)) return "no expectation";
-            var all = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(path));
-            return all.TryGetValue(file, out var e) && e is Dictionary<string, object> m
+            return ExpectedEntry(file) is Dictionary<string, object> m
                 ? $"{m["keyword"]} at '{m["path"]}'" : "no expectation";
+        }
+
+        private static Dictionary<string, object> expectedAll;
+
+        // This file's entry in invalid/expected.json, or null.
+        private static Dictionary<string, object> ExpectedEntry(string file)
+        {
+            if (expectedAll == null)
+            {
+                var path = Path.Combine(Dir("invalid"), "expected.json");
+                expectedAll = File.Exists(path)
+                    ? (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(path))
+                    : new Dictionary<string, object>();
+            }
+            return expectedAll.TryGetValue(file, out var e) ? e as Dictionary<string, object> : null;
         }
     }
 }

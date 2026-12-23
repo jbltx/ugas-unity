@@ -57,6 +57,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 Assert.Ignore($"forms {string.Join(", ", forms)} of a {type}: {why}");
             // The README: a normalizer is given the case's type and does not guess it from the keys.
             SpecEntityKind kind = KindOfType.TryGetValue(type, out var k) ? k : SpecEntityKind.Unknown;
+            // A refused case writes the format's key beside a tolerated spelling of it: the normalizer must refuse it.
+            if (c.TryGetValue("refused", out var refused) && refused is bool r && r)
+            {
+                Normalize(c["input"], kind, out var why2);
+                Assert.That(why2, Is.Not.Null, $"{id}: input must be refused, but it was rewritten.");
+                return;
+            }
             var expected = c["expected"];
 
             string diff = Diff(Normalize(c["input"], kind, out var err), expected, "");
