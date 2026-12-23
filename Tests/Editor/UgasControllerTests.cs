@@ -65,8 +65,8 @@ namespace Jbltx.Ugas.Tests.Editor
             gc.RegisterAttributeSet(new RuntimeAttributeSet(RpgSet()));
             gc.FindAttribute("Strength").BaseValue = 50f;
 
-            gc.ApplyEffect(Effect("rpg_effect_mainstat_strength.yaml.txt"));  // x(1 + 0.01*50) MainStat
-            gc.ApplyEffect(Effect("rpg_effect_weapon_firesword.yaml.txt"));   // x(1 + 0.20) DamageBonuses
+            gc.ApplyEffect(Effect("rpg_effect_mainstat_strength.yaml.txt"));  // x(0.01*50 + 1) MainStat
+            gc.ApplyEffect(Effect("rpg_effect_weapon_firesword.yaml.txt"));   // x1.20 DamageBonuses
             gc.RecalculateAttributes();
 
             Assert.That(gc.GetCurrentValue("WeaponDamage"), Is.EqualTo(18f).Within(1e-4f));

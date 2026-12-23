@@ -12,7 +12,11 @@ namespace Jbltx.Ugas.Kernel
     /// <remarks>
     /// Pipeline (identical to the value that yields the spec's worked example WeaponDamage = 18.0):
     /// <code>
-    /// V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ Multiply_in_channel ) + Σ AddPost , min, max )
+    /// V = clamp( ( base + Σ Add ) × Π_channels( 1 + Σ (f − 1) ) + Σ AddPost , min, max )
+    /// </code>
+    /// Each <c>Multiply</c> magnitude f is a factor (1.25 = +25%, 1 = no change, 0 = zero); a channel of one
+    /// modifier, and a modifier with no channel, contributes f.
+    /// <code>
     /// </code>
     /// with an Override (highest Priority, then highest Sequence) replacing the result before
     /// clamping. The method is Burst-compatible: it takes <see cref="ReadOnlySpan{T}"/> inputs and a
@@ -27,7 +31,7 @@ namespace Jbltx.Ugas.Kernel
         /// <param name="baseValue">The attribute's permanent base value.</param>
         /// <param name="modifiers">Resolved modifiers targeting this attribute (already filtered).</param>
         /// <param name="channelScratch">
-        /// Scratch buffer for per-channel multiply sums. Its length defines how many distinct named
+        /// Scratch buffer for per-channel multiply factors. Its length defines how many distinct named
         /// channels are addressable; a modifier's <see cref="ModifierSample.ChannelId"/> indexes into
         /// it. Pass <c>default</c> (empty) if no named channels are used. The buffer is fully
         /// overwritten; callers may reuse one buffer across attributes.
@@ -46,9 +50,10 @@ namespace Jbltx.Ugas.Kernel
             float flatAdd = 0f;
             float flatAddPost = 0f;
 
-            // Reset channel sums; track which channels were actually touched so untouched buffer
-            // slots don't contribute a spurious ×1 factor (they would be harmless, but we skip them).
-            for (int i = 0; i < channelScratch.Length; i++) channelScratch[i] = 0f;
+            // Each slot holds its channel's factor, NaN while no modifier is in the channel. The first modifier
+            // sets the factor to its magnitude, so a channel of one modifier is that modifier's factor exactly
+            // (§5.3); each further one adds its bonus (magnitude − 1), which gives 1 + Σ(f − 1).
+            for (int i = 0; i < channelScratch.Length; i++) channelScratch[i] = float.NaN;
 
             // Product of implicit singleton multiply factors (unchanneled multiplies).
             float standaloneProduct = 1f;
@@ -75,12 +80,13 @@ namespace Jbltx.Ugas.Kernel
                     case ModifierOp.Multiply:
                         if (m.ChannelId < 0 || m.ChannelId >= channelScratch.Length)
                         {
-                            // Implicit singleton channel: contributes (1 + bonus) on its own.
-                            standaloneProduct *= 1f + m.Magnitude;
+                            // Implicit singleton channel: its factor is its magnitude (§5.3).
+                            standaloneProduct *= m.Magnitude;
                         }
                         else
                         {
-                            channelScratch[m.ChannelId] += m.Magnitude;
+                            float factor = channelScratch[m.ChannelId];
+                            channelScratch[m.ChannelId] = float.IsNaN(factor) ? m.Magnitude : factor + (m.Magnitude - 1f);
                             anyChannelUsed = true;
                         }
                         break;
@@ -105,8 +111,8 @@ namespace Jbltx.Ugas.Kernel
             {
                 for (int c = 0; c < channelScratch.Length; c++)
                 {
-                    float sum = channelScratch[c];
-                    if (sum != 0f) value *= 1f + sum;
+                    float factor = channelScratch[c];
+                    if (!float.IsNaN(factor)) value *= factor;
                 }
             }
 

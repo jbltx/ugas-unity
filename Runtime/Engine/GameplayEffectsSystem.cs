@@ -1754,9 +1754,25 @@ namespace Jbltx.Ugas.Runtime
         {
             RestoreApplicationCaptures(a, applicationCaptures.Source, applicationCaptures.Target);
             if (captured == null) { a.PendingCapture = true; if (!_uncapturedRestores.Contains(a.Serial)) _uncapturedRestores.Add(a.Serial); return; }
-            int count = a.Definition.Modifiers.Count;
+            var mods = a.Definition.Modifiers;
+            int count = mods.Count;
             for (int i = 0; i < count && i < captured.Length; i++)
-                if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
+            {
+                if (float.IsNaN(captured[i])) continue;
+                float magnitude = captured[i];
+                // A Multiply magnitude is a factor since spec 1.0.0-draft.34 (§5.3, §9.4.1): a save written before kept
+                // the old bonus (one less). When the value the capture read is kept, the magnitude is taken again from it
+                // with the effect as it is now, so converted data (postMultiplyAdditive + 1) restores the same factor.
+                if (mods[i].Operation == Jbltx.Ugas.Kernel.ModifierOp.Multiply
+                    && capturedValues != null && i < capturedValues.Length && !float.IsNaN(capturedValues[i])
+                    && mods[i].Magnitude.Type == MagnitudeType.AttributeBased && mods[i].Magnitude.Snapshot)
+                {
+                    var mag = mods[i].Magnitude;
+                    float coeff = mag.Coefficient == 0f ? 1f : mag.Coefficient;
+                    magnitude = (capturedValues[i] + mag.PreMultiplyAdditive) * coeff + mag.PostMultiplyAdditive;
+                }
+                a.Capture(i, count, magnitude);
+            }
             // §14.3.2: the values the captures read come back as saved, so the next save writes them again.
             if (capturedValues != null)
                 for (int i = 0; i < count && i < capturedValues.Length; i++)
@@ -2187,8 +2203,8 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < mods.Count; i++)
             {
                 var mod = mods[i];
-                // §5.2/§5.3: an *Instant* Multiply scales the Base Value by (1 + magnitude), the same signed-bonus
-                // convention as the Current-Value pipeline. A DURATIONAL effect's Multiply is a Current-Value modifier
+                // §5.2/§5.3: an *Instant* Multiply multiplies the Base Value by its magnitude, a factor as in
+                // the Current-Value pipeline. A DURATIONAL effect's Multiply is a Current-Value modifier
                 // (aggregated in RecalculateAttributes): it is NOT written to the base, including on the periodic
                 // ticks of a periodic durational effect, or it would count twice and compound each tick.
                 if (mod.Operation == ModifierOp.Multiply && effect.DurationPolicy != DurationPolicy.Instant) continue;

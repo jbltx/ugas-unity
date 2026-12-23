@@ -71,6 +71,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 {
                     Type = MagnitudeType.AttributeBased, BackingAttribute = backing, Source = source,
                     Coefficient = 1f, Snapshot = snapshot,
+                    PostMultiplyAdditive = op == ModifierOp.Multiply ? 1f : 0f, // a Multiply magnitude is a factor (§9.4.1)
                 },
             };
 

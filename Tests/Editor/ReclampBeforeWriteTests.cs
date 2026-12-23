@@ -81,7 +81,7 @@ namespace Jbltx.Ugas.Tests.Editor
         public void InstantMultiply_ReclampsTheStoredBaseFirst()
         {
             var gc = OverCapAfterBuff();
-            gc.ApplyEffect(Effect("Halve", DurationPolicy.Instant, 0f, "Health", ModifierOp.Multiply, -0.5f));
+            gc.ApplyEffect(Effect("Halve", DurationPolicy.Instant, 0f, "Health", ModifierOp.Multiply, 0.5f));
             Assert.That(gc.GetBaseValue("Health"), Is.EqualTo(50f).Within(1e-4f), "150 -> 100 -> x0.5 = 50, not 75");
         }
     }

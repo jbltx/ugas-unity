@@ -548,7 +548,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 new PeriodDefinition { Period = 1f, ExecuteOnApplication = true }, ExecutionPolicy.RunInParallel, 0,
                 new List<ModifierDefinition>
                 {
-                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(1f) },
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Multiply, Magnitude = MagnitudeDefinition.Scalable(2f) },
                 }, null, null, new List<string> { "GameplayCue.Mul" });
             float seen = float.NaN;
             gc.OnGameplayCue += ev => { if (ev.Type == CueNotifyType.Add) seen = gc.GetCurrentValue("Health"); };

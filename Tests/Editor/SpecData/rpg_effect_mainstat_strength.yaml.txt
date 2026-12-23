@@ -12,4 +12,5 @@ modifiers:
       backingAttribute: Strength
       source: Source
       coefficient: 0.01
+      postMultiplyAdditive: 1.0
     channel: MainStat

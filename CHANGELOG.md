@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- Pinned to UGAS spec 1.0.0-draft.34. A `Multiply` magnitude is now a factor: `1.5` multiplies by 1.5, `0.75` takes
+  25% off, `1` changes nothing and `0` writes 0. Before, it was the change (`0.5` was +50%, `0` changed nothing).
+  Modifiers that share a `channel` add their bonuses, `1 + Σ(f − 1)`; a channel that holds one modifier, and a modifier
+  with no channel, is `f` exactly; channel factors multiply. The Current-Value aggregator (also the DOTS one), the
+  Instant write, Execution Calculation `Multiply` results and the ability cost check all multiply by `f`.
+  `UgasSpecImporter` is version 12, so imported assets are rebuilt. Data written for an earlier draft still imports
+  but gives other results until it is converted. To migrate:
+  - Run `npx -p @ugas/spec@next ugas-migrate multiply --from v1.0.0-draft.33 --check <data folders>` and read the
+    list, then run it again without `--check`. It adds 1 to every `Multiply` magnitude (`postMultiplyAdditive + 1` on
+    an `AttributeBased` one). Convert by hand the files it leaves for a person (curves, `SetByCaller`,
+    `CustomCalculation`, YAML anchors), then prove the result with `--verify <tree before> <data folders>`.
+  - Add 1 in code: a `ModifierDefinition` or DOTS `ModifierSample` built with a `Multiply` magnitude, an
+    `IExecutionCalculation` that returns a `Multiply` result (`MultiplyTarget`), a custom calculation that feeds a
+    `Multiply`, and a `SetByCaller` value passed for a `Multiply`.
+  - Saves: the save format and its version do not change. A `Snapshot` `AttributeBased` `Multiply` restored from a
+    `GCSnapshot` that kept the value its capture read (`CapturedValues`) takes its factor again from that value with
+    the converted effect, so it restores the same result. A title that loads an older save must add 1 itself to each
+    `setByCallerMagnitudes` (`GCSnapshot` `SetByCaller`) entry that feeds a `Multiply`, and to each
+    `CapturedMagnitudes` entry of a `Multiply` that has no `CapturedValues` entry (a live magnitude frozen when its
+    source was destroyed, or a save written before `CapturedValues` was kept).
+
 ### Added
 
 - Pinned to UGAS spec 1.0.0-draft.33 (additive). The importer reads its new short forms like their long forms:

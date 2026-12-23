@@ -23,8 +23,8 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var mods = new[]
             {
-                new ModifierSample(ModifierOp.Multiply, 0.50f, 0), // MainStat: 0.01*50
-                new ModifierSample(ModifierOp.Multiply, 0.20f, 1), // DamageBonuses: +20%
+                new ModifierSample(ModifierOp.Multiply, 1.50f, 0), // MainStat: 0.01*50 + 1
+                new ModifierSample(ModifierOp.Multiply, 1.20f, 1), // DamageBonuses: +20%
             };
             Assert.That(Agg(10f, mods, 2), Is.EqualTo(18f).Within(1e-4f));
         }
@@ -34,8 +34,8 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var mods = new[]
             {
-                new ModifierSample(ModifierOp.Multiply, 0.20f, 0),
-                new ModifierSample(ModifierOp.Multiply, 0.20f, 0),
+                new ModifierSample(ModifierOp.Multiply, 1.20f, 0),
+                new ModifierSample(ModifierOp.Multiply, 1.20f, 0),
             };
             Assert.That(Agg(100f, mods, 1), Is.EqualTo(140f).Within(1e-4f));
         }
@@ -45,8 +45,8 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var mods = new[]
             {
-                new ModifierSample(ModifierOp.Multiply, 0.40f, 0),
-                new ModifierSample(ModifierOp.Multiply, 0.30f, 1),
+                new ModifierSample(ModifierOp.Multiply, 1.40f, 0),
+                new ModifierSample(ModifierOp.Multiply, 1.30f, 1),
             };
             Assert.That(Agg(100f, mods, 2), Is.EqualTo(182f).Within(1e-4f));
         }
@@ -56,8 +56,8 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var mods = new[]
             {
-                new ModifierSample(ModifierOp.Multiply, 0.20f, ModifierSample.NoChannel),
-                new ModifierSample(ModifierOp.Multiply, 0.20f, ModifierSample.NoChannel),
+                new ModifierSample(ModifierOp.Multiply, 1.20f, ModifierSample.NoChannel),
+                new ModifierSample(ModifierOp.Multiply, 1.20f, ModifierSample.NoChannel),
             };
             Assert.That(Agg(100f, mods, 0), Is.EqualTo(144f).Within(1e-4f));
         }
@@ -68,10 +68,66 @@ namespace Jbltx.Ugas.Tests.Editor
             var mods = new[]
             {
                 new ModifierSample(ModifierOp.Add, 5f),
-                new ModifierSample(ModifierOp.Multiply, 1.0f, 0),
+                new ModifierSample(ModifierOp.Multiply, 2.0f, 0),
                 new ModifierSample(ModifierOp.AddPost, 3f),
             };
             Assert.That(Agg(10f, mods, 1), Is.EqualTo(33f).Within(1e-4f));
+        }
+
+        // §5.3 (draft.34): a channel's factor is 1 + Σ(f − 1); a channel of one modifier is f exactly. With f = 1e-8,
+        // 1 + (f − 1) rounds to 0 in single precision, so only the exact rule gives 1e-6.
+        [Test]
+        public void SingleModifierChannel_IsItsFactorExactly()
+        {
+            var mods = new[] { new ModifierSample(ModifierOp.Multiply, 1e-8f, 0) };
+            Assert.That(Agg(100f, mods, 1), Is.EqualTo(100f * 1e-8f));
+        }
+
+        // §5.3: modifiers in one channel add their bonuses (f − 1); channels multiply; no channel is f.
+        [Test]
+        public void ChannelRule_BonusesAddWithinAndFactorsMultiplyAcross()
+        {
+            var mods = new[]
+            {
+                new ModifierSample(ModifierOp.Multiply, 1.10f, 0),
+                new ModifierSample(ModifierOp.Multiply, 1.15f, 0),
+                new ModifierSample(ModifierOp.Multiply, 1.50f, 1),
+                new ModifierSample(ModifierOp.Multiply, 2.00f, ModifierSample.NoChannel),
+                new ModifierSample(ModifierOp.Add, 20f),
+                new ModifierSample(ModifierOp.Add, 10f),
+            };
+            Assert.That(Agg(100f, mods, 2), Is.EqualTo(487.5f).Within(1e-3f)); // the §5.3 worked example
+        }
+
+        // §5.3: factors below 1 in one channel add their penalties: 0.75 and 0.5 give 1 − 0.25 − 0.5 = 0.25.
+        [Test]
+        public void ChannelRule_PenaltiesAdd()
+        {
+            var mods = new[]
+            {
+                new ModifierSample(ModifierOp.Multiply, 0.75f, 0),
+                new ModifierSample(ModifierOp.Multiply, 0.5f, 0),
+            };
+            Assert.That(Agg(100f, mods, 1), Is.EqualTo(25f).Within(1e-4f));
+        }
+
+        // A Multiply of 1 changes nothing and one of 0 zeroes the value, in a channel or not.
+        [TestCase(1f, ModifierSample.NoChannel, 100f)]
+        [TestCase(1f, 0, 100f)]
+        [TestCase(0f, ModifierSample.NoChannel, 0f)]
+        [TestCase(0f, 0, 0f)]
+        public void FactorOneIsIdentity_FactorZeroZeroes(float factor, int channel, float expected)
+        {
+            var mods = new[] { new ModifierSample(ModifierOp.Multiply, factor, channel) };
+            Assert.That(Agg(100f, mods, 1), Is.EqualTo(expected));
+        }
+
+        // An unused scratch slot contributes nothing.
+        [Test]
+        public void UnusedChannelSlot_ContributesNothing()
+        {
+            var mods = new[] { new ModifierSample(ModifierOp.Multiply, 1.5f, 1) };
+            Assert.That(Agg(100f, mods, 3), Is.EqualTo(150f).Within(1e-4f));
         }
 
         [Test]
