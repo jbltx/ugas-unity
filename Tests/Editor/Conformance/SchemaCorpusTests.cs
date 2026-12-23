@@ -68,6 +68,29 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["tag_registry_string_bad_pattern.yaml"] = "pattern at tags/0 is not checked",
         };
 
+        /// <summary>
+        /// Invalid documents that use only a tolerated spelling (a root <c>id</c>, <c>op</c>, a lower-case operation,
+        /// <c>default</c>/<c>base</c>/<c>initial</c>, the attributes mapping, <c>set</c>/<c>initial</c>, a tag
+        /// <c>name</c>, <c>duration: {policy, seconds}</c>, <c>period: {seconds}</c>). The schema refuses them, but the
+        /// spec lets a tool accept and rewrite them, and this importer does: each must import.
+        /// Temporary stand-in: replace <see cref="IsToleratedSpelling"/> with a read of the marker the spec will put on
+        /// these fixtures in <c>conformance/invalid/expected.json</c>.
+        /// </summary>
+        internal static readonly HashSet<string> ToleratedSpellings = new HashSet<string>
+        {
+            "attribute_set_attributes_mapping.yaml",
+            "attribute_set_value_spellings.yaml",
+            "controller_set_initial.yaml",
+            "effect_duration_group.yaml",
+            "effect_id.yaml",
+            "effect_modifier_lower_case_operation.yaml",
+            "effect_modifier_op.yaml",
+            "effect_period_seconds.yaml",
+            "tag_registry_name_entries.yaml",
+        };
+
+        private static bool IsToleratedSpelling(string file) => ToleratedSpellings.Contains(file);
+
         /// <summary>Valid documents the importer refuses today → why.</summary>
         internal static readonly Dictionary<string, string> ValidGaps = new Dictionary<string, string>
         {
@@ -135,8 +158,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         [TestCaseSource(nameof(InvalidFiles))]
         public void Invalid_IsRefused(string file)
         {
-            var (imported, _, notJudged) = Judge(Path.Combine(Dir("invalid"), file));
+            var (imported, errors, notJudged) = Judge(Path.Combine(Dir("invalid"), file));
             if (notJudged != null) Assert.Ignore($"Skipped: {notJudged}.");
+            if (IsToleratedSpelling(file))
+            {
+                Assert.That(imported, Is.True,
+                    $"invalid/{file} uses only a tolerated spelling, which the importer accepts and rewrites, but it is refused: {string.Join(" | ", errors)}");
+                return;
+            }
             if (KnownGaps.TryGetValue(file, out var gap))
             {
                 if (!imported) Assert.Fail($"invalid/{file} is refused now: remove it from KnownGaps.");
