@@ -98,6 +98,17 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
+<h3 id="added">Added</h3>
+<ul>
+<li>Pinned to UGAS spec 1.0.0-draft.35 (additive). The importer reads its new short forms like their long forms: a root
+<code>description</code> of an attribute set, effect, ability or controller is <code>metadata.description</code> (a document with both is
+refused); a tag registry may have a root <code>name</code> and <code>description</code>; an effect's <code>duration</code> group <code>{policy, seconds}</code>
+is <code>durationPolicy</code> with <code>duration</code> (beside <code>durationPolicy</code>, empty, <code>seconds</code> not above 0, or <code>HasDuration</code> without
+<code>seconds</code> is refused); a period's <code>seconds</code> is its <code>period</code> (not both); and <code>SetName.AttributeName</code> is the attribute
+<code>AttributeName</code> in a modifier's <code>attribute</code>, a <code>backingAttribute</code>, an attribute's <code>min</code> / <code>max</code> and a controller's
+<code>attributeSets</code> (more than one dot, a dot in a set or attribute name, or a controller entry naming another set is
+refused). <code>UgasSpecImporter</code> is version 13, so imported assets are rebuilt.</li>
+</ul>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
 <li>Pinned to UGAS spec 1.0.0-draft.34. A <code>Multiply</code> magnitude is now a factor: <code>1.5</code> multiplies by 1.5, <code>0.75</code> takes
@@ -124,7 +135,7 @@ source was destroyed, or a save written before <code>CapturedValues</code> was k
 </ul>
 </li>
 </ul>
-<h3 id="added">Added</h3>
+<h3 id="added-1">Added</h3>
 <ul>
 <li>Pinned to UGAS spec 1.0.0-draft.33 (additive). The importer reads its new short forms like their long forms:
 an ability's <code>effects</code> list (each entry an effect name or <code>{effect, target}</code>, <code>target</code> <code>Self</code> or <code>Target</code>) is its
@@ -293,7 +304,7 @@ leave out <code>effect</code> or <code>level</code>, and the effect fields <code
 GameObject, so <code>E55</code>, <code>E57</code> and <code>E124</code> pass. A configuration grant whose <code>Cost</code> or <code>Cooldown</code> lists
 <code>RemoveEffectsWithTags</code> is not refused yet: <code>E123</code> is listed in <code>KnownFailures</code>.</li>
 </ul>
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 <ul>
 <li><p>draft.31 short forms in the importer (§4.6, §7.6, §9.4.2, §18.2): a controller needs no <code>OwnerActor</code>; a number
 where a magnitude is taken reads as <code>{Type: ScalableFloat, Value: n}</code> (a number <code>Duration</code> must still be &gt; 0); string
@@ -492,7 +503,7 @@ having left.</p>
 real shapes instead of bounding spheres. A point exactly on a region's surface is inside.</p>
 </li>
 </ul>
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 <ul>
 <li><p>§11.9 / §18.2 player control: a <code>ScenePlacement</code> has a <code>PlayerIndex</code> (<code>-1</code> = none). <code>UgasLocalPlayers</code>
 holds the GC each local player controls (one GC per player, one player per GC); <code>SceneLoader.Load(scene, world, players)</code> assigns placed players and <code>LoadedScene.Unload</code> releases them. <code>new UgasInputRouter(players, playerIndex)</code> routes to whatever GC that player controls now, and routes nothing while it controls none.
@@ -722,7 +733,7 @@ version is rejected with <code>UgasException</code>.</li>
 <li><code>GameplayEffectsSystem.RestoreActive</code> takes the time to expiry and to the next execution, and the
 new <code>CaptureTiming</code> returns an instance's §14.3 timing.</li>
 </ul>
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 <ul>
 <li>Vendored the spec's behaviour corpus (<code>conformance/behavior</code>, 83 scenarios) and replay it in the
 EditMode <code>Conformance</code> category; <code>ci/conformance~/run.sh</code> checks the output with
@@ -761,7 +772,7 @@ re-homed from the validated 0.1.0 logic (still yields the worked <code>WeaponDam
 headless <code>dotnet</code> build/test path was removed.</li>
 <li><code>package.json</code>: <code>unity</code> → <code>6000.3</code> (+ <code>unityRelease</code>); removed the Newtonsoft hard dependency.</li>
 </ul>
-<h3 id="added-4">Added</h3>
+<h3 id="added-5">Added</h3>
 <ul>
 <li><strong>DOTS/Burst-accelerated backend</strong> as an optional <strong>soft dependency</strong> (<code>Jbltx.Ugas.Dots</code>): ECS
 components + a Burst <code>ISystem</code>/<code>IJobEntity</code> that call the same shared kernel. The assembly is gated
@@ -772,7 +783,7 @@ by <code>versionDefines</code> (<code>com.unity.entities</code> → <code>UGAS_D
 <h2 id="010---2026-06-30"><a href="https://github.com/jbltx/ugas-unity/releases/tag/v0.1.0">0.1.0</a> - 2026-06-30</h2>
 <p>Initial scaffold of the UGAS Unity reference implementation (UPM package
 <code>com.jbltx.ugas</code>). Tracks the umbrella issue <a href="https://github.com/jbltx/ugas/issues/27">jbltx/ugas#27</a>.</p>
-<h3 id="added-5">Added</h3>
+<h3 id="added-6">Added</h3>
 <ul>
 <li>UPM package layout: <code>package.json</code>, <code>Runtime/</code> and <code>Tests/</code> assembly definitions, CI.</li>
 <li><strong>Schema-loading layer</strong> (<code>Runtime/Schema/</code>) — C# data types mirroring the six

@@ -161,6 +161,27 @@ public static void PopulateTagRegistry(GameplayTagRegistry so, YamlMapping m)
 
 `m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ReadShortForms\(YamlMapping\)
+
+Rewrites the draft.35 short forms of a document into their long forms, in place, or returns why the document
+is refused. A root <code>description</code> of an attribute set, effect, ability or controller is
+<code>metadata.description</code> (§1.3; not both). An effect's <code>duration</code> group <code>{policy, seconds}</code> is
+<code>durationPolicy</code> with <code>duration</code> (§9.2), and a period's <code>seconds</code> is its <code>period</code> (§9.3;
+not both). A reference <code>SetName.AttributeName</code> is the attribute <code>AttributeName</code> (§6.5); set and
+attribute names hold no dot. A tag registry's root <code>name</code> and <code>description</code> (§7.6) change nothing.
+
+```csharp
+public static string ReadShortForms(YamlMapping root)
+```
+
+#### Parameters
+
+`root` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ResetNumberErrors"></a> ResetNumberErrors\(\)
 
 Clears the numeric field errors recorded on this thread.
@@ -168,6 +189,26 @@ Clears the numeric field errors recorded on this thread.
 ```csharp
 public static void ResetNumberErrors()
 ```
+
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_SplitQualified_System_String_System_String__System_String__"></a> SplitQualified\(string, out string, out string\)
+
+Splits <code>SetName.AttributeName</code> (exactly one dot, both parts non-empty).
+
+```csharp
+public static bool SplitQualified(string written, out string set, out string attr)
+```
+
+#### Parameters
+
+`written` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`set` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`attr` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_TakeNumberErrors"></a> TakeNumberErrors\(\)
 

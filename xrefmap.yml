@@ -4926,6 +4926,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry
   nameWithType: SpecEntityMapper.PopulateTagRegistry
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: ReadShortForms(YamlMapping)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: SpecEntityMapper.ReadShortForms(YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms*
+  name: ReadShortForms
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms
+  nameWithType: SpecEntityMapper.ReadShortForms
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors
   name: ResetNumberErrors()
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ResetNumberErrors
@@ -4939,6 +4952,22 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ResetNumberErrors
   nameWithType: SpecEntityMapper.ResetNumberErrors
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.SplitQualified(System.String,System.String@,System.String@)
+  name: SplitQualified(string, out string, out string)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_SplitQualified_System_String_System_String__System_String__
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.SplitQualified(System.String,System.String@,System.String@)
+  name.vb: SplitQualified(String, String, String)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.SplitQualified(string, out string, out string)
+  fullName.vb: Jbltx.Ugas.Editor.SpecEntityMapper.SplitQualified(String, String, String)
+  nameWithType: SpecEntityMapper.SplitQualified(string, out string, out string)
+  nameWithType.vb: SpecEntityMapper.SplitQualified(String, String, String)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.SplitQualified*
+  name: SplitQualified
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_SplitQualified_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.SplitQualified
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.SplitQualified
+  nameWithType: SpecEntityMapper.SplitQualified
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors
   name: TakeNumberErrors()
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_TakeNumberErrors

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Pinned to UGAS spec 1.0.0-draft.35 (additive). The importer reads its new short forms like their long forms: a root
+  `description` of an attribute set, effect, ability or controller is `metadata.description` (a document with both is
+  refused); a tag registry may have a root `name` and `description`; an effect's `duration` group `{policy, seconds}`
+  is `durationPolicy` with `duration` (beside `durationPolicy`, empty, `seconds` not above 0, or `HasDuration` without
+  `seconds` is refused); a period's `seconds` is its `period` (not both); and `SetName.AttributeName` is the attribute
+  `AttributeName` in a modifier's `attribute`, a `backingAttribute`, an attribute's `min` / `max` and a controller's
+  `attributeSets` (more than one dot, a dot in a set or attribute name, or a controller entry naming another set is
+  refused). `UgasSpecImporter` is version 13, so imported assets are rebuilt.
+
 ### Changed (breaking)
 
 - Pinned to UGAS spec 1.0.0-draft.34. A `Multiply` magnitude is now a factor: `1.5` multiplies by 1.5, `0.75` takes
