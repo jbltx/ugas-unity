@@ -107,6 +107,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     };
                 if (r.ExecutionPolicyState.HasValue)
                     d["executionPolicyState"] = new Dictionary<string, object> { ["queueIndex"] = r.ExecutionPolicyState.Value.QueueIndex };
+                // §14.3.2: the kept CustomCalculation magnitudes, keyed by modifier index in decimal digits.
+                if (r.CustomMagnitudes != null && r.CustomMagnitudes.Count > 0)
+                {
+                    var kept = new Dictionary<string, object>();
+                    foreach (var kv in r.CustomMagnitudes) kept[kv.Key.ToString(CultureInfo.InvariantCulture)] = (double)kv.Value;
+                    d["customMagnitudes"] = kept;
+                }
                 if (r.SetByCaller != null && r.SetByCaller.Count > 0)
                 {
                     var sbc = new Dictionary<string, object>();
@@ -372,6 +379,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 if (r.TryGetValue("executionPolicyState", out var es))
                     record.ExecutionPolicyState = new ExecutionPolicyState
                         { QueueIndex = (int)Scenario.Num(Required((Dictionary<string, object>)es, "queueIndex", $"record '{name}'")) };
+                if (r.TryGetValue("customMagnitudes", out var cm))
+                    record.CustomMagnitudes = ReadCustomMagnitudes(cm, $"record '{name}'");
                 if (r.TryGetValue("setByCallerMagnitudes", out var sb))
                 {
                     var values = new Dictionary<string, float>();
@@ -573,6 +582,28 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                         failures.Add($"{where} effects[{i}].{f}: expected {(hasW ? MiniJson.Write(wv) : "none")}, got {(hasG ? MiniJson.Write(gv) : "none")}");
                 }
             }
+        }
+
+        // §14.3.2: customMagnitudes maps a modifier index, written as decimal digits with no leading zero, to a number;
+        // anything else is malformed (§14.4.1). An empty map is absent.
+        internal static Dictionary<int, float> ReadCustomMagnitudes(object o, string where)
+        {
+            if (!(o is Dictionary<string, object> map))
+                throw new SnapshotRefusedException("malformed", $"{where} CustomMagnitudes is not an object (§14.3.2)");
+            if (map.Count == 0) return null;
+            var kept = new Dictionary<int, float>();
+            foreach (var kv in map)
+            {
+                if (!System.Text.RegularExpressions.Regex.IsMatch(kv.Key, "^(0|[1-9][0-9]{0,8})$"))
+                    throw new SnapshotRefusedException("malformed", $"{where} CustomMagnitudes key '{kv.Key}' is not a modifier index (§14.3.2)");
+                if (!(kv.Value is double || kv.Value is long || kv.Value is int || kv.Value is float))
+                    throw new SnapshotRefusedException("malformed", $"{where} CustomMagnitudes value for '{kv.Key}' is not a number (§14.3.2)");
+                double v = Scenario.Num(kv.Value);
+                if (double.IsNaN(v) || double.IsInfinity(v) || float.IsInfinity((float)v))
+                    throw new SnapshotRefusedException("malformed", $"{where} CustomMagnitudes value for '{kv.Key}' is not a finite number (§14.3.2)");
+                kept[int.Parse(kv.Key, CultureInfo.InvariantCulture)] = (float)v;
+            }
+            return kept;
         }
 
         // Record fields that are integers, compared exactly as the spec's runner does; every other number within the tolerance.

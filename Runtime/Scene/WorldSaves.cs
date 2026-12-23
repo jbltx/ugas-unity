@@ -377,7 +377,7 @@ namespace Jbltx.Ugas.Scene
                         foreach (var tag in m.Region.Definition.GrantedTags)
                             if (!string.IsNullOrEmpty(tag)) tags.AddTagSilently(tags.Registry.Resolve(tag));
                 }
-                // A live magnitude that reads a tag (a CustomCalculation) gives the values the captures read.
+                // The Current Values with the region tags in place give the values the captures read.
                 foreach (var gc in created) gc.RecalculateAttributes();
                 // Every missing capture is taken before any is applied, so the order of Instances changes nothing.
                 var captures = new List<List<ActiveGameplayEffect>>(created.Count);

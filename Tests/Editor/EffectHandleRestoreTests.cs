@@ -17,6 +17,11 @@ namespace Jbltx.Ugas.Tests.Editor
     [TestFixture]
     public class EffectHandleRestoreTests
     {
+        // §9.4.2: a CustomCalculation runs only at application now, so a curve stands in for a callback the
+        // recalculation runs (a restore's included): the calculation is run each time the curve is evaluated.
+        private static void RegisterCallback(UgasController gc, string name, IMagnitudeCalculation calc) =>
+            gc.RegisterCurve(name, level => calc.Calculate(new MagnitudeCalculationContext { Target = gc, Level = (int)level }));
+
         private readonly List<Object> _spawned = new List<Object>();
 
         [TearDown]
@@ -414,7 +419,7 @@ namespace Jbltx.Ugas.Tests.Editor
                 new List<ModifierDefinition>
                 {
                     new ModifierDefinition { Attribute = "MaxHealth", Operation = Jbltx.Ugas.Kernel.ModifierOp.Add,
-                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Cb", Value = 0f } },
+                        Magnitude = new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 1f, Curve = "MMC_Cb" } },
                 }, null, null, null);
             return buff;
         }
@@ -443,7 +448,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var world = new UgasSpatialWorld();
             var region = world.AddRegion(RegionOf(buff), Vector3.zero);
             var src = GcWithHealth();
-            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            RegisterCallback(src, "MMC_Cb", new CallbackMMC());
             world.Register(src);
             world.Tick();
             Assume.That(src.Effects.ActiveEffects.Count, Is.EqualTo(1));
@@ -452,7 +457,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var gc = GcWithHealth(); // not registered in the world: no evaluation enters it
             gc.transform.position = new Vector3(100f, 0f, 0f);
             var mmc = new TargetMMC();
-            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            RegisterCallback(gc, "MMC_Cb", mmc);
             bool armed = false;
             mmc.OnCalculate = c => { if (armed && ReferenceEquals(c.Target, gc)) throw new System.InvalidOperationException("mmc"); };
             armed = true;
@@ -475,7 +480,7 @@ namespace Jbltx.Ugas.Tests.Editor
             var region = world.AddRegion(RegionOf(buff), Vector3.zero);
             var gc = GcWithHealth();
             var mmc = new TargetMMC();
-            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            RegisterCallback(gc, "MMC_Cb", mmc);
             world.Register(gc);
             world.Tick();
             Assume.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
@@ -509,14 +514,14 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var buff = MmcBuff();
             var src = GcWithHealth();
-            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            RegisterCallback(src, "MMC_Cb", new CallbackMMC());
             src.ApplyEffect(buff);
             var snapshot = src.CaptureSnapshot(); // saves handle 1
 
             var aura = CueEffect("Aura", ExecutionPolicy.RunInParallel);
             var gc = GcWithHealth();
             var mmc = new CallbackMMC();
-            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            RegisterCallback(gc, "MMC_Cb", mmc);
             var live = TrackLoops(gc.Effects);
             var world = new UgasSpatialWorld();
             world.Register(gc);
@@ -539,13 +544,13 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             var buff = MmcBuff();
             var src = GcWithHealth();
-            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            RegisterCallback(src, "MMC_Cb", new CallbackMMC());
             src.ApplyEffect(buff);
             var snapshot = src.CaptureSnapshot(); // saves handle 1
 
             var gc = GcWithHealth();
             var mmc = new CallbackMMC();
-            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            RegisterCallback(gc, "MMC_Cb", mmc);
             UgasException refused = null;
             bool tried = false;
             mmc.OnCalculate = () =>

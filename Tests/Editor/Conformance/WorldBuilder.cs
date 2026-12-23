@@ -310,7 +310,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         private static void AddInlineEffect(World world, Dictionary<string, object> e)
         {
-            string name = (string)e["name"];
+            // draft.36 (§1.3): id is another spelling of name.
+            string name = (string)(e.TryGetValue("name", out var en) ? en : e["id"]);
             // draft.35 (§9.2): a duration group {policy, seconds} (an object without type) is durationPolicy with duration.
             if (e.TryGetValue("duration", out var dg) && dg is Dictionary<string, object> group && !group.ContainsKey("type"))
             {
@@ -358,7 +359,8 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                     mods.Add(new ModifierDefinition
                     {
                         Attribute = BareAttribute((string)m["attribute"]),
-                        Operation = ParseOp((string)m["operation"]),
+                        // draft.36 (§9.4): op is another spelling of operation.
+                        Operation = ParseOp((string)(m.TryGetValue("operation", out var mo) ? mo : m["op"])),
                         Magnitude = InlineMagnitude(world, name, m["magnitude"]),
                         Channel = m.TryGetValue("channel", out var ch) ? (string)ch : null,
                     });
@@ -570,10 +572,11 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
 
         private static ModifierOp ParseOp(string op) => op switch
         {
-            "Add" => ModifierOp.Add,
-            "Multiply" => ModifierOp.Multiply,
-            "AddPost" => ModifierOp.AddPost,
-            "Override" => ModifierOp.Override,
+            // draft.36 (§9.4): the first letter may be lower case.
+            "Add" or "add" => ModifierOp.Add,
+            "Multiply" or "multiply" => ModifierOp.Multiply,
+            "AddPost" or "addPost" => ModifierOp.AddPost,
+            "Override" or "override" => ModifierOp.Override,
             _ => throw new InvalidOperationException($"Unknown modifier operation '{op}'"),
         };
 
@@ -607,7 +610,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             foreach (var document in YamlParser.ParseAll(File.ReadAllText(file)))
             {
                 if (!(document is YamlMapping m)) continue;
-                // Read the draft.35 short forms as their long forms, as the importer does.
+                // Read the short forms (draft.35, draft.36) as their long forms, as the importer does.
                 if (SpecEntityMapper.ReadShortForms(m) is string badShort)
                     throw new InvalidOperationException($"{s.Id}: {Path.GetFileName(file)} in pack '{pack}': {badShort}");
                 switch (SpecEntityMapper.Detect(m))

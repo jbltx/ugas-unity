@@ -225,6 +225,14 @@ namespace Jbltx.Ugas.Persistence
         public float[] CapturedMagnitudes;
 
         /// <summary>
+        /// §9.4.2, §14.3.2 <c>CustomMagnitudes</c>: the kept value of each modifier whose magnitude is a
+        /// <c>CustomCalculation</c>, by its index in the effect's <c>Modifiers</c>. A restore uses these and never runs
+        /// the calculator; a load refuses a record that lacks one (<c>content-mismatch</c>) or holds a value that is not
+        /// finite (<c>malformed</c>). An index that names no such modifier is ignored. Null or empty: none.
+        /// </summary>
+        public IReadOnlyDictionary<int, float> CustomMagnitudes;
+
+        /// <summary>
         /// §14.3.2 <c>CapturedAttributes</c>: the Current Value each <c>Snapshot</c> AttributeBased magnitude read at
         /// application, by modifier index (NaN: none). A save writes these, not values rebuilt from
         /// <see cref="CapturedMagnitudes"/>, which is lossy. Null: not kept (a record built in code).
