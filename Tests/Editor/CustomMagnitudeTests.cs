@@ -55,14 +55,14 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         private GameplayEffectDefinition Effect(string name, DurationPolicy policy, float duration, PeriodDefinition period,
-            ExecutionPolicy exec = ExecutionPolicy.RunInParallel)
+            ExecutionPolicy exec = ExecutionPolicy.RunInParallel, string attribute = "Health")
         {
             var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(e);
             e.Populate(name, policy, MagnitudeDefinition.Scalable(duration), period, exec, 0,
                 new List<ModifierDefinition>
                 {
-                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add,
+                    new ModifierDefinition { Attribute = attribute, Operation = ModifierOp.Add,
                         Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC" } },
                 }, null, null, null);
             return e;
@@ -229,6 +229,60 @@ namespace Jbltx.Ugas.Tests.Editor
                 var e = Assert.Throws<SnapshotRefusedException>(() => SnapshotDocument.ReadCustomMagnitudes(MiniJson.Parse(bad), "record"));
                 Assert.That(e.Reason, Is.EqualTo("malformed"), bad);
             }
+        }
+
+        private RuntimeAttributeSet ManaSet()
+        {
+            var set = ScriptableObject.CreateInstance<AttributeSetDefinition>();
+            _spawned.Add(set);
+            set.Populate("M", null, new List<AttributeDefinition>
+                { new AttributeDefinition { Name = "Mana", DefaultBaseValue = 10f, Category = AttributeCategory.Statistic } });
+            return new RuntimeAttributeSet(set);
+        }
+
+        // #167: capture skips a modifier on an unregistered Attribute, so the offline check must not require it.
+        [Test]
+        public void OfflineAdvance_AcceptsASnapshotThatSkipsAnUnregisteredAttribute()
+        {
+            var gc = Controller(new SettableMMC { Value = 3f });
+            gc.ApplyEffect(Effect("GE_Mana", DurationPolicy.Infinite, 0f, default, attribute: "Mana"));
+            var snapshot = gc.CaptureSnapshot();
+            Assert.That(snapshot.ActiveEffects[0].CustomMagnitudes, Is.Null);
+            Assert.DoesNotThrow(() => OfflineAdvance.Advance(snapshot, 1, null, out _, _ => true));
+        }
+
+        // #167: a modifier on a listed Attribute still needs its value offline.
+        [Test]
+        public void OfflineAdvance_RefusesAMissingValueOnAListedAttribute()
+        {
+            var gc = Controller(new SettableMMC { Value = 3f });
+            gc.ApplyEffect(Effect("GE_Bleed", DurationPolicy.Infinite, 0f, default));
+            var snapshot = gc.CaptureSnapshot();
+            var r = snapshot.ActiveEffects[0];
+            r.CustomMagnitudes = null;
+            snapshot.ActiveEffects[0] = r;
+            var e = Assert.Throws<SnapshotRefusedException>(() => OfflineAdvance.Advance(snapshot, 1, null, out _, _ => true));
+            Assert.That(e.Reason, Is.EqualTo("content-mismatch"));
+        }
+
+        // #167: registering the Attribute later evaluates the value once and keeps it.
+        [Test]
+        public void LateRegisteredAttribute_KeepsTheValueEvaluatedAtRegistration()
+        {
+            var mmc = new SettableMMC { Value = 4f };
+            var gc = Controller(mmc);
+            gc.ApplyEffect(Effect("GE_Mana", DurationPolicy.Infinite, 0f, default, attribute: "Mana"));
+            Assert.That(mmc.Runs, Is.EqualTo(0));
+            gc.RegisterAttributeSet(ManaSet());
+            Assert.That(gc.GetCurrentValue("Mana"), Is.EqualTo(14f));
+            mmc.Value = 50f;
+            gc.RecalculateAttributes();
+            Assert.That(gc.GetCurrentValue("Mana"), Is.EqualTo(14f), "the value is kept, never live");
+            Assert.That(mmc.Runs, Is.EqualTo(1));
+            mmc.Throw = true;
+            var snapshot = gc.CaptureSnapshot();
+            Assert.That(snapshot.ActiveEffects[0].CustomMagnitudes[0], Is.EqualTo(4f));
+            Assert.DoesNotThrow(() => gc.RestoreSnapshot(snapshot));
         }
     }
 }

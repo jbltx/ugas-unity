@@ -1282,6 +1282,27 @@ namespace Jbltx.Ugas.Runtime
             }
         }
 
+        // §9.4.2: a CustomCalculation modifier skipped because its Attribute was not registered is evaluated once
+        // when the Attribute becomes registered, and the instance keeps that value from then on (§14.3.2).
+        internal void CaptureMissingCustomMagnitudes()
+        {
+            for (int i = 0; i < _active.Count; i++) CaptureMissingCustom(_active[i]);
+            for (int i = 0; i < _pending.Count; i++) CaptureMissingCustom(_pending[i]);
+        }
+
+        private void CaptureMissingCustom(ActiveGameplayEffect a)
+        {
+            var target = _runtime as UgasController;
+            var mods = a.Definition.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.CustomCalculation || a.TryGetCustom(i, out _)) continue;
+                if (target != null && target.FindAttribute(mods[i].Attribute) == null) continue;
+                a.KeepCustom(i, mods.Count, _runtime.ResolveMagnitude(mag, a.Level, a.Source, a.SetByCaller));
+            }
+        }
+
         // §9.4.2: a Snapshot AttributeBased magnitude is evaluated once, when the application is made (also
         // when the instance then waits in a RunInSequence queue), and kept for the instance's lifetime.
         // The Add/AddPost/Override modifiers a periodic execution writes are evaluated at each execution, so

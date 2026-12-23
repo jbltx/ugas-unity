@@ -166,6 +166,21 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(mods[2].PressThreshold, Is.EqualTo(0.5f), "schema default");
         }
 
+        // #167: a neighbouring document that spells its root name `id` (§1.3) is indexed by that name.
+        [Test]
+        public void PackDocuments_WithTheRootIdSpelling_AreFound()
+        {
+            var pack = InputPackContext.FromFiles(new[]
+            {
+                ("input_modifiers.yaml", "id: Dz\ntype: DeadZone\n---\nkind: InputModifier\nid: Sens\ntype: Sensitivity\n"),
+                ("input_actions.yaml", "kind: InputAction\nid: Look\nvalueType: Axis2D\n"),
+            });
+            Assert.That(pack.TryGetModifier("Dz", out _, out var e1), Is.True, e1);
+            Assert.That(pack.TryGetModifier("Sens", out _, out var e2), Is.True, e2);
+            Assert.That(pack.TryGetActionValueType("Look", out var vt), Is.True);
+            Assert.That(vt, Is.EqualTo(InputValueType.Axis2D));
+        }
+
         [TestCase("null")]
         [TestCase("~")]
         [TestCase("")]
