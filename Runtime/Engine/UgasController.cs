@@ -91,12 +91,20 @@ namespace Jbltx.Ugas.Runtime
             // Tag changes join the transaction's held notifications, and otherwise the effect events of the
             // operation that made them: a handler runs after the whole application or removal (§9.8 rules 1 and 4),
             // and during a Tick before the clock moves on.
-            _ownedTags.Dispatch = c =>
+            _ownedTags.Dispatch = (raw, tag) =>
             {
+                // The changes of one tag keep their order across a nested area application (§17.3 rule 6).
+                var c = _effects.Keyed("t" + tag.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), raw);
                 if (HoldNotifications) { _deferred.Add(c); _deferredPerTarget.Add(c); }
                 else _effects.HoldUntilSettled(c);
             };
             _effects = new GameplayEffectsSystem(this);
+            _effects.KeyHeldOutside = (key, before) =>
+            {
+                for (int i = 0; i < _deferred.Count; i++)
+                    if (before.Contains(_deferred[i]) && _effects.TryGetOrderKey(_deferred[i], out var k) && k == key) return true;
+                return false;
+            };
             _effects.OnCue += (tag, type, handle) =>
             {
                 var cue = new GameplayCueEvent(tag, type, this, handle);
@@ -1315,6 +1323,7 @@ namespace Jbltx.Ugas.Runtime
             _controllerStream = m.ControllerStream;
             _ownedTags.RestoreCounts(m.Tags);
             _effects.DiscardHeldSince(m.Events);
+            for (int i = m.Deferred; i < _deferred.Count; i++) _effects.ForgetOrderKey(_deferred[i]);
             if (_deferred.Count > m.Deferred) _deferred.RemoveRange(m.Deferred, _deferred.Count - m.Deferred);
             RecalculateAttributes();
         }
@@ -1558,6 +1567,7 @@ namespace Jbltx.Ugas.Runtime
                 if (before.Contains(n)) continue;
                 if (!_deferredPerTarget.Contains(n)) return false;
                 if (_publicCueTags.TryGetValue(n, out var tag) && PublicCueHeldBefore(tag, before)) return false;
+                if (_effects.TryGetOrderKey(n, out var key) && _effects.KeyHeldBefore(key, before)) return false;
                 _deferredPerTarget.Remove(n);
                 _deferred.RemoveAt(i);
                 try { n(); }

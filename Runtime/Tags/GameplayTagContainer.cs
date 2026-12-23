@@ -31,13 +31,13 @@ namespace Jbltx.Ugas.Tags
 
         // The owner's notification gate: a controller transaction holds tag-change notifications with its
         // other callbacks (§8.4/§8.8), so no subscriber runs mid-commit. Null delivers them at once.
-        internal Action<Action> Dispatch;
+        internal Action<Action, GameplayTag> Dispatch;
 
         private void RaiseChanged(GameplayTag tag, bool present)
         {
             if (OnTagChanged == null) return;
             if (Dispatch == null) OnTagChanged(tag, present);
-            else Dispatch(() => OnTagChanged?.Invoke(tag, present));
+            else Dispatch(() => OnTagChanged?.Invoke(tag, present), tag);
         }
 
         /// <summary>A copy of the explicit grant counts, for <see cref="RestoreCounts"/>.</summary>

@@ -215,7 +215,46 @@ namespace Jbltx.Ugas.Runtime
             if (MuteEffectEvents) return;
             var e = new EffectEvent(kind, effect != null ? effect.EffectName : null, handle, dueTime);
             if (kind == EffectEventKind.Rejected && _batchDepth > 0) _batchRejections.Add(effect);
-            _eventBuffer.Add(() => OnEffectEvent?.Invoke(e));
+            Action n = () => OnEffectEvent?.Invoke(e);
+            // The events of one instance keep their order across a nested area application (§17.3 rule 6).
+            if (handle != 0) n = Keyed("e" + handle.ToString(System.Globalization.CultureInfo.InvariantCulture), n);
+            _eventBuffer.Add(n);
+        }
+
+        // §17.3 rule 6: the instance or tag a held lifecycle or tag notification is about. Per-target dispatch runs one
+        // only when no notification of the same key is held before the mark or being delivered, as it does for cues.
+        private readonly Dictionary<Action, string> _orderKeys = new Dictionary<Action, string>();
+        private readonly List<string> _deliveringKeys = new List<string>();
+
+        // The controller's own held notifications (its transaction's), checked with the system's.
+        internal Func<string, HashSet<Action>, bool> KeyHeldOutside;
+
+        internal Action Keyed(string key, Action body)
+        {
+            Action n = null;
+            n = () =>
+            {
+                _orderKeys.Remove(n);
+                _deliveringKeys.Add(key);
+                try { body(); }
+                finally { _deliveringKeys.RemoveAt(_deliveringKeys.Count - 1); }
+            };
+            _orderKeys[n] = key;
+            return n;
+        }
+
+        internal void ForgetOrderKey(Action n) => _orderKeys.Remove(n);
+
+        internal bool TryGetOrderKey(Action n, out string key) => _orderKeys.TryGetValue(n, out key);
+
+        internal bool KeyHeldBefore(string key, HashSet<Action> before)
+        {
+            if (_deliveringKeys.Contains(key)) return true;
+            foreach (var n in _settleBuffer)
+                if (before.Contains(n) && _orderKeys.TryGetValue(n, out var k) && k == key) return true;
+            for (int i = 0; i < _eventBuffer.Count; i++)
+                if (before.Contains(_eventBuffer[i]) && _orderKeys.TryGetValue(_eventBuffer[i], out var k) && k == key) return true;
+            return KeyHeldOutside != null && KeyHeldOutside(key, before);
         }
 
         // Execution and cue notifications run inline (subscribers see each periodic step as it happens), except
@@ -480,6 +519,7 @@ namespace Jbltx.Ugas.Runtime
             foreach (var n in _settleBuffer)
             {
                 if (before.Contains(n)) continue;
+                if (_orderKeys.TryGetValue(n, out var key) && KeyHeldBefore(key, before)) break;
                 var all = _settleBuffer.ToArray();
                 _settleBuffer.Clear();
                 for (int i = 0; i < all.Length; i++) if (all[i] != n) _settleBuffer.Enqueue(all[i]);
@@ -491,6 +531,7 @@ namespace Jbltx.Ugas.Runtime
                 var n = _eventBuffer[i];
                 if (before.Contains(n)) continue;
                 if (_heldCues.TryGetValue(n, out var tag) && HeldBefore(tag, before)) break;
+                if (_orderKeys.TryGetValue(n, out var key) && KeyHeldBefore(key, before)) break;
                 _eventBuffer.RemoveAt(i);
                 _keptCues.Remove(n);
                 // As in a flush: loop notifications its subscribers raise queue behind it.
@@ -561,7 +602,7 @@ namespace Jbltx.Ugas.Runtime
                 {
                     var n = _eventBuffer[i];
                     if (_keptCues.Contains(n)) _eventBuffer[keep++] = n;
-                    else _heldCues.Remove(n);
+                    else { _heldCues.Remove(n); _orderKeys.Remove(n); }
                 }
                 _eventBuffer.RemoveRange(keep, _eventBuffer.Count - keep);
             }

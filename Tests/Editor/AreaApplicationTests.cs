@@ -463,6 +463,30 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
+        public void AreaApplication_FromAnAddCue_RemovingThatEffect_KeepsItsAppliedAndTagAddedFirst()
+        {
+            // Issue 126: per-target dispatch keeps the order of one effect's events and of one tag's changes, as for cues.
+            var provider = new SimpleSpatialProvider();
+            var a = Combatant("a", Vector3.zero, provider);
+            var aura = Effect("Aura", DurationPolicy.Infinite, 0, new List<string> { "State.Aura" }, new List<string> { "Cue.Aura" });
+            var purge = Effect("Purge", DurationPolicy.Instant, 0, null, null);
+            purge.SetRemoveEffectsWithTags(new List<string> { "State.Aura" });
+            purge.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(1f), Affiliation = Affiliation.Any });
+            var log = new List<string>();
+            a.Effects.OnEffectEvent += e => { if (e.EffectName == "Aura") log.Add(e.Kind.ToString()); };
+            a.OwnedTags.OnTagChanged += (tag, present) => { if (tag == a.TagRegistry.Find("State.Aura")) log.Add(present ? "TagAdded" : "TagRemoved"); };
+            a.Effects.OnCue += (tag, type, handle) => { if (tag == "Cue.Aura" && type == CueNotifyType.Add) a.ApplyEffectInArea(purge, 1, a); };
+
+            a.ApplyEffect(aura);
+
+            Assert.That(Has(a, "State.Aura"), Is.False);
+            Assert.That(log.IndexOf("Applied"), Is.GreaterThanOrEqualTo(0));
+            Assert.That(log.IndexOf("Applied"), Is.LessThan(log.IndexOf("Removed")), string.Join(",", log));
+            Assert.That(log.IndexOf("TagAdded"), Is.GreaterThanOrEqualTo(0));
+            Assert.That(log.IndexOf("TagAdded"), Is.LessThan(log.IndexOf("TagRemoved")), string.Join(",", log));
+        }
+
+        [Test]
         public void AreaApplication_FromAPublicAddCueInATransactionDrain_DoesNotLetItsRemoveOvertakeTheAdd()
         {
             // Review PR 124, P2: a public OnGameplayCue forward is in flight while its subscribers run (§12.4).

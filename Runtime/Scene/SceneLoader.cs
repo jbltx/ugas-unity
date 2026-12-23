@@ -103,18 +103,25 @@ namespace Jbltx.Ugas.Scene
                 // A throwing ControlChanged handler is logged, so it cannot leave the scene half-unloaded.
                 try { _localPlayers?.Release(gc); } // a despawned GC is controlled by nobody (§11.9)
                 catch (System.Exception e) { Debug.LogException(e); }
+                try { _world.Unregister(gc); }
+                catch (System.Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
+                if (gc == null) continue; // already destroyed
+                // A callback the §4.3 cleanup runs may throw: the cleanup still completes, and the GameObject still goes.
+                try { gc.RequestDestroy(); } // §4.3
+                catch (System.Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
                 try
                 {
-                    _world.Unregister(gc);
-                    if (gc == null) continue; // already destroyed
-                    gc.RequestDestroy(); // §4.3
                     // DestroyImmediate off the play loop (EditMode tests / editor tooling); Destroy at runtime.
                     // Object.Destroy is deferred and throws in edit mode, so a scene couldn't be torn down there.
+                    if (gc == null) continue;
                     if (Application.isPlaying) Object.Destroy(gc.gameObject);
                     else Object.DestroyImmediate(gc.gameObject);
                 }
                 catch (System.Exception e) { first ??= ExceptionDispatchInfo.Capture(e); }
             }
+            // §18.3: the instances of no placement stay in the world. The next scene loaded into it holds them first,
+            // in creation order, so a world capture writes them and a world load ends them (§14.6 rules 2 and 5).
+            SceneLoader.KeepSurvivors(_world, this);
             for (int i = 0; i < _regions.Count; i++)
             {
                 try { _world.RemoveRegion(_regions[i]); }
@@ -183,6 +190,9 @@ namespace Jbltx.Ugas.Scene
             // §18.2: PlayerIndex is unique within one loaded world, so a scene may not claim an index another
             // scene loaded into this world still holds. Reserved before anything is created; released by Unload.
             ReservePlayerIndices(scene, world, loaded);
+
+            // The instances an earlier unload of this world kept are still in it (§18.3), created before this load's.
+            SceneLoader.AdoptSurvivors(world, loaded);
 
             var lazy = new LoadSpatialProvider(world.Provider);
             var lazyUsers = new List<UgasController>();
