@@ -2220,7 +2220,9 @@ namespace Jbltx.Ugas.Runtime
                 {
                     long serial = holder != null ? holder.Serial : 0;
                     var rng = TakeStream(effect, holder);
-                    var context = new ExecutionContext { Source = source, Target = target, Level = level, Rng = rng, SetByCaller = setByCaller, Results = ops };
+                    // §9.5: a Source capture reads the instigator; one that no longer exists through its last values (an
+                    // OnExecution capture is a late Source read, §9.4.2), and the target when the effect never had one.
+                    var context = new ExecutionContext { Source = magnitudeSource ?? target, Target = target, Level = level, Rng = rng, SetByCaller = setByCaller, Results = ops };
                     // §9.5: an OnApplication capture returns the value taken at application; an Instant application is
                     // executed as it is made, so its captures read now.
                     if (holder != null)

@@ -138,13 +138,13 @@ namespace Jbltx.Ugas.Runtime
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.
         // An Attribute it never registered reads zero (§9.4.2), and that read is kept too.
-        private IReadOnlyDictionary<string, float> ValuesAtDestroy(GameplayEffectDefinition effect)
+        private IReadOnlyDictionary<string, float> ValuesAtDestroy(GameplayEffectDefinition effect, UgasController target)
         {
             // Unity can skip OnDestroy (Edit Mode, a never-active GameObject): take the values from the attribute
             // data this controller still holds.
             if (_valuesAtDestroy == null && this == null) _valuesAtDestroy = CurrentValues();
             if (_valuesAtDestroy == null) return null;
-            var reads = LateSourceReads(effect);
+            var reads = LateSourceReads(effect, target);
             if (reads.Count == 0) return null;
             var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
             foreach (var attr in reads) kept[attr] = _valuesAtDestroy.TryGetValue(attr, out var v) ? v : 0f;
@@ -1251,7 +1251,7 @@ namespace Jbltx.Ugas.Runtime
                 SourceApplicationCaptures = a.SourceApplicationCaptures, TargetApplicationCaptures = a.TargetApplicationCaptures,
             };
 
-            public void RestoreTo(ActiveGameplayEffect a)
+            public void RestoreTo(ActiveGameplayEffect a, UgasController target)
             {
                 a.InstanceCount = InstanceCount;
                 a.Level = Level;
@@ -1272,7 +1272,7 @@ namespace Jbltx.Ugas.Runtime
                 // A source destroyed during the commit stays destroyed: keep the values it had when destroyed
                 // (§9.4.2, §14.3.2), whether or not the record was still subscribed to it then.
                 if (a.KeptSourceValues == null && Source is UgasController c && !c.Exists)
-                    a.KeptSourceValues = c.ValuesAtDestroy(a.Definition);
+                    a.KeptSourceValues = c.ValuesAtDestroy(a.Definition, target);
             }
         }
 
@@ -1307,8 +1307,8 @@ namespace Jbltx.Ugas.Runtime
             foreach (var a in _effects.ActiveEffects) if (!m.Handles.Contains(a.Handle)) added.Add(a.Handle);
             for (int i = 0; i < added.Count; i++) _effects.DiscardForRollback(added[i]);
             // A merge folded into an existing record changes it in place; put it back as it was.
-            foreach (var a in _effects.ActiveEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
-            foreach (var a in _effects.QueuedEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a);
+            foreach (var a in _effects.ActiveEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a, this);
+            foreach (var a in _effects.QueuedEffects) if (m.Records.TryGetValue(a.Handle, out var r)) r.RestoreTo(a, this);
             foreach (var kv in m.BaseValues) kv.Key.BaseValue = kv.Value;
             // §9.5 rule 3: the draws of a failed Commit are rolled back with it: the derived seed the attempt took, and
             // the seeds its staged applications took, are given back.
@@ -1914,7 +1914,7 @@ namespace Jbltx.Ugas.Runtime
         // modifiers); SyncLiveSources prunes it later. Called by GameplayEffectsSystem for every application API.
         internal void TrackLateSource(GameplayEffectDefinition effect, IUgasRuntime source)
         {
-            if (!_destroyed && source is UgasController src && src != this && !src._liveReleased && HasLateSourceReads(effect)
+            if (!_destroyed && source is UgasController src && src != this && !src._liveReleased && HasLateSourceReads(effect, this)
                 && _lateSources.Add(src))
                 src._lateReaders.Add(this);
         }
@@ -2930,7 +2930,7 @@ namespace Jbltx.Ugas.Runtime
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
             ValidateRecordContent(snapshot);
-            ValidateSourceLastValues(snapshot);
+            ValidateSourceLastValues(snapshot, this);
             ValidateRegions(snapshot, effectHandles);
             // The snapshot is read with its restore-time identities assigned and migrated to the current version, the
             // one way an offline advance reads it; the caller's document is left as it is.
@@ -3472,7 +3472,7 @@ namespace Jbltx.Ugas.Runtime
             {
                 var rec = instances[e];
                 if (!(rec.Source is UgasController src) || src == this || src._liveReleased) continue;
-                if (!_lateSourcesNext.Contains(src) && HasLateSourceReads(rec.Definition)) _lateSourcesNext.Add(src);
+                if (!_lateSourcesNext.Contains(src) && HasLateSourceReads(rec.Definition, this)) _lateSourcesNext.Add(src);
             }
         }
 
@@ -3763,10 +3763,12 @@ namespace Jbltx.Ugas.Runtime
 
         /// <summary>
         /// §14.3.2: the Attributes <paramref name="effect"/> reads from its instigator by a late <c>Source</c> read
-        /// (§9.4.2): a live (non-Snapshot) <c>Source</c> magnitude on a modifier held as a Current-Value modifier, and
-        /// any <c>Source</c> magnitude of a modifier a periodic execution writes, evaluated at each execution.
+        /// (§9.4.2): a live (non-Snapshot) <c>Source</c> magnitude on a modifier held as a Current-Value modifier, any
+        /// <c>Source</c> magnitude of a modifier a periodic execution writes, evaluated at each execution, and each
+        /// <c>Source</c> capture with <c>CaptureTime: OnExecution</c> of its Execution Calculation (§9.5), as
+        /// <paramref name="target"/> (the GC the effect is applied to) resolves it. Without a target, only the magnitudes.
         /// </summary>
-        internal static List<string> LateSourceReads(GameplayEffectDefinition effect)
+        internal static List<string> LateSourceReads(GameplayEffectDefinition effect, UgasController target = null)
         {
             var reads = new List<string>();
             if (effect == null) return reads;
@@ -3779,13 +3781,30 @@ namespace Jbltx.Ugas.Runtime
                 if (IsHeldAsCurrentValue(mods[i].Operation, periodic) && mag.Snapshot) continue;
                 if (!string.IsNullOrEmpty(mag.BackingAttribute) && !reads.Contains(mag.BackingAttribute)) reads.Add(mag.BackingAttribute);
             }
+            var captures = OnExecutionSourceCaptures(effect, target);
+            if (captures != null)
+                for (int i = 0; i < captures.Count; i++)
+                    if (captures[i].CaptureTime == CaptureTime.OnExecution && !string.IsNullOrEmpty(captures[i].Attribute)
+                        && !reads.Contains(captures[i].Attribute))
+                        reads.Add(captures[i].Attribute);
             return reads;
         }
 
+        // The source captures of the Execution Calculation `target` resolves for `effect`; null when there is none.
+        private static IReadOnlyList<AttributeCapture> OnExecutionSourceCaptures(GameplayEffectDefinition effect, UgasController target)
+        {
+            if (target is null || effect == null || !effect.HasExecution) return null;
+            return target.ResolveExecution(effect.ExecutionClass)?.SourceCaptureDefinitions;
+        }
+
         // Whether LateSourceReads(effect) is non-empty, without allocating.
-        private static bool HasLateSourceReads(GameplayEffectDefinition effect)
+        private static bool HasLateSourceReads(GameplayEffectDefinition effect, UgasController target)
         {
             if (effect == null) return false;
+            var captures = OnExecutionSourceCaptures(effect, target);
+            if (captures != null)
+                for (int i = 0; i < captures.Count; i++)
+                    if (captures[i].CaptureTime == CaptureTime.OnExecution && !string.IsNullOrEmpty(captures[i].Attribute)) return true;
             bool periodic = effect.IsPeriodic;
             var mods = effect.Modifiers;
             for (int i = 0; i < mods.Count; i++)
@@ -3799,9 +3818,9 @@ namespace Jbltx.Ugas.Runtime
         }
 
         // The current values of the late Source reads of `effect` on `source`; null when the effect makes none.
-        private static Dictionary<string, float> ReadLateSourceValues(GameplayEffectDefinition effect, IUgasRuntime source)
+        private Dictionary<string, float> ReadLateSourceValues(GameplayEffectDefinition effect, IUgasRuntime source)
         {
-            var reads = LateSourceReads(effect);
+            var reads = LateSourceReads(effect, this);
             if (reads.Count == 0) return null;
             var values = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
             foreach (var attr in reads) values[attr] = source.GetCurrentValue(attr);
@@ -3824,13 +3843,13 @@ namespace Jbltx.Ugas.Runtime
             if (!(a.Source is UgasController other) || ReferenceEquals(other, this)) return false;
             if (other.Exists) lastValues = ReadLateSourceValues(a.Definition, other);
             // An instigator already destroyed when it applied was never tracked: use the values it had then.
-            else lastValues = a.KeptSourceValues != null ? Restrict(a.Definition, a.KeptSourceValues) : other.ValuesAtDestroy(a.Definition);
+            else lastValues = a.KeptSourceValues != null ? Restrict(a.Definition, a.KeptSourceValues) : other.ValuesAtDestroy(a.Definition, this);
             return true;
         }
 
-        private static IReadOnlyDictionary<string, float> Restrict(GameplayEffectDefinition effect, IReadOnlyDictionary<string, float> values)
+        private IReadOnlyDictionary<string, float> Restrict(GameplayEffectDefinition effect, IReadOnlyDictionary<string, float> values)
         {
-            var reads = LateSourceReads(effect);
+            var reads = LateSourceReads(effect, this);
             if (reads.Count == 0) return null;
             var kept = new Dictionary<string, float>(reads.Count, StringComparer.Ordinal);
             foreach (var attr in reads) if (values.TryGetValue(attr, out var v)) kept[attr] = v;
@@ -3860,7 +3879,7 @@ namespace Jbltx.Ugas.Runtime
                 if (r.Effect == null)
                     throw new SnapshotRefusedException("unknown-reference", "Snapshot record names an effect the data does not have (§14.4.1).");
             ValidateRecordContent(snapshot);
-            ValidateSourceLastValues(snapshot);
+            ValidateSourceLastValues(snapshot, null);
             if (snapshot.Regions.Count == 0) return;
             var handles = new HashSet<int>(effectHandles);
             var seen = new HashSet<string>();
@@ -3992,12 +4011,13 @@ namespace Jbltx.Ugas.Runtime
 
         // §14.4.1: a record whose instigator is another GC must keep every Attribute its effect reads by a late
         // Source read, whether that GC still exists or not (content-mismatch). Checked before anything changes.
-        private static void ValidateSourceLastValues(GCSnapshot snapshot)
+        // `target`: the GC restored into, which resolves the effects' Execution Calculations; null offline (§14.5).
+        private static void ValidateSourceLastValues(GCSnapshot snapshot, UgasController target)
         {
             foreach (var r in snapshot.ActiveEffects)
             {
                 if (r.Effect == null || !r.InstigatorIsOther) continue;
-                foreach (var attr in LateSourceReads(r.Effect))
+                foreach (var attr in LateSourceReads(r.Effect, target))
                     if (r.SourceLastValues == null || !r.SourceLastValues.ContainsKey(attr))
                         throw new SnapshotRefusedException("content-mismatch",
                             $"Snapshot record of '{r.Effect.EffectName}' has another GC as its instigator and no SourceLastValues entry for '{attr}', which its effect reads (§14.3.2, §14.4.1).");
@@ -4056,7 +4076,7 @@ namespace Jbltx.Ugas.Runtime
             if (!anyCopy || snapshot.Regions.Count > 0) return;
             foreach (var r in snapshot.ActiveEffects)
                 if (r.Effect != null && r.InstigatorIsOther && r.Source is UgasController c && c.Exists
-                    && (HasLateSourceReads(r.Effect) || r.CapturedMagnitudes == null || HasCustomCalculation(r.Effect)))
+                    && (HasLateSourceReads(r.Effect, this) || r.CapturedMagnitudes == null || HasCustomCalculation(r.Effect)))
                     return;
 
             WithProbe(snapshot, probe =>
