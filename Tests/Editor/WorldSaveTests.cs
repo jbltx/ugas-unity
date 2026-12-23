@@ -638,7 +638,7 @@ namespace Jbltx.Ugas.Tests.Editor
             foreach (var gc in new List<UgasController>(scene.Instances)) Object.DestroyImmediate(gc.gameObject);
             Assert.That(scene.CaptureWorld().Time, Is.EqualTo(3.0).Within(1e-9));
         }
-    
+
         [Test]
         public void AReleaseListenerThatRequestsDestroy_DuringALoad_EmitsNothing()
         {
@@ -1177,6 +1177,127 @@ namespace Jbltx.Ugas.Tests.Editor
             var e = Assert.Throws<SnapshotRefusedException>(() => b.RestoreSnapshot(snapshot));
             Assert.That(e.Reason, Is.EqualTo("unknown-reference"));
             Assert.DoesNotThrow(() => a.RestoreSnapshot(a.CaptureSnapshot()));
+        }
+
+        // #113: a capture a record did not carry reads its instance with its regions' GrantedTags.
+        private sealed class ZoneMMC : IMagnitudeCalculation
+        {
+            public float Calculate(MagnitudeCalculationContext c) =>
+                c.Target is UgasController gc && gc.OwnedTags.HasTag("Zone.Z") ? 10f : 0f;
+        }
+
+        [Test]
+        public void AMissingCaptureReadsTheRegionsGrantedTags()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            world.Tick();
+            var a = scene.Instance("a");
+            Assert.That(a.OwnedTags.HasTag("Zone.Z"), Is.True);
+            a.RegisterMagnitudeCalculation("MMC_Zone", new ZoneMMC());
+            a.ApplyEffect(Reads("ZoneStrength", "Strength", new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Zone" }));
+            a.ApplyEffect(Reads("Mirror", "Armor", new MagnitudeDefinition
+                { Type = MagnitudeType.AttributeBased, BackingAttribute = "Strength", Source = MagnitudeSource.Target, Coefficient = 1f, Snapshot = true }));
+            float armor = a.GetCurrentValue("Armor");
+            var save = scene.CaptureWorld();
+            var records = save.Instances.Find(i => i.InstanceId == "a").Snapshot.ActiveEffects;
+            for (int i = 0; i < records.Count; i++)
+            {
+                var r = records[i];
+                r.CapturedMagnitudes = null;
+                r.CapturedValues = null;
+                records[i] = r;
+            }
+            int tagEvents = 0;
+
+            var next = SceneLoader.LoadWorld(save, scene, clock, n => n == "Soldier" ? _config : null, n => n == "Camp", (id, gc) =>
+            {
+                gc.RegisterMagnitudeCalculation("MMC_Zone", new ZoneMMC());
+                if (id == "a") gc.OwnedTags.OnTagChanged += (tag, _) => { if (tag.Id == gc.OwnedTags.Registry.Resolve("Zone.Z").Id) tagEvents++; };
+            });
+            _scenes.Add(next);
+
+            var loaded = next.Instance("a");
+            Assert.That(loaded.GetCurrentValue("Armor"), Is.EqualTo(armor).Within(1e-4f), "captured with the region's tag");
+            Assert.That(loaded.OwnedTags.GetTagCount("Zone.Z"), Is.EqualTo(1), "the tag is the region's one grant");
+            Assert.That(tagEvents, Is.EqualTo(1), "only the commit's membership raises the tag");
+        }
+
+        // #114: an effect applied with its owner as explicit source reads the controller that replaces it.
+        [Test]
+        public void ASelfSourcedEffectReadsItsReplacementAfterALoad()
+        {
+            var clock = new UgasWorld();
+            var scene = Setup(clock, new UgasSpatialWorld());
+            var a = scene.Instance("a");
+            a.RegisterMagnitudeCalculation("MMC_Strength", new SourceStrengthMMC());
+            a.ApplyEffect(Reads("Warded", "Armor", new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "MMC_Strength" }), 1, a);
+            float armor = a.GetCurrentValue("Armor");
+            var save = scene.CaptureWorld();
+
+            var next = SceneLoader.LoadWorld(save, scene, clock, n => n == "Soldier" ? _config : null, n => n == "Camp",
+                (id, gc) => gc.RegisterMagnitudeCalculation("MMC_Strength", new SourceStrengthMMC()));
+            _scenes.Add(next);
+
+            Assert.That(next.Instance("a").GetCurrentValue("Armor"), Is.EqualTo(armor).Within(1e-4f));
+        }
+
+        // #114: a controller destroyed before the load leaves the provider and the regions too.
+        [Test]
+        public void ALoadUnregistersAControllerDestroyedBeforeIt()
+        {
+            var clock = new UgasWorld();
+            var provider = new SimpleSpatialProvider();
+            var world = new UgasSpatialWorld(provider);
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            world.Tick();
+            var a = scene.Instance("a");
+            var zone = scene.Regions[0];
+            Assert.That(zone.Occupants, Does.Contain(a));
+            var save = scene.CaptureWorld();
+            Object.DestroyImmediate(a.gameObject);
+
+            Load(save, scene, clock);
+
+            foreach (var gc in provider.Anchors) Assert.That(ReferenceEquals(gc, a), Is.False, "the destroyed anchor is unregistered");
+            foreach (var gc in zone.Occupants) Assert.That(ReferenceEquals(gc, a), Is.False, "the destroyed member left the region");
+        }
+
+        // #114: a capture refused for a region transition closes no instant.
+        [Test]
+        public void ACaptureRefusedDuringARegionEntryRunsNothing()
+        {
+            var clock = new UgasWorld();
+            var world = new UgasSpatialWorld();
+            var scene = Setup(clock, world, new List<SceneRegionPlacement> { new SceneRegionPlacement { Region = Zone("Z", "Zone.Z"), Origin = Vector3.zero } });
+            var a = scene.Instance("a");
+            var b = scene.Instance("b");
+            a.transform.position = new Vector3(100, 0, 0);
+            world.Tick();
+            Assert.That(a.OwnedTags.HasTag("Zone.Z"), Is.False);
+            a.transform.position = new Vector3(1, 0, 0);
+            var flash = New<GameplayEffectDefinition>(); // due within this instant
+            flash.Populate("Flash", DurationPolicy.HasDuration, MagnitudeDefinition.Scalable(1e-16f), default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>(), new List<string> { "State.Flash" }, null, null);
+            Exception refused = null;
+            bool flashed = false, tried = false;
+            a.OwnedTags.OnTagChanged += (_, present) =>
+            {
+                if (tried || !present || !a.OwnedTags.HasTag("Zone.Z")) return;
+                tried = true;
+                b.ApplyEffect(flash);
+                bool before = b.OwnedTags.HasTag("State.Flash");
+                try { scene.CaptureWorld(); }
+                catch (Exception x) { refused = x; }
+                flashed = before && b.OwnedTags.HasTag("State.Flash");
+            };
+
+            world.Tick();
+
+            Assert.That(tried, Is.True);
+            Assert.That(refused, Is.Not.Null, "a capture during a region entry is refused");
+            Assert.That(flashed, Is.True, "the refused capture did not close the instant");
         }
     }
 }

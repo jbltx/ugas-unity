@@ -108,6 +108,8 @@ namespace Jbltx.Ugas.Scene
                 throw new InvalidOperationException("A world capture needs a loaded scene (§14.2, §14.6).");
             var clock = SharedClock(out var before);
             ThrowIfUnidentified(before);
+            // A region entry or exit in progress is checked before the instant closes: a refused capture changes nothing.
+            foreach (var e in before) e.Gc.ThrowIfRegionTransition();
             if (clock != null)
             {
                 if (!clock.CanReplaceMembers)
@@ -338,12 +340,24 @@ namespace Jbltx.Ugas.Scene
                     created[i].WorldLoadRegionCount = 0;
                 }
                 foreach (var gc in created) gc.RecalculateAttributes();
-                // Known limitation: the tags of the region memberships come back only in the commit, so a missing
-                // capture that depends on a region's GrantedTags (a tag-reading calculation) reads the world without
-                // them. A save that carries its captures is not affected.
+                // The memberships are bound only in the commit, but a missing capture reads the instance with its
+                // regions' GrantedTags (§14.4 step 4): they are held on each instance while the captures are taken,
+                // with no tag event, and taken off again before the commit generates them.
+                var counts = new List<Dictionary<int, int>>(created.Count);
+                for (int i = 0; i < created.Count; i++)
+                {
+                    var tags = created[i].OwnedTags;
+                    counts.Add(tags.CaptureCounts());
+                    foreach (var m in plan[i].Memberships.Regions)
+                        foreach (var tag in m.Region.Definition.GrantedTags)
+                            if (!string.IsNullOrEmpty(tag)) tags.AddTagSilently(tags.Registry.Resolve(tag));
+                }
+                // A live magnitude that reads a tag (a CustomCalculation) gives the values the captures read.
+                foreach (var gc in created) gc.RecalculateAttributes();
                 // Every missing capture is taken before any is applied, so the order of Instances changes nothing.
                 var captures = new List<List<ActiveGameplayEffect>>(created.Count);
-                foreach (var gc in created) captures.Add(gc.Effects.TakeRestoreCaptures());
+                try { foreach (var gc in created) captures.Add(gc.Effects.TakeRestoreCaptures()); }
+                finally { for (int i = 0; i < created.Count; i++) created[i].OwnedTags.RestoreCounts(counts[i]); }
                 for (int i = 0; i < created.Count; i++) created[i].Effects.CommitRestoreCaptures(captures[i]);
                 foreach (var gc in created)
                 {
@@ -395,8 +409,11 @@ namespace Jbltx.Ugas.Scene
             // release listener makes then does nothing, and Unity's later teardown of it does nothing either (§4.3).
             foreach (var gc in ending) Committed(gc.EndForWorldLoad);
             foreach (var gc in instances) Committed(() => players?.Release(gc));
-            foreach (var gc in ending)
+            // Every reference the world held goes, a controller already destroyed included: its anchor and its
+            // memberships would otherwise stay in the provider and the regions across loads.
+            foreach (var gc in instances)
             {
+                if (ReferenceEquals(gc, null)) continue;
                 Committed(() => world?.Unregister(gc));
                 foreach (var region in regions) Committed(() => region.DetachEndingMember(gc));
             }
@@ -654,7 +671,9 @@ namespace Jbltx.Ugas.Scene
                 if (r.NoInstigator) { }
                 else if (!r.InstigatorIsOther)
                 {
-                    r.Source = null;
+                    // Its own instigator: an explicit Source names the controller that replaces it, so a late Source read
+                    // reads it (§14.3.2); none stays none.
+                    r.Source = r.Source == null ? null : gc;
                     r.InstigatorId = gc.InstanceNumber;
                 }
                 else if (r.InstigatorInstanceId != null)

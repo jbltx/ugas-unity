@@ -2307,8 +2307,7 @@ namespace Jbltx.Ugas.Runtime
                 throw new UgasException("CaptureSnapshot was called while an effects operation is in progress (from a subscriber, cue callback or wait continuation), where the current instant is not settled (§14.3.1). Capture after the outer call returns, or from a post-commit event callback.");
             // A region entry or exit is not settled: mid-entry the membership lists only the instances applied so far,
             // and a restore would skip the rest; mid-exit it is gone while instances remain (§14.4, §17.4). Refused.
-            if (RegionTransitions > 0)
-                throw new UgasException("CaptureSnapshot cannot run while a region entry or exit on this controller is in progress. Capture after the region evaluation returns.");
+            ThrowIfRegionTransition();
             // Close the capture instant first (§14.3.1): the snapshot is the state after every event due at
             // or before now, so each record has time left and is part-way through its current period.
             if (closeInstant) _effects.CloseInstant();
@@ -2893,6 +2892,12 @@ namespace Jbltx.Ugas.Runtime
 
         // The region entries and exits (§17.4) in progress on this controller; a capture or restore is refused while any is.
         internal int RegionTransitions;
+
+        internal void ThrowIfRegionTransition()
+        {
+            if (RegionTransitions > 0)
+                throw new UgasException("CaptureSnapshot cannot run while a region entry or exit on this controller is in progress. Capture after the region evaluation returns.");
+        }
 
         // True from the start of a restore's state changes until its handles are final (RestoreSnapshot).
         private bool _restoring;
