@@ -49,7 +49,7 @@ namespace Jbltx.Ugas.Tests.Editor
             Object.DestroyImmediate(ability);
         }
 
-        [TestCase("kind: Effect\nname: GE\ndurationPolicy: Instant\n")]
+        [TestCase("kind: Effects\nname: GE\ndurationPolicy: Instant\n")]
         [TestCase("kind: gameplay_effect\nname: GE\ndurationPolicy: Instant\n")]
         [TestCase("kind: [GameplayEffect]\nname: GE\ndurationPolicy: Instant\n")]
         public void UnknownKind_IsRefused(string yaml)
@@ -131,8 +131,9 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             Assert.That(Detect("name: GC_Hero\nabilities:\n  - abilityClass: GA_Hop\n    inputId: Jump\n"),
                 Is.EqualTo(SpecEntityKind.GameplayController));
-            // An effect keeps grantedAbilities; without durationPolicy it no longer marks a controller.
-            Assert.That(Detect("name: GC_Hero\ngrantedAbilities:\n  - abilityClass: GA_Hop\n"), Is.EqualTo(SpecEntityKind.Unknown));
+            // An effect keeps grantedAbilities, so it never marks a controller; draft.33: an effect may leave out
+            // durationPolicy, so it marks an effect (an inferred Instant one, which the importer then refuses).
+            Assert.That(Detect("name: GC_Hero\ngrantedAbilities:\n  - abilityClass: GA_Hop\n"), Is.EqualTo(SpecEntityKind.GameplayEffect));
         }
 
         [Test]
