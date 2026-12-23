@@ -108,6 +108,18 @@ is <code>durationPolicy</code> with <code>duration</code> (beside <code>duration
 <code>AttributeName</code> in a modifier's <code>attribute</code>, a <code>backingAttribute</code>, an attribute's <code>min</code> / <code>max</code> and a controller's
 <code>attributeSets</code> (more than one dot, a dot in a set or attribute name, or a controller entry naming another set is
 refused). <code>UgasSpecImporter</code> is version 13, so imported assets are rebuilt.</li>
+<li>The importer reads an effect's <code>area</code> (§17.3), a number <code>radius</code> included, and refuses a static radius of 0 or less,
+an area with no radius, and a Cone with no <code>halfAngleDeg</code>. <code>UgasSpecImporter</code> is version 14, so imported assets are
+rebuilt.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>An area application made from an Add cue callback keeps the order of each instance's effect events and of each tag's
+changes: a nested removal's Removed and tag-removed events no longer come before that instance's Applied and
+tag-added events (§17.3 rule 6).</li>
+<li>A scene unload destroys a placement's GameObject even when a callback of its §4.3 cleanup throws.</li>
+<li>The instances a scene unload keeps (§18.3) are held by the next scene loaded into the same world, so a world capture
+writes them and a world load ends them (§14.6).</li>
 </ul>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
@@ -398,7 +410,7 @@ main (draft.19) defaults, and one-component values follow its rules.</p>
 All 15 vendored genre input mappings now import.</p>
 </li>
 </ul>
-<h3 id="fixed">Fixed</h3>
+<h3 id="fixed-1">Fixed</h3>
 <ul>
 <li><p>§9.1 test 4 / §9.4.2: an application whose live <code>AttributeBased</code> magnitudes would close a dependency cycle now
 fails and changes nothing (<code>MaxInstances</code> is now test 5). The check follows live magnitudes across controllers
@@ -574,7 +586,7 @@ retire attempts in start order. <code>TryActivateAbility</code> is unchanged. Th
 now pass.</p>
 </li>
 </ul>
-<h3 id="fixed-1">Fixed</h3>
+<h3 id="fixed-2">Fixed</h3>
 <ul>
 <li><p><code>ci/conformance~/run.sh</code> no longer fails with <code>tol[@]: unbound variable</code> under macOS bash 3.2 when <code>--rel-tol</code> or <code>--abs-tol</code> is passed.</p>
 </li>
@@ -652,7 +664,7 @@ N9-stale-update-is-not-validated, all listed as known failures). The core corpus
 scenarios, adding P14, P15, P16, B14 and X19). The README now cites §9.3 rule 7 for the time
 resolution and §14.3.1 / §14.3.3 for the snapshot form and its normalisation.</li>
 </ul>
-<h3 id="fixed-2">Fixed</h3>
+<h3 id="fixed-3">Fixed</h3>
 <ul>
 <li>§8.3 cost check: new <code>UgasController.CanAfford(cost, level)</code> applies the cost's modifiers to
 each Base Value in authored order without clamping and requires every result to stay at or above the
@@ -669,26 +681,26 @@ configuration's startup <code>ActiveEffects</code> (new <code>GameplayController
 controller entity) apply in declared order after them. A startup effect resolves from its asset reference,
 else by name through <code>RegisterEffect</code>. Generated effects are never captured in a snapshot, nor are their tags.</li>
 </ul>
-<h3 id="fixed-3">Fixed</h3>
+<h3 id="fixed-4">Fixed</h3>
 <ul>
 <li>An Instant or periodic Base Value write (Add, Multiply) now re-clamps the stored Base Value to the
 current bounds before it operates (§5.2/§5.4). A Base Value left above a bound that has since dropped
 no longer absorbs the next hit: 150 -&gt; 100 -&gt; 70, not 120.</li>
 </ul>
-<h3 id="fixed-4">Fixed</h3>
+<h3 id="fixed-5">Fixed</h3>
 <ul>
 <li>Clamping applies <code>Max</code> then <code>Min</code> (§5.4), so a resolved <code>Min</code> above a resolved <code>Max</code> wins. Both
 the Current Value and the stored Base Value clamp through the shared <code>AttributeKernel.Clamp</code>.</li>
 <li><code>ApplicationBlockedTags</code> (§9.1) is modelled: an application is rejected, changes nothing and raises
 <code>Rejected</code> while the target owns any blocked tag (hierarchical, whole segments). Imported from spec packs.</li>
 </ul>
-<h3 id="fixed-5">Fixed</h3>
+<h3 id="fixed-6">Fixed</h3>
 <ul>
 <li>§9.6 <code>MaxInstances</code>: <code>GameplayEffectDefinition.MaxInstances</code> (imported from spec packs) caps active + queued
 instances of an effect on one target. A further application is rejected, changes nothing and raises
 <code>Rejected</code>; <code>RunInMerge</code> ignores the cap.</li>
 </ul>
-<h3 id="fixed-6">Fixed</h3>
+<h3 id="fixed-7">Fixed</h3>
 <ul>
 <li>RunInMerge follows §9.6: a re-application folds into the existing instance and returns its handle;
 its modifiers and granted tags stay present once; it ends at the later of its current end and the

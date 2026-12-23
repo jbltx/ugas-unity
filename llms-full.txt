@@ -7064,7 +7064,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(13, "ugasentity")]
+[ScriptedImporter(14, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -21210,6 +21210,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AttributeName` in a modifier's `attribute`, a `backingAttribute`, an attribute's `min` / `max` and a controller's
   `attributeSets` (more than one dot, a dot in a set or attribute name, or a controller entry naming another set is
   refused). `UgasSpecImporter` is version 13, so imported assets are rebuilt.
+- The importer reads an effect's `area` (§17.3), a number `radius` included, and refuses a static radius of 0 or less,
+  an area with no radius, and a Cone with no `halfAngleDeg`. `UgasSpecImporter` is version 14, so imported assets are
+  rebuilt.
+
+### Fixed
+
+- An area application made from an Add cue callback keeps the order of each instance's effect events and of each tag's
+  changes: a nested removal's Removed and tag-removed events no longer come before that instance's Applied and
+  tag-added events (§17.3 rule 6).
+- A scene unload destroys a placement's GameObject even when a callback of its §4.3 cleanup throws.
+- The instances a scene unload keeps (§18.3) are held by the next scene loaded into the same world, so a world capture
+  writes them and a world load ends them (§14.6).
 
 ### Changed (breaking)
 
