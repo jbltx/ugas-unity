@@ -13,7 +13,7 @@ dest="$here/spec"
 commit="$(git -C "$spec_repo" rev-parse "${tag}^{commit}")"
 rm -rf "$dest"
 mkdir -p "$dest"
-git -C "$spec_repo" archive "$commit" conformance/core conformance/behavior conformance/engine genres | tar -x -C "$dest"
+git -C "$spec_repo" archive "$commit" conformance/core conformance/behavior conformance/engine conformance/valid conformance/invalid genres | tar -x -C "$dest"
 # Authoring eval tasks: task.json, prompt.md, checks/ and reference/ of each task, under spec/evals.
 mkdir -p "$dest/evals"
 git -C "$spec_repo" archive "$commit" evals/authoring/tasks | tar -x -C "$dest/evals" --strip-components=2
