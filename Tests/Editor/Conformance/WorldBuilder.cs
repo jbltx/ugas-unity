@@ -607,6 +607,9 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             foreach (var document in YamlParser.ParseAll(File.ReadAllText(file)))
             {
                 if (!(document is YamlMapping m)) continue;
+                // Read the draft.35 short forms as their long forms, as the importer does.
+                if (SpecEntityMapper.ReadShortForms(m) is string badShort)
+                    throw new InvalidOperationException($"{s.Id}: {Path.GetFileName(file)} in pack '{pack}': {badShort}");
                 switch (SpecEntityMapper.Detect(m))
                 {
                     case SpecEntityKind.AttributeSet:
