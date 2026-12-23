@@ -110,6 +110,7 @@ namespace Jbltx.Ugas.Editor
         public static string ReadShortForms(YamlMapping root)
         {
             if (root == null) return null;
+            if (ReadDraft36Spellings(root) is string bad36) return bad36;
             var kind = Detect(root);
             string name = Str(root.Get("name"));
             if ((kind == SpecEntityKind.AttributeSet || kind == SpecEntityKind.GameplayEffect ||
@@ -141,6 +142,139 @@ namespace Jbltx.Ugas.Editor
                 case SpecEntityKind.GameplayController: return ControllerShortForms(root);
                 default: return null;
             }
+        }
+
+        // ---- draft.36 spellings ----
+
+        private static readonly string[] BaseValueSpellings = { "defaultBaseValue", "default", "base", "initial" };
+
+        /// <summary>
+        /// Rewrites the draft.36 spellings into their long forms, in place, or returns why the document is refused.
+        /// A root <c>id</c> is the root <c>name</c> (§1.3; not both). An Attribute's <c>default</c>, <c>base</c> and
+        /// <c>initial</c> are <c>defaultBaseValue</c> (§5.7; exactly one of the four), and a set's <c>attributes</c>
+        /// may be a mapping by name (§6.5). A controller <c>attributeSets</c> entry's <c>set</c> is its <c>name</c>,
+        /// and <c>initial: {A: n}</c> is <c>attributes: [{name: A, baseValue: n}]</c> (§4.6). A tag entry's
+        /// <c>name</c> is its <c>tag</c> (§7). A modifier's <c>op</c> is its <c>operation</c>, whose first letter may
+        /// be lower case (§9.4).
+        /// </summary>
+        private static string ReadDraft36Spellings(YamlMapping root)
+        {
+            if (root.Has("id"))
+            {
+                if (root.Has("name"))
+                    return $"'{Str(root.Get("name"))}' writes both name and id; id is another spelling of the root name, so write one (§1.3).";
+                Rename(root, "id", "name");
+            }
+            string name = Str(root.Get("name"));
+
+            // An Attribute Set: attributes as a mapping, and the start-value spellings.
+            if (root.Get("attributes") is YamlMapping byName && !root.Has("attributeSets"))
+            {
+                var list = new YamlSequence();
+                foreach (var key in byName.Keys)
+                {
+                    if (key.Contains("."))
+                        return $"attribute '{key}' of set '{name}' has a dot in its name; an attribute name holds no dot (§5.7, §6.5).";
+                    if (!(byName.Get(key) is YamlMapping am))
+                        return $"attribute '{key}' of set '{name}' is not an object; a mapping value is the Attribute without name, e.g. {key}: {{default: 100}} (§6.5).";
+                    if (am.Has("name"))
+                        return $"attribute '{key}' of set '{name}' writes name; in a mapping the key is the name (§6.5).";
+                    var entry = new YamlMapping();
+                    entry.Add("name", new YamlScalar(key, true));
+                    foreach (var k in am.Keys) entry.Add(k, am.Get(k));
+                    list.Items.Add(entry);
+                }
+                Remove(root, "attributes");
+                root.Add("attributes", list);
+            }
+            if (root.Get("attributes") is YamlSequence attrs && !root.Has("attributeSets"))
+                foreach (var item in attrs.Items)
+                {
+                    if (!(item is YamlMapping am)) continue;
+                    string attr = Str(am.Get("name")) ?? Str(am.Get("id"));
+                    if (am.Has("id"))
+                        return $"attribute '{attr}' of set '{name}' writes id; only a document's root takes id, an Attribute writes name (§1.3, §5.7).";
+                    var written = BaseValueSpellings.Where(am.Has).ToList();
+                    if (written.Count > 1)
+                        return $"attribute '{attr}' of set '{name}' writes {string.Join(" and ", written)}; an Attribute writes one of defaultBaseValue, default, base and initial (§5.7).";
+                    if (written.Count == 1 && written[0] != "defaultBaseValue") Rename(am, written[0], "defaultBaseValue");
+                }
+
+            // A controller's attributeSets entries: set and initial.
+            if (root.Get("attributeSets") is YamlSequence sets)
+                foreach (var item in sets.Items)
+                {
+                    if (!(item is YamlMapping sm)) continue;
+                    if (sm.Has("set"))
+                    {
+                        if (sm.Has("name"))
+                            return $"controller '{name}' has an attributeSets entry that writes both name and set; set is another spelling of name, so write one (§4.6).";
+                        Rename(sm, "set", "name");
+                    }
+                    if (!sm.Has("initial")) continue;
+                    string setName = Str(sm.Get("name"));
+                    if (sm.Has("attributes"))
+                        return $"controller '{name}' has an attributeSets entry '{setName}' that writes both initial and attributes; initial is the short form of attributes, so write one (§4.6).";
+                    if (!(sm.Get("initial") is YamlMapping initial))
+                        return $"controller '{name}' has an attributeSets entry '{setName}' whose initial is not a mapping from an Attribute name to a number (§4.6).";
+                    var list = new YamlSequence();
+                    foreach (var key in initial.Keys)
+                    {
+                        if (!(initial.Get(key) is YamlScalar v && !v.WasQuoted && YamlParser.TryParseNumber(v, out double n) &&
+                              !double.IsNaN(n) && !double.IsInfinity(n)))
+                            return $"controller '{name}' has an attributeSets entry '{setName}' whose initial value for '{key}' is not a number (§4.6).";
+                        var entry = new YamlMapping();
+                        entry.Add("name", new YamlScalar(key, true));
+                        entry.Add("baseValue", v);
+                        list.Items.Add(entry);
+                    }
+                    Rename(sm, "initial", "attributes");
+                    sm.Add("attributes", list);
+                }
+
+            // A tag registry's entries: name for tag.
+            if (Detect(root) == SpecEntityKind.GameplayTagRegistry && root.Get("tags") is YamlSequence tags)
+                foreach (var item in tags.Items)
+                {
+                    if (!(item is YamlMapping tm) || !tm.Has("name")) continue;
+                    if (tm.Has("tag"))
+                        return $"tag entry '{Str(tm.Get("tag"))}' writes both tag and name; name is another spelling of tag, so write one (§7).";
+                    Rename(tm, "name", "tag");
+                }
+
+            // An effect's modifiers: op, and an operation with a lower-case first letter.
+            if (root.Get("modifiers") is YamlSequence mods)
+                foreach (var item in mods.Items)
+                {
+                    if (!(item is YamlMapping mm)) continue;
+                    bool hasOp = mm.Has("op"), hasOperation = mm.Has("operation");
+                    if (hasOp && hasOperation)
+                        return $"effect '{name}' has a modifier that writes both op and operation; op is another spelling of operation, so write one (§9.4).";
+                    if (!hasOp && !hasOperation)
+                        return $"effect '{name}' has a modifier with no operation; a modifier writes operation or op (§9.4).";
+                    if (hasOp) Rename(mm, "op", "operation");
+                    var op = mm.Get("operation");
+                    string value = Str(op);
+                    string upper = value switch
+                    {
+                        "add" => "Add", "addPost" => "AddPost", "multiply" => "Multiply", "override" => "Override",
+                        _ => null,
+                    };
+                    if (upper != null) mm.Add("operation", new YamlScalar(upper, op is YamlScalar q && q.WasQuoted));
+                    else if (hasOp && value != "Add" && value != "AddPost" && value != "Multiply" && value != "Override")
+                        return $"effect '{name}' has a modifier whose op '{value}' is not an operation; it is Add, AddPost, Multiply or Override, the first letter in either case (§9.4).";
+                }
+            return null;
+        }
+
+        /// <summary>Renames <paramref name="from"/> to <paramref name="to"/>, keeping its place among the keys.</summary>
+        private static void Rename(YamlMapping m, string from, string to)
+        {
+            var value = m.Get(from);
+            int at = m.Keys.IndexOf(from);
+            m.Children.Remove(from);
+            m.Keys[at] = to;
+            m.Children[to] = value;
         }
 
         private static string EffectShortForms(YamlMapping root, string name)

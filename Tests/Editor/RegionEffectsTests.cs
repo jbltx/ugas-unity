@@ -18,6 +18,11 @@ namespace Jbltx.Ugas.Tests.Editor
     [TestFixture]
     public class RegionEffectsTests
     {
+        // §9.4.2: a CustomCalculation runs only at application now, so a curve stands in for a callback the
+        // recalculation runs (a restore's included): the calculation is run each time the curve is evaluated.
+        private static void RegisterCallback(UgasController gc, string name, IMagnitudeCalculation calc) =>
+            gc.RegisterCurve(name, level => calc.Calculate(new MagnitudeCalculationContext { Target = gc, Level = (int)level }));
+
         private readonly List<Object> _spawned = new List<Object>();
 
         [TearDown]
@@ -982,12 +987,12 @@ namespace Jbltx.Ugas.Tests.Editor
             fresh.RegisterAttributeSet(new RuntimeAttributeSet(set));
             world.Register(fresh);
             var mmc = new ThrowOnTagMagnitude { Gc = fresh };
-            fresh.RegisterMagnitudeCalculation("ThrowOnTag", mmc);
+            RegisterCallback(fresh, "ThrowOnTag", mmc);
             var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(custom);
             custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
                 new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
-                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "ThrowOnTag" } } },
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 1f, Curve = "ThrowOnTag" } } },
                 null, null, null);
             fresh.ApplyEffect(custom);
             var snap2 = fresh.CaptureSnapshot();
@@ -1012,12 +1017,12 @@ namespace Jbltx.Ugas.Tests.Editor
             set.Populate("Stats", null, new List<AttributeDefinition> { new AttributeDefinition { Name = "Attack", DefaultBaseValue = 1f, Category = AttributeCategory.Statistic } });
             gc.RegisterAttributeSet(new RuntimeAttributeSet(set));
             var mmc = new ThrowOnTagMagnitude { Gc = gc, Armed = false };
-            gc.RegisterMagnitudeCalculation("ThrowOnTag", mmc);
+            RegisterCallback(gc, "ThrowOnTag", mmc);
             var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(custom);
             custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
                 new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
-                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "ThrowOnTag" } } },
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 1f, Curve = "ThrowOnTag" } } },
                 null, null, null);
             gc.ApplyEffect(custom);
             var world = new UgasSpatialWorld();
@@ -1084,12 +1089,12 @@ namespace Jbltx.Ugas.Tests.Editor
             var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
             var region = world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
             var mmc = new ReleaseOnTagMagnitude { Gc = gc, World = world, Region = region };
-            gc.RegisterMagnitudeCalculation("ReleaseOnTag", mmc);
+            RegisterCallback(gc, "ReleaseOnTag", mmc);
             var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(custom);
             custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
                 new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
-                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "ReleaseOnTag" } } },
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 1f, Curve = "ReleaseOnTag" } } },
                 null, null, null);
             gc.ApplyEffect(custom);
             gc.transform.position = Vector3.zero;
@@ -1134,12 +1139,12 @@ namespace Jbltx.Ugas.Tests.Editor
             var mud = Effect("GE_Mud", DurationPolicy.Infinite, "State.Muddy");
             world.AddRegion(Region("Mud", 5f, new List<GameplayEffectDefinition> { mud }), Vector3.zero);
             var mmc = new TickOnceMagnitude { World = world };
-            gc.RegisterMagnitudeCalculation("TickOnce", mmc);
+            RegisterCallback(gc, "TickOnce", mmc);
             var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(custom);
             custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
                 new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
-                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "TickOnce" } } },
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 1f, Curve = "TickOnce" } } },
                 null, null, null);
             gc.ApplyEffect(custom);
             var snap = gc.CaptureSnapshot();
@@ -1214,12 +1219,12 @@ namespace Jbltx.Ugas.Tests.Editor
             world.Register(fresh);
             var other = Effect("GE_Other", DurationPolicy.Infinite, "State.Other");
             var mmc = new ApplyOnTagMagnitude { Gc = fresh, Other = other };
-            fresh.RegisterMagnitudeCalculation("ApplyOnTag", mmc);
+            RegisterCallback(fresh, "ApplyOnTag", mmc);
             var custom = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             _spawned.Add(custom);
             custom.Populate("GE_Custom", DurationPolicy.Infinite, default, default, ExecutionPolicy.RunInParallel, 0,
                 new List<ModifierDefinition> { new ModifierDefinition { Attribute = "Attack", Operation = ModifierOp.Add,
-                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "ApplyOnTag" } } },
+                    Magnitude = new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 1f, Curve = "ApplyOnTag" } } },
                 null, null, null);
             fresh.ApplyEffect(custom);
             Assert.That(mmc.Applied, Is.False, "precondition: outside the region nothing is applied");

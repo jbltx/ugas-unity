@@ -16,6 +16,11 @@ namespace Jbltx.Ugas.Tests.Editor
     [TestFixture]
     public class LiveMagnitudeTests
     {
+        // §9.4.2: a CustomCalculation runs only at application now, so a curve stands in for a callback the
+        // recalculation runs (a restore's included): the calculation is run each time the curve is evaluated.
+        private static void RegisterCallback(UgasController gc, string name, IMagnitudeCalculation calc) =>
+            gc.RegisterCurve(name, level => calc.Calculate(new MagnitudeCalculationContext { Target = gc, Level = (int)level }));
+
         private readonly List<Object> _spawned = new List<Object>();
 
         [TearDown]
@@ -142,8 +147,8 @@ namespace Jbltx.Ugas.Tests.Editor
             // must not touch the ally any more.
             int calls = 0;
             var probe = new CountingMMC(() => calls++);
-            ally.RegisterMagnitudeCalculation("Probe", probe);
-            ally.ApplyEffect(Effect("Attack", new MagnitudeDefinition { Type = MagnitudeType.CustomCalculation, CalculatorClass = "Probe" }));
+            RegisterCallback(ally, "Probe", probe);
+            ally.ApplyEffect(Effect("Attack", new MagnitudeDefinition { Type = MagnitudeType.ScalableFloat, Value = 1f, Curve = "Probe" }));
             calls = 0;
             bard.ApplyEffect(AddCharisma(5f));
             Assert.That(calls, Is.EqualTo(0), "the ally no longer recalculates on the bard's changes");

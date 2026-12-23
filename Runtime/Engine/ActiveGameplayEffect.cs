@@ -95,6 +95,13 @@ namespace Jbltx.Ugas.Runtime
         public float[] Captured;
 
         /// <summary>
+        /// §9.4.2, §14.3.2 <c>CustomMagnitudes</c>: the value of each <c>CustomCalculation</c> magnitude of the effect's
+        /// modifiers, by modifier index, evaluated once at application (when queued, for a queued instance; again on a
+        /// <c>RunInMerge</c> merge) and kept for the instance's life. NaN = none. Null = none kept.
+        /// </summary>
+        public float[] CustomMagnitudes;
+
+        /// <summary>
         /// §14.3.2 <c>CapturedAttributes</c>: the Current Value each <c>Snapshot</c> AttributeBased magnitude read, by
         /// modifier index, kept so a save writes the value read rather than one rebuilt from the magnitude (§9.4.2).
         /// NaN = none. Null = none kept.
@@ -167,6 +174,24 @@ namespace Jbltx.Ugas.Runtime
             Captured[index] = value;
         }
 
+        /// <summary>The kept <c>CustomCalculation</c> magnitude of modifier <paramref name="index"/>, if it has one.</summary>
+        public bool TryGetCustom(int index, out float value)
+        {
+            value = CustomMagnitudes != null && index < CustomMagnitudes.Length ? CustomMagnitudes[index] : float.NaN;
+            return !float.IsNaN(value);
+        }
+
+        /// <summary>Keeps <paramref name="value"/> as modifier <paramref name="index"/>'s <c>CustomCalculation</c> magnitude.</summary>
+        public void KeepCustom(int index, int modifierCount, float value)
+        {
+            if (CustomMagnitudes == null)
+            {
+                CustomMagnitudes = new float[modifierCount];
+                for (int i = 0; i < CustomMagnitudes.Length; i++) CustomMagnitudes[i] = float.NaN;
+            }
+            CustomMagnitudes[index] = value;
+        }
+
         /// <summary>Keeps <paramref name="value"/> as the attribute value modifier <paramref name="index"/>'s capture read.</summary>
         public void CaptureValue(int index, int modifierCount, float value)
         {
@@ -229,6 +254,7 @@ namespace Jbltx.Ugas.Runtime
             SetByCaller = null;
             Captured = null;
             CapturedValues = null;
+            CustomMagnitudes = null;
             SourceApplicationCaptures = null;
             TargetApplicationCaptures = null;
             PendingApplicationCaptures = false;

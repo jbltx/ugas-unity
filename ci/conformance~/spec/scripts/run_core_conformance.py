@@ -1636,8 +1636,14 @@ def load_pack(genres: Path, name: str) -> dict:
     index: dict = {}
     for path in sorted(entities.glob("*.yaml")):
         for document in yaml.safe_load_all(path.read_text(encoding="utf-8")):
-            if not isinstance(document, dict) or "name" not in document:
+            if not isinstance(document, dict):
                 continue
+            document = named(document)
+            if "name" not in document:
+                continue
+            if schema_kind(document) == "attribute_set":
+                # Every reader of the pack's sets sees the long form of their attributes.
+                document = long_form_attribute_set(document)
             bucket = index.setdefault(schema_kind(document), {})
             if document["name"] in bucket:
                 raise CorpusError(f"genre pack {name!r}: two "
@@ -1729,24 +1735,104 @@ def grant_entries(entries: list) -> list:
             for entry in entries]
 
 
+def renamed(document: dict, spellings: tuple, to: str) -> dict:
+    """The document with the one key of `spellings` it writes renamed `to`, in its
+    place. Written twice or more (invalid), it is left as written."""
+    written = [k for k in (to, *spellings) if k in document]
+    if len(written) != 1 or written[0] == to:
+        return document
+    return {(to if k == written[0] else k): v for k, v in document.items()}
+
+
+def named(document: dict) -> dict:
+    """A document whose root `id` is written as `name`: `id` is another spelling of
+    the root `name` (§1.3). A document that writes both is left as written."""
+    return renamed(document, ("id",), "name")
+
+
+def keyed_attributes(attributes):
+    """`attributes` written as a mapping (§6.5) as the list it is short for: each value
+    with `name` set to its key, in the order the keys are written. A mapping with a value
+    that is not an object, or that writes `name` (invalid), is left as written."""
+    if not isinstance(attributes, dict) or not all(
+            isinstance(v, dict) and "name" not in v for v in attributes.values()):
+        return attributes
+    return [{"name": k, **v} for k, v in attributes.items()]
+
+
+def long_form_attribute_set(attribute_set: dict) -> dict:
+    """An attribute set with its root `id` as `name` (§1.3), `attributes` written as a
+    mapping as its list (§6.5) and each attribute's `default`, `base` or `initial` as
+    its `defaultBaseValue` (§5.7)."""
+    attribute_set = named(attribute_set)
+    if isinstance(attribute_set.get("attributes"), dict):
+        attribute_set = {**attribute_set, "attributes": keyed_attributes(attribute_set["attributes"])}
+    if isinstance(attribute_set.get("attributes"), list):
+        attribute_set = {**attribute_set, "attributes": [
+            renamed(a, ("default", "base", "initial"), "defaultBaseValue")
+            if isinstance(a, dict) else a for a in attribute_set["attributes"]]}
+    return attribute_set
+
+
+def long_form_set_entry(entry):
+    """A controller's `attributeSets` entry in its long form (§4.6): `set` is its `name`,
+    and `initial` is `attributes`, one `{name, baseValue}` per key in the order written.
+    Written beside the key it stands for (invalid), each is left as written."""
+    if not isinstance(entry, dict):
+        return entry
+    entry = renamed(entry, ("set",), "name")
+    initial = entry.get("initial")
+    if isinstance(initial, dict) and "attributes" not in entry:
+        entry = {("attributes" if k == "initial" else k):
+                 ([{"name": n, "baseValue": b} for n, b in initial.items()] if k == "initial" else v)
+                 for k, v in entry.items()}
+    return entry
+
+
 def long_form_controller(controller: dict) -> dict:
-    """A controller configuration with each string entry of its lists in the long
-    form it is short for (§4.6): `attributeSets` `{name}`, `abilities`
-    `{abilityClass}`, `startupEffects` `{effectClass}`."""
-    controller = dict(controller)
+    """A controller configuration with its root `id` as `name` (§1.3) and each string
+    entry of its lists in the long form it is short for (§4.6): `attributeSets` `{name}`,
+    `abilities` `{abilityClass}`, `startupEffects` `{effectClass}`. An `attributeSets`
+    entry's `set` and `initial` are its `name` and `attributes` (§4.6)."""
+    controller = dict(named(controller))
     for field, key in (("attributeSets", "name"), ("abilities", "abilityClass"),
                        ("startupEffects", "effectClass")):
         if field in controller:
             controller[field] = [{key: e} if isinstance(e, str) else e for e in controller[field]]
+    if isinstance(controller.get("attributeSets"), list):
+        controller["attributeSets"] = [long_form_set_entry(e) for e in controller["attributeSets"]]
     return controller
+
+
+# The four operations of a modifier (§9.4), each by its value with a lower-case first letter.
+OPERATIONS = {"add": "Add", "addPost": "AddPost", "multiply": "Multiply", "override": "Override"}
+
+
+def long_form_modifier(modifier: object) -> object:
+    """A modifier with `op`, another spelling of `operation`, written as `operation`, and an
+    operation written with a lower-case first letter written with its upper-case one (§9.4).
+    A modifier that writes both keys, or another value, is left as written."""
+    if not isinstance(modifier, dict):
+        return modifier
+    long = renamed(modifier, ("op",), "operation")
+    operation = long.get("operation")
+    if "op" in long or not isinstance(operation, str):
+        return modifier
+    if operation in OPERATIONS:
+        return {**long, "operation": OPERATIONS[operation]}
+    return long if operation in OPERATIONS.values() else modifier
 
 
 def long_form_effect(effect: dict) -> dict:
     """An effect in the long form its short forms stand for: a `duration` group
     `{policy, seconds}` is `durationPolicy` and `duration` (§9.2); an absent `durationPolicy`
     is `HasDuration` with a `duration`, else `Instant` (§9.2); a number `period` n is
-    `{period: n}`, and a period's `seconds` is its `period` (§9.3)."""
-    effect = dict(effect)
+    `{period: n}`, and a period's `seconds` is its `period` (§9.3); a root `id` is its
+    `name` (§1.3); a modifier's `op` is its `operation`, and a lower-case operation the
+    upper-case one (§9.4)."""
+    effect = dict(named(effect))
+    if isinstance(effect.get("modifiers"), list):
+        effect["modifiers"] = [long_form_modifier(m) for m in effect["modifiers"]]
     group = effect.get("duration")
     if isinstance(group, dict) and "type" not in group and "durationPolicy" not in effect:
         effect = {k: v for k, v in effect.items() if k != "duration"}
@@ -1769,7 +1855,8 @@ def long_form_ability(ability: dict) -> dict:
     `ApplyEffectToOwner` (target `Self`, the default) or `ApplyEffectToTarget` per entry,
     in listed order; a string entry is `{effect: <string>}`. When an entry is not one of
     those (an empty name, no string `effect`, a `target` other than `Self` or `Target`),
-    `effects` is left as written."""
+    `effects` is left as written. A root `id` is its `name` (§1.3)."""
+    ability = named(ability)
     def readable(entry: object) -> bool:
         if isinstance(entry, str):
             return entry != ""
@@ -1818,6 +1905,7 @@ def pack_world(scenario: dict, genres: Path) -> dict:
         attribute_set = pack.get("attribute_set", {}).get(registration["name"])
         if attribute_set is None:
             raise CorpusError(f"{where}: no attribute set {registration['name']!r}")
+        attribute_set = long_form_attribute_set(attribute_set)
         for attribute in attribute_set["attributes"]:
             entry = {"name": attribute["name"], "baseValue": attribute["defaultBaseValue"]}
             entry.update(bounds_of(attribute))

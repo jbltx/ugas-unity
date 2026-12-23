@@ -139,9 +139,6 @@ namespace Jbltx.Ugas.Runtime
         private GameplayControllerConfig _bootConfig;
         // Set on a value probe: the GC whose load it evaluates. A probe touches no region and reads no other GC.
         private UgasController _probeOf;
-        // Set on a value probe of ComputeAsIfCancelled: the Current Values of the other GCs of the capture, by name,
-        // as if cancelled; a CustomCalculation of the probe reads its instigator through them.
-        private Dictionary<UgasController, Dictionary<string, float>> _probeSourceValues;
         private Dictionary<string, float> _valuesAtDestroy;
 
         // The late Source reads of `effect` as this controller held them when destroyed; null when none.
@@ -2361,6 +2358,7 @@ namespace Jbltx.Ugas.Runtime
                     SourceLastValues = aeLast,
                     SetByCaller = ae.SetByCaller,
                     CapturedMagnitudes = (float[])ae.Captured?.Clone(),
+                    CustomMagnitudes = KeptCustomMagnitudes(ae),
                     CapturedValues = (float[])ae.CapturedValues?.Clone(),
                     SourceApplicationCaptures = ae.SourceApplicationCaptures != null ? new Dictionary<string, float>(ae.SourceApplicationCaptures) : null,
                     TargetApplicationCaptures = ae.TargetApplicationCaptures != null ? new Dictionary<string, float>(ae.TargetApplicationCaptures) : null,
@@ -2415,6 +2413,7 @@ namespace Jbltx.Ugas.Runtime
                     SourceLastValues = qLast,
                     SetByCaller = q.SetByCaller,
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
+                    CustomMagnitudes = KeptCustomMagnitudes(q),
                     CapturedValues = (float[])q.CapturedValues?.Clone(),
                     SourceApplicationCaptures = q.SourceApplicationCaptures != null ? new Dictionary<string, float>(q.SourceApplicationCaptures) : null,
                     TargetApplicationCaptures = q.TargetApplicationCaptures != null ? new Dictionary<string, float>(q.TargetApplicationCaptures) : null,
@@ -2524,7 +2523,7 @@ namespace Jbltx.Ugas.Runtime
                     if (!dirty[i]) continue;
                     dirty[i] = false;
                     any = true;
-                    var next = gcs[i].ProbeCurrentValues(snapshots[i], values);
+                    var next = gcs[i].ProbeCurrentValues(snapshots[i]);
                     if (!values.TryGetValue(gcs[i], out var prev) || !SameValues(prev, next)) changed.Add(gcs[i]);
                     values[gcs[i]] = next;
                 }
@@ -2538,8 +2537,6 @@ namespace Jbltx.Ugas.Runtime
                         if (!r.InstigatorIsOther || !(r.Source is UgasController src) || !src.Exists
                             || !values.TryGetValue(src, out var of))
                             continue;
-                        // A CustomCalculation reads its instigator's values beyond those kept (SourceForRestore).
-                        if (r.Effect != null && HasCustomCalculation(r.Effect) && changed.Contains(src)) dirty[j] = true;
                         if (r.SourceLastValues == null) continue;
                         Dictionary<string, float> kept = null;
                         foreach (var kv in r.SourceLastValues)
@@ -2566,8 +2563,7 @@ namespace Jbltx.Ugas.Runtime
             return true;
         }
 
-        private Dictionary<string, float> ProbeCurrentValues(GCSnapshot snapshot,
-            Dictionary<UgasController, Dictionary<string, float>> sourceValues)
+        private Dictionary<string, float> ProbeCurrentValues(GCSnapshot snapshot)
         {
             return WithProbe(snapshot, probe =>
             {
@@ -2586,7 +2582,7 @@ namespace Jbltx.Ugas.Runtime
                     attrs[i] = a;
                 }
                 return byName;
-            }, sourceValues);
+            });
         }
 
         // §14.3.6: an instance's effect stream, exactly when its effect has an execution.
@@ -2945,6 +2941,7 @@ namespace Jbltx.Ugas.Runtime
             ValidateEffectHandles(snapshot);
             ValidateHandleCapacity(snapshot);
             ValidateRecordContent(snapshot);
+            ValidateCustomMagnitudes(snapshot, this);
             ValidateSourceLastValues(snapshot, this);
             ValidateRegions(snapshot, effectHandles);
             // The snapshot is read with its restore-time identities assigned and migrated to the current version, the
@@ -3013,7 +3010,8 @@ namespace Jbltx.Ugas.Runtime
                         double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
                         _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
                             r.InstanceCount, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i],
-                            r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
+                            r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures),
+                            r.CustomMagnitudes);
                     }
 
                     // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -3032,7 +3030,8 @@ namespace Jbltx.Ugas.Runtime
                         double duration = r.HasDuration ? r.RemainingDuration : 0.0;
                         // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
                         _effects.RestoreQueued(r.Effect, r.Level, duration, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle,
-                            r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
+                            r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures),
+                            r.CustomMagnitudes);
                     }
                     // Retained instances taken off a saved handle take new ones above the restored sequence.
                     _effects.EndRestoreHandles();
@@ -3231,7 +3230,8 @@ namespace Jbltx.Ugas.Runtime
                 case MagnitudeType.CustomCalculation:
                 {
                     // §9.4.2: a named Modifier Magnitude Calculator (MMC) computes the value from source/target
-                    // + level + SetByCaller. Read-only + deterministic (runs on every recompute). Unregistered → flat Value.
+                    // + level + SetByCaller. A modifier's is run once, at application, and the instance keeps the value
+                    // (ActiveGameplayEffect.CustomMagnitudes). Unregistered → flat Value.
                     if (string.IsNullOrEmpty(magnitude.CalculatorClass) || _magnitudeCalcs == null ||
                         !_magnitudeCalcs.TryGetValue(magnitude.CalculatorClass, out var mmc) || mmc == null)
                         return magnitude.Value;
@@ -3909,6 +3909,7 @@ namespace Jbltx.Ugas.Runtime
                 if (r.Effect == null)
                     throw new SnapshotRefusedException("unknown-reference", "Snapshot record names an effect the data does not have (§14.4.1).");
             ValidateRecordContent(snapshot);
+            ValidateCustomMagnitudes(snapshot, null);
             ValidateSourceLastValues(snapshot, null);
             if (snapshot.Regions.Count == 0) return;
             var handles = new HashSet<int>(effectHandles);
@@ -4039,6 +4040,42 @@ namespace Jbltx.Ugas.Runtime
                 throw new SnapshotRefusedException("malformed", $"{where} has an even Increment (§9.5.1, §14.4.1).");
         }
 
+        // §14.3.2, §14.4.1: a record holds the kept value of each CustomCalculation modifier of its effect, as the
+        // restoring runtime defines it (content-mismatch), each a finite number (malformed). A modifier on an Attribute
+        // `target` does not register is skipped (§9.1), so it has none; offline (`target` null) every one is required.
+        // An index that names no such modifier is ignored. Checked before anything changes.
+        private static void ValidateCustomMagnitudes(GCSnapshot snapshot, UgasController target)
+        {
+            foreach (var r in snapshot.ActiveEffects)
+            {
+                if (r.Effect == null) continue;
+                if (r.CustomMagnitudes != null)
+                    foreach (var kv in r.CustomMagnitudes)
+                        if (float.IsNaN(kv.Value) || float.IsInfinity(kv.Value))
+                            throw new SnapshotRefusedException("malformed",
+                                $"Snapshot record of '{r.Effect.EffectName}' has CustomMagnitudes value {kv.Value} for modifier {kv.Key}, which is not a finite number (§14.3.2, §14.4.1).");
+                var mods = r.Effect.Modifiers;
+                for (int m = 0; m < mods.Count; m++)
+                {
+                    if (mods[m].Magnitude.Type != MagnitudeType.CustomCalculation) continue;
+                    if (target != null && target.FindAttribute(mods[m].Attribute) == null) continue;
+                    if (r.CustomMagnitudes == null || !r.CustomMagnitudes.ContainsKey(m))
+                        throw new SnapshotRefusedException("content-mismatch",
+                            $"Snapshot record of '{r.Effect.EffectName}' has no CustomMagnitudes value for modifier {m}, whose magnitude is a CustomCalculation (§14.3.2, §14.4.1).");
+                }
+            }
+        }
+
+        // §14.3.2: the kept CustomCalculation magnitudes of an instance, by modifier index; null when it keeps none.
+        private static IReadOnlyDictionary<int, float> KeptCustomMagnitudes(ActiveGameplayEffect a)
+        {
+            if (a.CustomMagnitudes == null) return null;
+            Dictionary<int, float> kept = null;
+            for (int i = 0; i < a.CustomMagnitudes.Length; i++)
+                if (!float.IsNaN(a.CustomMagnitudes[i])) (kept ??= new Dictionary<int, float>())[i] = a.CustomMagnitudes[i];
+            return kept;
+        }
+
         // §14.4.1: a record whose instigator is another GC must keep every Attribute its effect reads by a late
         // Source read, whether that GC still exists or not (content-mismatch). Checked before anything changes.
         // `target`: the GC restored into, which resolves the effects' Execution Calculations; null offline (§14.5).
@@ -4074,19 +4111,6 @@ namespace Jbltx.Ugas.Runtime
             if (source is UgasController other)
             {
                 IReadOnlyDictionary<string, float> kept = r.SourceLastValues ?? (IReadOnlyDictionary<string, float>)new Dictionary<string, float>();
-                // A CustomCalculation may read any attribute of its instigator, not only those its record keeps:
-                // it reads the instigator's values of the capture (as if cancelled when known), the kept ones on top.
-                if (r.Effect != null && HasCustomCalculation(r.Effect))
-                {
-                    var all = new Dictionary<string, float>(StringComparer.Ordinal);
-                    if (_probeSourceValues != null && _probeSourceValues.TryGetValue(other, out var asIf))
-                        foreach (var kv in asIf) all[kv.Key] = kv.Value;
-                    else
-                        foreach (var set in other._sets.Values)
-                            foreach (var attr in set.Attributes) all[attr.Name] = attr.CurrentValue;
-                    foreach (var kv in kept) all[kv.Key] = kv.Value;
-                    kept = all;
-                }
                 return new KeptSourceValues(kept);
             }
             return source;
@@ -4097,8 +4121,7 @@ namespace Jbltx.Ugas.Runtime
         // those of a throwaway GC, inactive and in a world of its own, that restores the document and is then ended
         // silently: no event, cue or observer of this GC or its world runs. No copy is compared when a record makes a
         // late Source read of another GC that exists, captures from one at the load (its values now are not those
-        // of the capture) or has a CustomCalculation magnitude with one as instigator, nor when the
-        // document lists regions, whose generated effects the probe does not join.
+        // of the capture), nor when the document lists regions, whose generated effects the probe does not join.
         private void ValidateCurrentValues(GCSnapshot snapshot)
         {
             bool anyCopy = false;
@@ -4106,7 +4129,7 @@ namespace Jbltx.Ugas.Runtime
             if (!anyCopy || snapshot.Regions.Count > 0) return;
             foreach (var r in snapshot.ActiveEffects)
                 if (r.Effect != null && r.InstigatorIsOther && r.Source is UgasController c && c.Exists
-                    && (HasLateSourceReads(r.Effect, this) || r.CapturedMagnitudes == null || HasCustomCalculation(r.Effect)))
+                    && (HasLateSourceReads(r.Effect, this) || r.CapturedMagnitudes == null))
                     return;
 
             WithProbe(snapshot, probe =>
@@ -4129,8 +4152,7 @@ namespace Jbltx.Ugas.Runtime
 
         // Runs `read` on a value probe of this GC (§14.4 step 6): a throwaway GC, inactive and in a world of its own,
         // that restores `snapshot` and is then ended silently: no event, cue or observer of this GC or its world runs.
-        private T WithProbe<T>(GCSnapshot snapshot, Func<UgasController, T> read,
-            Dictionary<UgasController, Dictionary<string, float>> sourceValues = null)
+        private T WithProbe<T>(GCSnapshot snapshot, Func<UgasController, T> read)
         {
             // The probe is named after the controller the snapshot is of: a world save names it by its InstanceId,
             // which need not be its GameObject's name (AddSpawned, a renamed object).
@@ -4143,7 +4165,6 @@ namespace Jbltx.Ugas.Runtime
                 probe = go.AddComponent<UgasController>();
                 probe.name = probeName;
                 probe._probeOf = this;
-                probe._probeSourceValues = sourceValues;
                 probe._tickFromUpdate = false;
                 if (_bootConfig != null) probe.BootstrapForWorldLoad(_bootConfig, null);
                 else probe.EnsureInitialized();
@@ -4190,16 +4211,6 @@ namespace Jbltx.Ugas.Runtime
                 if (probe != null) probe.EndForWorldLoad();
                 DestroyImmediate(go);
             }
-        }
-
-        // Whether a magnitude of `effect` is a CustomCalculation, which may read its instigator however it likes: the
-        // probe reads no other GC, so it cannot give what the calculator read of one.
-        private static bool HasCustomCalculation(GameplayEffectDefinition effect)
-        {
-            var mods = effect.Modifiers;
-            for (int i = 0; i < mods.Count; i++)
-                if (mods[i].Magnitude.Type == MagnitudeType.CustomCalculation) return true;
-            return false;
         }
 
         // The value tolerance of §14.4 step 6, relative to the magnitude of the value (absolute below 1).
@@ -4326,7 +4337,10 @@ namespace Jbltx.Ugas.Runtime
                     // captured value; any other is re-evaluated, so a live one follows its backing attribute.
                     // §4.3 step 2: a source destroyed since the application (a queued successor promoted after the cut)
                     // is read through the values it had at the cut.
-                    float magnitude = rec.TryGetCaptured(m, out float captured)
+                    // §9.4.2: a CustomCalculation magnitude keeps the value evaluated at application.
+                    float magnitude = mod.Magnitude.Type == MagnitudeType.CustomCalculation && rec.TryGetCustom(m, out float custom)
+                        ? custom
+                        : rec.TryGetCaptured(m, out float captured)
                         ? captured
                         : ResolveMagnitude(mod.Magnitude, rec.Level, LiveSourceOf(rec), rec.SetByCaller);
                     int channelId = _channels.GetOrAdd(mod.Channel);

@@ -1163,7 +1163,9 @@ namespace Jbltx.Ugas.Runtime
                         // when an application is made, so every capture is taken again from this one.
                         existing.Captured = null;
                         existing.CapturedValues = null;
+                        existing.CustomMagnitudes = null;
                         CaptureSnapshots(existing);
+                        CaptureCustomMagnitudes(existing);
                         CaptureApplicationValues(existing);
                         // A restore still waiting to capture must not overwrite this application's capture.
                         existing.PendingCapture = false;
@@ -1259,8 +1261,25 @@ namespace Jbltx.Ugas.Runtime
             a.HasDuration = effect.DurationPolicy == DurationPolicy.HasDuration;
             a.Duration = a.HasDuration ? duration : 0.0;
             a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
-            if (capture) { CaptureSnapshots(a); CaptureApplicationValues(a); }
+            if (capture) { CaptureSnapshots(a); CaptureCustomMagnitudes(a); CaptureApplicationValues(a); }
             return a;
+        }
+
+        // §9.4.2: a CustomCalculation magnitude is evaluated once, when the application is made (when it is queued, for
+        // an instance that waits in a RunInSequence queue; again on a RunInMerge merge), before any execution made on
+        // application, and the instance keeps the value for its life: its executions and recalculations use it. A
+        // Modifier on an Attribute the target does not register is skipped, so its magnitude is not evaluated.
+        private void CaptureCustomMagnitudes(ActiveGameplayEffect a)
+        {
+            var target = _runtime as UgasController;
+            var mods = a.Definition.Modifiers;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var mag = mods[i].Magnitude;
+                if (mag.Type != MagnitudeType.CustomCalculation) continue;
+                if (target != null && target.FindAttribute(mods[i].Attribute) == null) continue;
+                a.KeepCustom(i, mods.Count, _runtime.ResolveMagnitude(mag, a.Level, a.Source, a.SetByCaller));
+            }
         }
 
         // §9.4.2: a Snapshot AttributeBased magnitude is evaluated once, when the application is made (also
@@ -1606,7 +1625,8 @@ namespace Jbltx.Ugas.Runtime
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
             float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0,
             Jbltx.Ugas.Prediction.UgasRandom? stream = null, float[] capturedValues = null,
-            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default,
+            IReadOnlyDictionary<int, float> customMagnitudes = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             ThrowIfDestroyed(nameof(RestoreActive));
@@ -1616,10 +1636,11 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle, stream, capturedValues, applicationCaptures)) return;
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle, stream, capturedValues, applicationCaptures, customMagnitudes)) return;
                 // A running instance of an effect that executes on application has made that execution (§14.3.3).
                 if (effect.IsPeriodic && effect.Period.ExecuteOnApplication) executionCount = Math.Max(0, executionCount) + 1;
                 var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle, capturedValues, applicationCaptures);
+                RestoreCustomMagnitudes(a, customMagnitudes);
                 a.ActivatedAt = Now;
                 a.ActivatedAtError = 0.0;
                 a.ScheduledExecutions = 0;
@@ -1650,7 +1671,8 @@ namespace Jbltx.Ugas.Runtime
             int level, int instanceCount, IUgasRuntime source, int instigatorId,
             IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles, int handle,
             Jbltx.Ugas.Prediction.UgasRandom? stream, float[] capturedValues,
-            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures)
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures,
+            IReadOnlyDictionary<int, float> customMagnitudes)
         {
             if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
                 return false;
@@ -1675,6 +1697,7 @@ namespace Jbltx.Ugas.Runtime
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
                 hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false, handle: handle);
             RestoreCaptured(queued, captured, capturedValues, applicationCaptures);
+            RestoreCustomMagnitudes(queued, customMagnitudes);
             SetRestoredStream(queued, stream);
             // Ahead of the records' own waiting instances, which RestoreQueued appends afterwards.
             _pending.Add(queued);
@@ -1708,7 +1731,8 @@ namespace Jbltx.Ugas.Runtime
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
             float[] captured = null, int handle = 0, Jbltx.Ugas.Prediction.UgasRandom? stream = null, float[] capturedValues = null,
-            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default,
+            IReadOnlyDictionary<int, float> customMagnitudes = null)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             ThrowIfDestroyed(nameof(RestoreQueued));
@@ -1717,6 +1741,7 @@ namespace Jbltx.Ugas.Runtime
             ClaimRestoredHandle(handle);
             var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false, handle: handle);
             RestoreCaptured(a, captured, capturedValues, applicationCaptures);
+            RestoreCustomMagnitudes(a, customMagnitudes);
             // A waiting record keeps the stream it took when it was applied (§14.3.6).
             SetRestoredStream(a, stream);
             _pending.Add(a);
@@ -1790,6 +1815,18 @@ namespace Jbltx.Ugas.Runtime
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
             RestoreCaptured(a, captured, capturedValues, applicationCaptures);
             return a;
+        }
+
+        // §9.4.2, §14.3.2: the CustomCalculation magnitudes come back as kept; a restore does not run the calculator. A
+        // snapshot load refuses a record that lacks one, so null is a record built in code that does not carry them:
+        // its instance evaluates them once, here, and keeps them from then on.
+        private void RestoreCustomMagnitudes(ActiveGameplayEffect a, IReadOnlyDictionary<int, float> customMagnitudes)
+        {
+            if (customMagnitudes == null) { CaptureCustomMagnitudes(a); return; }
+            var mods = a.Definition.Modifiers;
+            foreach (var kv in customMagnitudes)
+                if (kv.Key >= 0 && kv.Key < mods.Count && mods[kv.Key].Magnitude.Type == MagnitudeType.CustomCalculation)
+                    a.KeepCustom(kv.Key, mods.Count, kv.Value);
         }
 
         // §14.3: the magnitudes captured at application come back as they were saved, not re-evaluated.
@@ -2261,6 +2298,12 @@ namespace Jbltx.Ugas.Runtime
                 // (aggregated in RecalculateAttributes): it is NOT written to the base, including on the periodic
                 // ticks of a periodic durational effect, or it would count twice and compound each tick.
                 if (mod.Operation == ModifierOp.Multiply && effect.DurationPolicy != DurationPolicy.Instant) continue;
+                // §9.4.2: a CustomCalculation magnitude uses the value the instance kept at application.
+                if (holder != null && mod.Magnitude.Type == MagnitudeType.CustomCalculation && holder.TryGetCustom(i, out float kept))
+                {
+                    ops.Add((mod.Attribute, mod.Operation, kept));
+                    continue;
+                }
                 ops.Add((mod.Attribute, mod.Operation, _runtime.ResolveMagnitude(mod.Magnitude, level, magnitudeSource, setByCaller)));
             }
 

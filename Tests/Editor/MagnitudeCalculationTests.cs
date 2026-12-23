@@ -11,8 +11,8 @@ namespace Jbltx.Ugas.Tests.Editor
     /// Regression coverage for the last stubbed magnitude type — <c>CustomCalculation</c> (SPEC §9.4.2, a
     /// Modifier Magnitude Calculator / MMC). Previously <c>ResolveMagnitude</c> returned the static Value
     /// (`// TODO: invoke CalculatorClass`). An MMC named by a magnitude's <c>CalculatorClass</c> now computes
-    /// the value from source/target attributes + level + SetByCaller, is read-only, and re-evaluates on each
-    /// recompute (so a durational MMC modifier tracks live inputs). Unregistered → falls back to Value.
+    /// the value from source/target attributes + level + SetByCaller, is read-only, and is evaluated once at
+    /// application (draft.36: the instance keeps the value, it is never live). Unregistered → falls back to Value.
     /// </summary>
     [TestFixture]
     public class MagnitudeCalculationTests
@@ -118,7 +118,7 @@ namespace Jbltx.Ugas.Tests.Editor
         }
 
         [Test]
-        public void CustomCalculation_DurationalMMC_ReEvaluatesOnRecompute()
+        public void CustomCalculation_DurationalMMC_KeepsItsApplicationValueOnRecompute()
         {
             var gc = Controller();
             gc.RegisterMagnitudeCalculation("MMC_StrScale", new StrScaleMMC());
@@ -129,8 +129,8 @@ namespace Jbltx.Ugas.Tests.Editor
 
             gc.FindAttribute("Strength").BaseValue = 10f;
             gc.RecalculateAttributes();
-            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(130f).Within(1e-4f),
-                "MMC re-evaluated on recompute: Str 10 × 3 = 30 → 100 + 30 = 130 (live magnitude)");
+            Assert.That(gc.GetCurrentValue("MaxHealth"), Is.EqualTo(115f).Within(1e-4f),
+                "§9.4.2: the value kept at application, 15, is not evaluated again on recompute");
         }
     }
 }
