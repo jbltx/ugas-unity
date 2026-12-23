@@ -938,7 +938,7 @@ namespace Jbltx.Ugas.Runtime
         {
             // §9.1 test 3 / §9.4.2: a SetByCaller magnitude whose DataTag the spec does not carry cannot be
             // evaluated, so the application fails and changes nothing; a missing key is never read as 0.
-            if (!HasSetByCallerKeys(effect, setByCaller) || !CanResolveCurves(effect))
+            if (!HasSetByCallerKeys(effect, setByCaller) || !CanResolveCurves(effect) || !CanCapture(effect, source))
             {
                 Emit(EffectEventKind.Rejected, effect, 0, Now);
                 return null;
@@ -1117,8 +1117,10 @@ namespace Jbltx.Ugas.Runtime
                         existing.Captured = null;
                         existing.CapturedValues = null;
                         CaptureSnapshots(existing);
+                        CaptureApplicationValues(existing);
                         // A restore still waiting to capture must not overwrite this application's capture.
                         existing.PendingCapture = false;
+                        existing.PendingApplicationCaptures = false;
                         if (existing.HasDuration)
                         {
                             double end = Now + duration;
@@ -1210,7 +1212,7 @@ namespace Jbltx.Ugas.Runtime
             a.HasDuration = effect.DurationPolicy == DurationPolicy.HasDuration;
             a.Duration = a.HasDuration ? duration : 0.0;
             a.Period = effect.IsPeriodic ? effect.Period.Period : 0.0;
-            if (capture) CaptureSnapshots(a);
+            if (capture) { CaptureSnapshots(a); CaptureApplicationValues(a); }
             return a;
         }
 
@@ -1233,6 +1235,70 @@ namespace Jbltx.Ugas.Runtime
                 var side = a.Source != null && mag.Source == MagnitudeSource.Source ? a.Source : _runtime;
                 a.CaptureValue(i, mods.Count, side.GetCurrentValue(mag.BackingAttribute));
             }
+        }
+
+        // §9.5: an OnApplication capture of the effect's Execution Calculation reads its attribute when the application
+        // is made (also for an instance that then waits in a RunInSequence queue, and again on a RunInMerge merge), and
+        // the instance keeps the value for every execution and for a save (§14.3.2). A Source capture of an instance
+        // with no instigator reads the target, as a Source magnitude does (§9.4.2).
+        private void CaptureApplicationValues(ActiveGameplayEffect a)
+        {
+            a.SourceApplicationCaptures = null;
+            a.TargetApplicationCaptures = null;
+            var calc = ResolveCalculation(a.Definition);
+            if (calc == null) return;
+            var sourceSide = a.Source ?? _runtime;
+            a.SourceApplicationCaptures = ReadApplicationCaptures(calc.SourceCaptureDefinitions, sourceSide);
+            a.TargetApplicationCaptures = ReadApplicationCaptures(calc.TargetCaptureDefinitions, _runtime);
+        }
+
+        private static Dictionary<string, float> ReadApplicationCaptures(IReadOnlyList<AttributeCapture> captures, IUgasRuntime side)
+        {
+            Dictionary<string, float> values = null;
+            if (captures == null) return null;
+            for (int i = 0; i < captures.Count; i++)
+            {
+                if (captures[i].CaptureTime != CaptureTime.OnApplication || string.IsNullOrEmpty(captures[i].Attribute)) continue;
+                (values ??= new Dictionary<string, float>())[captures[i].Attribute] = side.GetCurrentValue(captures[i].Attribute);
+            }
+            return values;
+        }
+
+        private IExecutionCalculation ResolveCalculation(GameplayEffectDefinition effect) =>
+            effect != null && effect.HasExecution && _runtime is UgasController target ? target.ResolveExecution(effect.ExecutionClass) : null;
+
+        // The saved values of the OnApplication captures in `captures`. False when one of them has no saved value.
+        private static bool TakeSaved(IReadOnlyList<AttributeCapture> captures, Dictionary<string, float> saved, out Dictionary<string, float> values)
+        {
+            values = null;
+            if (captures == null) return true;
+            for (int i = 0; i < captures.Count; i++)
+            {
+                if (captures[i].CaptureTime != CaptureTime.OnApplication || string.IsNullOrEmpty(captures[i].Attribute)) continue;
+                if (saved == null || !saved.TryGetValue(captures[i].Attribute, out var v)) { values = null; return false; }
+                (values ??= new Dictionary<string, float>())[captures[i].Attribute] = v;
+            }
+            return true;
+        }
+
+        // §9.5, §9.1 test 3: whatever its CaptureTime, a capture of an Attribute its side does not register fails the
+        // application. The source side of an application with no instigator is the target (§9.4.2).
+        private bool CanCapture(GameplayEffectDefinition effect, IUgasRuntime source)
+        {
+            var calc = ResolveCalculation(effect);
+            if (calc == null) return true;
+            var target = (UgasController)_runtime;
+            var sourceSide = source == null || _context.NoInstigator ? target : source as UgasController;
+            if (sourceSide != null && !Registers(sourceSide, calc.SourceCaptureDefinitions)) return false;
+            return Registers(target, calc.TargetCaptureDefinitions);
+        }
+
+        private static bool Registers(UgasController side, IReadOnlyList<AttributeCapture> captures)
+        {
+            if (captures == null) return true;
+            for (int i = 0; i < captures.Count; i++)
+                if (side.FindAttribute(captures[i].Attribute) == null) return false;
+            return true;
         }
 
         // Starts a record's absolute schedule at `start`: periodic executions at start + k * Period, expiry at
@@ -1442,8 +1508,9 @@ namespace Jbltx.Ugas.Runtime
             for (int i = 0; i < _uncapturedRestores.Count; i++)
             {
                 var a = FindBySerial(_uncapturedRestores[i]);
-                if (a == null || !a.PendingCapture) continue;
-                CaptureSnapshots(a);
+                if (a == null || !(a.PendingCapture || a.PendingApplicationCaptures)) continue;
+                if (a.PendingCapture) CaptureSnapshots(a);
+                if (a.PendingApplicationCaptures) CaptureApplicationValues(a);
                 records.Add(a);
             }
             _uncapturedRestores.Clear();
@@ -1453,7 +1520,7 @@ namespace Jbltx.Ugas.Runtime
         internal void CommitRestoreCaptures(List<ActiveGameplayEffect> records)
         {
             if (records == null) return;
-            for (int i = 0; i < records.Count; i++) records[i].PendingCapture = false;
+            for (int i = 0; i < records.Count; i++) { records[i].PendingCapture = false; records[i].PendingApplicationCaptures = false; }
             if (records.Count > 0) _runtime.RecalculateAttributes();
         }
 
@@ -1491,7 +1558,8 @@ namespace Jbltx.Ugas.Runtime
             double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
             float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0,
-            Jbltx.Ugas.Prediction.UgasRandom? stream = null, float[] capturedValues = null)
+            Jbltx.Ugas.Prediction.UgasRandom? stream = null, float[] capturedValues = null,
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreActive));
             ThrowIfDestroyed(nameof(RestoreActive));
@@ -1501,10 +1569,10 @@ namespace Jbltx.Ugas.Runtime
             BeginOp();
             try
             {
-                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle, stream, capturedValues)) return;
+                if (ReconcileWithRetained(effect, hasDuration, remainingDuration, level, instanceCount, source, instigatorId, setByCaller, captured, grantHandles, handle, stream, capturedValues, applicationCaptures)) return;
                 // A running instance of an effect that executes on application has made that execution (§14.3.3).
                 if (effect.IsPeriodic && effect.Period.ExecuteOnApplication) executionCount = Math.Max(0, executionCount) + 1;
-                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle, capturedValues);
+                var a = RestoreRecord(effect, level, hasDuration, executionCount, instanceCount, source, instigatorId, setByCaller, captured, handle, capturedValues, applicationCaptures);
                 a.ActivatedAt = Now;
                 a.ActivatedAtError = 0.0;
                 a.ScheduledExecutions = 0;
@@ -1534,7 +1602,8 @@ namespace Jbltx.Ugas.Runtime
         private bool ReconcileWithRetained(GameplayEffectDefinition effect, bool hasDuration, double remainingDuration,
             int level, int instanceCount, IUgasRuntime source, int instigatorId,
             IReadOnlyDictionary<string, float> setByCaller, float[] captured, IReadOnlyList<AbilitySpecHandle> grantHandles, int handle,
-            Jbltx.Ugas.Prediction.UgasRandom? stream, float[] capturedValues)
+            Jbltx.Ugas.Prediction.UgasRandom? stream, float[] capturedValues,
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures)
         {
             if (effect.ExecutionPolicy != ExecutionPolicy.RunInMerge && effect.ExecutionPolicy != ExecutionPolicy.RunInSequence)
                 return false;
@@ -1558,7 +1627,7 @@ namespace Jbltx.Ugas.Runtime
             // and it makes new grants when it starts (§9.8 rule 2).
             var queued = NewRecord(effect, level, instigatorId, source, setByCaller,
                 hasDuration ? Math.Max(0.0, remainingDuration) : 0.0, capture: false, handle: handle);
-            RestoreCaptured(queued, captured, capturedValues);
+            RestoreCaptured(queued, captured, capturedValues, applicationCaptures);
             SetRestoredStream(queued, stream);
             // Ahead of the records' own waiting instances, which RestoreQueued appends afterwards.
             _pending.Add(queued);
@@ -1591,7 +1660,8 @@ namespace Jbltx.Ugas.Runtime
         /// </summary>
         public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration,
             IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null,
-            float[] captured = null, int handle = 0, Jbltx.Ugas.Prediction.UgasRandom? stream = null, float[] capturedValues = null)
+            float[] captured = null, int handle = 0, Jbltx.Ugas.Prediction.UgasRandom? stream = null, float[] capturedValues = null,
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
         {
             Gate?.ThrowIfCommitting(nameof(RestoreQueued));
             ThrowIfDestroyed(nameof(RestoreQueued));
@@ -1599,7 +1669,7 @@ namespace Jbltx.Ugas.Runtime
             TrackLateSource(effect, source);
             ClaimRestoredHandle(handle);
             var a = NewRecord(effect, level, instigatorId, source, setByCaller, Math.Max(0.0, duration), capture: false, handle: handle);
-            RestoreCaptured(a, captured, capturedValues);
+            RestoreCaptured(a, captured, capturedValues, applicationCaptures);
             // A waiting record keeps the stream it took when it was applied (§14.3.6).
             SetRestoredStream(a, stream);
             _pending.Add(a);
@@ -1656,7 +1726,8 @@ namespace Jbltx.Ugas.Runtime
 
         private ActiveGameplayEffect RestoreRecord(GameplayEffectDefinition effect, int level, bool hasDuration,
             int executionCount, int instanceCount, IUgasRuntime source, int instigatorId, IReadOnlyDictionary<string, float> setByCaller,
-            float[] captured, int handle, float[] capturedValues)
+            float[] captured, int handle, float[] capturedValues,
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures)
         {
             if (handle <= 0) EnsureHandleLeft();
             var a = Rent();
@@ -1670,7 +1741,7 @@ namespace Jbltx.Ugas.Runtime
             a.Source = source;          // rebind instigator/source so §9.4.2 source-scaled magnitudes re-derive correctly (§14.3.2)
             a.InstigatorId = instigatorId;
             a.SetByCaller = setByCaller; // rebind per-application SetByCaller magnitudes (§9.4.2)
-            RestoreCaptured(a, captured, capturedValues);
+            RestoreCaptured(a, captured, capturedValues, applicationCaptures);
             return a;
         }
 
@@ -1678,9 +1749,11 @@ namespace Jbltx.Ugas.Runtime
         // A snapshot without them (written before they were persisted) keeps the re-evaluated captures.
         // Without them, the captures are taken when the restore ends (StartRestoredCues), once the restored
         // attributes and effects have produced their Current Values.
-        private void RestoreCaptured(ActiveGameplayEffect a, float[] captured, float[] capturedValues)
+        private void RestoreCaptured(ActiveGameplayEffect a, float[] captured, float[] capturedValues,
+            (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures)
         {
-            if (captured == null) { a.PendingCapture = true; _uncapturedRestores.Add(a.Serial); return; }
+            RestoreApplicationCaptures(a, applicationCaptures.Source, applicationCaptures.Target);
+            if (captured == null) { a.PendingCapture = true; if (!_uncapturedRestores.Contains(a.Serial)) _uncapturedRestores.Add(a.Serial); return; }
             int count = a.Definition.Modifiers.Count;
             for (int i = 0; i < count && i < captured.Length; i++)
                 if (!float.IsNaN(captured[i])) a.Capture(i, count, captured[i]);
@@ -1688,6 +1761,20 @@ namespace Jbltx.Ugas.Runtime
             if (capturedValues != null)
                 for (int i = 0; i < count && i < capturedValues.Length; i++)
                     if (!float.IsNaN(capturedValues[i])) a.CaptureValue(i, count, capturedValues[i]);
+        }
+
+        // §9.5, §14.3.2: the OnApplication captures come back as saved. A record that has none for a calculation that
+        // declares some (a save written before they were kept) takes them when the restore ends, as a Snapshot does.
+        private void RestoreApplicationCaptures(ActiveGameplayEffect a, Dictionary<string, float> source, Dictionary<string, float> target)
+        {
+            var calc = ResolveCalculation(a.Definition);
+            if (calc == null) return;
+            // A saved side map may also hold the values of Snapshot magnitudes (§14.3.2): only the declared captures are taken.
+            bool complete = TakeSaved(calc.SourceCaptureDefinitions, source, out a.SourceApplicationCaptures)
+                & TakeSaved(calc.TargetCaptureDefinitions, target, out a.TargetApplicationCaptures);
+            if (complete) return;
+            a.PendingApplicationCaptures = true;
+            if (!_uncapturedRestores.Contains(a.Serial)) _uncapturedRestores.Add(a.Serial);
         }
 
         // Where RestoreGenerated tracks the instance it inserts, before anything else can be applied.
@@ -2118,6 +2205,13 @@ namespace Jbltx.Ugas.Runtime
                     long serial = holder != null ? holder.Serial : 0;
                     var rng = TakeStream(effect, holder);
                     var context = new ExecutionContext { Source = source, Target = target, Level = level, Rng = rng, SetByCaller = setByCaller, Results = ops };
+                    // §9.5: an OnApplication capture returns the value taken at application; an Instant application is
+                    // executed as it is made, so its captures read now.
+                    if (holder != null)
+                    {
+                        context.SourceApplicationCaptures = holder.SourceApplicationCaptures;
+                        context.TargetApplicationCaptures = holder.TargetApplicationCaptures;
+                    }
                     try { calc.Execute(context); }
                     finally
                     {
