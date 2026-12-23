@@ -97,6 +97,175 @@ namespace Jbltx.Ugas.Editor
             return SpecEntityKind.Unknown;
         }
 
+        // ---- draft.35 short forms ----
+
+        /// <summary>
+        /// Rewrites the draft.35 short forms of a document into their long forms, in place, or returns why the document
+        /// is refused. A root <c>description</c> of an attribute set, effect, ability or controller is
+        /// <c>metadata.description</c> (§1.3; not both). An effect's <c>duration</c> group <c>{policy, seconds}</c> is
+        /// <c>durationPolicy</c> with <c>duration</c> (§9.2), and a period's <c>seconds</c> is its <c>period</c> (§9.3;
+        /// not both). A reference <c>SetName.AttributeName</c> is the attribute <c>AttributeName</c> (§6.5); set and
+        /// attribute names hold no dot. A tag registry's root <c>name</c> and <c>description</c> (§7.6) change nothing.
+        /// </summary>
+        public static string ReadShortForms(YamlMapping root)
+        {
+            if (root == null) return null;
+            var kind = Detect(root);
+            string name = Str(root.Get("name"));
+            if ((kind == SpecEntityKind.AttributeSet || kind == SpecEntityKind.GameplayEffect ||
+                 kind == SpecEntityKind.GameplayAbility || kind == SpecEntityKind.GameplayController) &&
+                root.Has("description"))
+            {
+                var meta = root.Get("metadata");
+                if (meta is YamlMapping mm)
+                {
+                    if (mm.Has("description"))
+                        return $"'{name}' writes both description and metadata.description; the root description is the short form of metadata.description, so write one (§1.3).";
+                    mm.Add("description", root.Get("description"));
+                    Remove(root, "description");
+                }
+                else if (YamlParser.IsAbsent(meta))
+                {
+                    var created = new YamlMapping();
+                    created.Add("description", root.Get("description"));
+                    Remove(root, "description");
+                    Remove(root, "metadata");
+                    root.Add("metadata", created);
+                }
+            }
+
+            switch (kind)
+            {
+                case SpecEntityKind.GameplayEffect: return EffectShortForms(root, name);
+                case SpecEntityKind.AttributeSet: return AttributeSetShortForms(root, name);
+                case SpecEntityKind.GameplayController: return ControllerShortForms(root);
+                default: return null;
+            }
+        }
+
+        private static string EffectShortForms(YamlMapping root, string name)
+        {
+            if (root.Get("duration") is YamlMapping g && (!g.Has("type") || g.Has("policy") || g.Has("seconds")))
+            {
+                if (g.Has("type"))
+                    return $"effect '{name}' has a duration group with type; a group writes policy and/or seconds, and type is the key of a magnitude (§9.2).";
+                if (root.Has("durationPolicy"))
+                    return $"effect '{name}' writes a duration group beside durationPolicy; the group holds the policy, so write one (§9.2).";
+                if (g.Keys.Count == 0)
+                    return $"effect '{name}' has an empty duration group; a group writes policy, seconds or both (§9.2).";
+                foreach (var key in g.Keys)
+                    if (key != "policy" && key != "seconds")
+                        return $"effect '{name}' has '{key}' in its duration group; a group holds only policy and seconds (§9.2).";
+                string policy = g.Has("policy") ? Str(g.Get("policy")) : null;
+                if (g.Has("policy") && policy != "Instant" && policy != "HasDuration" && policy != "Infinite")
+                    return $"effect '{name}' has the duration group policy '{policy}'; it is Instant, HasDuration or Infinite (§9.2).";
+                if (g.Has("seconds") && !(g.Get("seconds") is YamlScalar sec && !sec.WasQuoted &&
+                                          YamlParser.TryParseNumber(sec, out double secs) &&
+                                          !double.IsNaN(secs) && !double.IsInfinity(secs) && secs > 0))
+                    return $"effect '{name}' has a duration group whose seconds is not a number above 0 (§9.2).";
+                if (policy == "HasDuration" && !g.Has("seconds"))
+                    return $"effect '{name}' has the duration group policy HasDuration without seconds; HasDuration needs a duration (§9.2).";
+                Remove(root, "duration");
+                if (policy != null) root.Add("durationPolicy", g.Get("policy"));
+                if (g.Has("seconds")) root.Add("duration", g.Get("seconds"));
+            }
+
+            if (root.Get("period") is YamlMapping pm && pm.Has("seconds"))
+            {
+                if (pm.Has("period"))
+                    return $"effect '{name}' writes both period and seconds in its period; seconds is another spelling of period, so write one (§9.3).";
+                var seconds = pm.Get("seconds");
+                Remove(pm, "seconds");
+                pm.Add("period", seconds);
+            }
+
+            if (BareBacking(root.Get("duration")) is string badDuration) return badDuration;
+            if (root.Get("modifiers") is YamlSequence mods)
+                foreach (var item in mods.Items)
+                {
+                    if (!(item is YamlMapping mod)) continue;
+                    if (BareIn(mod, "attribute") is string bad) return bad;
+                    if (BareBacking(mod.Get("magnitude")) is string badMagnitude) return badMagnitude;
+                }
+            if (root.Get("area") is YamlMapping area && BareBacking(area.Get("radius")) is string badRadius) return badRadius;
+            return null;
+        }
+
+        private static string AttributeSetShortForms(YamlMapping root, string name)
+        {
+            if (name != null && name.Contains("."))
+                return $"attribute set '{name}' has a dot in its name; a set name holds no dot (§6.5).";
+            if (!(root.Get("attributes") is YamlSequence attrs)) return null;
+            foreach (var item in attrs.Items)
+            {
+                if (!(item is YamlMapping am)) continue;
+                string attr = Str(am.Get("name"));
+                if (attr != null && attr.Contains("."))
+                    return $"attribute '{attr}' of set '{name}' has a dot in its name; an attribute name holds no dot (§5.7, §6.5).";
+                foreach (var bound in new[] { "min", "max" })
+                {
+                    // A bound written as a number is a literal; only a name is a reference.
+                    if (am.Get(bound) is YamlScalar s && (s.WasQuoted || !YamlParser.TryParseNumber(s, out _)) &&
+                        BareIn(am, bound) is string bad)
+                        return bad;
+                }
+            }
+            return null;
+        }
+
+        private static string ControllerShortForms(YamlMapping root)
+        {
+            if (!(root.Get("attributeSets") is YamlSequence sets)) return null;
+            foreach (var item in sets.Items)
+            {
+                if (!(item is YamlMapping sm) || !(sm.Get("attributes") is YamlSequence attrs)) continue;
+                string setName = Str(sm.Get("name"));
+                foreach (var a in attrs.Items)
+                {
+                    if (!(a is YamlMapping am)) continue;
+                    if (BareIn(am, "name", setName) is string bad) return bad;
+                }
+            }
+            return null;
+        }
+
+        private static string BareBacking(YamlNode magnitude) =>
+            magnitude is YamlMapping m ? BareIn(m, "backingAttribute") : null;
+
+        /// <summary>
+        /// Rewrites <c>m[key]</c> from <c>SetName.AttributeName</c> to <c>AttributeName</c> (§6.5), or returns why it is
+        /// refused: more than one dot, an empty part, or (when <paramref name="expectedSet"/> is given) another set.
+        /// </summary>
+        private static string BareIn(YamlMapping m, string key, string expectedSet = null)
+        {
+            if (!(m.Get(key) is YamlScalar s) || YamlParser.IsAbsent(s)) return null;
+            string written = Str(s);
+            if (written == null || !written.Contains(".")) return null;
+            if (!SplitQualified(written, out string set, out string attr))
+                return $"'{written}' is not an attribute reference; one is written AttributeName or SetName.AttributeName, with at most one dot (§6.5).";
+            if (expectedSet != null && set != expectedSet)
+                return $"'{written}' is listed under the set '{expectedSet}' but names the set '{set}' (§6.5).";
+            m.Add(key, new YamlScalar(attr, s.WasQuoted));
+            return null;
+        }
+
+        /// <summary>Splits <c>SetName.AttributeName</c> (exactly one dot, both parts non-empty).</summary>
+        public static bool SplitQualified(string written, out string set, out string attr)
+        {
+            set = attr = null;
+            int dot = written.IndexOf('.');
+            if (dot <= 0 || dot == written.Length - 1 || written.IndexOf('.', dot + 1) >= 0) return false;
+            set = written.Substring(0, dot);
+            attr = written.Substring(dot + 1);
+            return true;
+        }
+
+        private static void Remove(YamlMapping m, string key)
+        {
+            m.Keys.Remove(key);
+            m.Children.Remove(key);
+        }
+
         // ---- Attribute set ----
 
         public static void PopulateAttributeSet(AttributeSetDefinition so, YamlMapping m)

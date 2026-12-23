@@ -23,7 +23,7 @@ namespace Jbltx.Ugas.Editor
     /// detected from its root <c>kind</c>, else its root keys, so one importer handles every UGAS entity type. YAML parsing and
     /// mapping live entirely in this editor assembly — the runtime never parses YAML.</para>
     /// </remarks>
-    [ScriptedImporter(version: 12, ext: "ugasentity")]
+    [ScriptedImporter(version: 13, ext: "ugasentity")]
     public sealed class UgasSpecImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -119,6 +119,11 @@ namespace Jbltx.Ugas.Editor
                 if (documents[i] is YamlMapping kindDoc && SpecEntityMapper.ValidateKind(kindDoc) is string badKind)
                 {
                     errors.Add($"UGAS import: document {i + 1} in '{fileName}': {badKind}");
+                    continue;
+                }
+                if (documents[i] is YamlMapping shortDoc && SpecEntityMapper.ReadShortForms(shortDoc) is string badShort)
+                {
+                    errors.Add($"UGAS import: document {i + 1} in '{fileName}': {badShort}");
                     continue;
                 }
                 if (documents[i] is YamlMapping mapping &&
