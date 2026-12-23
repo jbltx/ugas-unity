@@ -181,6 +181,24 @@ public static List<string> TakeNumberErrors()
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
 
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateAbilityDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateAbilityDocument\(YamlMapping\)
+
+Returns why an ability document is invalid before it is mapped, or null. draft.33 (§8.7): <code>effects</code> is
+the short form of <code>tasks</code>, so a document does not write both; it lists at least one entry, each an
+effect name or <code>{effect, target?}</code> with <code>target</code> <code>Self</code> or <code>Target</code>.
+
+```csharp
+public static string ValidateAbilityDocument(YamlMapping m)
+```
+
+#### Parameters
+
+`m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+#### Returns
+
+ [string](https://learn.microsoft.com/dotnet/api/system.string)
+
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_"></a> ValidateEffect\(GameplayEffectDefinition\)
 
 Returns why an imported effect is invalid, or null. SPEC §9.1 / §9.4.2: a HasDuration effect whose

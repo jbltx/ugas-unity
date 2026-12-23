@@ -6,7 +6,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(10, "ugasentity")]
+[ScriptedImporter(11, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 

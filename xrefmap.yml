@@ -4952,6 +4952,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors
   nameWithType: SpecEntityMapper.TakeNumberErrors
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  name: ValidateAbilityDocument(YamlMapping)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateAbilityDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
+  nameWithType: SpecEntityMapper.ValidateAbilityDocument(YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument*
+  name: ValidateAbilityDocument
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateAbilityDocument_
+  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument
+  nameWithType: SpecEntityMapper.ValidateAbilityDocument
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
   name: ValidateEffect(GameplayEffectDefinition)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_
