@@ -1,6 +1,7 @@
 # Spec conformance corpus (vendored)
 
-`spec/` is a copy of `conformance/core/`, `conformance/behavior/`, the genre pack `entities/` and the
+`spec/` is a copy of `conformance/core/`, `conformance/behavior/`, `conformance/engine/`, the schema corpus
+(`conformance/valid/`, `conformance/invalid/`), the genre pack `entities/` and the
 authoring eval tasks (`evals/authoring/tasks`, under `spec/evals/tasks`) and the Python runners that check
 the observations (`scripts/run_core_conformance.py`, `scripts/run_behavior_conformance.py`, `behavior_model.py`
 and the reference simulator they import) from the
@@ -36,6 +37,14 @@ match the vendored corpus; set `UGAS_SPEC_REPO` to a spec checkout to use its ru
 - The tolerance is 1e-6: the runtime stores floats, and the largest float residue on the corpus is
   about 2.4e-8.
 - `UGAS_SPEC_DIR=/path/to/ugas` replays a spec checkout instead of the vendored copy.
+
+## Schema corpus
+
+`run.sh` also runs `SchemaCorpusTests`, which imports every document of `conformance/valid` (it must import)
+and `conformance/invalid` (it must be refused) with `UgasSpecImporter.BuildAll`. A document of a type the
+importer does not build (a scene, a GC snapshot, a world save, an input modifier) is skipped with that reason.
+Invalid documents the importer accepts today are listed in `SchemaCorpusTests.KnownGaps`, valid ones it refuses
+in `ValidGaps`; an entry that no longer applies fails the test.
 
 ## Behaviour corpus
 
