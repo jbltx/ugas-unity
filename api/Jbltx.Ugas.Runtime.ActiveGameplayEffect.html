@@ -259,7 +259,7 @@ magnitude, or a live one frozen when its source GC was destroyed. NaN = live. Nu
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CapturedValues" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.CapturedValues">
     <span dir="auto">CapturedValues</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L102"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L109"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§14.3.2 <code>CapturedAttributes</code>: the Current Value each <code>Snapshot</code> AttributeBased magnitude read, by
@@ -270,6 +270,39 @@ NaN = none. Null = none kept.</p>
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public float[] CapturedValues</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>[]</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CustomMagnitudes" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.CustomMagnitudes">
+    <span dir="auto">CustomMagnitudes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L102"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>§9.4.2, §14.3.2 <code>CustomMagnitudes</code>: the value of each <code>CustomCalculation</code> magnitude of the effect's
+modifiers, by modifier index, evaluated once at application (when queued, for a queued instance; again on a
+<code>RunInMerge</code> merge) and kept for the instance's life. NaN = none. Null = none kept.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float[] CustomMagnitudes</code></pre>
   </div>
 
 
@@ -598,7 +631,7 @@ folded into it. Informational only: modifiers and granted tags stay present once
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PendingCapture" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.PendingCapture">
     <span dir="auto">PendingCapture</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L150"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L157"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Restored from a snapshot that carried no captured magnitudes: its Snapshot magnitudes are taken
@@ -754,7 +787,7 @@ when the restore ends, and until then they contribute nothing (§9.4.2, §14.3).
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceApplicationCaptures" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceApplicationCaptures">
     <span dir="auto">SourceApplicationCaptures</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L108"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L115"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§9.5, §14.3.2 <code>CapturedAttributes</code>: the values of the Execution Calculation's <code>OnApplication</code> source
@@ -786,7 +819,7 @@ captures, taken when the effect was applied (again on a merge), by attribute nam
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TargetApplicationCaptures" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.TargetApplicationCaptures">
     <span dir="auto">TargetApplicationCaptures</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L111"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L118"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>As <a class="xref" href="Jbltx.Ugas.Runtime.ActiveGameplayEffect.html#Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceApplicationCaptures">SourceApplicationCaptures</a>, for the target captures.</p>
@@ -822,7 +855,7 @@ captures, taken when the effect was applied (again on a merge), by attribute nam
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_GrantHandles" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.GrantHandles">
     <span dir="auto">GrantHandles</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L187"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L212"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The grants this running instance holds (§9.8), in declaration order; empty when it holds none.</p>
@@ -854,7 +887,7 @@ captures, taken when the effect was applied (again on a merge), by attribute nam
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsInfinite" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.IsInfinite">
     <span dir="auto">IsInfinite</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L204"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L229"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -885,7 +918,7 @@ captures, taken when the effect was applied (again on a merge), by attribute nam
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_IsPeriodic" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.IsPeriodic">
     <span dir="auto">IsPeriodic</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L205"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L230"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -948,7 +981,7 @@ captures, taken when the effect was applied (again on a merge), by attribute nam
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_SourceAbility" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.SourceAbility">
     <span dir="auto">SourceAbility</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L140"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L147"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>§9.9 <code>EffectContext.SourceAbility</code>: the <code>Name</code> of the ability whose Commit or task applied this
@@ -982,7 +1015,7 @@ instance (§8.4, §10.8), or the expired instance's for one an expiry applied (�
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Stream" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Stream">
     <span dir="auto">Stream</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L202"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L227"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The instance's effect stream (§9.5 rule 3), or null when its effect has no execution.</p>
@@ -1018,7 +1051,7 @@ instance (§8.4, §10.8), or the expired instance's for one an expiry applied (�
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Capture_System_Int32_System_Int32_System_Single_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Capture(System.Int32,System.Int32,System.Single)">
     <span dir="auto">Capture(int, int, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L160"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L167"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Captures <code class="paramref">value</code> as modifier <code class="paramref">index</code>'s magnitude.</p>
@@ -1054,7 +1087,7 @@ instance (§8.4, §10.8), or the expired instance's for one an expiry applied (�
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CaptureValue_System_Int32_System_Int32_System_Single_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.CaptureValue(System.Int32,System.Int32,System.Single)">
     <span dir="auto">CaptureValue(int, int, float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L171"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L196"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Keeps <code class="paramref">value</code> as the attribute value modifier <code class="paramref">index</code>'s capture read.</p>
@@ -1063,6 +1096,42 @@ instance (§8.4, §10.8), or the expired instance's for one an expiry applied (�
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public void CaptureValue(int index, int modifierCount, float value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>modifierCount</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_KeepCustom_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.KeepCustom*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_KeepCustom_System_Int32_System_Int32_System_Single_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.KeepCustom(System.Int32,System.Int32,System.Single)">
+    <span dir="auto">KeepCustom(int, int, float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L185"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Keeps <code class="paramref">value</code> as modifier <code class="paramref">index</code>'s <code>CustomCalculation</code> magnitude.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void KeepCustom(int index, int modifierCount, float value)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1164,7 +1233,7 @@ instance (§8.4, §10.8), or the expired instance's for one an expiry applied (�
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Reset" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.Reset">
     <span dir="auto">Reset()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L208"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L233"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resets the record for reuse from the pool.</p>
@@ -1191,7 +1260,7 @@ instance (§8.4, §10.8), or the expired instance's for one an expiry applied (�
 
   <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCaptured_System_Int32_System_Single__" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCaptured(System.Int32,System.Single@)">
     <span dir="auto">TryGetCaptured(int, out float)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L153"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L160"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The captured magnitude of modifier <code class="paramref">index</code>, if it has one.</p>
@@ -1200,6 +1269,45 @@ instance (§8.4, §10.8), or the expired instance's for one an expiry applied (�
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public bool TryGetCaptured(int index, out float value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCustom_" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCustom*" data-overload></a>
+
+  <h3 id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCustom_System_Int32_System_Single__" data-uid="Jbltx.Ugas.Runtime.ActiveGameplayEffect.TryGetCustom(System.Int32,System.Single@)">
+    <span dir="auto">TryGetCustom(int, out float)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/jbltx/ugas-unity/blob/main/Runtime/Engine/ActiveGameplayEffect.cs/#L178"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The kept <code>CustomCalculation</code> magnitude of modifier <code class="paramref">index</code>, if it has one.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool TryGetCustom(int index, out float value)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>

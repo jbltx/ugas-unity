@@ -100,6 +100,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="added">Added</h3>
 <ul>
+<li>The importer reads the draft.36 spellings like their long forms: a root <code>id</code> is the root <code>name</code>; an Attribute's
+<code>default</code>, <code>base</code> and <code>initial</code> are <code>defaultBaseValue</code>; a set's <code>attributes</code> may be a mapping by name; a controller
+<code>attributeSets</code> entry's <code>set</code> is its <code>name</code> and <code>initial: {A: n}</code> is <code>attributes: [{name: A, baseValue: n}]</code>; a tag
+entry's <code>name</code> is its <code>tag</code>; a modifier's <code>op</code> is its <code>operation</code>, whose first letter may be lower case. Writing both
+spellings, or an invalid short form, is refused. <code>UgasSpecImporter</code> is version 15, so imported assets are rebuilt.</li>
 <li>Pinned to UGAS spec 1.0.0-draft.35 (additive). The importer reads its new short forms like their long forms: a root
 <code>description</code> of an attribute set, effect, ability or controller is <code>metadata.description</code> (a document with both is
 refused); a tag registry may have a root <code>name</code> and <code>description</code>; an effect's <code>duration</code> group <code>{policy, seconds}</code>
@@ -123,6 +128,11 @@ writes them and a world load ends them (§14.6).</li>
 </ul>
 <h3 id="changed-breaking">Changed (breaking)</h3>
 <ul>
+<li>Pinned to UGAS spec 1.0.0-draft.36. A <code>CustomCalculation</code> magnitude is evaluated once, when the effect is applied (when
+it is queued, for a <code>RunInSequence</code> instance; again on a <code>RunInMerge</code> merge), and the instance keeps the value: its
+periodic executions and recalculations no longer run the calculator, and it is never live (#109). A snapshot record
+holds the kept values in <code>ActiveEffectRecord.CustomMagnitudes</code>, by modifier index; a load refuses a record that lacks
+one (<code>content-mismatch</code>) or holds a value that is not finite (<code>malformed</code>), and a restore never runs the calculator.</li>
 <li>Pinned to UGAS spec 1.0.0-draft.34. A <code>Multiply</code> magnitude is now a factor: <code>1.5</code> multiplies by 1.5, <code>0.75</code> takes
 25% off, <code>1</code> changes nothing and <code>0</code> writes 0. Before, it was the change (<code>0.5</code> was +50%, <code>0</code> changed nothing).
 Modifiers that share a <code>channel</code> add their bonuses, <code>1 + Σ(f − 1)</code>; a channel that holds one modifier, and a modifier

@@ -70,6 +70,20 @@ public float[] CapturedValues
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CustomMagnitudes"></a> CustomMagnitudes
+
+§9.4.2, §14.3.2 <code>CustomMagnitudes</code>: the value of each <code>CustomCalculation</code> magnitude of the effect's
+modifiers, by modifier index, evaluated once at application (when queued, for a queued instance; again on a
+<code>RunInMerge</code> merge) and kept for the instance's life. NaN = none. Null = none kept.
+
+```csharp
+public float[] CustomMagnitudes
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition"></a> Definition
 
 ```csharp
@@ -372,6 +386,22 @@ public void CaptureValue(int index, int modifierCount, float value)
 
 `value` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_KeepCustom_System_Int32_System_Int32_System_Single_"></a> KeepCustom\(int, int, float\)
+
+Keeps <code class="paramref">value</code> as modifier <code class="paramref">index</code>'s <code>CustomCalculation</code> magnitude.
+
+```csharp
+public void KeepCustom(int index, int modifierCount, float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`modifierCount` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PeriodElapsedAt_System_Double_"></a> PeriodElapsedAt\(double\)
 
 Time since the last periodic execution (or activation) at <code class="paramref">now</code>.
@@ -418,6 +448,24 @@ The captured magnitude of modifier <code class="paramref">index</code>, if it ha
 
 ```csharp
 public bool TryGetCaptured(int index, out float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCustom_System_Int32_System_Single__"></a> TryGetCustom\(int, out float\)
+
+The kept <code>CustomCalculation</code> magnitude of modifier <code class="paramref">index</code>, if it has one.
+
+```csharp
+public bool TryGetCustom(int index, out float value)
 ```
 
 #### Parameters

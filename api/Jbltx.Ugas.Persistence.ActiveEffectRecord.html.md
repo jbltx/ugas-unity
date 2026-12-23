@@ -57,6 +57,21 @@ public float[] CapturedValues
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CustomMagnitudes"></a> CustomMagnitudes
+
+§9.4.2, §14.3.2 <code>CustomMagnitudes</code>: the kept value of each modifier whose magnitude is a
+<code>CustomCalculation</code>, by its index in the effect's <code>Modifiers</code>. A restore uses these and never runs
+the calculator; a load refuses a record that lacks one (<code>content-mismatch</code>) or holds a value that is not
+finite (<code>malformed</code>). An index that names no such modifier is ignored. Null or empty: none.
+
+```csharp
+public IReadOnlyDictionary<int, float> CustomMagnitudes
+```
+
+#### Field Value
+
+ [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[int](https://learn.microsoft.com/dotnet/api/system.int32), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect"></a> Effect
 
 ```csharp

@@ -14,10 +14,10 @@ public interface IMagnitudeCalculation
 ## Remarks
 
 Distinct from an [IExecutionCalculation](Jbltx.Ugas.Runtime.IExecutionCalculation.md) (§9.6): an MMC is <b>read-only</b> — it returns a
-value and applies nothing — whereas an ExecCalc writes results to the target. An MMC MUST be
-deterministic given its inputs: it is evaluated on <i>every</i> attribute recompute (§5.3), so it must
-not consume randomness or observe external mutable state (contrast the ExecCalc, which runs once per
-execution and carries a seeded <code>Rng</code>).
+value and applies nothing — whereas an ExecCalc writes results to the target. A modifier's MMC is run
+once, when the effect is applied (when it is queued, for a queued instance; again on a <code>RunInMerge</code>
+merge), and the instance keeps the value for its life: periodic executions, recalculations, a capture and a
+restore use the kept value and never run it again (§9.4.2, §14.3.2).
 
 ## Methods
 

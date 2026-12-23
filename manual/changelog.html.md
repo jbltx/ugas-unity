@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The importer reads the draft.36 spellings like their long forms: a root `id` is the root `name`; an Attribute's
+  `default`, `base` and `initial` are `defaultBaseValue`; a set's `attributes` may be a mapping by name; a controller
+  `attributeSets` entry's `set` is its `name` and `initial: {A: n}` is `attributes: [{name: A, baseValue: n}]`; a tag
+  entry's `name` is its `tag`; a modifier's `op` is its `operation`, whose first letter may be lower case. Writing both
+  spellings, or an invalid short form, is refused. `UgasSpecImporter` is version 15, so imported assets are rebuilt.
 - Pinned to UGAS spec 1.0.0-draft.35 (additive). The importer reads its new short forms like their long forms: a root
   `description` of an attribute set, effect, ability or controller is `metadata.description` (a document with both is
   refused); a tag registry may have a root `name` and `description`; an effect's `duration` group `{policy, seconds}`
@@ -32,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- Pinned to UGAS spec 1.0.0-draft.36. A `CustomCalculation` magnitude is evaluated once, when the effect is applied (when
+  it is queued, for a `RunInSequence` instance; again on a `RunInMerge` merge), and the instance keeps the value: its
+  periodic executions and recalculations no longer run the calculator, and it is never live (#109). A snapshot record
+  holds the kept values in `ActiveEffectRecord.CustomMagnitudes`, by modifier index; a load refuses a record that lacks
+  one (`content-mismatch`) or holds a value that is not finite (`malformed`), and a restore never runs the calculator.
 - Pinned to UGAS spec 1.0.0-draft.34. A `Multiply` magnitude is now a factor: `1.5` multiplies by 1.5, `0.75` takes
   25% off, `1` changes nothing and `0` writes 0. Before, it was the change (`0.5` was +50%, `0` changed nothing).
   Modifiers that share a `channel` add their bonuses, `1 + Σ(f − 1)`; a channel that holds one modifier, and a modifier

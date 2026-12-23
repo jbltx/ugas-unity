@@ -7064,7 +7064,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(14, "ugasentity")]
+[ScriptedImporter(15, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -10118,6 +10118,21 @@ public float[] CapturedValues
 #### Field Value
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
+### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_CustomMagnitudes"></a> CustomMagnitudes
+
+§9.4.2, §14.3.2 <code>CustomMagnitudes</code>: the kept value of each modifier whose magnitude is a
+<code>CustomCalculation</code>, by its index in the effect's <code>Modifiers</code>. A restore uses these and never runs
+the calculator; a load refuses a record that lacks one (<code>content-mismatch</code>) or holds a value that is not
+finite (<code>malformed</code>). An index that names no such modifier is ignored. Null or empty: none.
+
+```csharp
+public IReadOnlyDictionary<int, float> CustomMagnitudes
+```
+
+#### Field Value
+
+ [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[int](https://learn.microsoft.com/dotnet/api/system.int32), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
 ### <a id="Jbltx_Ugas_Persistence_ActiveEffectRecord_Effect"></a> Effect
 
@@ -13970,6 +13985,20 @@ public float[] CapturedValues
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_CustomMagnitudes"></a> CustomMagnitudes
+
+§9.4.2, §14.3.2 <code>CustomMagnitudes</code>: the value of each <code>CustomCalculation</code> magnitude of the effect's
+modifiers, by modifier index, evaluated once at application (when queued, for a queued instance; again on a
+<code>RunInMerge</code> merge) and kept for the instance's life. NaN = none. Null = none kept.
+
+```csharp
+public float[] CustomMagnitudes
+```
+
+#### Field Value
+
+ [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_Definition"></a> Definition
 
 ```csharp
@@ -14272,6 +14301,22 @@ public void CaptureValue(int index, int modifierCount, float value)
 
 `value` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_KeepCustom_System_Int32_System_Int32_System_Single_"></a> KeepCustom\(int, int, float\)
+
+Keeps <code class="paramref">value</code> as modifier <code class="paramref">index</code>'s <code>CustomCalculation</code> magnitude.
+
+```csharp
+public void KeepCustom(int index, int modifierCount, float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`modifierCount` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
 ### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_PeriodElapsedAt_System_Double_"></a> PeriodElapsedAt\(double\)
 
 Time since the last periodic execution (or activation) at <code class="paramref">now</code>.
@@ -14318,6 +14363,24 @@ The captured magnitude of modifier <code class="paramref">index</code>, if it ha
 
 ```csharp
 public bool TryGetCaptured(int index, out float value)
+```
+
+#### Parameters
+
+`index` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`value` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+### <a id="Jbltx_Ugas_Runtime_ActiveGameplayEffect_TryGetCustom_System_Int32_System_Single__"></a> TryGetCustom\(int, out float\)
+
+The kept <code>CustomCalculation</code> magnitude of modifier <code class="paramref">index</code>, if it has one.
+
+```csharp
+public bool TryGetCustom(int index, out float value)
 ```
 
 #### Parameters
@@ -15553,7 +15616,7 @@ public bool RemoveEffect(int handle)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int, UgasRandom?, float\[\], \(Dictionary<string, float\> Source, Dictionary<string, float\> Target\)\)
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreActive_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Boolean_System_Double_System_Double_System_Int32_System_Int32_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Collections_Generic_IReadOnlyList_Jbltx_Ugas_Runtime_AbilitySpecHandle__System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___System_Collections_Generic_IReadOnlyDictionary_System_Int32_System_Single__"></a> RestoreActive\(GameplayEffectDefinition, int, bool, double, double, int, int, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], IReadOnlyList<AbilitySpecHandle\>, int, UgasRandom?, float\[\], \(Dictionary<string, float\> Source, Dictionary<string, float\> Target\), IReadOnlyDictionary<int, float\>\)
 
 Re-applies a persisted active effect (SPEC §14.4 step 2) on this system's own clock, from the
 §14.3 record fields: it expires <code class="paramref">remainingDuration</code> after [Now](api/Jbltx.Ugas.Runtime.GameplayEffectsSystem.md#Jbltx_Ugas_Runtime_GameplayEffectsSystem_Now), and
@@ -15564,7 +15627,7 @@ ExecutionCount, which leaves the execution on application out (§14.3.3). Tags a
 attributes recompute. It does NOT fire ExecuteOnApplication or re-execute the current period (§14.3.3 rule 2).
 
 ```csharp
-public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null, (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
+public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDuration, double remainingDuration, double timeToNextExecution, int executionCount, int instanceCount, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, IReadOnlyList<AbilitySpecHandle> grantHandles = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null, (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default, IReadOnlyDictionary<int, float> customMagnitudes = null)
 ```
 
 #### Parameters
@@ -15601,14 +15664,16 @@ public void RestoreActive(GameplayEffectDefinition effect, int level, bool hasDu
 
 `applicationCaptures` \([Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Source](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.source), [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Target](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.target)\)
 
-### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int, UgasRandom?, float\[\], \(Dictionary<string, float\> Source, Dictionary<string, float\> Target\)\)
+`customMagnitudes` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[int](https://learn.microsoft.com/dotnet/api/system.int32), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
+
+### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_RestoreQueued_Jbltx_Ugas_Definitions_GameplayEffectDefinition_System_Int32_System_Double_Jbltx_Ugas_Runtime_IUgasRuntime_System_Int32_System_Collections_Generic_IReadOnlyDictionary_System_String_System_Single__System_Single___System_Int32_System_Nullable_Jbltx_Ugas_Prediction_UgasRandom__System_Single___System_ValueTuple_System_Collections_Generic_Dictionary_System_String_System_Single__System_Collections_Generic_Dictionary_System_String_System_Single___System_Collections_Generic_IReadOnlyDictionary_System_Int32_System_Single__"></a> RestoreQueued\(GameplayEffectDefinition, int, double, IUgasRuntime, int, IReadOnlyDictionary<string, float\>, float\[\], int, UgasRandom?, float\[\], \(Dictionary<string, float\> Source, Dictionary<string, float\> Target\), IReadOnlyDictionary<int, float\>\)
 
 Re-queues a persisted waiting RunInSequence instance (SPEC §14.3.4) behind the running one. It
 has not started: it keeps <code class="paramref">duration</code> in full, holds no period progress, and
 grants nothing until it is promoted. Call it in ascending QueueIndex after the running instance.
 
 ```csharp
-public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null, (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default)
+public void RestoreQueued(GameplayEffectDefinition effect, int level, double duration, IUgasRuntime source = null, int instigatorId = -1, IReadOnlyDictionary<string, float> setByCaller = null, float[] captured = null, int handle = 0, UgasRandom? stream = null, float[] capturedValues = null, (Dictionary<string, float> Source, Dictionary<string, float> Target) applicationCaptures = default, IReadOnlyDictionary<int, float> customMagnitudes = null)
 ```
 
 #### Parameters
@@ -15634,6 +15699,8 @@ public void RestoreQueued(GameplayEffectDefinition effect, int level, double dur
 `capturedValues` [float](https://learn.microsoft.com/dotnet/api/system.single)\[\]
 
 `applicationCaptures` \([Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Source](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.source), [Dictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)<[string](https://learn.microsoft.com/dotnet/api/system.string), [float](https://learn.microsoft.com/dotnet/api/system.single)\> [Target](https://learn.microsoft.com/dotnet/api/system.valuetuple-system.collections.generic.dictionary-system.string,system.single-,system.collections.generic.dictionary-system.string,system.single--.target)\)
+
+`customMagnitudes` [IReadOnlyDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlydictionary-2)<[int](https://learn.microsoft.com/dotnet/api/system.int32), [float](https://learn.microsoft.com/dotnet/api/system.single)\>
 
 ### <a id="Jbltx_Ugas_Runtime_GameplayEffectsSystem_StartRestoredCues"></a> StartRestoredCues\(\)
 
@@ -15790,10 +15857,10 @@ public interface IMagnitudeCalculation
 ## Remarks
 
 Distinct from an [IExecutionCalculation](api/Jbltx.Ugas.Runtime.IExecutionCalculation.md) (§9.6): an MMC is <b>read-only</b> — it returns a
-value and applies nothing — whereas an ExecCalc writes results to the target. An MMC MUST be
-deterministic given its inputs: it is evaluated on <i>every</i> attribute recompute (§5.3), so it must
-not consume randomness or observe external mutable state (contrast the ExecCalc, which runs once per
-execution and carries a seeded <code>Rng</code>).
+value and applies nothing — whereas an ExecCalc writes results to the target. A modifier's MMC is run
+once, when the effect is applied (when it is queued, for a queued instance; again on a <code>RunInMerge</code>
+merge), and the instance keeps the value for its life: periodic executions, recalculations, a capture and a
+restore use the kept value and never run it again (§9.4.2, §14.3.2).
 
 ## Methods
 
@@ -18011,7 +18078,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.35"
+public const string Version = "1.0.0-draft.36"
 ```
 
 #### Field Value
@@ -21202,6 +21269,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The importer reads the draft.36 spellings like their long forms: a root `id` is the root `name`; an Attribute's
+  `default`, `base` and `initial` are `defaultBaseValue`; a set's `attributes` may be a mapping by name; a controller
+  `attributeSets` entry's `set` is its `name` and `initial: {A: n}` is `attributes: [{name: A, baseValue: n}]`; a tag
+  entry's `name` is its `tag`; a modifier's `op` is its `operation`, whose first letter may be lower case. Writing both
+  spellings, or an invalid short form, is refused. `UgasSpecImporter` is version 15, so imported assets are rebuilt.
 - Pinned to UGAS spec 1.0.0-draft.35 (additive). The importer reads its new short forms like their long forms: a root
   `description` of an attribute set, effect, ability or controller is `metadata.description` (a document with both is
   refused); a tag registry may have a root `name` and `description`; an effect's `duration` group `{policy, seconds}`
@@ -21225,6 +21297,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed (breaking)
 
+- Pinned to UGAS spec 1.0.0-draft.36. A `CustomCalculation` magnitude is evaluated once, when the effect is applied (when
+  it is queued, for a `RunInSequence` instance; again on a `RunInMerge` merge), and the instance keeps the value: its
+  periodic executions and recalculations no longer run the calculator, and it is never live (#109). A snapshot record
+  holds the kept values in `ActiveEffectRecord.CustomMagnitudes`, by modifier index; a load refuses a record that lacks
+  one (`content-mismatch`) or holds a value that is not finite (`malformed`), and a restore never runs the calculator.
 - Pinned to UGAS spec 1.0.0-draft.34. A `Multiply` magnitude is now a factor: `1.5` multiplies by 1.5, `0.75` takes
   25% off, `1` changes nothing and `0` writes 0. Before, it was the change (`0.5` was +50%, `0` changed nothing).
   Modifiers that share a `channel` add their bonuses, `1 + Σ(f − 1)`; a channel that holds one modifier, and a modifier
