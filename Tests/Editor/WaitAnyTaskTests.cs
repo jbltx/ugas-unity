@@ -208,5 +208,32 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(inner[0].Type, Is.EqualTo("WaitTagRemoved"));
             Assert.That(inner[0].Params[0].Value, Is.EqualTo("Item.Sword"));
         }
+    
+        // A custom child with no completion event; the host completes it between ticks.
+        private sealed class ManualTask : IAbilityTask
+        {
+            public string Type => "Manual";
+            public AbilityTaskState State { get; set; } = AbilityTaskState.Ready;
+            public float TickInterval => 0f;
+            public int Priority => 0;
+            public void Activate() { if (State == AbilityTaskState.Ready) State = AbilityTaskState.Active; }
+            public void Tick(float deltaSeconds) { }
+            public void Cancel() { if (State == AbilityTaskState.Active) State = AbilityTaskState.Cancelled; }
+        }
+
+        [Test]
+        public void WaitAny_CustomChildCompletedBetweenTicks_CompletesTheTask()
+        {
+            // Issue 133: a child that is no longer Active was skipped, so its completion went unnoticed.
+            var first = new ManualTask();
+            var second = new ManualTask();
+            var any = new WaitAnyTask(new IAbilityTask[] { first, second });
+            any.Activate();
+            second.State = AbilityTaskState.Completed;
+            any.Tick(0.1f);
+            Assert.That(any.State, Is.EqualTo(AbilityTaskState.Completed));
+            Assert.That(first.State, Is.EqualTo(AbilityTaskState.Cancelled));
+            Assert.That(second.State, Is.EqualTo(AbilityTaskState.Completed));
+        }
     }
 }

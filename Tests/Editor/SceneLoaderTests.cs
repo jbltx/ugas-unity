@@ -332,6 +332,43 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(loaded.Instance("u0").SpatialProvider, Is.SameAs(provider), "controllers keep the world's provider");
         }
 
+        [Test]
+        public void Load_WhenOnCreatedBindsTheWorldsProvider_AStartupQueryStillSeesEarlierPlacements()
+        {
+            // Issue 127: a host binding world.Provider in onCreated skipped the lazy index, so the query saw a stale one.
+            var nova = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(nova);
+            nova.Populate("Nova", DurationPolicy.Instant, default, default, ExecutionPolicy.RunInParallel, 0,
+                new List<ModifierDefinition>
+                {
+                    new ModifierDefinition { Attribute = "Health", Operation = ModifierOp.Add, Magnitude = MagnitudeDefinition.Scalable(-10f) },
+                },
+                null, null, null);
+            nova.SetArea(new AreaDefinition { Enabled = true, Shape = AreaShape.Sphere, Radius = MagnitudeDefinition.Scalable(50f), Affiliation = Affiliation.Any });
+            var set = RpgSet();
+            var unit = Config("Unit", set);
+            var bomb = Config("Bomb", set);
+            bomb.SetStartupEffects(new List<StartupEffectConfig> { new StartupEffectConfig { Effect = nova, Level = 1 } });
+            var hp = new List<AttributeOverride>
+            {
+                new AttributeOverride { Attribute = "MaxHealth", BaseValue = 100f },
+                new AttributeOverride { Attribute = "Health", BaseValue = 100f },
+            };
+            var placements = new List<ScenePlacement>
+            {
+                new ScenePlacement { Controller = unit, InstanceId = "u0", Position = new Vector3(10f, 0, 0), AttributeOverrides = hp },
+                new ScenePlacement { Controller = bomb, InstanceId = "bomb", Position = Vector3.zero, AttributeOverrides = hp },
+            };
+            var provider = new SnapshotProvider();
+            var world = new UgasSpatialWorld(provider);
+
+            var loaded = SceneLoader.Load(Scene(placements), world, null, (p, gc) => gc.SpatialProvider = world.Provider);
+            foreach (var gc in loaded.Instances) _spawned.Add(gc.gameObject);
+
+            Assert.That(loaded.Instance("u0").GetBaseValue("Health"), Is.EqualTo(90f));
+            Assert.That(loaded.Instance("u0").SpatialProvider, Is.SameAs(provider));
+        }
+
         private SceneDefinition Scene(List<ScenePlacement> placements, List<SceneRegionPlacement> regions = null)
         {
             var scene = ScriptableObject.CreateInstance<SceneDefinition>();
