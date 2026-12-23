@@ -616,6 +616,12 @@ namespace Jbltx.Ugas.Runtime
         private readonly List<ActiveGameplayEffect> _ending = new List<ActiveGameplayEffect>();
         internal IReadOnlyList<ActiveGameplayEffect> EndingEffects => _ending;
 
+        // While > 0 an instance's teardown has yet to emit its cue removals: a restore from one of its callbacks,
+        // including a Remove cue handler, would reuse its handle and have the rest of those removals stop the
+        // reapplied effect's loops (#106).
+        private int _teardowns;
+        internal bool TearingDown => _ending.Count > 0 || _teardowns > 0;
+
         // The owning controller's commit gate (see UgasController.DeferWhileCommitting), or null.
         internal UgasController Gate => _runtime as UgasController;
 
@@ -2043,17 +2049,23 @@ namespace Jbltx.Ugas.Runtime
             // §9.8 rule 4: its grants' attempts are cancelled and its grants removed before its modifiers and tags.
             // A throwing cancel callback must not skip the rest of the teardown: it is rethrown once that is done.
             System.Runtime.ExceptionServices.ExceptionDispatchInfo grantFail = null;
-            _ending.Add(active);
-            _cueHold++;
-            try { Gate?.ReleaseEffectGrants(active); }
-            catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
-            _ending.Remove(active);
-            var granted = endedDef.GrantedTags;
-            try { for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]); }
-            finally { _cueHold--; }
-            // A subscriber failure here (including one a cancel callback's nested application held back) must not
-            // skip the pooling, recalculation or successor promotion below: it is rethrown once they are done.
-            var drainFail = DrainCuesCaptured();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo drainFail;
+            _teardowns++;
+            try
+            {
+                _ending.Add(active);
+                _cueHold++;
+                try { Gate?.ReleaseEffectGrants(active); }
+                catch (Exception e) { grantFail = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+                _ending.Remove(active);
+                var granted = endedDef.GrantedTags;
+                try { for (int i = 0; i < granted.Count; i++) _runtime.RemoveGrantedTag(granted[i]); }
+                finally { _cueHold--; }
+                // A subscriber failure here (including one a cancel callback's nested application held back) must not
+                // skip the pooling, recalculation or successor promotion below: it is rethrown once they are done.
+                drainFail = DrainCuesCaptured();
+            }
+            finally { _teardowns--; }
             grantFail ??= drainFail;
 
             Return(active);

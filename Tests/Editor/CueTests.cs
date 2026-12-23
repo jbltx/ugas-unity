@@ -369,6 +369,32 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(sent, Is.EqualTo(new[] { "Remove GameplayCue.Glow" }));
         }
 
+        // #106: a restore from a Remove cue handler would reuse the ending instance's handle and restart its loops,
+        // then the teardown's remaining Remove would stop the reapplied effect's loop. It is refused until every
+        // removal of the teardown is emitted, and the loops it left are the ones the host saw.
+        [Test]
+        public void RestoreFromARemoveCueHandler_IsRefused_UntilTheTeardownsRemovesAreSent()
+        {
+            var gc = Actor();
+            var e = Cues("GE_XY", DurationPolicy.Infinite, default, "GameplayCue.X", "GameplayCue.Y");
+            var handle = gc.ApplyEffect(e).Handle;
+            var snapshot = gc.CaptureSnapshot();
+            var sent = Record(gc);
+            System.Exception refused = null;
+            gc.OnGameplayCue += ev =>
+            {
+                if (ev.Type != CueNotifyType.Remove || ev.CueTag != "GameplayCue.X") return;
+                try { gc.RestoreSnapshot(snapshot); }
+                catch (System.Exception ex) { refused = ex; }
+            };
+
+            gc.RemoveEffect(handle);
+
+            Assert.That(refused, Is.InstanceOf<UgasException>(), "a restore from the teardown's Remove handler is refused");
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty);
+            Assert.That(sent, Is.EqualTo(new[] { "Remove GameplayCue.X", "Remove GameplayCue.Y" }));
+        }
+
         // §12.4: an instance's transitions are decided before any callback runs. A's X/Add callback applies B,
         // which also carries Y: Y still gets exactly one Add.
         [Test]

@@ -419,6 +419,89 @@ namespace Jbltx.Ugas.Tests.Editor
             return buff;
         }
 
+        private sealed class TargetMMC : IMagnitudeCalculation
+        {
+            public System.Action<MagnitudeCalculationContext> OnCalculate;
+            public float Calculate(MagnitudeCalculationContext c) { OnCalculate?.Invoke(c); return 1f; }
+        }
+
+        // Whether a restore on gc is in progress: a nested one is refused for it before the document is read.
+        private static bool RestoreInProgress(UgasController gc)
+        {
+            try { gc.RestoreSnapshot(new GCSnapshot { Version = int.MaxValue }); }
+            catch (SnapshotRefusedException) { return false; }
+            catch (UgasException) { return true; }
+            return false;
+        }
+
+        // #110: a magnitude calculation that throws while a region's instance is restored still leaves that instance
+        // bound to its region, so the region's release removes it.
+        [Test]
+        public void Restore_ThrowingCalculation_StillBindsTheRegionsInstance()
+        {
+            var buff = MmcBuff();
+            var world = new UgasSpatialWorld();
+            var region = world.AddRegion(RegionOf(buff), Vector3.zero);
+            var src = GcWithHealth();
+            src.RegisterMagnitudeCalculation("MMC_Cb", new CallbackMMC());
+            world.Register(src);
+            world.Tick();
+            Assume.That(src.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            var snapshot = src.CaptureSnapshot();
+
+            var gc = GcWithHealth(); // not registered in the world: no evaluation enters it
+            gc.transform.position = new Vector3(100f, 0f, 0f);
+            var mmc = new TargetMMC();
+            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            bool armed = false;
+            mmc.OnCalculate = c => { if (armed && ReferenceEquals(c.Target, gc)) throw new System.InvalidOperationException("mmc"); };
+            armed = true;
+            Assert.Throws<System.InvalidOperationException>(() => gc.RestoreSnapshot(snapshot));
+            armed = false;
+            Assume.That(gc.Effects.ActiveEffects.Count, Is.GreaterThan(0), "the region's instance was inserted");
+
+            world.RemoveRegion(region);
+
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "the region's release removes its restored instance");
+        }
+
+        // #110: a restore-time callback that ticks the spatial world does not process an exit for the controller
+        // whose saved membership was just restored; the exit happens at a later evaluation, like a deferred entry.
+        [Test]
+        public void Restore_CallbackTickingTheWorld_DefersTheRestoredMembersExit()
+        {
+            var buff = MmcBuff();
+            var world = new UgasSpatialWorld();
+            var region = world.AddRegion(RegionOf(buff), Vector3.zero);
+            var gc = GcWithHealth();
+            var mmc = new TargetMMC();
+            gc.RegisterMagnitudeCalculation("MMC_Cb", mmc);
+            world.Register(gc);
+            world.Tick();
+            Assume.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1));
+            var snapshot = gc.CaptureSnapshot();
+            gc.transform.position = new Vector3(100f, 0f, 0f);
+            world.Tick(); // the ordinary exit
+            Assume.That(gc.Effects.ActiveEffects, Is.Empty);
+
+            // A magnitude calculation run by the restore ticks the world, including the recalculation that follows
+            // the restored memberships (§14.4 step 4).
+            bool ticked = false;
+            mmc.OnCalculate = c =>
+            {
+                if (!ReferenceEquals(c.Target, gc) || !RestoreInProgress(gc)) return;
+                ticked = true;
+                world.Tick();
+            };
+            gc.RestoreSnapshot(snapshot);
+            mmc.OnCalculate = null;
+            Assume.That(ticked, Is.True);
+
+            Assert.That(gc.Effects.ActiveEffects.Count, Is.EqualTo(1), "the restored membership keeps the region's instance");
+            world.Tick();
+            Assert.That(gc.Effects.ActiveEffects, Is.Empty, "the next evaluation finds it outside: the ordinary exit");
+        }
+
         // Review PR 105 (round 7), finding 1: a region released while a restore holds its instance off a saved
         // handle still removes that instance.
         [Test]

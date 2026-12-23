@@ -2917,7 +2917,7 @@ namespace Jbltx.Ugas.Runtime
                 throw new UgasException("RestoreSnapshot cannot run while another restore on this controller is in progress.");
             // A restore started from a callback of an instance's teardown (e.g. a cancel callback of its grants) would
             // reuse its handle before its cues stop, so it is refused too.
-            if (_effects != null && _effects.EndingEffects.Count > 0)
+            if (_effects != null && _effects.TearingDown)
                 throw new UgasException("RestoreSnapshot cannot run while an effect on this controller is being removed.");
             // A restore started from a handler of a region entry or exit would replace the membership the region
             // is applying or removing, so it is refused too.
@@ -2984,58 +2984,73 @@ namespace Jbltx.Ugas.Runtime
                 // effects, so the restored instances' grants (§9.8), under their saved handles, find those handles free.
                 RestoreGrants(snapshot);
 
-                // 2. Re-apply active effects with resumed timers (§14.4 step 2), in record (application) order,
-                // on this controller's own clock: each expires RemainingDuration from now and next executes
-                // Period − PeriodElapsed from now (§14.3.1, §14.3.3). Instigator/source are rebound so
-                // source-scaled magnitudes (§9.4.2) re-derive against the original instigator (§14.3.2).
-                for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+                // A callback that throws while the effects are restored (e.g. a magnitude calculation) still leaves the
+                // instances already inserted bound to their regions, so an exit or a release removes them.
+                try
                 {
-                    var r = snapshot.ActiveEffects[i];
-                    if (r.Effect == null) continue;
-                    // Waiting RunInSequence instances are re-queued after every running instance, below.
-                    if (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0) continue;
-                    double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
-                    double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
-                    double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
-                    _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
-                        r.InstanceCount, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i],
-                        r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
-                }
+                    // 2. Re-apply active effects with resumed timers (§14.4 step 2), in record (application) order,
+                    // on this controller's own clock: each expires RemainingDuration from now and next executes
+                    // Period − PeriodElapsed from now (§14.3.1, §14.3.3). Instigator/source are rebound so
+                    // source-scaled magnitudes (§9.4.2) re-derive against the original instigator (§14.3.2).
+                    for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+                    {
+                        var r = snapshot.ActiveEffects[i];
+                        if (r.Effect == null) continue;
+                        // Waiting RunInSequence instances are re-queued after every running instance, below.
+                        if (r.ExecutionPolicyState.HasValue && r.ExecutionPolicyState.Value.QueueIndex > 0) continue;
+                        double period = r.Effect.IsPeriodic ? r.Effect.Period.Period : 0.0;
+                        double remaining = r.HasDuration ? r.RemainingDuration : -1.0;
+                        double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
+                        _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
+                            r.InstanceCount, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i],
+                            r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
+                    }
 
-                // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
-                // The document groups waiting records by queue (§14.3), but removals take them in the order they
-                // were applied (§9.1, §9.6 rule 5): handles are issued in application order, so the queues are
-                // merged by handle, each one still in QueueIndex order.
-                var next = new int[queues.Count];
-                for (int q = 0; q < queues.Count; q++) next[q] = 1;
-                while (true)
-                {
-                    int pick = -1;
-                    for (int q = 0; q < queues.Count; q++)
-                        if (next[q] < queues[q].Count && (pick < 0 || queues[q][next[q]].Handle < queues[pick][next[pick]].Handle)) pick = q;
-                    if (pick < 0) break;
-                    var r = queues[pick][next[pick]++];
-                    double duration = r.HasDuration ? r.RemainingDuration : 0.0;
-                    // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
-                    _effects.RestoreQueued(r.Effect, r.Level, duration, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle,
-                        r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
-                }
-                // Retained instances taken off a saved handle take new ones above the restored sequence.
-                _effects.EndRestoreHandles();
-                // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
-                // its successors were queued, or while its successor was off its saved handle, so nothing promoted
-                // them: give each such queue its head now, once every handle is final, so no event or cue sees a
-                // temporary handle.
-                _effects.PromoteHeadlessQueues();
+                    // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
+                    // The document groups waiting records by queue (§14.3), but removals take them in the order they
+                    // were applied (§9.1, §9.6 rule 5): handles are issued in application order, so the queues are
+                    // merged by handle, each one still in QueueIndex order.
+                    var next = new int[queues.Count];
+                    for (int q = 0; q < queues.Count; q++) next[q] = 1;
+                    while (true)
+                    {
+                        int pick = -1;
+                        for (int q = 0; q < queues.Count; q++)
+                            if (next[q] < queues[q].Count && (pick < 0 || queues[q][next[q]].Handle < queues[pick][next[pick]].Handle)) pick = q;
+                        if (pick < 0) break;
+                        var r = queues[pick][next[pick]++];
+                        double duration = r.HasDuration ? r.RemainingDuration : 0.0;
+                        // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
+                        _effects.RestoreQueued(r.Effect, r.Level, duration, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle,
+                            r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
+                    }
+                    // Retained instances taken off a saved handle take new ones above the restored sequence.
+                    _effects.EndRestoreHandles();
+                    // A restore-time callback (e.g. a tag-change subscriber) may have removed a running head before
+                    // its successors were queued, or while its successor was off its saved handle, so nothing promoted
+                    // them: give each such queue its head now, once every handle is final, so no event or cue sees a
+                    // temporary handle.
+                    _effects.PromoteHeadlessQueues();
 
-                // §14.3.2: a record with no instigator restores as one, so a later capture writes none.
-                // So does one whose instigator, another GC, no longer exists and left no kept values to read.
-                for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+                    // §14.3.2: a record with no instigator restores as one, so a later capture writes none.
+                    // So does one whose instigator, another GC, no longer exists and left no kept values to read.
+                    for (int i = 0; i < snapshot.ActiveEffects.Count; i++)
+                    {
+                        var r = snapshot.ActiveEffects[i];
+                        if (r.Effect != null && (r.InstigatorIsOther ? IsGoneWithoutKeptValues(r) : r.NoInstigator)) _effects.MarkNoInstigator(effectHandles[i]);
+                        // §14.3.2: the ability that applied it, as saved.
+                        if (r.Effect != null && r.SourceAbility != null) _effects.SetSourceAbility(effectHandles[i], r.SourceAbility);
+                    }
+                }
+                catch (Exception)
                 {
-                    var r = snapshot.ActiveEffects[i];
-                    if (r.Effect != null && (r.InstigatorIsOther ? IsGoneWithoutKeptValues(r) : r.NoInstigator)) _effects.MarkNoInstigator(effectHandles[i]);
-                    // §14.3.2: the ability that applied it, as saved.
-                    if (r.Effect != null && r.SourceAbility != null) _effects.SetSourceAbility(effectHandles[i], r.SourceAbility);
+                    _effects.EndRestoreHandles();
+                    if (_probeOf == null)
+                    {
+                        try { RestoreRegionMemberships(snapshot); }
+                        catch (Exception) { }
+                    }
+                    throw;
                 }
 
                 // 4 (memberships). The GC is a member of the regions the snapshot lists, and of no other (§14.4 step 4).

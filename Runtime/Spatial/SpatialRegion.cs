@@ -118,8 +118,10 @@ namespace Jbltx.Ugas.Spatial
             _hits.Sort(ByCreationOrder);
 
             _exited.Clear();
+            // A GC a restore is in progress on keeps the membership the restore gives it (§14.4 step 4): like an
+            // entry, its exit waits for a later evaluation.
             foreach (var occ in _occupants)
-                if (!_hits.Contains(occ)) _exited.Add(occ);
+                if (!_hits.Contains(occ) && !(occ != null && occ.IsRestoring)) _exited.Add(occ);
             _exited.Sort(ByCreationOrder);
 
             // A throwing effect-event handler does not stop the other entries: drain, then rethrow the first.
@@ -248,6 +250,7 @@ namespace Jbltx.Ugas.Spatial
             for (int i = 0; i < exited.Length && !_released; i++)
             {
                 var gc = exited[i];
+                if (gc != null && gc.IsRestoring) continue; // a restore began since the entries phase: a later evaluation
                 _occupants.Remove(gc);
                 Leave(gc, ref first);
             }
