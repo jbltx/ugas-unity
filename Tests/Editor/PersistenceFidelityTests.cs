@@ -384,6 +384,85 @@ namespace Jbltx.Ugas.Tests.Editor
             Assert.That(CapturedTarget(again, "Power"), Is.EqualTo(1.5), "a load keeps the captured value for the next save");
         }
 
+        // §9.5: a calculation that captures the source's Power OnApplication and deals it to Health at each execution.
+        private sealed class PowerOnApplicationCalc : IExecutionCalculation
+        {
+            public IReadOnlyList<AttributeCapture> SourceCaptureDefinitions { get; } =
+                new[] { new AttributeCapture("Power", CaptureTime.OnApplication) };
+
+            public void Execute(ExecutionContext context) => context.AddToTarget("Health", -context.SourceAttribute("Power"));
+        }
+
+        private GameplayEffectDefinition Burn()
+        {
+            var e = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
+            _spawned.Add(e);
+            e.Populate("GE_Burn", DurationPolicy.Infinite, default, new PeriodDefinition { Period = 1f },
+                ExecutionPolicy.RunInParallel, 0, new List<ModifierDefinition>(), null, null, null);
+            e.SetExecutionClass("PowerOnApplication");
+            return e;
+        }
+
+        private UgasController BurnTarget()
+        {
+            var gc = Controller(Set("Victim", Stat("Health", 100f)));
+            gc.RegisterExecution("PowerOnApplication", new PowerOnApplicationCalc());
+            return gc;
+        }
+
+        // §9.5: an OnApplication capture keeps the value read when the effect was applied, whatever the source does later.
+        [Test]
+        public void OnApplicationCapture_KeepsTheAppliedTimeValue_AfterTheSourceChanges()
+        {
+            var mage = Controller(Set("Mage", Stat("Power", 10f)));
+            var victim = BurnTarget();
+            victim.ApplyEffect(Burn(), 1, mage);
+            mage.FindAttribute("Power").BaseValue = 30f;
+            mage.RecalculateAttributes();
+
+            victim.Tick(1.5f);
+            Assert.That(victim.GetBaseValue("Health"), Is.EqualTo(90f).Within(1e-4f), "the captured Power 10, not 30");
+        }
+
+        // §9.5, §14.3.2: an OnApplication capture is written to CapturedAttributes by side, and a load keeps it.
+        [Test]
+        public void OnApplicationCapture_RoundTripsThroughCapturedAttributes()
+        {
+            var mage = Controller(Set("Mage", Stat("Power", 10f)));
+            var victim = BurnTarget();
+            var burn = Burn();
+            victim.ApplyEffect(burn, 1, mage);
+            mage.FindAttribute("Power").BaseValue = 30f;
+            mage.RecalculateAttributes();
+
+            var doc = Conformance.SnapshotDocument.Write(victim, victim.CaptureSnapshot(), c => c == victim ? "victim" : "mage");
+            var record = (Dictionary<string, object>)((System.Collections.IList)doc["activeEffects"])[0];
+            var captured = (Dictionary<string, object>)record["capturedAttributes"];
+            Assert.That(System.Convert.ToDouble(((Dictionary<string, object>)captured["source"])["Power"]), Is.EqualTo(10.0));
+
+            var fresh = BurnTarget();
+            using (var world = new Conformance.World())
+            {
+                world.Effects[burn.EffectName] = burn;
+                fresh.RestoreSnapshot(Conformance.SnapshotDocument.Read(doc, world, fresh, id => id == "victim" ? fresh : id == "mage" ? mage : null));
+            }
+            fresh.Tick(1.5f);
+            Assert.That(fresh.GetBaseValue("Health"), Is.EqualTo(90f).Within(1e-4f), "the restored capture, not the live Power 30");
+            var again = Conformance.SnapshotDocument.Write(fresh, fresh.CaptureSnapshot(), c => c == fresh ? "victim" : "mage");
+            var againCaptured = (Dictionary<string, object>)((Dictionary<string, object>)((System.Collections.IList)again["activeEffects"])[0])["capturedAttributes"];
+            Assert.That(System.Convert.ToDouble(((Dictionary<string, object>)againCaptured["source"])["Power"]), Is.EqualTo(10.0));
+        }
+
+        // §9.5, §9.1 test 3: a capture of an Attribute its side does not register fails the application.
+        [Test]
+        public void CaptureOfAnUnregisteredAttribute_FailsTheApplication()
+        {
+            var peasant = Controller(Set("Peasant", Stat("Strength", 3f)));
+            var victim = BurnTarget();
+            Assert.That(victim.ApplyEffect(Burn(), 1, peasant), Is.Null);
+            Assert.That(victim.Effects.ActiveEffects, Is.Empty);
+        }
+
         private static double CapturedTarget(Dictionary<string, object> doc, string attribute)
         {
             var record = (Dictionary<string, object>)((System.Collections.IList)doc["activeEffects"])[0];

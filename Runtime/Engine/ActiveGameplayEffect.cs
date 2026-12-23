@@ -102,6 +102,18 @@ namespace Jbltx.Ugas.Runtime
         public float[] CapturedValues;
 
         /// <summary>
+        /// §9.5, §14.3.2 <c>CapturedAttributes</c>: the values of the Execution Calculation's <c>OnApplication</c> source
+        /// captures, taken when the effect was applied (again on a merge), by attribute name. Null = none.
+        /// </summary>
+        public Dictionary<string, float> SourceApplicationCaptures;
+
+        /// <summary>As <see cref="SourceApplicationCaptures"/>, for the target captures.</summary>
+        public Dictionary<string, float> TargetApplicationCaptures;
+
+        // A restored instance whose save holds no OnApplication capture values: they are taken when the restore ends.
+        internal bool PendingApplicationCaptures;
+
+        /// <summary>
         /// §14.3.2: the values of the instigator's attributes this instance reads by a late <c>Source</c> read, kept
         /// when that instigator (another GC) was destroyed, so a later capture can still write them. Null = none kept.
         /// </summary>
@@ -217,6 +229,9 @@ namespace Jbltx.Ugas.Runtime
             SetByCaller = null;
             Captured = null;
             CapturedValues = null;
+            SourceApplicationCaptures = null;
+            TargetApplicationCaptures = null;
+            PendingApplicationCaptures = false;
             KeptSourceValues = null;
             NoInstigator = false;
             ExpiryAppliedAt = double.NaN;

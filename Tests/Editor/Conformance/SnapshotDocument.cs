@@ -171,9 +171,15 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         // magnitude is not one (its values are SourceLastValues, §14.3.2).
         private static Dictionary<string, object> WriteCaptured(ActiveEffectRecord r)
         {
-            if (r.CapturedMagnitudes == null && r.CapturedValues == null) return null;
+            if (r.CapturedMagnitudes == null && r.CapturedValues == null
+                && r.SourceApplicationCaptures == null && r.TargetApplicationCaptures == null) return null;
             var mods = r.Effect.Modifiers;
             Dictionary<string, object> source = null, target = null;
+            // §9.5: the OnApplication captures of the effect's Execution Calculation, by the side each names.
+            if (r.SourceApplicationCaptures != null)
+                foreach (var kv in r.SourceApplicationCaptures) (source ??= new Dictionary<string, object>())[kv.Key] = (double)kv.Value;
+            if (r.TargetApplicationCaptures != null)
+                foreach (var kv in r.TargetApplicationCaptures) (target ??= new Dictionary<string, object>())[kv.Key] = (double)kv.Value;
             for (int m = 0; m < mods.Count; m++)
             {
                 var mag = mods[m].Magnitude;
@@ -221,6 +227,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             }
             if (!any) values = null;
             return any ? magnitudes : null;
+        }
+
+        private static Dictionary<string, float> ReadSide(Dictionary<string, object> captured, string side)
+        {
+            if (!(captured.TryGetValue(side, out var so) && so is Dictionary<string, object> values)) return null;
+            var d = new Dictionary<string, float>();
+            foreach (var kv in values) if (kv.Value != null) d[kv.Key] = (float)Scenario.Num(kv.Value);
+            return d;
         }
 
         // §9.5.1 StreamState: State and Increment as unsigned decimal text, never JSON numbers.
@@ -368,6 +382,13 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
                 {
                     record.CapturedMagnitudes = ReadCaptured(effect, capturedAttributes, $"record '{name}'", out var capturedValues);
                     record.CapturedValues = capturedValues;
+                    // §9.5: an effect with an Execution Calculation keeps every value of each side; the runtime takes
+                    // those its calculation captures OnApplication.
+                    if (effect.HasExecution)
+                    {
+                        record.SourceApplicationCaptures = ReadSide(capturedAttributes, "source");
+                        record.TargetApplicationCaptures = ReadSide(capturedAttributes, "target");
+                    }
                 }
                 // §14.3.6: the record's stream; the runtime refuses a record of an effect with an execution without one.
                 record.HasStream = r.ContainsKey("stream");

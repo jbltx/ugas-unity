@@ -232,6 +232,15 @@ namespace Jbltx.Ugas.Persistence
         public float[] CapturedValues;
 
         /// <summary>
+        /// §9.5, §14.3.2 <c>CapturedAttributes</c>: the value each <c>OnApplication</c> source capture of the effect's
+        /// Execution Calculation read at application, by attribute name. Null: none kept, taken again when the load ends.
+        /// </summary>
+        public Dictionary<string, float> SourceApplicationCaptures;
+
+        /// <summary>As <see cref="SourceApplicationCaptures"/>, for the target captures.</summary>
+        public Dictionary<string, float> TargetApplicationCaptures;
+
+        /// <summary>
         /// §14.3.4: present if and only if the effect's policy is RunInSequence. Every record of one
         /// queue carries it, with QueueIndex 0 .. n−1 per effect; 0 is the running instance.
         /// </summary>

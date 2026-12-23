@@ -1236,8 +1236,10 @@ namespace Jbltx.Ugas.Runtime
             public IUgasRuntime Source;
             public IReadOnlyDictionary<string, float> SetByCaller;
             public float[] Captured, CapturedValues;
-            public bool PendingCapture, NoInstigator;
+            public bool PendingCapture, PendingApplicationCaptures, NoInstigator;
             public string SourceAbility;
+            // Replaced, never changed in place, so the references are kept as they are.
+            public Dictionary<string, float> SourceApplicationCaptures, TargetApplicationCaptures;
             public IReadOnlyDictionary<string, float> KeptSourceValues;
 
             public static RecordState Of(ActiveGameplayEffect a) => new RecordState
@@ -1245,7 +1247,8 @@ namespace Jbltx.Ugas.Runtime
                 InstanceCount = a.InstanceCount, Level = a.Level, Duration = a.Duration, ExpiresAt = a.ExpiresAt, ExpiresAtError = a.ExpiresAtError,
                 Source = a.Source, SetByCaller = a.SetByCaller, Captured = (float[])a.Captured?.Clone(), CapturedValues = (float[])a.CapturedValues?.Clone(),
                 PendingCapture = a.PendingCapture, KeptSourceValues = a.KeptSourceValues, NoInstigator = a.NoInstigator,
-                SourceAbility = a.SourceAbility,
+                SourceAbility = a.SourceAbility, PendingApplicationCaptures = a.PendingApplicationCaptures,
+                SourceApplicationCaptures = a.SourceApplicationCaptures, TargetApplicationCaptures = a.TargetApplicationCaptures,
             };
 
             public void RestoreTo(ActiveGameplayEffect a)
@@ -1259,6 +1262,9 @@ namespace Jbltx.Ugas.Runtime
                 a.Captured = (float[])Captured?.Clone();
                 a.CapturedValues = (float[])CapturedValues?.Clone();
                 a.PendingCapture = PendingCapture;
+                a.PendingApplicationCaptures = PendingApplicationCaptures;
+                a.SourceApplicationCaptures = SourceApplicationCaptures;
+                a.TargetApplicationCaptures = TargetApplicationCaptures;
                 a.KeptSourceValues = KeptSourceValues;
                 a.NoInstigator = NoInstigator;
                 a.SourceAbility = SourceAbility;
@@ -2347,6 +2353,8 @@ namespace Jbltx.Ugas.Runtime
                     SetByCaller = ae.SetByCaller,
                     CapturedMagnitudes = (float[])ae.Captured?.Clone(),
                     CapturedValues = (float[])ae.CapturedValues?.Clone(),
+                    SourceApplicationCaptures = ae.SourceApplicationCaptures != null ? new Dictionary<string, float>(ae.SourceApplicationCaptures) : null,
+                    TargetApplicationCaptures = ae.TargetApplicationCaptures != null ? new Dictionary<string, float>(ae.TargetApplicationCaptures) : null,
                     ExecutionPolicyState = ae.Definition.ExecutionPolicy == ExecutionPolicy.RunInSequence
                         ? new ExecutionPolicyState { QueueIndex = 0 } : (ExecutionPolicyState?)null,
                     GrantHandles = ae.HeldGrants.Count > 0 ? new List<AbilitySpecHandle>(ae.HeldGrants) : null,
@@ -2399,6 +2407,8 @@ namespace Jbltx.Ugas.Runtime
                     SetByCaller = q.SetByCaller,
                     CapturedMagnitudes = (float[])q.Captured?.Clone(),
                     CapturedValues = (float[])q.CapturedValues?.Clone(),
+                    SourceApplicationCaptures = q.SourceApplicationCaptures != null ? new Dictionary<string, float>(q.SourceApplicationCaptures) : null,
+                    TargetApplicationCaptures = q.TargetApplicationCaptures != null ? new Dictionary<string, float>(q.TargetApplicationCaptures) : null,
                     ExecutionPolicyState = new ExecutionPolicyState { QueueIndex = index },
                     GrantHandles = heldOnLoad,
                     // A waiting record holds the stream it took when it was applied, with no word drawn (§14.3.6).
@@ -2984,7 +2994,7 @@ namespace Jbltx.Ugas.Runtime
                     double toNextExecution = period > 0 ? period - r.PeriodElapsed : double.PositiveInfinity;
                     _effects.RestoreActive(r.Effect, r.Level, r.HasDuration, remaining, toNextExecution, r.ExecutionCount,
                         r.InstanceCount, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.GrantHandles, effectHandles[i],
-                        r.Stream?.ToStream(), r.CapturedValues);
+                        r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
                 }
 
                 // 2b. Rebuild each RunInSequence queue in ascending QueueIndex, whatever the record order (§14.3.4).
@@ -3003,7 +3013,7 @@ namespace Jbltx.Ugas.Runtime
                     double duration = r.HasDuration ? r.RemainingDuration : 0.0;
                     // A record without a Handle (older snapshots) takes the one PlanEffectHandles reserved for it.
                     _effects.RestoreQueued(r.Effect, r.Level, duration, SourceForRestore(r), r.InstigatorId, r.SetByCaller, r.CapturedMagnitudes, r.Handle,
-                        r.Stream?.ToStream(), r.CapturedValues);
+                        r.Stream?.ToStream(), r.CapturedValues, (r.SourceApplicationCaptures, r.TargetApplicationCaptures));
                 }
                 // Retained instances taken off a saved handle take new ones above the restored sequence.
                 _effects.EndRestoreHandles();

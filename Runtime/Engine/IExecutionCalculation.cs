@@ -10,8 +10,40 @@ namespace Jbltx.Ugas.Runtime
     /// </summary>
     public interface IExecutionCalculation
     {
+        /// <summary>§9.5 <c>SourceCaptureDefinitions</c>: the attributes this calculation captures from the source.</summary>
+        System.Collections.Generic.IReadOnlyList<AttributeCapture> SourceCaptureDefinitions => System.Array.Empty<AttributeCapture>();
+
+        /// <summary>§9.5 <c>TargetCaptureDefinitions</c>: the attributes this calculation captures from the target.</summary>
+        System.Collections.Generic.IReadOnlyList<AttributeCapture> TargetCaptureDefinitions => System.Array.Empty<AttributeCapture>();
+
         /// <summary>Runs the calculation against <paramref name="context"/>, applying its result to the target.</summary>
         void Execute(ExecutionContext context);
+    }
+
+    /// <summary>§9.5 <c>CaptureTime</c>: when a capture reads its attribute.</summary>
+    public enum CaptureTime
+    {
+        /// <summary>Read once, when the effect is applied (again on a <c>RunInMerge</c> merge), and kept with the instance.</summary>
+        OnApplication,
+        /// <summary>Read each time the effect executes.</summary>
+        OnExecution,
+    }
+
+    /// <summary>§9.5 <c>AttributeCapture</c>: one attribute an Execution Calculation captures, and when.</summary>
+    [System.Serializable]
+    public struct AttributeCapture
+    {
+        /// <summary>The captured attribute's name.</summary>
+        public string Attribute;
+
+        /// <summary>When the attribute is read.</summary>
+        public CaptureTime CaptureTime;
+
+        public AttributeCapture(string attribute, CaptureTime captureTime)
+        {
+            Attribute = attribute;
+            CaptureTime = captureTime;
+        }
     }
 
     /// <summary>
@@ -49,11 +81,24 @@ namespace Jbltx.Ugas.Runtime
         public float GetSetByCaller(string tag, float fallback = 0f) =>
             SetByCaller != null && tag != null && SetByCaller.TryGetValue(tag, out var v) ? v : fallback;
 
-        /// <summary>Current value of a source attribute (0 if no source / absent).</summary>
-        public float SourceAttribute(string name) => Source != null ? Source.GetCurrentValue(name) : 0f;
+        // §9.5: the values of the calculation's OnApplication captures, taken when the effect was applied. Null: none.
+        internal System.Collections.Generic.IReadOnlyDictionary<string, float> SourceApplicationCaptures, TargetApplicationCaptures;
 
-        /// <summary>Current value of a target attribute (0 if absent).</summary>
-        public float TargetAttribute(string name) => Target != null ? Target.GetCurrentValue(name) : 0f;
+        /// <summary>
+        /// A source attribute: the value captured at application for an <c>OnApplication</c> source capture (§9.5),
+        /// otherwise its Current Value now (0 if no source / absent).
+        /// </summary>
+        public float SourceAttribute(string name) =>
+            SourceApplicationCaptures != null && name != null && SourceApplicationCaptures.TryGetValue(name, out var v) ? v
+            : Source != null ? Source.GetCurrentValue(name) : 0f;
+
+        /// <summary>
+        /// A target attribute: the value captured at application for an <c>OnApplication</c> target capture (§9.5),
+        /// otherwise its Current Value now (0 if absent).
+        /// </summary>
+        public float TargetAttribute(string name) =>
+            TargetApplicationCaptures != null && name != null && TargetApplicationCaptures.TryGetValue(name, out var v) ? v
+            : Target != null ? Target.GetCurrentValue(name) : 0f;
 
         /// <summary>
         /// Returns an <c>Add</c> result: <paramref name="delta"/> is added to a target attribute's Base Value. In an
