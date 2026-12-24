@@ -107,11 +107,16 @@ namespace Jbltx.Ugas.Editor
         /// not both). A reference <c>SetName.AttributeName</c> is the attribute <c>AttributeName</c> (§6.5); set and
         /// attribute names hold no dot. A tag registry's root <c>name</c> and <c>description</c> (§7.6) change nothing.
         /// </summary>
-        public static string ReadShortForms(YamlMapping root)
+        /// <param name="root">The document, rewritten in place.</param>
+        /// <param name="hint">The document's type when the caller knows it; otherwise it is detected (<see cref="Detect"/>).</param>
+        public static string ReadShortForms(YamlMapping root, SpecEntityKind? hint = null)
         {
             if (root == null) return null;
-            if (ReadDraft36Spellings(root) is string bad36) return bad36;
-            var kind = Detect(root);
+            // draft.33 (§1.3): a short kind (Effect, Ability, Controller) is the long one.
+            if (root.Get("kind") is YamlScalar shortKind && ShortKinds.TryGetValue(Str(shortKind) ?? "", out var longKind))
+                root.Add("kind", new YamlScalar(longKind, shortKind.WasQuoted));
+            if (ReadDraft36Spellings(root, hint) is string bad36) return bad36;
+            var kind = hint ?? Detect(root);
             string name = Str(root.Get("name"));
             if ((kind == SpecEntityKind.AttributeSet || kind == SpecEntityKind.GameplayEffect ||
                  kind == SpecEntityKind.GameplayAbility || kind == SpecEntityKind.GameplayController) &&
@@ -140,8 +145,78 @@ namespace Jbltx.Ugas.Editor
                 case SpecEntityKind.GameplayEffect: return EffectShortForms(root, name);
                 case SpecEntityKind.AttributeSet: return AttributeSetShortForms(root, name);
                 case SpecEntityKind.GameplayController: return ControllerShortForms(root);
+                case SpecEntityKind.GameplayAbility: return AbilityShortForms(root, name);
+                case SpecEntityKind.GameplayTagRegistry:
+                    // draft.31 (§7.6): a plain name "X" in tags is {tag: X}.
+                    PlainNameEntries(root.Get("tags"), "tag");
+                    return null;
                 default: return null;
             }
+        }
+
+        /// <summary>The short kind values (draft.33, §1.3) and the kind each stands for.</summary>
+        private static readonly Dictionary<string, string> ShortKinds = new Dictionary<string, string>
+        {
+            ["Effect"] = "GameplayEffect", ["Ability"] = "GameplayAbility", ["Controller"] = "GameplayController",
+        };
+
+        /// <summary>draft.31 (§4.6, §7.6, §18.2): each plain name "X" of a list is rewritten to {key: X}.</summary>
+        private static void PlainNameEntries(YamlNode list, string key)
+        {
+            if (!(list is YamlSequence seq)) return;
+            for (int i = 0; i < seq.Items.Count; i++)
+                if (seq.Items[i] is YamlScalar && EntryMapping(seq.Items[i], key) is YamlMapping entry)
+                    seq.Items[i] = entry;
+        }
+
+        /// <summary>§9.4.2 (draft.31): a number n where a magnitude is taken is {type: ScalableFloat, value: n}.</summary>
+        private static void NumberAsScalableFloat(YamlMapping m, string key)
+        {
+            if (!(m.Get(key) is YamlScalar n) || YamlParser.IsAbsent(n)) return;
+            var longForm = new YamlMapping();
+            longForm.Add("type", new YamlScalar("ScalableFloat", false));
+            longForm.Add("value", n);
+            m.Add(key, longForm);
+        }
+
+        /// <summary>
+        /// draft.33 (§8.7): <c>effects</c> is the short form of <c>tasks</c>, so a document does not write both; it
+        /// lists at least one entry, each an effect name or <c>{effect, target?}</c> with <c>target</c> <c>Self</c> or
+        /// <c>Target</c>. It is rewritten to one ApplyEffectToOwner (Self, the default) or ApplyEffectToTarget (Target)
+        /// task per entry, in listed order, each with only its effectClass (§10.8).
+        /// </summary>
+        private static string AbilityShortForms(YamlMapping m, string name)
+        {
+            if (!m.Has("effects")) return null;
+            if (m.Has("tasks"))
+                return $"ability '{name}' writes both effects and tasks; effects is the short form of tasks (§8.7).";
+            if (!(m.Get("effects") is YamlSequence seq) || seq.Items.Count == 0)
+                return $"ability '{name}' has an effects that is not a list of at least one entry (§8.7).";
+            foreach (var item in seq.Items)
+            {
+                if (item is YamlScalar && !string.IsNullOrEmpty(Str(item))) continue;
+                if (item is YamlMapping em && !string.IsNullOrEmpty(Str(em.Get("effect"))) &&
+                    em.Keys.All(k => k == "effect" || k == "target") &&
+                    (!em.Has("target") || Str(em.Get("target")) == "Self" || Str(em.Get("target")) == "Target"))
+                    continue;
+                return $"ability '{name}' has an effects entry that is neither an effect name nor {{effect, target?}} with target Self or Target (§8.7).";
+            }
+            var tasks = new YamlSequence();
+            foreach (var item in seq.Items)
+            {
+                var entry = item as YamlMapping;
+                var effect = entry != null ? entry.Get("effect") : item;
+                var task = new YamlMapping();
+                task.Add("type", new YamlScalar(
+                    entry != null && Str(entry.Get("target")) == "Target" ? "ApplyEffectToTarget" : "ApplyEffectToOwner", false));
+                var param = new YamlMapping();
+                param.Add("effectClass", effect);
+                task.Add("params", param);
+                tasks.Items.Add(task);
+            }
+            Rename(m, "effects", "tasks");
+            m.Add("tasks", tasks);
+            return null;
         }
 
         // ---- draft.36 spellings ----
@@ -157,7 +232,7 @@ namespace Jbltx.Ugas.Editor
         /// <c>name</c> is its <c>tag</c> (§7). A modifier's <c>op</c> is its <c>operation</c>, whose first letter may
         /// be lower case (§9.4).
         /// </summary>
-        private static string ReadDraft36Spellings(YamlMapping root)
+        private static string ReadDraft36Spellings(YamlMapping root, SpecEntityKind? hint)
         {
             if (root.Has("id"))
             {
@@ -233,7 +308,7 @@ namespace Jbltx.Ugas.Editor
                 }
 
             // A tag registry's entries: name for tag.
-            if (Detect(root) == SpecEntityKind.GameplayTagRegistry && root.Get("tags") is YamlSequence tags)
+            if ((hint ?? Detect(root)) == SpecEntityKind.GameplayTagRegistry && root.Get("tags") is YamlSequence tags)
                 foreach (var item in tags.Items)
                 {
                     if (!(item is YamlMapping tm) || !tm.Has("name")) continue;
@@ -322,6 +397,26 @@ namespace Jbltx.Ugas.Editor
                     if (BareBacking(mod.Get("magnitude")) is string badMagnitude) return badMagnitude;
                 }
             if (root.Get("area") is YamlMapping area && BareBacking(area.Get("radius")) is string badRadius) return badRadius;
+
+            // draft.33 (§9.2): a period needs a duration or a written policy to infer from.
+            if (root.Has("period") && !root.Has("duration") && !root.Has("durationPolicy"))
+                return $"effect '{name}' has a period and neither a duration nor a durationPolicy; write a duration or durationPolicy: Infinite (§9.2).";
+            // draft.33 (§9.2): an effect without durationPolicy is HasDuration when it has a duration, else Instant.
+            if (!root.Has("durationPolicy"))
+                root.Add("durationPolicy", new YamlScalar(root.Has("duration") ? "HasDuration" : "Instant", false));
+            // §9.4.2 (draft.31): a number for a duration, a modifier magnitude or an area radius is a ScalableFloat.
+            NumberAsScalableFloat(root, "duration");
+            if (root.Get("modifiers") is YamlSequence numberMods)
+                foreach (var item in numberMods.Items)
+                    if (item is YamlMapping mod) NumberAsScalableFloat(mod, "magnitude");
+            if (root.Get("area") is YamlMapping numberArea) NumberAsScalableFloat(numberArea, "radius");
+            // draft.33 (§9.3): a number period n is {period: n}.
+            if (root.Get("period") is YamlScalar p && !YamlParser.IsAbsent(p))
+            {
+                var pm2 = new YamlMapping();
+                pm2.Add("period", p);
+                root.Add("period", pm2);
+            }
             return null;
         }
 
@@ -349,6 +444,10 @@ namespace Jbltx.Ugas.Editor
 
         private static string ControllerShortForms(YamlMapping root)
         {
+            // draft.31 (§4.6): a plain name in attributeSets, abilities or startupEffects is the entry with that name.
+            PlainNameEntries(root.Get("attributeSets"), "name");
+            PlainNameEntries(root.Get("abilities"), "abilityClass");
+            PlainNameEntries(root.Get("startupEffects"), "effectClass");
             if (!(root.Get("attributeSets") is YamlSequence sets)) return null;
             foreach (var item in sets.Items)
             {
@@ -468,8 +567,6 @@ namespace Jbltx.Ugas.Editor
                 period.Period = D(pm, "period");
                 period.ExecuteOnApplication = B(pm.Get("executeOnApplication"));
             }
-            else if (m.Get("period") is YamlScalar)
-                period.Period = D(m, "period"); // draft.33 (§9.3): a number period n is {period: n}.
 
             var mods = new List<ModifierDefinition>();
             if (m.Get("modifiers") is YamlSequence ms)
@@ -491,7 +588,7 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(
                 Str(m.Get("name")),
-                ParseDuration(DurationPolicyOf(m)),
+                ParseDuration(Str(m.Get("durationPolicy"))),
                 duration, period,
                 ParseExecution(Str(m.Get("executionPolicy"))),
                 I(m, "priority"),
@@ -521,8 +618,7 @@ namespace Jbltx.Ugas.Editor
                         });
             so.SetGrantedAbilities(grants);
 
-            // §17.3 Area: every application of the effect is an area application. draft.31: a number radius n reads
-            // as {type: ScalableFloat, value: n}, as any magnitude.
+            // §17.3 Area: every application of the effect is an area application.
             if (m.Get("area") is YamlMapping am)
             {
                 so.SetArea(new AreaDefinition
@@ -569,10 +665,7 @@ namespace Jbltx.Ugas.Editor
         /// </summary>
         public static string ValidateEffectDocument(YamlMapping m)
         {
-            // draft.33 (§9.2): a period needs a duration or a written policy to infer from.
-            if (m.Has("period") && !m.Has("duration") && !m.Has("durationPolicy"))
-                return $"effect '{Str(m.Get("name"))}' has a period and neither a duration nor a durationPolicy; write a duration or durationPolicy: Infinite (§9.2).";
-            if (DurationPolicyOf(m) == "Instant" && m.Has("grantedAbilities"))
+            if (Str(m.Get("durationPolicy")) == "Instant" && m.Has("grantedAbilities"))
                 return $"effect '{Str(m.Get("name"))}' is Instant and has GrantedAbilities; an Instant effect cannot grant abilities (§9.8).";
             // §17.3 / schema: an area has a shape, a radius, and a half-angle for a Cone; a static radius (a number or
             // a ScalableFloat without a curve) must be greater than zero.
@@ -619,10 +712,9 @@ namespace Jbltx.Ugas.Editor
                 + "it must be finite and greater than zero (SPEC §9.1).";
         }
 
-        // The value of a radius that is a number or a ScalableFloat with no curve; null for any other (evaluated) one.
+        // The value of a radius that is a ScalableFloat with no curve; null for any other (evaluated) one.
         private static double? StaticRadius(YamlNode n)
         {
-            if (n is YamlScalar && double.TryParse(Str(n), NumberStyles.Float, CultureInfo.InvariantCulture, out var v)) return v;
             if (n is YamlMapping rm && (Str(rm.Get("type")) ?? "ScalableFloat") == "ScalableFloat" && !rm.Has("curve")
                 && double.TryParse(Str(rm.Get("value")), NumberStyles.Float, CultureInfo.InvariantCulture, out var sv)) return sv;
             return null;
@@ -636,18 +728,8 @@ namespace Jbltx.Ugas.Editor
         private static string BadCurveInput(GameplayEffectDefinition effect, string curveInput) =>
             $"effect '{effect.EffectName}' has CurveInput '{curveInput}'; Level is the only curve input (SPEC §9.4.2).";
 
-        // §9.4.2 (draft.31): a number n where a magnitude definition is taken reads as {type: ScalableFloat, value: n}.
-        // Absent reads as the default definition; a scalar that is not a finite number is recorded as a number error.
-        private static MagnitudeDefinition MapMagnitude(YamlNode n)
-        {
-            if (n is YamlMapping m) return MapMagnitude(m);
-            if (YamlParser.IsAbsent(n) || !(n is YamlScalar)) return default;
-            // Read through the long form so both forms yield the same definition.
-            var longForm = new YamlMapping();
-            longForm.Add("type", new YamlScalar("ScalableFloat", false));
-            longForm.Add("value", n);
-            return MapMagnitude(longForm);
-        }
+        // Anything but a mapping (absent) reads as the default definition; ReadShortForms has rewritten a number.
+        private static MagnitudeDefinition MapMagnitude(YamlNode n) => n is YamlMapping m ? MapMagnitude(m) : default;
 
         /// <summary>
         /// draft.31 short form of a list entry: a string <c>"X"</c> reads as <c>{key: X}</c> (§4.6, §7.6, §18.2). A
@@ -804,7 +886,7 @@ namespace Jbltx.Ugas.Editor
             tagSet.ActivationBlockedTags = StrList(m.Get("activationBlockedTags"));
             tagSet.ActivationOwnedTags = StrList(m.Get("activationOwnedTags"));
 
-            var tasks = Tasks(m.Get("tasks") as YamlSequence ?? EffectsAsTasks(m.Get("effects") as YamlSequence));
+            var tasks = Tasks(m.Get("tasks") as YamlSequence);
 
             string display = null, desc = null;
             if (m.Get("metadata") is YamlMapping meta)
@@ -815,52 +897,7 @@ namespace Jbltx.Ugas.Editor
 
             so.Populate(Str(m.Get("name")), tagSet, tasks, Str(m.Get("cost")), Str(m.Get("cooldown")), display, desc);
             so.SetMaxRange(F(m, "maxRange"));
-        }
-
-        /// <summary>
-        /// Returns why an ability document is invalid before it is mapped, or null. draft.33 (§8.7): <c>effects</c> is
-        /// the short form of <c>tasks</c>, so a document does not write both; it lists at least one entry, each an
-        /// effect name or <c>{effect, target?}</c> with <c>target</c> <c>Self</c> or <c>Target</c>.
-        /// </summary>
-        public static string ValidateAbilityDocument(YamlMapping m)
-        {
-            if (!m.Has("effects")) return null;
-            var name = Str(m.Get("name"));
-            if (m.Has("tasks"))
-                return $"ability '{name}' writes both effects and tasks; effects is the short form of tasks (§8.7).";
-            if (!(m.Get("effects") is YamlSequence seq) || seq.Items.Count == 0)
-                return $"ability '{name}' has an effects that is not a list of at least one entry (§8.7).";
-            foreach (var item in seq.Items)
-            {
-                if (item is YamlScalar && !string.IsNullOrEmpty(Str(item))) continue;
-                if (item is YamlMapping em && !string.IsNullOrEmpty(Str(em.Get("effect"))) &&
-                    em.Keys.All(k => k == "effect" || k == "target") &&
-                    (!em.Has("target") || Str(em.Get("target")) == "Self" || Str(em.Get("target")) == "Target"))
-                    continue;
-                return $"ability '{name}' has an effects entry that is neither an effect name nor {{effect, target?}} with target Self or Target (§8.7).";
-            }
-            return null;
-        }
-
-        // draft.33 (§8.7, §10.8): an effects list is one ApplyEffectToOwner (Self, the default) or ApplyEffectToTarget
-        // (Target) task per entry, in listed order, each with only its effectClass.
-        private static YamlSequence EffectsAsTasks(YamlSequence effects)
-        {
-            if (effects == null) return null;
-            var tasks = new YamlSequence();
-            foreach (var item in effects.Items)
-            {
-                var entry = item as YamlMapping;
-                var effect = entry != null ? entry.Get("effect") : item;
-                var task = new YamlMapping();
-                task.Add("type", new YamlScalar(
-                    entry != null && Str(entry.Get("target")) == "Target" ? "ApplyEffectToTarget" : "ApplyEffectToOwner", false));
-                var param = new YamlMapping();
-                param.Add("effectClass", effect);
-                task.Add("params", param);
-                tasks.Items.Add(task);
-            }
-            return tasks;
+            so.SetTarget(AbilityTarget(m));
         }
 
         // ---- Gameplay tag registry ----
@@ -872,7 +909,7 @@ namespace Jbltx.Ugas.Editor
             {
                 foreach (var item in seq.Items)
                 {
-                    if (EntryMapping(item, "tag") is YamlMapping tm)
+                    if (item is YamlMapping tm)
                     {
                         entries.Add(new GameplayTagRegistry.Entry
                         {
@@ -1185,7 +1222,7 @@ namespace Jbltx.Ugas.Editor
             {
                 foreach (var item in sets.Items)
                 {
-                    if (EntryMapping(item, "name") is YamlMapping sm)
+                    if (item is YamlMapping sm)
                     {
                         string setName = Str(sm.Get("name"));
                         if (sm.Get("attributes") is YamlSequence attrs)
@@ -1224,7 +1261,7 @@ namespace Jbltx.Ugas.Editor
             {
                 foreach (var item in active.Items)
                 {
-                    if (!(EntryMapping(item, "effectClass") is YamlMapping em)) continue;
+                    if (!(item is YamlMapping em)) continue;
                     string effectClass = Str(em.Get("effectClass"));
                     if (string.IsNullOrEmpty(effectClass)) continue;
                     startup.Add(new StartupEffectConfig { EffectClass = effectClass, Level = Mathf.Max(1, I(em, "level", 1)) });
@@ -1257,6 +1294,20 @@ namespace Jbltx.Ugas.Editor
 
         private static string DescribeNode(YamlNode n)
             => n is YamlScalar s ? $"'{s.Raw}'" : n is YamlMapping ? "a mapping" : "a sequence";
+
+        // §8.7: an ability's root target is one of the six §17.2 affiliations; absent or null = none. Anything else is an
+        // import error, recorded like a bad number.
+        private static Jbltx.Ugas.Spatial.Affiliation? AbilityTarget(YamlMapping m)
+        {
+            var n = m.Get("target");
+            if (YamlParser.IsAbsent(n)) return null;
+            string name = n is YamlScalar ? Str(n) : null;
+            if (!string.IsNullOrEmpty(name) && char.IsLetter(name[0])
+                && System.Enum.TryParse(name, false, out Jbltx.Ugas.Spatial.Affiliation a))
+                return a;
+            NumberError("target", n, "one of Any, Allied, Hostile, Neutral, SelfOnly, ExcludeSelf");
+            return null;
+        }
 
         private static double D(YamlMapping m, string key, double fb = 0.0)
         {
@@ -1307,10 +1358,6 @@ namespace Jbltx.Ugas.Editor
             "OwnerOnly" => AttributeReplication.OwnerOnly,
             _ => AttributeReplication.All
         };
-
-        // draft.33 (§9.2): an effect without durationPolicy is HasDuration when it has a duration, else Instant.
-        private static string DurationPolicyOf(YamlMapping m) =>
-            m.Has("durationPolicy") ? Str(m.Get("durationPolicy")) : m.Has("duration") ? "HasDuration" : "Instant";
 
         private static DurationPolicy ParseDuration(string s) => s switch
         {

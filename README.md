@@ -1,8 +1,8 @@
 # UGAS for Unity
 
-[![UGAS spec](https://img.shields.io/badge/UGAS-1.0.0--draft.36-blue)](https://github.com/jbltx/ugas)
+[![UGAS spec](https://img.shields.io/badge/UGAS-1.0.0--draft.37-blue)](https://github.com/jbltx/ugas)
 [![Unity](https://img.shields.io/badge/Unity-6000.3%2B-black?logo=unity)](https://unity.com)
-[![Core conformance](https://img.shields.io/badge/core%20conformance-247%2F247-brightgreen)](ci/conformance~/README.md)
+[![Core conformance](https://img.shields.io/badge/core%20conformance-243%2F243-brightgreen)](ci/conformance~/README.md)
 [![Behaviour conformance](https://img.shields.io/badge/behaviour%20conformance-108%2F108-brightgreen)](ci/conformance~/README.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 

@@ -156,9 +156,11 @@ namespace Jbltx.Ugas.Tests.Editor
             var so = ScriptableObject.CreateInstance<GameplayEffectDefinition>();
             try
             {
-                SpecEntityMapper.PopulateEffect(so, (YamlMapping)YamlParser.Parse(
+                var m = (YamlMapping)YamlParser.Parse(
                     "name: Shockwave\ndurationPolicy: Instant\narea:\n  shape: Cone\n  radius: 4\n  halfAngleDeg: 30\n"
-                    + "  affiliation: Hostile\n  maxTargets: 3\n  requireTags: [State.Alive]\n"));
+                    + "  affiliation: Hostile\n  maxTargets: 3\n  requireTags: [State.Alive]\n");
+                Assert.That(SpecEntityMapper.ReadShortForms(m), Is.Null);
+                SpecEntityMapper.PopulateEffect(so, m);
                 Assert.That(so.Area.Enabled, Is.True);
                 Assert.That(so.Area.Shape, Is.EqualTo(AreaShape.Cone));
                 Assert.That(so.Area.Radius.Type, Is.EqualTo(MagnitudeType.ScalableFloat));
@@ -178,6 +180,7 @@ namespace Jbltx.Ugas.Tests.Editor
         {
             // Issue 138 / schema: a static radius, or a number, must be positive (§17.3).
             var m = (YamlMapping)YamlParser.Parse("name: Blast\ndurationPolicy: Instant\narea:\n  shape: Sphere\n  " + radius + "\n");
+            Assert.That(SpecEntityMapper.ReadShortForms(m), Is.Null);
             Assert.That(SpecEntityMapper.ValidateEffectDocument(m), Does.Contain("radius"));
         }
 

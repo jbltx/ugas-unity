@@ -68,6 +68,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
             ["tag_registry_string_bad_pattern.yaml"] = "pattern at tags/0 is not checked",
         };
 
+        /// <summary>
+        /// Whether invalid/expected.json marks the document <c>"tolerated": true</c>: it uses only a tolerated
+        /// spelling, which the schema refuses but the spec lets a tool accept and rewrite. This importer does, so it
+        /// must import.
+        /// </summary>
+        private static bool IsToleratedSpelling(string file) =>
+            ExpectedEntry(file) is Dictionary<string, object> m && m.TryGetValue("tolerated", out var t) && t is bool b && b;
+
         /// <summary>Valid documents the importer refuses today → why.</summary>
         internal static readonly Dictionary<string, string> ValidGaps = new Dictionary<string, string>
         {
@@ -135,8 +143,14 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         [TestCaseSource(nameof(InvalidFiles))]
         public void Invalid_IsRefused(string file)
         {
-            var (imported, _, notJudged) = Judge(Path.Combine(Dir("invalid"), file));
+            var (imported, errors, notJudged) = Judge(Path.Combine(Dir("invalid"), file));
             if (notJudged != null) Assert.Ignore($"Skipped: {notJudged}.");
+            if (IsToleratedSpelling(file))
+            {
+                Assert.That(imported, Is.True,
+                    $"invalid/{file} uses only a tolerated spelling, which the importer accepts and rewrites, but it is refused: {string.Join(" | ", errors)}");
+                return;
+            }
             if (KnownGaps.TryGetValue(file, out var gap))
             {
                 if (!imported) Assert.Fail($"invalid/{file} is refused now: remove it from KnownGaps.");
@@ -146,7 +160,7 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         }
 
         // Block-style YAML of parsed JSON: strings double-quoted (JSON escapes are YAML escapes), empty collections in flow.
-        private static string ToBlockYaml(object v)
+        internal static string ToBlockYaml(object v)
         {
             var sb = new System.Text.StringBuilder();
             Write(sb, v, 0, false);
@@ -209,11 +223,23 @@ namespace Jbltx.Ugas.Tests.Editor.Conformance
         // The schema keyword and path the spec expects an invalid document to fail on (invalid/expected.json).
         private static string Expected(string file)
         {
-            var path = Path.Combine(Dir("invalid"), "expected.json");
-            if (!File.Exists(path)) return "no expectation";
-            var all = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(path));
-            return all.TryGetValue(file, out var e) && e is Dictionary<string, object> m
+            return ExpectedEntry(file) is Dictionary<string, object> m
                 ? $"{m["keyword"]} at '{m["path"]}'" : "no expectation";
+        }
+
+        private static Dictionary<string, object> expectedAll;
+
+        // This file's entry in invalid/expected.json, or null.
+        private static Dictionary<string, object> ExpectedEntry(string file)
+        {
+            if (expectedAll == null)
+            {
+                var path = Path.Combine(Dir("invalid"), "expected.json");
+                expectedAll = File.Exists(path)
+                    ? (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(path))
+                    : new Dictionary<string, object>();
+            }
+            return expectedAll.TryGetValue(file, out var e) ? e as Dictionary<string, object> : null;
         }
     }
 }
