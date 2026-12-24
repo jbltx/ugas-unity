@@ -161,7 +161,7 @@ public static void PopulateTagRegistry(GameplayTagRegistry so, YamlMapping m)
 
 `m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
-### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ReadShortForms\(YamlMapping\)
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_System_Nullable_Jbltx_Ugas_Editor_SpecEntityKind__"></a> ReadShortForms\(YamlMapping, SpecEntityKind?\)
 
 Rewrites the draft.35 short forms of a document into their long forms, in place, or returns why the document
 is refused. A root <code>description</code> of an attribute set, effect, ability or controller is
@@ -171,12 +171,18 @@ not both). A reference <code>SetName.AttributeName</code> is the attribute <code
 attribute names hold no dot. A tag registry's root <code>name</code> and <code>description</code> (§7.6) change nothing.
 
 ```csharp
-public static string ReadShortForms(YamlMapping root)
+public static string ReadShortForms(YamlMapping root, SpecEntityKind? hint = null)
 ```
 
 #### Parameters
 
 `root` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+The document, rewritten in place.
+
+`hint` [SpecEntityKind](Jbltx.Ugas.Editor.SpecEntityKind.md)?
+
+The document's type when the caller knows it; otherwise it is detected ([Detect(YamlMapping)](Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_Detect_Jbltx_Ugas_Editor_Yaml_YamlMapping_)).
 
 #### Returns
 
@@ -221,24 +227,6 @@ public static List<string> TakeNumberErrors()
 #### Returns
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
-
-### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateAbilityDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateAbilityDocument\(YamlMapping\)
-
-Returns why an ability document is invalid before it is mapped, or null. draft.33 (§8.7): <code>effects</code> is
-the short form of <code>tasks</code>, so a document does not write both; it lists at least one entry, each an
-effect name or <code>{effect, target?}</code> with <code>target</code> <code>Self</code> or <code>Target</code>.
-
-```csharp
-public static string ValidateAbilityDocument(YamlMapping m)
-```
-
-#### Parameters
-
-`m` [YamlMapping](Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
-
-#### Returns
-
- [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_"></a> ValidateEffect\(GameplayEffectDefinition\)
 

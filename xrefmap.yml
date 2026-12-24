@@ -271,6 +271,15 @@ references:
   fullName.vb: Jbltx.Ugas.Abilities.AbilityTaskContext.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Integer, Jbltx.Ugas.Runtime.UgasController, Single, String, Jbltx.Ugas.Runtime.ActivationStream)
   nameWithType: AbilityTaskContext.AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float, string, ActivationStream)
   nameWithType.vb: AbilityTaskContext.New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single, String, ActivationStream)
+- uid: Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32,Jbltx.Ugas.Runtime.UgasController,System.Single,System.String,Jbltx.Ugas.Runtime.ActivationStream,System.Nullable{Jbltx.Ugas.Spatial.Affiliation})
+  name: AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float, string, ActivationStream, Affiliation?)
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_Jbltx_Ugas_Runtime_ActivationStream_System_Nullable_Jbltx_Ugas_Spatial_Affiliation__
+  commentId: M:Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor(Jbltx.Ugas.Runtime.UgasController,Jbltx.Ugas.Spatial.ISpatialQueryProvider,System.Int32,Jbltx.Ugas.Runtime.UgasController,System.Single,System.String,Jbltx.Ugas.Runtime.ActivationStream,System.Nullable{Jbltx.Ugas.Spatial.Affiliation})
+  name.vb: New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single, String, ActivationStream, Affiliation?)
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityTaskContext(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, int, Jbltx.Ugas.Runtime.UgasController, float, string, Jbltx.Ugas.Runtime.ActivationStream, Jbltx.Ugas.Spatial.Affiliation?)
+  fullName.vb: Jbltx.Ugas.Abilities.AbilityTaskContext.New(Jbltx.Ugas.Runtime.UgasController, Jbltx.Ugas.Spatial.ISpatialQueryProvider, Integer, Jbltx.Ugas.Runtime.UgasController, Single, String, Jbltx.Ugas.Runtime.ActivationStream, Jbltx.Ugas.Spatial.Affiliation?)
+  nameWithType: AbilityTaskContext.AbilityTaskContext(UgasController, ISpatialQueryProvider, int, UgasController, float, string, ActivationStream, Affiliation?)
+  nameWithType.vb: AbilityTaskContext.New(UgasController, ISpatialQueryProvider, Integer, UgasController, Single, String, ActivationStream, Affiliation?)
 - uid: Jbltx.Ugas.Abilities.AbilityTaskContext.#ctor*
   name: AbilityTaskContext
   href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_
@@ -287,6 +296,12 @@ references:
   commentId: F:Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityMaxRange
   fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityMaxRange
   nameWithType: AbilityTaskContext.AbilityMaxRange
+- uid: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityTarget
+  name: AbilityTarget
+  href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityTarget
+  commentId: F:Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityTarget
+  fullName: Jbltx.Ugas.Abilities.AbilityTaskContext.AbilityTarget
+  nameWithType: AbilityTaskContext.AbilityTarget
 - uid: Jbltx.Ugas.Abilities.AbilityTaskContext.Activation
   name: Activation
   href: api/Jbltx.Ugas.Abilities.AbilityTaskContext.html#Jbltx_Ugas_Abilities_AbilityTaskContext_Activation
@@ -2423,6 +2438,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetMaxRange
   nameWithType: GameplayAbilityDefinition.SetMaxRange
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetTarget(System.Nullable{Jbltx.Ugas.Spatial.Affiliation})
+  name: SetTarget(Affiliation?)
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetTarget_System_Nullable_Jbltx_Ugas_Spatial_Affiliation__
+  commentId: M:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetTarget(System.Nullable{Jbltx.Ugas.Spatial.Affiliation})
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetTarget(Jbltx.Ugas.Spatial.Affiliation?)
+  nameWithType: GameplayAbilityDefinition.SetTarget(Affiliation?)
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetTarget*
+  name: SetTarget
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetTarget_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetTarget
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.SetTarget
+  nameWithType: GameplayAbilityDefinition.SetTarget
 - uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Tags
   name: Tags
   href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Tags
@@ -2436,6 +2464,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Tags
   nameWithType: GameplayAbilityDefinition.Tags
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Target
+  name: Target
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Target
+  commentId: P:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Target
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Target
+  nameWithType: GameplayAbilityDefinition.Target
+- uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Target*
+  name: Target
+  href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Target_
+  commentId: Overload:Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Target
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Target
+  nameWithType: GameplayAbilityDefinition.Target
 - uid: Jbltx.Ugas.Definitions.GameplayAbilityDefinition.Tasks
   name: Tasks
   href: api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.html#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Tasks
@@ -4926,12 +4967,12 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.PopulateTagRegistry
   nameWithType: SpecEntityMapper.PopulateTagRegistry
-- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  name: ReadShortForms(YamlMapping)
-  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_
-  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  nameWithType: SpecEntityMapper.ReadShortForms(YamlMapping)
+- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping,System.Nullable{Jbltx.Ugas.Editor.SpecEntityKind})
+  name: ReadShortForms(YamlMapping, SpecEntityKind?)
+  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_System_Nullable_Jbltx_Ugas_Editor_SpecEntityKind__
+  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping,System.Nullable{Jbltx.Ugas.Editor.SpecEntityKind})
+  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms(Jbltx.Ugas.Editor.Yaml.YamlMapping, Jbltx.Ugas.Editor.SpecEntityKind?)
+  nameWithType: SpecEntityMapper.ReadShortForms(YamlMapping, SpecEntityKind?)
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ReadShortForms*
   name: ReadShortForms
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_
@@ -4981,19 +5022,6 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Editor.SpecEntityMapper.TakeNumberErrors
   nameWithType: SpecEntityMapper.TakeNumberErrors
-- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  name: ValidateAbilityDocument(YamlMapping)
-  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateAbilityDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_
-  commentId: M:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument(Jbltx.Ugas.Editor.Yaml.YamlMapping)
-  nameWithType: SpecEntityMapper.ValidateAbilityDocument(YamlMapping)
-- uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument*
-  name: ValidateAbilityDocument
-  href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateAbilityDocument_
-  commentId: Overload:Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument
-  isSpec: "True"
-  fullName: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateAbilityDocument
-  nameWithType: SpecEntityMapper.ValidateAbilityDocument
 - uid: Jbltx.Ugas.Editor.SpecEntityMapper.ValidateEffect(Jbltx.Ugas.Definitions.GameplayEffectDefinition)
   name: ValidateEffect(GameplayEffectDefinition)
   href: api/Jbltx.Ugas.Editor.SpecEntityMapper.html#Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_
@@ -10331,6 +10359,19 @@ references:
   isSpec: "True"
   fullName: Jbltx.Ugas.Runtime.GameplayAbility.CheckRange
   nameWithType: GameplayAbility.CheckRange
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.CheckTarget(Jbltx.Ugas.Runtime.IUgasRuntime,Jbltx.Ugas.Runtime.UgasController)
+  name: CheckTarget(IUgasRuntime, UgasController)
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_CheckTarget_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_
+  commentId: M:Jbltx.Ugas.Runtime.GameplayAbility.CheckTarget(Jbltx.Ugas.Runtime.IUgasRuntime,Jbltx.Ugas.Runtime.UgasController)
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.CheckTarget(Jbltx.Ugas.Runtime.IUgasRuntime, Jbltx.Ugas.Runtime.UgasController)
+  nameWithType: GameplayAbility.CheckTarget(IUgasRuntime, UgasController)
+- uid: Jbltx.Ugas.Runtime.GameplayAbility.CheckTarget*
+  name: CheckTarget
+  href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_CheckTarget_
+  commentId: Overload:Jbltx.Ugas.Runtime.GameplayAbility.CheckTarget
+  isSpec: "True"
+  fullName: Jbltx.Ugas.Runtime.GameplayAbility.CheckTarget
+  nameWithType: GameplayAbility.CheckTarget
 - uid: Jbltx.Ugas.Runtime.GameplayAbility.Commit(Jbltx.Ugas.Runtime.IUgasRuntime)
   name: Commit(IUgasRuntime)
   href: api/Jbltx.Ugas.Runtime.GameplayAbility.html#Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_

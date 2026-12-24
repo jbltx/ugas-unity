@@ -21,7 +21,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.36"
+public const string Version = "1.0.0-draft.37"
 ```
 
 #### Field Value

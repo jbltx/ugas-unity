@@ -46,6 +46,30 @@ public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provi
 
 `abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_Jbltx_Ugas_Runtime_ActivationStream_System_Nullable_Jbltx_Ugas_Spatial_Affiliation__"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float, string, ActivationStream, Affiliation?\)
+
+```csharp
+public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level, UgasController target, float abilityMaxRange, string sourceAbility, ActivationStream activation, Affiliation? abilityTarget)
+```
+
+#### Parameters
+
+`instigator` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+`abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`sourceAbility` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`activation` [ActivationStream](Jbltx.Ugas.Runtime.ActivationStream.md)
+
+`abilityTarget` [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)?
+
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float, string\)
 
 ```csharp
@@ -101,6 +125,18 @@ public readonly float AbilityMaxRange
 #### Field Value
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityTarget"></a> AbilityTarget
+
+The ability's <code>target</code> (§8.7), the fallback of a task's own <code>Affiliation</code> (§10.8); null = none.
+
+```csharp
+public readonly Affiliation? AbilityTarget
+```
+
+#### Field Value
+
+ [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)?
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Activation"></a> Activation
 

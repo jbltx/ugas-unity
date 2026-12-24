@@ -100,6 +100,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased"><a href="https://github.com/jbltx/ugas-unity/compare/v0.1.0...HEAD">Unreleased</a></h2>
 <h3 id="added">Added</h3>
 <ul>
+<li>Pinned to UGAS spec 1.0.0-draft.37. An ability's root <code>target</code> is read with a fallback when it is absent, and
+check 9 refuses an invalid one. The normalization corpus runs against the importer, which reads every short form in
+a single rewrite pass, and a tolerated spelling is reported with its marker. The four core scenarios the spec moved
+to the normalization corpus are gone, so core conformance is 243 scenarios. <code>UgasSpecImporter</code> is version 16, so
+imported assets are rebuilt.</li>
 <li>The importer reads the draft.36 spellings like their long forms: a root <code>id</code> is the root <code>name</code>; an Attribute's
 <code>default</code>, <code>base</code> and <code>initial</code> are <code>defaultBaseValue</code>; a set's <code>attributes</code> may be a mapping by name; a controller
 <code>attributeSets</code> entry's <code>set</code> is its <code>name</code> and <code>initial: {A: n}</code> is <code>attributes: [{name: A, baseValue: n}]</code>; a tag

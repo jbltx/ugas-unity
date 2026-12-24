@@ -603,6 +603,30 @@ public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provi
 
 `abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
 
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_Jbltx_Ugas_Runtime_ActivationStream_System_Nullable_Jbltx_Ugas_Spatial_Affiliation__"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float, string, ActivationStream, Affiliation?\)
+
+```csharp
+public AbilityTaskContext(UgasController instigator, ISpatialQueryProvider provider, int level, UgasController target, float abilityMaxRange, string sourceAbility, ActivationStream activation, Affiliation? abilityTarget)
+```
+
+#### Parameters
+
+`instigator` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`provider` [ISpatialQueryProvider](api/Jbltx.Ugas.Spatial.ISpatialQueryProvider.md)
+
+`level` [int](https://learn.microsoft.com/dotnet/api/system.int32)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+`abilityMaxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+`sourceAbility` [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+`activation` [ActivationStream](api/Jbltx.Ugas.Runtime.ActivationStream.md)
+
+`abilityTarget` [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)?
+
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext__ctor_Jbltx_Ugas_Runtime_UgasController_Jbltx_Ugas_Spatial_ISpatialQueryProvider_System_Int32_Jbltx_Ugas_Runtime_UgasController_System_Single_System_String_"></a> AbilityTaskContext\(UgasController, ISpatialQueryProvider, int, UgasController, float, string\)
 
 ```csharp
@@ -658,6 +682,18 @@ public readonly float AbilityMaxRange
 #### Field Value
 
  [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_AbilityTarget"></a> AbilityTarget
+
+The ability's <code>target</code> (§8.7), the fallback of a task's own <code>Affiliation</code> (§10.8); null = none.
+
+```csharp
+public readonly Affiliation? AbilityTarget
+```
+
+#### Field Value
+
+ [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)?
 
 ### <a id="Jbltx_Ugas_Abilities_AbilityTaskContext_Activation"></a> Activation
 
@@ -3659,6 +3695,20 @@ public AbilityTagSet Tags { get; }
 
  [AbilityTagSet](api/Jbltx.Ugas.Definitions.AbilityTagSet.md)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Target"></a> Target
+
+The ability's root <code>target</code> (§8.7, §17.2), or null when it declares none: the affiliation of §8.3 check 9
+when an activation names a target, and the fallback affiliation of its <code>ApplyEffectToTarget</code> and
+<code>ApplyEffectToActorsInRadius</code> tasks (§10.8).
+
+```csharp
+public Affiliation? Target { get; }
+```
+
+#### Property Value
+
+ [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)?
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Tasks"></a> Tasks
 
 ```csharp
@@ -3720,6 +3770,18 @@ public void SetMaxRange(float maxRange)
 #### Parameters
 
 `maxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetTarget_System_Nullable_Jbltx_Ugas_Spatial_Affiliation__"></a> SetTarget\(Affiliation?\)
+
+Sets [Target](api/Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Target) (importer / authoring / tests); null clears it.
+
+```csharp
+public void SetTarget(Affiliation? target)
+```
+
+#### Parameters
+
+`target` [Affiliation](api/Jbltx.Ugas.Spatial.Affiliation.md)?
 
 ---
 
@@ -6806,7 +6868,7 @@ public static void PopulateTagRegistry(GameplayTagRegistry so, YamlMapping m)
 
 `m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
 
-### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ReadShortForms\(YamlMapping\)
+### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ReadShortForms_Jbltx_Ugas_Editor_Yaml_YamlMapping_System_Nullable_Jbltx_Ugas_Editor_SpecEntityKind__"></a> ReadShortForms\(YamlMapping, SpecEntityKind?\)
 
 Rewrites the draft.35 short forms of a document into their long forms, in place, or returns why the document
 is refused. A root <code>description</code> of an attribute set, effect, ability or controller is
@@ -6816,12 +6878,18 @@ not both). A reference <code>SetName.AttributeName</code> is the attribute <code
 attribute names hold no dot. A tag registry's root <code>name</code> and <code>description</code> (§7.6) change nothing.
 
 ```csharp
-public static string ReadShortForms(YamlMapping root)
+public static string ReadShortForms(YamlMapping root, SpecEntityKind? hint = null)
 ```
 
 #### Parameters
 
 `root` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
+
+The document, rewritten in place.
+
+`hint` [SpecEntityKind](api/Jbltx.Ugas.Editor.SpecEntityKind.md)?
+
+The document's type when the caller knows it; otherwise it is detected ([Detect(YamlMapping)](api/Jbltx.Ugas.Editor.SpecEntityMapper.md#Jbltx_Ugas_Editor_SpecEntityMapper_Detect_Jbltx_Ugas_Editor_Yaml_YamlMapping_)).
 
 #### Returns
 
@@ -6866,24 +6934,6 @@ public static List<string> TakeNumberErrors()
 #### Returns
 
  [List](https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1)<[string](https://learn.microsoft.com/dotnet/api/system.string)\>
-
-### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateAbilityDocument_Jbltx_Ugas_Editor_Yaml_YamlMapping_"></a> ValidateAbilityDocument\(YamlMapping\)
-
-Returns why an ability document is invalid before it is mapped, or null. draft.33 (§8.7): <code>effects</code> is
-the short form of <code>tasks</code>, so a document does not write both; it lists at least one entry, each an
-effect name or <code>{effect, target?}</code> with <code>target</code> <code>Self</code> or <code>Target</code>.
-
-```csharp
-public static string ValidateAbilityDocument(YamlMapping m)
-```
-
-#### Parameters
-
-`m` [YamlMapping](api/Jbltx.Ugas.Editor.Yaml.YamlMapping.md)
-
-#### Returns
-
- [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 ### <a id="Jbltx_Ugas_Editor_SpecEntityMapper_ValidateEffect_Jbltx_Ugas_Definitions_GameplayEffectDefinition_"></a> ValidateEffect\(GameplayEffectDefinition\)
 
@@ -7064,7 +7114,7 @@ A [ScriptedImporter](https://docs.unity.com/en-us/engine/6000.3/script-reference
 runtime ScriptableObject definition at import time (SPEC packs are an import source only).
 
 ```csharp
-[ScriptedImporter(15, "ugasentity")]
+[ScriptedImporter(16, "ugasentity")]
 public sealed class UgasSpecImporter : ScriptedImporter
 ```
 
@@ -15199,6 +15249,28 @@ protected virtual bool CheckRange(IUgasRuntime runtime, UgasController target)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_CheckTarget_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_"></a> CheckTarget\(IUgasRuntime, UgasController\)
+
+§8.3 check 9 (§17.2 Target): when the ability declares a <code>Target</code> and the activation names a target, the
+target must match that affiliation relative to the owner. Without a <code>Target</code> or without a target there is
+nothing to check. With <code>SelfOnly</code> a target other than the owner fails. A supplied reference to a
+destroyed controller matches no affiliation. Only affiliation is read, never tags. A failure here is a Target
+failure, distinct from the Range failure of [CheckRange(IUgasRuntime, UgasController)](api/Jbltx.Ugas.Runtime.GameplayAbility.md#Jbltx_Ugas_Runtime_GameplayAbility_CheckRange_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_).
+
+```csharp
+protected virtual bool CheckTarget(IUgasRuntime runtime, UgasController target)
+```
+
+#### Parameters
+
+`runtime` [IUgasRuntime](api/Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+`target` [UgasController](api/Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_"></a> Commit\(IUgasRuntime\)
 
 Commit phase (§8): apply Cost (Instant) + Cooldown (durational) effects, grant owned tags.
@@ -18078,7 +18150,7 @@ The pinned spec release (a tag of https://github.com/jbltx/ugas). The conformanc
 under <code>ci/conformance~/spec</code> is vendored from the same tag; a test keeps them in step.
 
 ```csharp
-public const string Version = "1.0.0-draft.36"
+public const string Version = "1.0.0-draft.37"
 ```
 
 #### Field Value
@@ -21269,6 +21341,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Pinned to UGAS spec 1.0.0-draft.37. An ability's root `target` is read with a fallback when it is absent, and
+  check 9 refuses an invalid one. The normalization corpus runs against the importer, which reads every short form in
+  a single rewrite pass, and a tolerated spelling is reported with its marker. The four core scenarios the spec moved
+  to the normalization corpus are gone, so core conformance is 243 scenarios. `UgasSpecImporter` is version 16, so
+  imported assets are rebuilt.
 - The importer reads the draft.36 spellings like their long forms: a root `id` is the root `name`; an Attribute's
   `default`, `base` and `initial` are `defaultBaseValue`; a set's `attributes` may be a mapping by name; a controller
   `attributeSets` entry's `set` is its `name` and `initial: {A: n}` is `attributes: [{name: A, baseValue: n}]`; a tag

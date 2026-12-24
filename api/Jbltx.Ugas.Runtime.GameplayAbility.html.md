@@ -284,6 +284,28 @@ protected virtual bool CheckRange(IUgasRuntime runtime, UgasController target)
 
  [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
+### <a id="Jbltx_Ugas_Runtime_GameplayAbility_CheckTarget_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_"></a> CheckTarget\(IUgasRuntime, UgasController\)
+
+§8.3 check 9 (§17.2 Target): when the ability declares a <code>Target</code> and the activation names a target, the
+target must match that affiliation relative to the owner. Without a <code>Target</code> or without a target there is
+nothing to check. With <code>SelfOnly</code> a target other than the owner fails. A supplied reference to a
+destroyed controller matches no affiliation. Only affiliation is read, never tags. A failure here is a Target
+failure, distinct from the Range failure of [CheckRange(IUgasRuntime, UgasController)](Jbltx.Ugas.Runtime.GameplayAbility.md#Jbltx_Ugas_Runtime_GameplayAbility_CheckRange_Jbltx_Ugas_Runtime_IUgasRuntime_Jbltx_Ugas_Runtime_UgasController_).
+
+```csharp
+protected virtual bool CheckTarget(IUgasRuntime runtime, UgasController target)
+```
+
+#### Parameters
+
+`runtime` [IUgasRuntime](Jbltx.Ugas.Runtime.IUgasRuntime.md)
+
+`target` [UgasController](Jbltx.Ugas.Runtime.UgasController.md)
+
+#### Returns
+
+ [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
 ### <a id="Jbltx_Ugas_Runtime_GameplayAbility_Commit_Jbltx_Ugas_Runtime_IUgasRuntime_"></a> Commit\(IUgasRuntime\)
 
 Commit phase (§8): apply Cost (Instant) + Cooldown (durational) effects, grant owned tags.

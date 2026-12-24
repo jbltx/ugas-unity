@@ -95,6 +95,20 @@ public AbilityTagSet Tags { get; }
 
  [AbilityTagSet](Jbltx.Ugas.Definitions.AbilityTagSet.md)
 
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Target"></a> Target
+
+The ability's root <code>target</code> (§8.7, §17.2), or null when it declares none: the affiliation of §8.3 check 9
+when an activation names a target, and the fallback affiliation of its <code>ApplyEffectToTarget</code> and
+<code>ApplyEffectToActorsInRadius</code> tasks (§10.8).
+
+```csharp
+public Affiliation? Target { get; }
+```
+
+#### Property Value
+
+ [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)?
+
 ### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Tasks"></a> Tasks
 
 ```csharp
@@ -156,3 +170,15 @@ public void SetMaxRange(float maxRange)
 #### Parameters
 
 `maxRange` [float](https://learn.microsoft.com/dotnet/api/system.single)
+
+### <a id="Jbltx_Ugas_Definitions_GameplayAbilityDefinition_SetTarget_System_Nullable_Jbltx_Ugas_Spatial_Affiliation__"></a> SetTarget\(Affiliation?\)
+
+Sets [Target](Jbltx.Ugas.Definitions.GameplayAbilityDefinition.md#Jbltx_Ugas_Definitions_GameplayAbilityDefinition_Target) (importer / authoring / tests); null clears it.
+
+```csharp
+public void SetTarget(Affiliation? target)
+```
+
+#### Parameters
+
+`target` [Affiliation](Jbltx.Ugas.Spatial.Affiliation.md)?
