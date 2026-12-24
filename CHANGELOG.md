@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Pinned to UGAS spec 1.0.0-draft.37. An ability's root `target` is read with a fallback when it is absent, and
+  check 9 refuses an invalid one. The normalization corpus runs against the importer, which reads every short form in
+  a single rewrite pass, and a tolerated spelling is reported with its marker. The four core scenarios the spec moved
+  to the normalization corpus are gone, so core conformance is 243 scenarios. `UgasSpecImporter` is version 16, so
+  imported assets are rebuilt.
 - The importer reads the draft.36 spellings like their long forms: a root `id` is the root `name`; an Attribute's
   `default`, `base` and `initial` are `defaultBaseValue`; a set's `attributes` may be a mapping by name; a controller
   `attributeSets` entry's `set` is its `name` and `initial: {A: n}` is `attributes: [{name: A, baseValue: n}]`; a tag
